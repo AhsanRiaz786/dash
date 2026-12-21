@@ -1,5 +1,7 @@
 # ⚡ Dash
 
+[![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/m-faizananwar/dash/blob/main/LICENSE) ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white) ![macOS](https://img.shields.io/badge/macOS-overlay-000000?logo=apple&logoColor=white) ![PyQt5](https://img.shields.io/badge/PyQt5-UI-41CD52?logo=qt&logoColor=white) ![faster-whisper](https://img.shields.io/badge/faster--whisper-STT-FF6F00) ![Groq](https://img.shields.io/badge/Groq-LLM-F55036) ![Gemini](https://img.shields.io/badge/Gemini-LLM-8E75B2?logo=googlegemini&logoColor=white) ![ChromaDB](https://img.shields.io/badge/ChromaDB-RAG-FF6446) ![LangChain](https://img.shields.io/badge/LangChain-ingest-1C3C3C?logo=langchain&logoColor=white)
+
 **Dash through the interview.** A real-time interview copilot that listens to the call, transcribes the interviewer's questions, retrieves your own context, and shows concise, well-structured answers in a clean, stealth floating overlay.
 
 - Listens to system audio (ScreenCaptureKit) — no loopback device needed
