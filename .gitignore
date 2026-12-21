@@ -16,3 +16,9 @@ dist/
 build/
 .venv/
 venv/
+
+# Personal profile, CV notes and story bank — local only, never commit
+data/profile.md
+data/stories.md
+data/notes/resume_projects.md
+data/notes/my_projects.md
