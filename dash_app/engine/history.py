@@ -1,0 +1,149 @@
+"""Past questions and answers, and the short memory used for follow-ups."""
+
+from __future__ import annotations
+
+import csv
+import sqlite3
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Deque, List, Optional, Tuple
+
+from dash_app.core import paths
+from dash_app.engine.providers import Message
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS answers(
+  id INTEGER PRIMARY KEY, asked REAL, source TEXT, question TEXT, answer TEXT,
+  provider TEXT, seconds REAL, saved INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS answers_asked ON answers(asked);
+"""
+_COLUMNS = "id, asked, source, question, answer, provider, seconds, saved"
+
+
+@dataclass(frozen=True)
+class Entry:
+    id: int
+    asked: float
+    source: str      # voice, text, screen or practice
+    question: str
+    answer: str
+    provider: str
+    seconds: float
+    saved: bool
+
+
+class History:
+    def __init__(self, file: Optional[Path] = None) -> None:
+        self._lock = threading.RLock()
+        self._db = sqlite3.connect(file or paths.database_file(), check_same_thread=False)
+        self._db.executescript(_SCHEMA)
+
+    def add(self, source: str, question: str, answer: str, provider: str, seconds: float) -> int:
+        with self._lock, self._db:
+            return int(self._db.execute(
+                "INSERT INTO answers(asked, source, question, answer, provider, seconds) "
+                "VALUES(?,?,?,?,?,?)",
+                (time.time(), source, question, answer, provider, seconds)).lastrowid)
+
+    def find(self, words: str = "", source: str = "", saved: bool = False,
+             limit: int = 200) -> List[Entry]:
+        """Newest first, optionally filtered."""
+        where, values = ["1=1"], []
+        for word in words.split():
+            escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            where.append("(question LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\')")
+            values += [f"%{escaped}%"] * 2
+        if source:
+            where.append("source = ?")
+            values.append(source)
+        if saved:
+            where.append("saved = 1")
+        with self._lock:
+            rows = self._db.execute(
+                f"SELECT {_COLUMNS} FROM answers WHERE {' AND '.join(where)} "
+                "ORDER BY id DESC LIMIT ?", (*values, limit)).fetchall()
+        return [Entry(*row[:7], bool(row[7])) for row in rows]
+
+    def set_saved(self, ident: int, saved: bool) -> None:
+        with self._lock, self._db:
+            self._db.execute("UPDATE answers SET saved=? WHERE id=?", (int(saved), ident))
+
+    def remove(self, ident: int) -> None:
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM answers WHERE id=?", (ident,))
+
+    def clear(self) -> None:
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM answers")
+        with self._lock:
+            self._db.execute("VACUUM")  # so deleted text does not linger in the file
+
+    def export(self, target: Path) -> int:
+        """Write everything to a CSV file that opens cleanly in a spreadsheet."""
+        entries = self.find(limit=1_000_000)
+        with open(target, "w", newline="", encoding="utf-8-sig") as out:
+            writer = csv.writer(out)
+            writer.writerow(["When", "How it was asked", "Question", "Answer", "Provider"])
+            for entry in entries:
+                when = time.strftime("%Y-%m-%d %H:%M", time.localtime(entry.asked))
+                writer.writerow([_plain(cell) for cell in (
+                    when, entry.source, entry.question, entry.answer, entry.provider)])
+        return len(entries)
+
+
+def _plain(cell: str) -> str:
+    """Stop a spreadsheet from running text that starts like a formula."""
+    return f"'{cell}" if cell[:1] in ("=", "+", "-", "@") else cell
+
+
+class Memory:
+    """The last few turns, so "how would you optimise that?" makes sense."""
+
+    def __init__(self, turns: int, images: int) -> None:
+        self._lock = threading.Lock()
+        self._turns: Deque[Tuple[str, str]] = deque()
+        self._images: Deque[Tuple[str, str, str]] = deque()
+        self.resize(turns, images)
+
+    def resize(self, turns: int, images: int) -> None:
+        with self._lock:
+            self._turns = deque(self._turns, maxlen=turns)
+            self._images = deque(self._images, maxlen=images)
+
+    def resume(self, history: History, minutes: int) -> int:
+        """Pick up where the last session stopped, if it was recent."""
+        recent = [entry for entry in history.find(limit=self._turns.maxlen or 0)
+                  if time.time() - entry.asked < minutes * 60 and entry.source != "practice"]
+        with self._lock:
+            self._turns.extend((entry.question, entry.answer) for entry in reversed(recent))
+        return len(recent)
+
+    def add(self, question: str, answer: str) -> None:
+        with self._lock:
+            self._turns.append((question, answer))
+
+    def add_image(self, mime: str, data: str, answer: str) -> None:
+        with self._lock:
+            self._images.append((mime, data, answer))
+
+    def clear(self) -> None:
+        with self._lock:
+            self._turns.clear()
+            self._images.clear()
+
+    def __len__(self) -> int:
+        return len(self._turns) + len(self._images)
+
+    def messages(self, images: bool = False) -> List[Message]:
+        with self._lock:
+            out: List[Message] = []
+            for question, answer in self._turns:
+                out += [Message("user", question), Message("assistant", answer)]
+            if images:
+                for mime, data, answer in self._images:
+                    out += [Message("user", "An earlier screenshot.", (mime, data)),
+                            Message("assistant", answer)]
+            return out

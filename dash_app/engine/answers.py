@@ -1,0 +1,75 @@
+"""Pick a provider, ask it, and move to the next one when it fails."""
+
+from __future__ import annotations
+
+import threading
+import time
+from dataclasses import dataclass
+from typing import Callable, List, Optional, Sequence
+
+from dash_app.core import keys, log
+from dash_app.core.settings import Settings
+from dash_app.engine import providers
+from dash_app.engine.errors import AnswerError, no_key
+from dash_app.engine.providers import Message, Request
+
+_log = log.get("answers")
+
+
+@dataclass(frozen=True)
+class Answer:
+    text: str
+    provider: str
+    seconds: float
+    fell_back: str = ""   # the provider that failed first, if any
+
+
+class Answerer:
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def ready(self) -> bool:
+        """At least one provider has what it needs."""
+        return (self._settings.get("provider") == "ollama"
+                or bool(keys.get("groq") or keys.get("groq_backup") or keys.get("gemini")))
+
+    def _requests(self, provider: str, purpose: str) -> List[Request]:
+        """The ways to ask one provider. Groq can have a second key in reserve."""
+        get = self._settings.get
+        common = {"provider": provider, "url": get(f"{provider}.url"),
+                  "max_tokens": get("answer.max_tokens"),
+                  "creativity": get("answer.creativity"), "timeout": get("answer.timeout")}
+        if provider == "ollama":
+            return [Request(model=get("ollama.model"), **common)]
+        if provider == "gemini":
+            model = get("gemini.fast_model") if purpose == "voice" else get("gemini.model")
+            return [Request(model=model, key=keys.get("gemini"), **common)]
+        model = get("groq.vision_model") if purpose == "image" else get("groq.model")
+        saved = [key for key in (keys.get("groq"), keys.get("groq_backup")) if key]
+        return [Request(model=model, key=key, **common) for key in saved or [""]]
+
+    def _order(self) -> List[str]:
+        first = self._settings.get("provider")
+        if not self._settings.get("provider.fallback"):
+            return [first]
+        others = [name for name in ("groq", "gemini") if name != first and keys.get(name)]
+        return [first, *others]
+
+    def ask(self, messages: Sequence[Message], purpose: str, on_text: Callable[[str], None],
+            cancel: Optional[threading.Event] = None) -> Answer:
+        """`purpose` is voice, text, image or practice. Raises the first real problem."""
+        started = time.perf_counter()
+        first_problem: Optional[AnswerError] = None
+        first_provider = ""
+        for provider in self._order():
+            for request in self._requests(provider, purpose):
+                try:
+                    text = providers.stream(request, messages, on_text, cancel)
+                    return Answer(text, provider, time.perf_counter() - started, first_provider)
+                except AnswerError as problem:
+                    _log.warning("%s failed: %s", provider, problem.kind)
+                    if first_problem is None:
+                        first_problem, first_provider = problem, provider
+                if cancel is not None and cancel.is_set():
+                    return Answer("", provider, time.perf_counter() - started)
+        raise first_problem or no_key("provider")
