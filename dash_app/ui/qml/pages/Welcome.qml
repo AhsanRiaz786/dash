@@ -14,8 +14,9 @@ Item {
     function finish() {
         // People who bring settings from an earlier Dash see what changed. New people don't.
         if (!imported) Prefs.set("app.seen_edition", Desk.edition)
-        Prefs.set("app.welcome_step", 0); Prefs.set("app.welcomed", true)
         Window.window.page = "session"
+        Prefs.set("app.welcome_step", 0)
+        Prefs.set("app.welcomed", true)  // closes this page, so it comes last
     }
     readonly property bool passed: step !== 1 || Accounts.ready
     Component.onCompleted: { if (step > 0 && !Models.ready) Models.start() }

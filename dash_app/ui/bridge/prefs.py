@@ -22,7 +22,7 @@ class Prefs(QObject):
     def __init__(self, settings: Settings) -> None:
         super().__init__()
         self._settings = settings
-        self._values = QQmlPropertyMap(self)
+        self._values = QQmlPropertyMap.create(self)
         for key in spec.BY_KEY:
             self._values.insert(key.replace(".", "_"), settings.get(key))
         settings.on_change(self._follow)

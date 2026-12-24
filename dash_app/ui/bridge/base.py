@@ -30,15 +30,18 @@ class Bridge(QObject):
                 if failed is None:
                     _log.exception("Background work failed")
                 else:
-                    self._back.emit(failed, error)
+                    self.later(failed, error)
             else:
-                self._back.emit(then, value)
+                self.later(then, value)
 
         threading.Thread(target=task, daemon=True).start()
 
     def later(self, call: Callable[[Any], None], value: Any = None) -> None:
         """Call something on the interface thread, from any thread."""
-        self._back.emit(call, value)
+        try:
+            self._back.emit(call, value)
+        except RuntimeError:
+            _log.info("Dash closed before background work could report back")
 
 
 def problem(error: Exception) -> dict:

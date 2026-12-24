@@ -183,6 +183,7 @@ class Shell(QObject):
 
     def _quitting(self) -> None:
         self.desk.stop()
+        self.models.cancel()
         self.sound.stop()
         self.session.stop()
         self.tray.hide()
