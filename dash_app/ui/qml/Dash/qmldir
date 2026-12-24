@@ -1,13 +1,18 @@
 module Dash
 singleton Theme 1.0 Theme.qml
+AboutYou 1.0 AboutYou.qml
 Answer 1.0 Answer.qml
 Area 1.0 Area.qml
 Bone 1.0 Bone.qml
+CaptureChoice 1.0 CaptureChoice.qml
 Chip 1.0 Chip.qml
 ChoiceCard 1.0 ChoiceCard.qml
 Chord 1.0 Chord.qml
+ChordField 1.0 ChordField.qml
 Confirm 1.0 Confirm.qml
 CopyPush 1.0 CopyPush.qml
+CornerPicker 1.0 CornerPicker.qml
+DocumentDrop 1.0 DocumentDrop.qml
 Empty 1.0 Empty.qml
 Field 1.0 Field.qml
 Flip 1.0 Flip.qml
@@ -30,6 +35,7 @@ Rise 1.0 Rise.qml
 Scroll 1.0 Scroll.qml
 Segments 1.0 Segments.qml
 SettingRow 1.0 SettingRow.qml
+ShortcutList 1.0 ShortcutList.qml
 Slide 1.0 Slide.qml
 SoundPicker 1.0 SoundPicker.qml
 Tag 1.0 Tag.qml
