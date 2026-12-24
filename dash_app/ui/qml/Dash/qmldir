@@ -16,8 +16,10 @@ Group 1.0 Group.qml
 Hint 1.0 Hint.qml
 Icon 1.0 Icon.qml
 IconPush 1.0 IconPush.qml
+KeyCard 1.0 KeyCard.qml
 Lifted 1.0 Lifted.qml
 Mark 1.0 Mark.qml
+ModelRow 1.0 ModelRow.qml
 Notice 1.0 Notice.qml
 Panel 1.0 Panel.qml
 Pick 1.0 Pick.qml
@@ -29,6 +31,7 @@ Scroll 1.0 Scroll.qml
 Segments 1.0 Segments.qml
 SettingRow 1.0 SettingRow.qml
 Slide 1.0 Slide.qml
+SoundPicker 1.0 SoundPicker.qml
 Tag 1.0 Tag.qml
 Toasts 1.0 Toasts.qml
 Txt 1.0 Txt.qml
