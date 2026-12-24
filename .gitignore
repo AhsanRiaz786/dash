@@ -1,9 +1,9 @@
 .env
+.env.*
 db/
-# Personal resume — source for RAG, contains contact info. Keep out of git.
+# Personal files. Keep them out of git.
 data/notes/*.pdf
 data/resume/
-# Captured interview questions log (personal runtime data)
 data/interview_questions.csv
 models/question_clf.pkl
 __pycache__/
@@ -22,3 +22,12 @@ data/profile.md
 data/stories.md
 data/notes/resume_projects.md
 data/notes/my_projects.md
+
+# Installers and their tools
+packaging/tools/
+packaging/output/
+
+# Website
+node_modules/
+.next/
+out/

@@ -1,5 +1,5 @@
 """
-audio/whisper_finetune.py
+classifier/whisper_finetune.py
 Dash — Whisper LoRA Fine-tuning on CS Vocabulary
 
 Deep Learning Enhancement #4  (CS-419 Week 12/13 — Transfer Learning & PEFT)
@@ -31,9 +31,9 @@ Dependencies (install separately if not present):
     pip install peft transformers datasets librosa edge-tts soundfile
 
 Usage:
-    python audio/whisper_finetune.py --generate    # generate TTS training audio
-    python audio/whisper_finetune.py --train       # fine-tune with LoRA
-    python audio/whisper_finetune.py --transcribe "what is a binary search tree"
+    python classifier/whisper_finetune.py --generate    # generate TTS training audio
+    python classifier/whisper_finetune.py --train       # fine-tune with LoRA
+    python classifier/whisper_finetune.py --transcribe "what is a binary search tree"
 """
 
 import os
@@ -509,6 +509,6 @@ if __name__ == "__main__":
         transcribe_with_lora(args.transcribe)
     else:
         print("Usage:")
-        print("  python audio/whisper_finetune.py --generate    # generate TTS training audio")
-        print("  python audio/whisper_finetune.py --train       # fine-tune with LoRA")
-        print("  python audio/whisper_finetune.py --transcribe 'what is a mutex'")
+        print("  python classifier/whisper_finetune.py --generate    # generate TTS training audio")
+        print("  python classifier/whisper_finetune.py --train       # fine-tune with LoRA")
+        print("  python classifier/whisper_finetune.py --transcribe 'what is a mutex'")
