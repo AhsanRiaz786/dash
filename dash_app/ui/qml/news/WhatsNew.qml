@@ -1,0 +1,139 @@
+import QtQuick
+import Dash
+
+// Shown once per edition to people who used Dash before.
+FocusScope {
+    id: root
+    readonly property var cards: [
+        { scene: "SceneSetup.qml", title: "Set up without a terminal", text: "Paste your key and press Test. Dash keeps it in your computer's own key store." },
+        { scene: "SceneListen.qml", title: "One press to listen", text: "Press Start listening. When Dash hears a question, the answer opens at the edge of your screen." },
+        { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Questions about you are answered with your real experience." },
+        { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, tap Record and answer. Dash tells you what worked and what to change." }]
+    property int at: 0
+    property real pos: 0                // where the row is, in cards
+    property real words: 0              // the text follows a moment later
+    property bool touched: Desk.screen_reader
+    readonly property bool end: at === cards.length - 1
+    readonly property bool shown: visible && Window.visibility !== Window.Hidden && Window.visibility !== Window.Minimized
+    readonly property real size: Math.max(0.86, Math.min(1.3, Math.min(width / 1000, height / 680)))
+    readonly property real span: Math.min(width, 900)
+
+    function go(to, slow) {
+        to = Math.max(0, Math.min(cards.length - 1, to))
+        at = to
+        if (!Theme.motion) { pos = words = to; return }
+        glide.to = to; follow.to = to; slide.restart()
+    }
+    function next() { touched = true; if (end) finish(); else go(at + 1) }
+    function finish() { leave.start() }
+    ParallelAnimation {
+        id: slide
+        NumberAnimation { id: glide; target: root; property: "pos"; duration: 620; easing.type: Easing.InOutCubic }
+        SequentialAnimation { PauseAnimation { duration: 70 } NumberAnimation { id: follow; target: root; property: "words"; duration: 620; easing.type: Easing.InOutCubic } }
+    }
+    SequentialAnimation {
+        id: leave
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "opacity"; to: 0; duration: Theme.ms(240) }
+            NumberAnimation { target: row; property: "scale"; to: root.size * 0.96; duration: Theme.ms(240) }
+        }
+        ScriptAction { script: Prefs.set("app.seen_edition", Desk.edition) }
+    }
+    opacity: 0
+    NumberAnimation on opacity { to: 1; duration: Theme.ms(320); easing.type: Easing.OutCubic }
+    focus: true
+    Component.onCompleted: forceActiveFocus()
+    Keys.onRightPressed: { touched = true; go(at + 1) }
+    Keys.onLeftPressed: { touched = true; go(at - 1) }
+    Keys.onEscapePressed: finish()
+    Accessible.role: Accessible.Dialog
+    Accessible.name: "What's new, " + (at + 1) + " of " + cards.length + ". " + cards[at].title + ". " + cards[at].text
+
+    Rectangle { anchors.fill: parent; color: Theme.c.bg }
+    MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
+
+    Item {
+        id: row
+        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -30 }
+        width: 520; height: 462
+        // Larger windows get a larger card.
+        scale: root.size
+        Repeater {
+            model: root.cards
+            Item {
+                id: card
+                required property var modelData
+                required property int index
+                readonly property real away: index - root.pos
+                readonly property bool near: Math.abs(away) < 1
+                readonly property bool mine: index === root.at
+                width: 520; height: 462
+                visible: near
+                // Starts from the beginning when it comes back.
+                onNearChanged: if (!near && picture.item && Theme.motion) picture.item.t = 0
+                Loader {
+                    id: picture
+                    active: Math.abs(card.away) < 1.6
+                    source: card.modelData.scene
+                    x: card.away * root.span * 0.72
+                    scale: 1 - 0.08 * Math.min(1, Math.abs(card.away))
+                    opacity: 1 - Math.max(0, Math.abs(card.away) - 0.55) / 0.45
+                    Binding { target: picture.item; property: "live"; value: card.near && root.shown }
+                }
+                NumberAnimation {
+                    id: play
+                    target: picture.item; property: "t"
+                    from: 0; to: 1; duration: 6400; loops: Animation.Infinite
+                    running: card.mine && Theme.motion && picture.status === Loader.Ready && root.shown
+                    // Stopping keeps the finished picture while the card leaves.
+                }
+                Connections {
+                    target: picture.item
+                    enabled: card.mine && !root.touched && !root.end
+                    function onTChanged() { if (picture.item.t >= 0.84 && !slide.running) root.go(root.at + 1) }
+                }
+                Binding { target: picture.item; property: "t"; value: 0.8; when: !Theme.motion && picture.status === Loader.Ready }
+                Column {
+                    y: 350; width: parent.width; spacing: 9
+                    x: (card.index - root.words) * root.span * 0.5
+                    opacity: Math.max(0, 1 - Math.abs(card.index - root.words) * 1.7)
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: card.modelData.title; kind: "title"; font.pixelSize: 28; Accessible.role: Accessible.Heading }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: 440; horizontalAlignment: Text.AlignHCenter; text: card.modelData.text; font.pixelSize: 15; color: Theme.c.soft }
+                }
+            }
+        }
+        DragHandler {
+            id: swipe
+            target: null
+            yAxis.enabled: false
+            property real from: 0
+            onActiveChanged: {
+                if (active) { root.touched = true; slide.stop(); from = root.pos; return }
+                const speed = centroid.velocity.x
+                root.go(Math.abs(speed) > 500 ? root.at - Math.sign(speed) : Math.round(root.pos))
+            }
+            onActiveTranslationChanged: if (active) { root.pos = Math.max(-0.2, Math.min(root.cards.length - 0.8, from - activeTranslation.x / (root.span * 0.72))); root.words = root.pos }
+        }
+        TapHandler { onTapped: root.touched = true }
+    }
+    Item {
+        id: dots
+        anchors { horizontalCenter: parent.horizontalCenter; top: row.bottom; topMargin: 6 + row.height * (root.size - 1) / 2 }
+        width: (root.cards.length - 1) * 16 + 26; height: 8
+        Repeater { model: root.cards.length; Rectangle { required property int index; x: index * 16 + (index > root.pos ? 18 * Math.min(1, index - root.pos) : 0); width: 8; height: 8; radius: 4; color: Theme.c.line } }
+        Rectangle { x: root.pos * 16; width: 26 + 10 * Math.sin(Math.PI * (root.pos - Math.floor(root.pos))); height: 8; radius: 4; color: Theme.c.brand }
+    }
+    NextPush {
+        id: forward
+        anchors { horizontalCenter: parent.horizontalCenter; top: dots.bottom; topMargin: 22 }
+        last: root.end
+        onClicked: root.next()
+    }
+    Push {
+        anchors { right: parent.right; top: parent.top; margins: 22 }
+        text: "Skip"; kind: "ghost"; icon: "x"
+        enabled: !root.end; opacity: root.end ? 0 : 1; visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+        onClicked: root.finish()
+    }
+}
