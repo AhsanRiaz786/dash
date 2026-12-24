@@ -1,0 +1,10 @@
+module Dash
+singleton Theme 1.0 Theme.qml
+FocusRing 1.0 FocusRing.qml
+Hint 1.0 Hint.qml
+Icon 1.0 Icon.qml
+IconPush 1.0 IconPush.qml
+Mark 1.0 Mark.qml
+Push 1.0 Push.qml
+Txt 1.0 Txt.qml
+Working 1.0 Working.qml

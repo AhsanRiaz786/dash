@@ -1,0 +1,27 @@
+import QtQuick
+import QtQuick.Templates as T
+
+// Tooltip: waits a moment, then settles below its parent.
+T.ToolTip {
+    id: root
+    property bool shown: false
+    property var pal: Theme.c
+    visible: shown && text !== ""
+    delay: 450
+    timeout: 6000
+    y: parent.height + 7
+    x: Math.round((parent.width - width) / 2)
+    margins: 8
+    padding: 6
+    leftPadding: 10
+    rightPadding: 10
+    implicitWidth: contentItem.implicitWidth + 20
+    implicitHeight: contentItem.implicitHeight + 12
+    enter: Transition {
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(120) }
+        NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: Theme.ms(180); easing.type: Easing.OutBack }
+    }
+    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(90) } }
+    contentItem: Txt { text: root.text; kind: "label"; color: "#EFF3F2"; wrapMode: Text.NoWrap }
+    background: Rectangle { radius: 8; color: root.pal.dark ? "#2A474D" : "#0B2226" }
+}
