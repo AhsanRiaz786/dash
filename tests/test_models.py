@@ -1,0 +1,100 @@
+"""Checks against the real model files. Skipped until they are downloaded.
+
+Set DASH_TEST_MODELS to a data folder that already holds them.
+"""
+
+import os
+import shutil
+import threading
+from pathlib import Path
+
+import pytest
+
+from dash_app.engine import catalog, download
+
+HOME = os.environ.get("DASH_TEST_MODELS", "")
+
+
+@pytest.fixture
+def models(monkeypatch):
+    if not HOME:
+        pytest.skip("DASH_TEST_MODELS is not set")
+    monkeypatch.setenv("DASH_HOME", HOME)
+
+
+def test_questions_are_told_from_chatter(models):
+    from dash_app.engine.embed import Embedder
+    from dash_app.engine.question import NOISE, PERSONAL, TECHNICAL, QuestionClassifier
+
+    classify = QuestionClassifier(Embedder()).classify
+    assert classify("What is the difference between TCP and UDP?")[0] == TECHNICAL
+    assert classify("How would you design a rate limiter?")[0] == TECHNICAL
+    assert classify("Tell me about yourself.")[0] == PERSONAL
+    assert classify("Um, okay, right.")[0] == NOISE
+    assert classify("Tell me about a time you faced a difficult challenge.")[1] > 65
+
+
+def test_search_goes_by_meaning(models, tmp_path):
+    from dash_app.engine.embed import Embedder
+    from dash_app.engine.library import Library
+
+    library = Library(Embedder(), tmp_path / "search.db")
+    for name, text in (("net.txt", "Packets that go missing are sent again by TCP."),
+                       ("cook.txt", "Boil the pasta for nine minutes, then drain it.")):
+        (tmp_path / name).write_text(text, encoding="utf-8")
+        library.add(tmp_path / name, "notes")
+    assert "TCP" in library.search("How does the transport layer handle loss?", 1)[0]
+
+
+
+@pytest.fixture
+def small(tmp_path, monkeypatch):
+    """A tiny model served over HTTP that supports resuming."""
+    import hashlib
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    data = bytes(range(256)) * 4000
+
+    class Handler(BaseHTTPRequestHandler):
+        ranges = []
+
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            start = int(self.headers.get("Range", "bytes=0-")[6:-1])
+            Handler.ranges.append(start)
+            self.send_response(206 if start else 200)
+            self.send_header("Content-Length", str(len(data) - start))
+            self.end_headers()
+            self.wfile.write(data[start:])
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("DASH_MODEL_HOST", f"http://127.0.0.1:{server.server_port}")
+    item = catalog.ModelFile("model.bin", len(data), hashlib.sha256(data).hexdigest())
+    yield catalog.Model("tiny", "", "", "a/b", "main", (item,)), Handler.ranges
+    server.shutdown()
+
+
+def test_download_resumes_and_checks(small):
+    model, ranges = small
+    model.folder.mkdir(parents=True)
+    (model.folder / "model.bin.part").write_bytes((bytes(range(256)) * 4000)[:5000])
+    seen = []
+    download.download([model], lambda done, total: seen.append((done, total)), threading.Event())
+    assert ranges == [5000] and model.ready and seen[-1] == (model.size, model.size)
+
+
+def test_damaged_and_interrupted_downloads(small):
+    model, _ = small
+    model.folder.mkdir(parents=True)
+    (model.folder / "model.bin.part").write_bytes(b"wrong" * 1000)
+    with pytest.raises(download.DownloadError):
+        download.download([model], lambda *_: None, threading.Event())
+    assert not model.ready
+    stop = threading.Event()
+    stop.set()
+    with pytest.raises(download.Cancelled):
+        download.download([model], lambda *_: None, stop)
+    shutil.rmtree(model.folder)
