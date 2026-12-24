@@ -1,0 +1,136 @@
+"""The person's own documents: stored as passages, searched by meaning."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import shutil
+import sqlite3
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, List, Optional
+
+import numpy as np
+
+from dash_app.core import paths
+from dash_app.engine import documents
+from dash_app.engine.embed import Embedder
+
+KINDS = ("resume", "notes", "code")
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS documents(
+  id TEXT PRIMARY KEY, name TEXT, kind TEXT, passages INTEGER, added REAL);
+CREATE TABLE IF NOT EXISTS passages(
+  document TEXT REFERENCES documents(id) ON DELETE CASCADE,
+  position INTEGER, text TEXT, vector BLOB);
+CREATE INDEX IF NOT EXISTS passages_document ON passages(document);
+"""
+_WORD = re.compile(r"[a-z0-9+#.]{3,}")
+_MIN_MATCH = 0.18  # below this a passage is unrelated and would only confuse
+
+
+@dataclass(frozen=True)
+class Document:
+    id: str
+    name: str
+    kind: str
+    passages: int
+    added: float
+
+
+class Library:
+    def __init__(self, embedder: Embedder, file: Optional[Path] = None) -> None:
+        self._embedder = embedder
+        self._lock = threading.RLock()
+        self._db = sqlite3.connect(file or paths.database_file(), check_same_thread=False)
+        self._db.execute("PRAGMA foreign_keys=ON")
+        self._db.executescript(_SCHEMA)
+        self._cache = None
+
+    def list(self) -> List[Document]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT id, name, kind, passages, added FROM documents ORDER BY added DESC")
+            return [Document(*row) for row in rows]
+
+    def add(self, source: Path, kind: str,
+            on_progress: Callable[[float], None] = lambda part: None) -> Document:
+        """Copy the file into Dash, read it and index it. Same content is replaced."""
+        if kind not in KINDS:
+            raise ValueError(f"Unknown document kind: {kind}")
+        text = documents.read_text(source)
+        ident = hashlib.sha256(source.read_bytes()).hexdigest()[:20]
+        kept = paths.documents_dir() / f"{ident}{source.suffix.lower()}"
+        if source.resolve() != kept.resolve():
+            shutil.copyfile(source, kept)
+        return self._index(ident, source.name, kind, text, on_progress)
+
+    def _index(self, ident: str, name: str, kind: str, text: str,
+               on_progress: Callable[[float], None]) -> Document:
+        passages = documents.split(text)
+        vectors = []
+        for start in range(0, len(passages), 16):
+            vectors.append(self._embedder.sentences(passages[start:start + 16]))
+            on_progress(min(1.0, (start + 16) / len(passages)))
+        stacked = np.concatenate(vectors)
+        document = Document(ident, name, kind, len(passages), time.time())
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM documents WHERE id=?", (ident,))
+            self._db.execute("INSERT INTO documents VALUES(?,?,?,?,?)",
+                             (ident, name, kind, len(passages), document.added))
+            self._db.executemany("INSERT INTO passages VALUES(?,?,?,?)", [
+                (ident, position, passage, stacked[position].tobytes())
+                for position, passage in enumerate(passages)])
+            self._cache = None
+        return document
+
+    def reindex(self, on_progress: Callable[[float], None] = lambda part: None) -> int:
+        """Rebuild every document from the copies Dash keeps. Returns how many."""
+        entries = self.list()
+        for number, entry in enumerate(entries):
+            kept = next(paths.documents_dir().glob(f"{entry.id}.*"), None)
+            if kept is not None:
+                self._index(entry.id, entry.name, entry.kind, documents.read_text(kept),
+                            lambda part, n=number: on_progress((n + part) / len(entries)))
+        on_progress(1.0)
+        return len(entries)
+
+    def remove(self, ident: str) -> None:
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM documents WHERE id=?", (ident,))
+            self._cache = None
+        for kept in paths.documents_dir().glob(f"{ident}.*"):
+            kept.unlink(missing_ok=True)
+
+    def clear(self) -> None:
+        for entry in self.list():
+            self.remove(entry.id)
+
+    def _load(self):
+        with self._lock:
+            if self._cache is None:
+                rows = self._db.execute(
+                    "SELECT p.text, d.kind, d.name, p.vector FROM passages p "
+                    "JOIN documents d ON d.id = p.document").fetchall()
+                vectors = (np.frombuffer(b"".join(row[3] for row in rows), np.float32)
+                           .reshape(len(rows), -1) if rows else np.zeros((0, 384), np.float32))
+                self._cache = ([row[:3] for row in rows], vectors)
+            return self._cache
+
+    def search(self, query: str, count: int, kind: str = "") -> List[str]:
+        """The passages closest in meaning, nudged up when they share key words."""
+        rows, vectors = self._load()
+        if not rows:
+            return []
+        scores = vectors @ self._embedder.sentences([query])[0]
+        words = set(_WORD.findall(query.lower()))
+        if words:
+            shared = [len(words & set(_WORD.findall(row[0].lower()))) for row in rows]
+            scores = scores + 0.15 * np.array(shared, np.float32) / len(words)
+        if kind:
+            scores = np.where([row[1] == kind for row in rows], scores, -1.0)
+        order = np.argsort(-scores)[:count]
+        floor = 0.0 if kind else _MIN_MATCH  # a resume always helps a personal question
+        return [rows[i][0] for i in order if scores[i] > floor]
