@@ -1,0 +1,36 @@
+import QtQuick
+import Dash
+
+Scroll {
+    lead: 16; spacing: 26
+    Component.onCompleted: { Desk.look_again(); Models.refresh() }
+    Column {
+        width: parent.width; spacing: 12
+        Row { spacing: 9; Chip { name: "headphones"; width: 22; height: 22; radius: 7 } Txt { text: "Where to listen"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
+        SoundPicker { width: parent.width }
+    }
+    Column {
+        width: parent.width; spacing: 12
+        Row { spacing: 9; Chip { name: "gauge"; width: 22; height: 22; radius: 7 } Txt { text: "Turning speech into text"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
+        Txt { width: parent.width; kind: "small"; text: "This happens on your computer. Sound is never sent anywhere and never saved. English only for now." }
+        Row {
+            id: three
+            width: parent.width; spacing: 12
+            Repeater {
+                model: Models.speech
+                ChoiceCard { required property var modelData; width: (three.width - 24) / 3; height: 128; title: modelData.label; note: modelData.detail + "\n" + (modelData.ready ? "On this computer" : modelData.size); enabled: !Models.busy; chosen: Prefs.v.audio_model === modelData.id; onPicked: Prefs.set("audio.model", modelData.id) }
+            }
+        }
+        Panel {
+            visible: Models.busy
+            width: parent.width; pad: 16
+            Column { width: parent.width; spacing: 11; Item { width: parent.width; height: 20; Txt { text: "Downloading"; kind: "strong" } Txt { anchors.right: parent.right; text: Models.detail; kind: "small"; font.features: { "tnum": 1 } } } Progress { width: parent.width; value: Models.progress } Push { small: true; text: "Pause"; icon: "pause"; onClicked: Models.cancel() } }
+        }
+        Notice { width: parent.width; warm: !Models.problem; visible: !Models.ready && !Models.busy; problem: Models.problem ?? { title: "Not on this computer yet", fix: Models.detail + ", once. A stopped download carries on where it was.", kind: "no_models" }; action: "Download"; onActed: Models.start() }
+    }
+    Group {
+        title: "Fine tuning"; icon: "sliders-horizontal"
+        SettingRow { title: "Sensitivity"; note: "Raise it for quiet voices, lower it in a noisy room."; Slide { name: "Sensitivity"; value: Prefs.v.audio_sensitivity; onMoved: v => Prefs.set("audio.sensitivity", v) } }
+        SettingRow { last: true; title: "Ignore unclear speech"; note: "Higher drops more of what Dash is unsure it heard."; Slide { name: "Ignore unclear speech"; value: Prefs.v.audio_filter; onMoved: v => Prefs.set("audio.filter", v) } }
+    }
+}
