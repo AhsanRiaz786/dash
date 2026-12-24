@@ -1,0 +1,102 @@
+"""Bring an old `.env` file into the app, only when the user picks one.
+
+Keys go to the credential store and settings to the settings file. The `.env`
+file itself is read once and never changed.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List
+
+from dash_app.core import keys, spec
+from dash_app.core.settings import Settings
+
+_KEYS = {
+    "GROQ_API_KEY": "groq",
+    "GROQ_API_KEY_FALLBACK": "groq_backup",
+    "GEMINI_API_KEY": "gemini",
+}
+_SYSTEM_AUDIO = ("system", "systemaudio", "screencapturekit", "sck")
+_MICROPHONE = ("", "default", "mic", "microphone", "none")
+# Models the providers have since switched off; the current default replaces them.
+_RETIRED = ("llama-3.3-70b-versatile", "llama-3.1-8b-instant", "gemini-2.5-flash",
+            "gemini-2.5-pro", "meta-llama/llama-4-scout-17b-16e-instruct")
+
+
+@dataclass
+class Preview:
+    """What an import would change, so it can be shown before it happens."""
+    settings: Dict[str, Any] = field(default_factory=dict)
+    keys: Dict[str, str] = field(default_factory=dict)
+    notes: List[str] = field(default_factory=list)
+
+    @property
+    def empty(self) -> bool:
+        return not self.settings and not self.keys
+
+
+def _parse(text: str) -> Dict[str, str]:
+    values = {}
+    for line in text.splitlines():
+        match = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$", line)
+        if not match:
+            continue
+        name, value = match.groups()
+        value = value.strip()
+        if value[:1] in ("'", '"') and value.endswith(value[0]) and len(value) > 1:
+            value = value[1:-1]
+        else:
+            value = re.sub(r"\s+#.*$", "", value)
+        values[name] = value.strip()
+    return values
+
+
+def chord_from_env(chord: str) -> str:
+    """'<cmd>+<shift>+g' becomes 'Cmd+Shift+G'."""
+    parts = [part.strip().strip("<>") for part in chord.split("+") if part.strip()]
+    return "+".join(part.capitalize() if len(part) > 1 else part.upper() for part in parts)
+
+
+def read(path: Path, windows: bool) -> Preview:
+    """Work out what the file would change, without changing anything."""
+    preview = Preview()
+    for name, value in _parse(path.read_text(encoding="utf-8")).items():
+        if name in _KEYS:
+            if value and not value.startswith("your_"):
+                preview.keys[_KEYS[name]] = value
+        elif name == "CLUTCH_INPUT_DEVICE":
+            preview.settings.update(_audio_source(value))
+        elif name in spec.BY_ENV and value:
+            entry = spec.BY_ENV[name]
+            if value in _RETIRED:
+                preview.notes.append(f"{value} has been retired, so Dash will use {entry.default}.")
+                continue
+            if entry.key.startswith("hotkey.") and isinstance(entry.default, str):
+                value = chord_from_env(value)
+                if windows and "Cmd" in value:
+                    continue  # the Windows key belongs to the system
+            try:
+                cleaned = entry.clean(value)
+            except ValueError:
+                preview.notes.append(f"{name} had a value Dash does not know, so it was skipped.")
+                continue
+            if cleaned != entry.default:
+                preview.settings[entry.key] = cleaned
+    return preview
+
+
+def _audio_source(value: str) -> Dict[str, Any]:
+    if value.lower() in _SYSTEM_AUDIO:
+        return {"audio.source": "system"}
+    if value.lower() in _MICROPHONE:
+        return {"audio.source": "mic"}
+    return {"audio.source": "device", "audio.device": value}
+
+
+def apply(preview: Preview, settings: Settings) -> None:
+    for name, value in preview.keys.items():
+        keys.put(name, value)
+    settings.update(preview.settings)
