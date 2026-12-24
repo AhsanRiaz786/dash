@@ -1,0 +1,144 @@
+"""The one list of every setting Dash has.
+
+Each entry carries its default, its limits and the old `.env` name it came
+from, so validation, reset and import all read the same table.
+"""
+
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from typing import Any, Optional, Tuple
+
+_MAC = sys.platform == "darwin"
+# Ctrl+Alt is free in most Windows apps; the Windows key is reserved by the system.
+_MOD = "Cmd+Shift" if _MAC else "Ctrl+Alt"
+
+
+@dataclass(frozen=True)
+class Setting:
+    key: str
+    default: Any
+    env: str = ""
+    choices: Tuple[Any, ...] = ()
+    low: Optional[float] = None
+    high: Optional[float] = None
+
+    def clean(self, value: Any) -> Any:
+        """Return a valid value of the right type, or raise ValueError."""
+        kind = type(self.default)
+        if kind is bool:
+            if isinstance(value, str):
+                return value.strip().lower() in ("1", "true", "yes", "on")
+            return bool(value)
+        if kind is int:
+            value = int(float(value))
+        elif kind is float:
+            value = float(value)
+        else:
+            value = str(value).strip()
+        if self.choices and value not in self.choices:
+            raise ValueError(f"{self.key}: {value!r} is not one of {self.choices}")
+        if self.low is not None:
+            value = max(kind(self.low), value)
+        if self.high is not None:
+            value = min(kind(self.high), value)
+        return value
+
+
+PROVIDERS = ("groq", "gemini", "ollama")
+
+_ANSWERS = [
+    Setting("provider", "groq", "HOTKEY_PROVIDER", PROVIDERS),
+    Setting("provider.fallback", True),
+    Setting("groq.model", "openai/gpt-oss-120b", "LLM_MODEL"),
+    Setting("groq.vision_model", "qwen/qwen3.8-27b", "GROQ_VISION_MODEL"),
+    Setting("groq.url", "https://api.groq.com/openai/v1"),
+    Setting("gemini.model", "gemini-3.8-flash", "GEMINI_MODEL"),
+    Setting("gemini.fast_model", "gemini-3.5-flash-lite", "GEMINI_AUDIO_MODEL"),
+    Setting("gemini.url", "https://generativelanguage.googleapis.com/v1beta"),
+    Setting("ollama.model", "llama3.2:3b", "OLLAMA_MODEL"),
+    Setting("ollama.url", "http://localhost:11434", "OLLAMA_URL"),
+    Setting("answer.style", "spoken", choices=("spoken", "points", "detailed")),
+    Setting("answer.length", "medium", choices=("short", "medium", "long")),
+    Setting("answer.max_tokens", 1024, "HOTKEY_MAX_TOKENS", low=128, high=8192),
+    Setting("answer.creativity", 0.2, "GEMINI_TEMPERATURE", low=0.0, high=1.0),
+    Setting("answer.timeout", 45, "GEMINI_TIMEOUT", low=5, high=180),
+    Setting("answer.auto", True),
+    Setting("question.confidence", 65, "MIN_CLASSIFIER_CONFIDENCE", low=0, high=100),
+    Setting("question.pause", 1.5, "MERGE_WINDOW_SECONDS", low=0.3, high=6.0),
+]
+
+_AUDIO = [
+    Setting("audio.source", "system", choices=("system", "mic", "device")),
+    Setting("audio.device", ""),
+    Setting("audio.model", "base.en", "WHISPER_MODEL", ("tiny.en", "base.en", "small.en")),
+    Setting("audio.sensitivity", 50, low=0, high=100),
+    Setting("audio.filter", 50, low=0, high=100),
+]
+
+_OVERLAY = [
+    Setting("overlay.width", 460, low=340, high=760),
+    Setting("overlay.max_height", 70, low=30, high=95),
+    Setting("overlay.opacity", 96, low=40, high=100),
+    Setting("overlay.text_size", 14, low=11, high=22),
+    Setting("overlay.theme", "dark", choices=("dark", "light", "system")),
+    Setting("overlay.corner", "top-right",
+            choices=("top-left", "top-right", "bottom-left", "bottom-right", "custom")),
+    Setting("overlay.x", 0),
+    Setting("overlay.y", 0),
+    Setting("overlay.screen", "auto", "OVERLAY_SCREEN"),
+    Setting("overlay.seconds", 12, "HINT_DISPLAY_SECONDS", low=4, high=120),
+    Setting("overlay.cards", 12, "OVERLAY_MAX_CARDS", low=1, high=40),
+    Setting("overlay.pinned", False),
+    Setting("overlay.in_capture", True, "OVERLAY_DEMO_MODE"),
+]
+
+_DOCUMENTS = [
+    Setting("documents.use", True),
+    Setting("documents.passages", 3, "TOP_K_CHUNKS", low=1, high=10),
+    Setting("profile.about", ""),
+]
+
+_PRIVACY = [
+    Setting("memory.turns", 5, "MEMORY_MAX_TURNS", low=0, high=20),
+    Setting("memory.images", 3, "IMAGE_CONTEXT_MAX", low=0, high=6),
+    Setting("memory.resume", True, "MEMORY_PERSIST"),
+    Setting("memory.resume_minutes", 120, "MEMORY_SESSION_TTL_MINUTES", low=5, high=1440),
+    Setting("history.save", True, "QUESTION_LOG"),
+]
+
+HOTKEYS = {
+    "listen": (f"{_MOD}+L", ""),
+    "text": (f"{_MOD}+G", "HOTKEY_TEXT"),
+    "region": (f"{_MOD}+I", "HOTKEY_IMAGE"),
+    "screen": (f"{_MOD}+9", "HOTKEY_SCREENSHOT"),
+    "back": ("Cmd+Left" if _MAC else f"{_MOD}+Left", "HOTKEY_BACK"),
+    "forward": ("Cmd+Right" if _MAC else f"{_MOD}+Right", "HOTKEY_FORWARD"),
+    "pin": ("Cmd+'" if _MAC else f"{_MOD}+P", "HOTKEY_PIN"),
+    "hide": (f"{_MOD}+H", "HOTKEY_HIDE"),
+    "help": (f"{_MOD}+/", "HOTKEY_HELP"),
+    "clear": (f"{_MOD}+X", "HOTKEY_CLEAR"),
+    "groq": (f"{_MOD}+1", "HOTKEY_PROVIDER_GROQ"),
+    "gemini": (f"{_MOD}+2", "HOTKEY_PROVIDER_GEMINI"),
+}
+
+_KEYS = [Setting(f"hotkey.{name}", chord, env) for name, (chord, env) in HOTKEYS.items()] + [
+    Setting("hotkey.double_tap", True, "DOUBLE_CMD_RECALL"),
+    Setting("hotkey.double_tap_seconds", 0.45, "DOUBLE_CMD_WINDOW_S", low=0.2, high=1.0),
+]
+
+_APP = [
+    Setting("app.theme", "system", choices=("system", "light", "dark")),
+    Setting("app.reduce_motion", False),
+    Setting("app.welcomed", False),
+    Setting("app.welcome_step", 0, low=0, high=20),
+    Setting("app.seen_edition", ""),
+]
+
+ALL = _ANSWERS + _AUDIO + _OVERLAY + _DOCUMENTS + _PRIVACY + _KEYS + _APP
+BY_KEY = {setting.key: setting for setting in ALL}
+BY_ENV = {setting.env: setting for setting in ALL if setting.env}
+
+# "Reset settings" leaves these alone: they describe the person, not a preference.
+KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about")
