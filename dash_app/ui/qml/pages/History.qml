@@ -1,0 +1,105 @@
+import QtQuick
+import QtQuick.Dialogs
+import Dash
+
+Item {
+    id: page
+    property string source: ""
+    property bool saved: false
+    property int open: -1
+    function look() { Past.filter(find.text, source, saved) }
+    onSourceChanged: look()
+    onSavedChanged: look()
+    Component.onCompleted: look()
+    Timer { id: soon; interval: 140; onTriggered: page.look() }
+    FileDialog {
+        id: file
+        fileMode: FileDialog.SaveFile; title: "Save your history"; nameFilters: ["Spreadsheet (*.csv)"]; defaultSuffix: "csv"
+        onAccepted: { const n = Past.export(selectedFile); Window.window.say(n < 0 ? "Dash could not save there. Choose another folder." : n + (n === 1 ? " answer saved" : " answers saved"), n < 0 ? "triangle-alert" : "check") }
+    }
+    Item {
+        id: top
+        x: Math.max(36, (parent.width - width) / 2); y: 30
+        width: Math.min(parent.width - 72, 760); height: 140
+        Txt { text: "History"; kind: "display"; font.pixelSize: 30 }
+        Row {
+            anchors.right: parent.right
+            spacing: 4
+            IconPush { icon: "download"; hint: "Save as a spreadsheet"; enabled: Past.items.length > 0; onClicked: file.open() }
+            IconPush { icon: "trash-2"; hint: "Delete all history"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes. This cannot be undone.", "Delete all", () => { Past.clear(); Window.window.say("History deleted", "check") }) }
+        }
+        Row {
+            y: 60; width: parent.width; spacing: 10
+            Field { id: find; width: parent.width - kinds.width - star.width - 20; icon: "search"; placeholder: "Search"; clearable: true; onEdited: soon.restart() }
+            Segments { id: kinds; height: 42; name: "Show"; options: [{ id: "", label: "All" }, { id: "voice", label: "Heard" }, { id: "text", label: "Text" }, { id: "screen", label: "Screen" }, { id: "practice", label: "Practice" }]; value: page.source; onPicked: id => page.source = id }
+            IconPush { id: star; size: 42; icon: "star"; fill: page.saved; on: page.saved; hint: page.saved ? "Show everything" : "Only starred"; onClicked: page.saved = !page.saved }
+        }
+    }
+    ListView {
+        id: list
+        anchors { top: top.bottom; bottom: parent.bottom; left: top.left; right: top.right }
+        clip: true
+        spacing: 8
+        bottomMargin: 30
+        boundsBehavior: Flickable.StopAtBounds
+        model: Past.items
+        delegate: Column {
+            id: row
+            required property var modelData
+            required property int index
+            readonly property bool wide: page.open === modelData.id
+            readonly property bool first: index === 0 || Past.items[index - 1]?.day !== modelData.day
+            width: list.width
+            spacing: 8
+            Txt { visible: row.first; topPadding: row.index ? 12 : 0; text: row.modelData.day; kind: "label"; color: Theme.c.faint }
+            Panel {
+                id: box
+                width: parent.width; pad: 0
+                implicitHeight: line.height + (row.wide ? reply.implicitHeight + 24 : 0)
+                clip: true
+                Behavior on implicitHeight { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Item {
+                    id: line
+                    width: parent.width; height: 54
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: row.modelData.question
+                    Keys.onReturnPressed: page.open = row.wide ? -1 : row.modelData.id
+                    Keys.onSpacePressed: page.open = row.wide ? -1 : row.modelData.id
+                    FocusRing { target: line; radius: Theme.radius; anchors.margins: 0 }
+                    MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.open = row.wide ? -1 : row.modelData.id }
+                    Chip { id: chip; x: 15; anchors.verticalCenter: parent.verticalCenter; name: ({ voice: "audio-lines", text: "mouse-pointer-2", screen: "scan", practice: "messages-square" })[row.modelData.source] ?? "info" }
+                    Txt { anchors { left: chip.right; leftMargin: 12; right: acts.left; rightMargin: 10; verticalCenter: parent.verticalCenter } text: row.modelData.question; kind: "strong"; font.weight: Font.Medium; maximumLineCount: 1; elide: Text.ElideRight }
+                    Row {
+                        id: acts
+                        anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        Txt { text: row.modelData.time; kind: "small"; font.features: { "tnum": 1 } anchors.verticalCenter: parent.verticalCenter; rightPadding: 8 }
+                        IconPush { size: 30; iconSize: 15; icon: "star"; fill: row.modelData.saved; ink: row.modelData.saved ? Theme.c.warm : Theme.c.faint; hint: row.modelData.saved ? "Remove star" : "Star"; onClicked: Past.save(row.modelData.id, !row.modelData.saved) }
+                        Icon { name: "chevron-down"; size: 16; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter; rotation: row.wide ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Theme.ms(240); easing.type: Easing.OutBack } } }
+                    }
+                }
+                Column {
+                    id: reply
+                    x: 53; y: line.height; width: parent.width - 75; spacing: 12
+                    opacity: row.wide ? 1 : 0
+                    enabled: row.wide
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+                    Answer { width: parent.width; pieces: row.wide ? Live.split(row.modelData.answer) : [] }
+                    Row {
+                        spacing: 4
+                        Txt { text: row.modelData.provider ? row.modelData.provider.replace(/^./, c => c.toUpperCase()) + ", " + row.modelData.seconds + " s" : ""; kind: "small"; anchors.verticalCenter: parent.verticalCenter; rightPadding: 8 }
+                        CopyPush { value: row.modelData.answer }
+                        IconPush { size: 30; iconSize: 15; icon: "trash-2"; hint: "Delete this answer"; onClicked: { Past.remove(row.modelData.id); Window.window.say("Answer deleted", "trash-2") } }
+                    }
+                }
+            }
+        }
+    }
+    Empty {
+        visible: Past.items.length === 0
+        anchors.centerIn: parent; width: parent.width - 80
+        title: Past.filtered ? "Nothing matches" : "No answers yet"
+        note: Past.filtered ? "Try fewer words or another filter." : !Prefs.v.history_save ? "Saving is turned off, so answers are not kept." : "Questions and answers appear here. They stay on this computer."
+        Push { text: Past.filtered ? "Show everything" : !Prefs.v.history_save ? "Turn saving on" : "Try a practice question"; icon: Past.filtered ? "x" : !Prefs.v.history_save ? "check" : "messages-square"; onClicked: { if (Past.filtered) { find.text = ""; page.source = ""; page.saved = false; page.look() } else if (!Prefs.v.history_save) Prefs.set("history.save", true); else Window.window.open("practice") } }
+    }
+}
