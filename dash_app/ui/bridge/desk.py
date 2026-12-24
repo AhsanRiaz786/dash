@@ -1,0 +1,222 @@
+"""The computer around Dash: shortcuts, clipboard, screen pictures, links."""
+
+from __future__ import annotations
+
+import platform
+import threading
+from typing import Dict, List
+
+from PySide6.QtCore import (Property, QMimeData, QObject, QPoint, QRect, Qt, QTimer, QUrl, Signal,
+                            Slot)
+from PySide6.QtGui import QAccessible, QCursor, QDesktopServices, QGuiApplication, QKeySequence, QRegion
+
+import dash_app
+from dash_app.core import paths, spec
+from dash_app.engine import sources
+from dash_app.system import chords, desktop, selection
+from dash_app.system.hotkeys import Hotkeys
+from dash_app.ui.bridge.base import Bridge
+from dash_app.ui.icons import ShotProvider
+
+# Change this only when there is something new to tell. Each person sees it once.
+EDITION = "desktop"
+
+LINKS = {
+    "groq": "https://console.groq.com/keys",
+    "gemini": "https://aistudio.google.com/apikey",
+    "ollama": "https://ollama.com/download",
+    "source": "https://github.com/m-faizananwar/dash",
+    "issues": "https://github.com/m-faizananwar/dash/issues",
+}
+
+
+class Desk(Bridge):
+    changed = Signal()
+    pressed = Signal(str)          # a shortcut
+    selected = Signal(str)         # text copied from the app in front
+    picture = Signal(object)       # a QImage to ask about
+    picking = Signal(QRect)        # show the area picker on this screen
+    notice = Signal(str, str)      # a short message and an icon name
+
+    def __init__(self, settings, shots: ShotProvider) -> None:
+        super().__init__()
+        self._settings, self._shots = settings, shots
+        self._microphones: List[str] = []
+        self._failed: List[str] = []
+        self._keys = Hotkeys(lambda name: self.later(self.pressed.emit, name),
+                             lambda: self.later(self.pressed.emit, "recall"))
+        settings.on_change(lambda key, _v: self.claim() if key.startswith("hotkey.") else None)
+        self._reduce = desktop.reduce_motion()
+
+    # -- facts ---------------------------------------------------------------
+
+    @Property(str, constant=True)
+    def version(self) -> str:
+        return dash_app.__version__
+
+    @Property(str, constant=True)
+    def edition(self) -> str:
+        return EDITION
+
+    @Property(bool, constant=True)
+    def mac(self) -> bool:
+        return desktop.MAC
+
+    @Property(str, constant=True)
+    def about_system(self) -> str:
+        return f"{platform.system()} {platform.release()}, {platform.machine()}"
+
+    @Property(bool, constant=True)
+    def reduce_motion(self) -> bool:
+        return self._reduce
+
+    @Property(bool, notify=changed)
+    def screen_reader(self) -> bool:
+        return QAccessible.isActive()
+
+    @Property("QVariant", notify=changed)
+    def microphones(self) -> List[str]:
+        return self._microphones
+
+    @Property("QVariant", notify=changed)
+    def permissions(self) -> Dict[str, bool]:
+        return desktop.permissions()
+
+    @Property("QVariant", notify=changed)
+    def screens(self) -> List[str]:
+        return [screen.name() for screen in QGuiApplication.screens()]
+
+    @Slot()
+    def look_again(self) -> None:
+        """Read the devices and permissions afresh."""
+        def show(names: list) -> None:
+            self._microphones = names
+            self.changed.emit()
+        self.run(sources.microphones, show)
+
+    @Slot(str)
+    def ask_permission(self, name: str) -> None:
+        desktop.ask_permission(name)
+
+    @Slot(str)
+    def open(self, name: str) -> None:
+        if name == "logs":
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.logs_dir())))
+        elif name == "data":
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.data_dir())))
+        elif name in LINKS:
+            QDesktopServices.openUrl(QUrl(LINKS[name]))
+
+    @Slot(str)
+    def copy(self, text: str) -> None:
+        QGuiApplication.clipboard().setText(text)
+
+    @Slot(QObject, float, float, float, float)
+    def shape(self, window: QObject, x: float, y: float, width: float, height: float) -> None:
+        """Clicks outside this part of a see-through window reach what is below it."""
+        window.setMask(QRegion(QRect(round(x), round(y), round(width), round(height))))
+
+    # -- shortcuts -------------------------------------------------------------
+
+    @Property("QVariant", notify=changed)
+    def failed(self) -> List[str]:
+        """Shortcuts another app already uses."""
+        return self._failed
+
+    @Slot()
+    def claim(self) -> None:
+        get = self._settings.get
+        self._failed = self._keys.set(
+            {name: get(f"hotkey.{name}") for name in spec.HOTKEYS},
+            get("hotkey.double_tap_seconds") if get("hotkey.double_tap") else 0.0)
+        self.changed.emit()
+
+    @Slot()
+    def release(self) -> None:
+        """Let go of every shortcut, so a new one can be typed."""
+        self._keys.set({})
+
+    @Slot(str, result=str)
+    def pretty(self, chord: str) -> str:
+        return chords.pretty(chord)
+
+    @Slot(int, int, result=str)
+    def chord(self, key: int, modifiers: int) -> str:
+        """The shortcut being pressed, or "" while only modifiers are held."""
+        held = Qt.KeyboardModifier(modifiers)
+        # Qt names the Mac keys the other way round.
+        names = {Qt.KeyboardModifier.ControlModifier: "Cmd" if desktop.MAC else "Ctrl",
+                 Qt.KeyboardModifier.MetaModifier: "Ctrl" if desktop.MAC else "Cmd",
+                 Qt.KeyboardModifier.AltModifier: "Alt", Qt.KeyboardModifier.ShiftModifier: "Shift"}
+        text = QKeySequence(key).toString()
+        text = {"Return": "Enter", "PgUp": "PageUp", "PgDown": "PageDown", "?": "/"}.get(text, text)
+        found = chords.parse("+".join([n for m, n in names.items() if held & m] + [text]))
+        return str(found) if found else ""
+
+    # -- asking about what is on screen ------------------------------------------
+
+    @Slot()
+    def read_selection(self) -> None:
+        """Copy the selected text, then put the clipboard back."""
+        clipboard = QGuiApplication.clipboard()
+        before = QMimeData()
+        current = clipboard.mimeData()
+        for kind in current.formats():
+            before.setData(kind, current.data(kind))
+        number = desktop.clipboard_number()
+        threading.Thread(target=selection.press_copy, daemon=True).start()
+        tries = {"left": 24}
+        timer = QTimer(self, interval=50)
+
+        def look() -> None:
+            tries["left"] -= 1
+            copied = desktop.clipboard_number() != number
+            if not copied and tries["left"]:
+                return
+            timer.stop()
+            timer.deleteLater()
+            text = clipboard.text().strip() if copied else ""
+            if copied:
+                clipboard.setMimeData(before)
+            if text:
+                self.selected.emit(text[:12_000])
+            else:
+                self.notice.emit("Select some text first, then press the shortcut.", "mouse-pointer-2")
+
+        timer.timeout.connect(look)
+        timer.start()
+
+    def _grab(self) -> tuple:
+        screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+        return screen, screen.grabWindow(0).toImage()
+
+    @Slot()
+    def take_screen(self) -> None:
+        _screen, image = self._grab()
+        if image.isNull():
+            self.notice.emit("Dash can't see the screen. Check its permission in Settings.", "scan")
+        else:
+            self.picture.emit(image)
+
+    @Slot()
+    def pick_area(self) -> None:
+        screen, image = self._grab()
+        if image.isNull():
+            self.notice.emit("Dash can't see the screen. Check its permission in Settings.", "scan")
+            return
+        self._shots.image = image
+        self.picking.emit(screen.geometry())
+
+    @Slot(float, float, float, float)
+    def area(self, x: float, y: float, width: float, height: float) -> None:
+        """Parts of the screen from 0 to 1, so display scaling does not matter."""
+        image = self._shots.image
+        box = QRect(QPoint(round(x * image.width()), round(y * image.height())),
+                    QPoint(round((x + width) * image.width()) - 1,
+                           round((y + height) * image.height()) - 1))
+        if box.width() >= 8 and box.height() >= 8:
+            self.picture.emit(image.copy(box))
+
+    def stop(self) -> None:
+        self._keys.stop()
+
