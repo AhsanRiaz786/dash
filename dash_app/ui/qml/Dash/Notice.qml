@@ -1,0 +1,49 @@
+import QtQuick
+
+// Something went wrong, or needs attention: what, how to fix it, and one button.
+Rectangle {
+    id: root
+    property var problem: null        // { title, fix, kind }
+    property string action: ""
+    property bool warm: false
+    property bool closable: false
+    readonly property var icons: ({ offline: "wifi-off", bad_key: "key-round", no_key: "key-round", limit: "clock", timeout: "clock", no_models: "download", permission: "lock", info: "info" })
+    signal acted()
+    signal closed()
+
+    visible: !!problem
+    implicitHeight: visible ? Math.max(words.implicitHeight, button.visible ? button.height : 0) + 26 : 0
+    radius: Theme.radius
+    color: warm ? Theme.c.warmTint : Theme.c.badTint
+    border { width: 1; color: Qt.alpha(warm ? Theme.c.warm : Theme.c.bad, 0.35) }
+    Accessible.role: Accessible.AlertMessage
+    Accessible.name: problem ? problem.title + " " + problem.fix : ""
+
+    Icon {
+        id: mark
+        x: 15; y: 14; size: 18
+        name: root.icons[root.problem?.kind ?? ""] ?? "triangle-alert"
+        color: root.warm ? Theme.c.warmInk : Theme.c.bad
+    }
+    Column {
+        id: words
+        anchors { left: mark.right; leftMargin: 11; right: button.visible ? button.left : close.visible ? close.left : parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+        spacing: 1
+        Txt { width: parent.width; text: root.problem?.title ?? ""; kind: "strong" }
+        Txt { width: parent.width; text: root.problem?.fix ?? ""; kind: "small"; color: Theme.c.soft; visible: text !== "" }
+    }
+    Push {
+        id: button
+        visible: root.action !== ""
+        text: root.action; small: true; next: true
+        anchors { right: close.visible ? close.left : parent.right; rightMargin: close.visible ? 4 : 12; verticalCenter: parent.verticalCenter }
+        onClicked: root.acted()
+    }
+    IconPush {
+        id: close
+        visible: root.closable
+        icon: "x"; hint: "Dismiss"; size: 30; iconSize: 15
+        anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
+        onClicked: root.closed()
+    }
+}
