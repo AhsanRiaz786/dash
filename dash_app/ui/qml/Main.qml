@@ -1,0 +1,87 @@
+import QtQuick
+import Dash
+import "pages"
+
+Window {
+    id: root
+    property alias overlay: overlay
+    property string page: "session"
+    property string section: "general"
+    property bool quitting: false
+    property bool welcome: !Prefs.v.app_welcomed
+    // The keyboard is in use, so show where it is.
+    property bool keyboard: false
+    property real lastPress: 0
+
+    function open(name) {
+        if (name === "settings" || !name.includes(".")) page = name
+        else { section = name.split(".")[1]; page = name.split(".")[0] }
+    }
+    function say(text, icon) { toasts.say(text, icon) }
+    function ask(title, note, action, then) { confirm.ask(title, note, action, then) }
+
+    width: 1060
+    height: 740
+    minimumWidth: 780
+    minimumHeight: 580
+    visible: false
+    title: "Dash"
+    color: Theme.c.bg
+    Behavior on color { ColorAnimation { duration: Theme.ms(240) } }
+
+    onActiveFocusItemChanged: if (Date.now() - lastPress > 180) keyboard = true
+    onClosing: close => {
+        if (quitting) return
+        if (Prefs.v.app_keep_running) {
+            if (Prefs.v.app_welcomed) Desk.notice("Dash keeps running next to the clock.", "power")
+        } else Qt.callLater(Qt.quit)
+    }
+
+    Item {
+        anchors.fill: parent
+        z: 1000
+        PointHandler {
+            acceptedButtons: Qt.AllButtons
+            onActiveChanged: if (active) { root.lastPress = Date.now(); root.keyboard = false }
+        }
+    }
+
+    Loader { anchors.fill: parent; active: root.welcome; source: "pages/Welcome.qml" }
+    Item {
+        id: shell
+        anchors.fill: parent
+        visible: !root.welcome
+        Sidebar {
+            id: side
+            width: root.width < 900 ? 68 : 214
+            height: parent.height
+            narrow: width < 100
+            page: root.page
+            onPicked: id => root.page = id
+        }
+        Loader {
+            id: view
+            anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+            active: !root.welcome
+            source: "pages/" + ({ session: "Session", practice: "Practice", history: "History", documents: "Documents", settings: "Settings" })[root.page] + ".qml"
+        }
+        Loader {
+            // Release cards, only for people who used an earlier version.
+            anchors.fill: parent
+            z: 50
+            active: !root.welcome && Prefs.v.app_seen_edition !== Desk.edition
+            source: "news/WhatsNew.qml"
+        }
+    }
+    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 94 : 22; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: root.welcome ? 130 : side.width / 2 } }
+    Confirm { id: confirm }
+
+    Overlay { id: overlay }
+    Region { id: region }
+    Connections {
+        target: Desk
+        function onNotice(text, icon) { if (root.active) root.say(text, icon); else overlay.tell(text, icon) }
+        function onPicking(box) { region.show(box) }
+    }
+    Component.onCompleted: { root.show(); if (Prefs.v.app_welcomed) Desk.look_again() }
+}

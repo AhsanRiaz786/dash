@@ -1,0 +1,109 @@
+import QtQuick
+import Dash
+
+Rectangle {
+    id: root
+    property string page: ""
+    property bool narrow: false
+    signal picked(string id)
+    readonly property var places: [
+        { id: "session", label: "Live", icon: "audio-lines" }, { id: "practice", label: "Practice", icon: "messages-square" },
+        { id: "history", label: "History", icon: "history" }, { id: "documents", label: "Documents", icon: "file-text" },
+        { id: "settings", label: "Settings", icon: "settings" }]
+    readonly property int at: places.findIndex(p => p.id === page)
+    property int over: -1
+    color: Theme.c.panel
+    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.line }
+
+    Row {
+        x: root.narrow ? 20 : 22; y: 24
+        spacing: 11
+        Mark { size: 28 }
+        Txt { visible: !root.narrow; text: "Dash"; kind: "title"; font.pixelSize: 22; anchors.verticalCenter: parent.verticalCenter }
+    }
+    Item {
+        id: list
+        x: 12; y: 78; width: parent.width - 24; height: root.places.length * 42
+        Rectangle {
+            // One highlight follows the pointer from row to row.
+            y: Math.max(0, root.over) * 42; width: parent.width; height: 40; radius: 11
+            color: Theme.c.ink; opacity: root.over >= 0 && root.over !== root.at ? 0.055 : 0
+            Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 6; damping: 0.5; mass: 0.6 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
+        }
+        Rectangle {
+            y: Math.max(0, root.at) * 42; width: parent.width; height: 40; radius: 11
+            color: Theme.c.raised
+            border { width: 1; color: Theme.c.line }
+            Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 4.6; damping: 0.42; mass: 0.7 } }
+            Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: Theme.c.topLight }
+        }
+        Repeater {
+            id: rows
+            model: root.places
+            Item {
+                id: row
+                required property var modelData
+                required property int index
+                readonly property bool here: index === root.at
+                y: index * 42; width: list.width; height: 40
+                activeFocusOnTab: true
+                Accessible.role: Accessible.PageTab
+                Accessible.name: modelData.label
+                Accessible.selected: here
+                Accessible.onPressAction: root.picked(modelData.id)
+                Keys.onReturnPressed: root.picked(modelData.id)
+                Keys.onSpacePressed: root.picked(modelData.id)
+                Keys.onDownPressed: rows.itemAt((index + 1) % rows.count).forceActiveFocus()
+                Keys.onUpPressed: rows.itemAt((index + rows.count - 1) % rows.count).forceActiveFocus()
+                FocusRing { target: row; radius: 13 }
+                Row {
+                    x: root.narrow ? 13 : 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 11
+                    scale: press.pressed ? 0.96 : 1
+                    transformOrigin: Item.Left
+                    Behavior on scale { NumberAnimation { duration: Theme.ms(130) } }
+                    Icon {
+                        name: row.modelData.icon; size: 18
+                        color: row.here ? Theme.c.brand : Theme.c.soft
+                        anchors.verticalCenter: parent.verticalCenter
+                        scale: press.containsMouse ? 1.1 : 1
+                        Behavior on scale { NumberAnimation { duration: Theme.ms(240); easing.type: Easing.OutBack } }
+                    }
+                    Txt { visible: !root.narrow; text: row.modelData.label; kind: "strong"; font.weight: Font.Medium; color: row.here ? Theme.c.ink : Theme.c.soft; anchors.verticalCenter: parent.verticalCenter }
+                }
+                MouseArea {
+                    id: press
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: root.over = row.index
+                    onExited: if (root.over === row.index) root.over = -1
+                    onClicked: root.picked(row.modelData.id)
+                }
+                Hint { text: root.narrow ? row.modelData.label : ""; shown: press.containsMouse; x: row.width + 8; y: 4 }
+            }
+        }
+    }
+    Column {
+        // The Live page has its own large button.
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
+        spacing: 12
+        opacity: root.page === "session" ? 0 : 1
+        enabled: opacity > 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+        Voice { visible: !root.narrow; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 12; height: 30; bars: 21; thick: 2.4; level: Live.level; open: Live.on }
+        Push {
+            visible: !root.narrow
+            width: parent.width
+            text: Live.on ? "Stop listening" : "Start listening"
+            icon: Live.on ? "square" : "play"
+            kind: Live.on ? "plain" : "main"
+            busy: Live.state === "starting"
+            onClicked: Live.toggle()
+        }
+        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: Live.on ? "square" : "play"; hint: Live.on ? "Stop listening" : "Start listening"; on: Live.on; onClicked: Live.toggle() }
+    }
+}
