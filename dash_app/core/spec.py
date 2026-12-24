@@ -131,6 +131,7 @@ _KEYS = [Setting(f"hotkey.{name}", chord, env) for name, (chord, env) in HOTKEYS
 _APP = [
     Setting("app.theme", "system", choices=("system", "light", "dark")),
     Setting("app.reduce_motion", False),
+    Setting("app.keep_running", True),
     Setting("app.welcomed", False),
     Setting("app.welcome_step", 0, low=0, high=20),
     Setting("app.seen_edition", ""),
