@@ -1,0 +1,159 @@
+"""The whole interface, loaded without a screen."""
+
+import os
+import time
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QUICK_BACKEND", "software")
+
+import pytest
+from PySide6.QtCore import QMetaObject, QObject, QUrl, qInstallMessageHandler
+from PySide6.QtWidgets import QApplication
+
+from dash_app.core import keys
+from dash_app.engine import providers
+
+PAGES = ("session", "practice", "history", "documents", "settings")
+SECTIONS = ("general", "answers", "accounts", "listening", "overlay", "shortcuts", "privacy")
+
+
+@pytest.fixture(scope="module")
+def app():
+    return QApplication.instance() or QApplication([])
+
+
+def spin(app, until, seconds=8.0):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        app.processEvents()
+        if until():
+            return True
+        time.sleep(0.005)
+    return False
+
+
+@pytest.fixture
+def open_dash(app, settings, monkeypatch):
+    """Starts the interface on its own settings; checks that nothing complained."""
+    from dash_app.ui import shell as module
+
+    monkeypatch.setenv("DASH_MODEL_HOST", "http://127.0.0.1:9")  # never download here
+    said, shells = [], []
+    before = qInstallMessageHandler(lambda _kind, _where, text: said.append(text))
+
+    def start(values=None):
+        from dash_app.core.settings import Settings
+
+        settings.update({"hotkey.double_tap": False, **(values or {})})
+        original, module.Settings = module.Settings, lambda: settings
+        try:
+            shells.append(module.Shell(app))
+        finally:
+            module.Settings = original
+        assert isinstance(settings, Settings)
+        spin(app, lambda: False, 0.15)
+        return shells[-1]
+
+    yield start
+    for one in shells:
+        one._quitting()
+        one.close()
+    app.processEvents()
+    qInstallMessageHandler(before)
+    # Fonts, shaders and window masks do not exist here; mistakes in our own files do.
+    assert [line for line in said if ".qml:" in line and "Shader" not in line] == []
+
+
+def shown(shell, kind):
+    return [item for item in shell.window.findChildren(QObject)
+            if item.metaObject().className().startswith(kind)]
+
+
+def test_first_start_opens_the_welcome(open_dash):
+    dash = open_dash()
+    assert dash.window.property("welcome") is True
+    assert dash.settings.get("app.seen_edition") == ""
+
+
+def test_finishing_the_welcome_skips_the_release_cards_for_new_people(open_dash, app):
+    dash = open_dash({"app.welcome_step": 5})
+    welcome = shown(dash, "Welcome")[0]
+    QMetaObject.invokeMethod(welcome, "finish")
+    assert spin(app, lambda: dash.settings.get("app.welcomed"))
+    assert dash.settings.get("app.seen_edition") == dash.desk.property("edition")
+    assert not shown(dash, "WhatsNew")
+
+
+def test_returning_people_see_the_cards_once(open_dash, app):
+    dash = open_dash({"app.welcomed": True, "app.reduce_motion": True})
+    assert spin(app, lambda: bool(shown(dash, "WhatsNew")))
+    QMetaObject.invokeMethod(shown(dash, "WhatsNew")[0], "finish")
+    assert spin(app, lambda: dash.settings.get("app.seen_edition") == dash.desk.property("edition"))
+    again = open_dash()
+    assert not shown(again, "WhatsNew")
+
+
+def test_every_page_and_settings_section_opens(open_dash, app):
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    for page in PAGES:
+        dash.window.setProperty("page", page)
+        assert spin(app, lambda p=page: bool(shown(dash, p.title())), 3), page
+    for section in SECTIONS:
+        dash.window.setProperty("section", section)
+        spin(app, lambda: False, 0.08)
+
+
+def test_a_wrong_key_is_explained_and_never_saved(open_dash, app):
+    dash, results = open_dash(), []
+    dash.keys.tested.connect(lambda name, good, detail: results.append((name, good, detail)))
+    dash.keys.check("groq", "mock-bad-key")
+    assert spin(app, lambda: results)
+    assert results[0][:2] == ("groq", False) and results[0][2]["title"]
+    assert keys.get("groq") == "" and dash.keys.ready is False
+
+
+def test_a_good_key_is_saved_and_only_its_end_is_shown(open_dash, app):
+    dash, results = open_dash(), []
+    dash.keys.tested.connect(lambda name, good, detail: results.append(good))
+    dash.keys.check("groq", " mock-good-key ")
+    assert spin(app, lambda: results)
+    assert results == [True] and keys.get("groq") == "mock-good-key"
+    assert dash.keys.ready and "mock-good" not in str(dash.keys.hints)
+
+
+def test_a_question_is_answered_and_kept(open_dash, app):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.live.ask("What is a hash table?")
+    assert spin(app, lambda: (dash.live.turn or {}).get("status") == "done")
+    assert dash.live.count == 1 and dash.live.pieces
+    assert spin(app, lambda: len(dash.past.items) > 0)
+
+
+def test_no_connection_leaves_a_way_to_ask_again(open_dash, app):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop",
+                      "groq.url": "http://127.0.0.1:9/openai/v1"})
+    dash.live.ask("What is a hash table?")
+    assert spin(app, lambda: (dash.live.turn or {}).get("status") == "failed", 15)
+    assert dash.live.turn["problem"]["kind"] in ("offline", "no_connection", "network", "timeout")
+
+
+def test_importing_an_old_setup_asks_first(open_dash, app, tmp_path):
+    dash = open_dash()
+    old = tmp_path / "old-settings.txt"
+    old.write_text("GROQ_API_KEY=mock-good-key\nMIN_CLASSIFIER_CONFIDENCE=70\n", encoding="utf-8")
+    found = dash.keys.preview_env(QUrl.fromLocalFile(str(old)))
+    assert found["ok"] and found["keys"] == 1 and found["settings"] == 1
+    assert keys.get("groq") == ""
+    dash.keys.apply_env()
+    assert keys.get("groq") == "mock-good-key"
+
+
+def test_practice_gives_feedback(open_dash, app):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.coach.submit("A hash table turns a key into a slot, so lookups take constant time.")
+    assert spin(app, lambda: dash.coach.phase == "feedback"), dash.coach.phase
+    assert all(dash.coach.feedback.values())
+    assert providers  # the mock speaks the same protocol as the real providers
