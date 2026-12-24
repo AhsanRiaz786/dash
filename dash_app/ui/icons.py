@@ -58,13 +58,13 @@ class ShotProvider(QQuickImageProvider):
 
 def logo(size: int, ink: str, bar: str, plate: str = "") -> QImage:
     """The mark: a dash that opens into a voice and closes again."""
-    parts = [(1.5, 5.0, 2.2), (7.9, 2.2, 8.0), (10.9, 2.2, 15.0), (13.9, 2.2, 8.0),
-             (17.5, 5.0, 2.2)]
+    parts = [(0.6, 4.6, 3.0), (6.5, 3.0, 9.0), (10.5, 3.0, 17.0), (14.5, 3.0, 9.0),
+             (18.8, 4.6, 3.0)]
     shapes = "".join(
-        f'<rect x="{x}" y="{12 - tall / 2:.2f}" width="{wide}" height="{tall}" rx="1.1" '
+        f'<rect x="{x}" y="{12 - tall / 2:.2f}" width="{wide}" height="{tall}" rx="1.5" '
         f'fill="{bar if number == 2 else ink}"/>' for number, (x, wide, tall) in enumerate(parts))
     if plate:
         shapes = (f'<rect width="24" height="24" rx="5.6" fill="{plate}"/>'
-                  f'<g transform="translate(12 12) scale(.78) translate(-12 -12)">{shapes}</g>')
+                  f'<g transform="translate(12 12) scale(.74) translate(-12 -12)">{shapes}</g>')
     return draw(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{shapes}</svg>',
                 QSize(size, size))

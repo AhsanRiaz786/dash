@@ -11,14 +11,14 @@ Item {
     width: size; height: size
     Accessible.ignored: true
     Repeater {
-        model: [[1.5, 5, 2.2], [7.9, 2.2, 8], [10.9, 2.2, 15], [13.9, 2.2, 8], [17.5, 5, 2.2]]
+        model: [[0.6, 4.6, 3], [6.5, 3, 9], [10.5, 3, 17], [14.5, 3, 9], [18.8, 4.6, 3]]
         Rectangle {
             required property var modelData
             required property int index
             x: modelData[0] * root.u; width: modelData[1] * root.u
-            height: (root.shut ? 2.2 : modelData[2]) * root.u
+            height: (root.shut ? 3 : modelData[2]) * root.u
             y: (root.size - height) / 2
-            radius: 1.1 * root.u
+            radius: 1.5 * root.u
             color: index === 2 ? root.hot : root.ink
             Behavior on height { enabled: Theme.motion; SpringAnimation { spring: 4; damping: 0.25; mass: 0.7 } }
         }
