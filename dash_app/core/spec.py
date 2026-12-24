@@ -135,6 +135,7 @@ _APP = [
     Setting("app.welcomed", False),
     Setting("app.welcome_step", 0, low=0, high=20),
     Setting("app.seen_edition", ""),
+    Setting("app.guided", False),
 ]
 
 ALL = _ANSWERS + _AUDIO + _OVERLAY + _DOCUMENTS + _PRIVACY + _KEYS + _APP

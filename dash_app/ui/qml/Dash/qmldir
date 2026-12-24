@@ -15,6 +15,7 @@ CornerPicker 1.0 CornerPicker.qml
 DocumentDrop 1.0 DocumentDrop.qml
 Empty 1.0 Empty.qml
 Field 1.0 Field.qml
+FirstTime 1.0 FirstTime.qml
 Flip 1.0 Flip.qml
 FocusRing 1.0 FocusRing.qml
 Group 1.0 Group.qml
