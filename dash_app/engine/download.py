@@ -1,0 +1,98 @@
+"""Download model files with progress, resume and a checksum."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import threading
+from pathlib import Path
+from typing import Callable, Iterable
+
+import requests
+
+from dash_app.core import log
+from dash_app.engine.catalog import Model, ModelFile
+
+_log = log.get("download")
+_CHUNK = 1 << 18
+Progress = Callable[[int, int], None]
+
+
+class DownloadError(RuntimeError):
+    """The message is written for the person using the app."""
+
+
+class Cancelled(Exception):
+    pass
+
+
+def _host() -> str:
+    return os.environ.get("DASH_MODEL_HOST", "https://huggingface.co").rstrip("/")
+
+
+def _digest(path: Path) -> "hashlib._Hash":
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        while block := handle.read(_CHUNK * 4):
+            digest.update(block)
+    return digest
+
+
+def _fetch(model: Model, item: ModelFile, cancel: threading.Event,
+           on_bytes: Callable[[int], None]) -> None:
+    target = model.folder / Path(item.path).name
+    if target.is_file() and target.stat().st_size == item.size:
+        on_bytes(item.size)
+        return
+    partial = target.with_name(target.name + ".part")
+    have = partial.stat().st_size if partial.exists() else 0
+    if have > item.size:
+        partial.unlink()
+        have = 0
+    on_bytes(have)
+    if have < item.size:
+        url = f"{_host()}/{model.repo}/resolve/{model.revision}/{item.path}"
+        headers = {"Range": f"bytes={have}-"} if have else {}
+        with requests.get(url, headers=headers, stream=True, timeout=(10, 30)) as reply:
+            reply.raise_for_status()
+            if have and reply.status_code != 206:  # the server ignored the resume request
+                on_bytes(-have)
+                have = 0
+            with open(partial, "ab" if have else "wb") as out:
+                for block in reply.iter_content(_CHUNK):
+                    if cancel.is_set():
+                        raise Cancelled
+                    out.write(block)
+                    on_bytes(len(block))
+    if partial.stat().st_size != item.size or (
+            item.sha256 and _digest(partial).hexdigest() != item.sha256):
+        partial.unlink()
+        raise DownloadError("A file arrived damaged. Try the download again.")
+    os.replace(partial, target)
+
+
+def download(models: Iterable[Model], on_progress: Progress, cancel: threading.Event) -> None:
+    """Fetch every missing file. `on_progress(done, total)` counts bytes."""
+    models = list(models)
+    total = sum(model.size for model in models)
+    done = 0
+
+    def count(amount: int) -> None:
+        nonlocal done
+        done += amount
+        on_progress(done, total)
+
+    try:
+        for model in models:
+            model.folder.mkdir(parents=True, exist_ok=True)
+            for item in model.files:
+                _fetch(model, item, cancel, count)
+    except (requests.ConnectionError, requests.Timeout) as error:
+        _log.warning("Download interrupted: %s", type(error).__name__)
+        raise DownloadError(
+            "The connection dropped. Your progress is kept, so you can carry on.") from error
+    except requests.HTTPError as error:
+        code = error.response.status_code if error.response is not None else "?"
+        raise DownloadError(f"The download server answered with an error ({code}).") from error
+    except OSError as error:
+        raise DownloadError("Dash could not write the files. Check your free disk space.") from error
