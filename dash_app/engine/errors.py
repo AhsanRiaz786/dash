@@ -1,0 +1,53 @@
+"""What can go wrong when asking for an answer, in words a person can act on."""
+
+from __future__ import annotations
+
+
+class AnswerError(RuntimeError):
+    """`kind` drives the interface; `message` and `fix` are shown as they are."""
+
+    def __init__(self, kind: str, message: str, fix: str = "") -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.message = message
+        self.fix = fix
+
+
+def no_key(name: str) -> AnswerError:
+    return AnswerError("no_key", f"There is no {name} key yet.", "Add one in Settings, Models.")
+
+
+def offline(name: str) -> AnswerError:
+    return AnswerError("offline", f"Dash can't reach {name}.",
+                       "Check your internet connection, then try again.")
+
+
+def timeout(name: str) -> AnswerError:
+    return AnswerError("timeout", f"{name} took too long to answer.",
+                       "Try again, or pick a faster model in Settings, Models.")
+
+
+def empty(name: str) -> AnswerError:
+    return AnswerError("empty", f"{name} sent back an empty answer.", "Ask again.")
+
+
+def from_status(name: str, status: int, detail: str = "") -> AnswerError:
+    """Turn an HTTP status into the matching problem."""
+    lowered = detail.lower()
+    if status in (401, 403) or (status == 400 and "api key" in lowered):
+        return AnswerError("bad_key", f"{name} did not accept your key.",
+                           "Check it in Settings, Models, or create a new one.")
+    if status == 404 or "decommissioned" in lowered or "model_not_found" in lowered:
+        return AnswerError("model_gone", f"{name} no longer offers this model.",
+                           "Pick another one in Settings, Models.")
+    if status == 429:
+        return AnswerError("limit", f"You have reached your {name} limit for now.",
+                           "Wait a minute, or switch provider.")
+    if status == 413:
+        return AnswerError("too_big", "That was too much to send at once.",
+                           "Select less text, or a smaller part of the screen.")
+    if status >= 500:
+        return AnswerError("server", f"{name} is having problems.",
+                           "Try again in a moment, or switch provider.")
+    return AnswerError("rejected", f"{name} could not handle this request ({status}).",
+                       "Try another model in Settings, Models.")

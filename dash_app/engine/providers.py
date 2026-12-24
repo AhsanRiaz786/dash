@@ -1,0 +1,189 @@
+"""Talk to Groq, Gemini and Ollama over their streaming HTTP interfaces.
+
+A conversation is a list of `Message`. Each provider turns it into its own
+format. Keys always travel in headers, never in a URL, so they cannot end up
+in an error message or a log.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+from dataclasses import dataclass
+from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
+
+import requests
+
+from dash_app.engine import errors
+
+NAMES = {"groq": "Groq", "gemini": "Gemini", "ollama": "Ollama"}
+OnText = Callable[[str], None]
+
+
+@dataclass(frozen=True)
+class Message:
+    role: str                                 # system, user or assistant
+    text: str
+    image: Optional[Tuple[str, str]] = None   # (mime type, base64 data)
+
+
+@dataclass(frozen=True)
+class Request:
+    provider: str
+    url: str
+    model: str
+    key: str = ""
+    max_tokens: int = 1024
+    creativity: float = 0.2
+    timeout: int = 45
+
+
+def _events(reply: requests.Response, cancel: threading.Event) -> Iterator[dict]:
+    """Decode server-sent events as UTF-8, as soon as each line arrives."""
+    pending = b""
+    for block in reply.iter_content(chunk_size=None):
+        if cancel.is_set():
+            return
+        pending += block
+        *lines, pending = pending.split(b"\n")
+        for line in lines:
+            data = line.strip()
+            if not data.startswith(b"data:"):
+                continue
+            data = data[5:].strip()
+            if data in (b"", b"[DONE]"):
+                continue
+            try:
+                yield json.loads(data)
+            except ValueError:
+                continue
+
+
+def _chat_body(request: Request, messages: Sequence[Message]) -> dict:
+    """The chat format that Groq and Ollama share."""
+    out: List[dict] = []
+    for message in messages:
+        content: object = message.text
+        if message.image:
+            mime, data = message.image
+            content = [{"type": "text", "text": message.text},
+                       {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}}]
+        out.append({"role": message.role, "content": content})
+    body = {"model": request.model, "messages": out, "stream": True,
+            "temperature": request.creativity, "max_tokens": request.max_tokens}
+    if request.provider == "groq":
+        body["max_completion_tokens"] = body.pop("max_tokens")
+        if "gpt-oss" in request.model:
+            # These models think first; keep that short and give it its own room.
+            body["max_completion_tokens"] += 600
+            body.update(reasoning_effort="low", include_reasoning=False)
+        elif request.model.startswith("qwen/"):
+            body["reasoning_effort"] = "none"
+    return body
+
+
+def _gemini_body(request: Request, messages: Sequence[Message]) -> dict:
+    system = "\n\n".join(m.text for m in messages if m.role == "system")
+    contents = []
+    for message in messages:
+        if message.role == "system":
+            continue
+        parts: List[dict] = [{"text": message.text}]
+        if message.image:
+            mime, data = message.image
+            parts.append({"inline_data": {"mime_type": mime, "data": data}})
+        contents.append({"role": "model" if message.role == "assistant" else "user",
+                         "parts": parts})
+    config: Dict[str, object] = {"maxOutputTokens": request.max_tokens + 600}
+    if request.model.startswith("gemini-3"):
+        config["thinkingConfig"] = {"thinkingLevel": "low"}
+    else:
+        config["temperature"] = request.creativity
+    return {"systemInstruction": {"parts": [{"text": system}]},
+            "contents": contents, "generationConfig": config}
+
+
+def _delta(provider: str, event: dict) -> str:
+    try:
+        if provider == "gemini":
+            parts = event["candidates"][0]["content"]["parts"]
+            return "".join(part.get("text", "") for part in parts if not part.get("thought"))
+        return event["choices"][0]["delta"].get("content") or ""
+    except (KeyError, IndexError, TypeError):
+        return ""
+
+
+def _headers(provider: str, key: str) -> Dict[str, str]:
+    if not key:
+        return {}
+    return {"x-goog-api-key": key} if provider == "gemini" else {"Authorization": f"Bearer {key}"}
+
+
+def _detail(reply: requests.Response) -> str:
+    try:
+        return str(reply.json().get("error", ""))[:300]
+    except ValueError:
+        return ""
+
+
+def stream(request: Request, messages: Sequence[Message], on_text: OnText,
+           cancel: Optional[threading.Event] = None) -> str:
+    """Ask for an answer. `on_text` receives the whole answer so far, repeatedly."""
+    name = NAMES[request.provider]
+    cancel = cancel or threading.Event()
+    if request.provider != "ollama" and not request.key:
+        raise errors.no_key(name)
+    base = request.url.rstrip("/")
+    if request.provider == "gemini":
+        url = f"{base}/models/{request.model}:streamGenerateContent?alt=sse"
+        body = _gemini_body(request, messages)
+    else:
+        url = f"{base}/v1/chat/completions" if request.provider == "ollama" \
+            else f"{base}/chat/completions"
+        body = _chat_body(request, messages)
+    answer = ""
+    try:
+        with requests.post(url, json=body, headers=_headers(request.provider, request.key),
+                           timeout=(8, request.timeout), stream=True) as reply:
+            if reply.status_code != 200:
+                raise errors.from_status(name, reply.status_code, _detail(reply))
+            for event in _events(reply, cancel):
+                if cancel.is_set():
+                    break
+                piece = _delta(request.provider, event)
+                if piece:
+                    answer += piece
+                    on_text(answer)
+    except requests.Timeout as error:
+        raise errors.timeout(name) from error
+    except requests.RequestException as error:
+        raise errors.offline(name) from error
+    if not answer.strip() and not cancel.is_set():
+        raise errors.empty(name)
+    return answer.strip()
+
+
+def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[str]:
+    """List the models a key can use. Doubles as the "test my key" check."""
+    name = NAMES[provider]
+    if provider != "ollama" and not key:
+        raise errors.no_key(name)
+    base = url.rstrip("/")
+    path = f"{base}/v1/models" if provider == "ollama" else f"{base}/models"
+    params = {"pageSize": 200} if provider == "gemini" else None
+    try:
+        reply = requests.get(path, params=params, headers=_headers(provider, key),
+                             timeout=(8, timeout))
+    except requests.Timeout as error:
+        raise errors.timeout(name) from error
+    except requests.RequestException as error:
+        raise errors.offline(name) from error
+    if reply.status_code != 200:
+        raise errors.from_status(name, reply.status_code, _detail(reply))
+    data = reply.json()
+    if provider == "gemini":
+        return sorted(m["name"].removeprefix("models/") for m in data.get("models", [])
+                      if "generateContent" in m.get("supportedGenerationMethods", []))
+    skip = ("whisper", "guard", "orpheus", "tts", "embed")
+    return sorted(m["id"] for m in data.get("data", [])
+                  if not any(word in m["id"].lower() for word in skip))
