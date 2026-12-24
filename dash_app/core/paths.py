@@ -36,7 +36,8 @@ def settings_file() -> Path:
 
 
 def models_dir() -> Path:
-    return sub_dir("models")
+    override = os.environ.get("DASH_MODELS", "").strip()
+    return Path(override) if override else sub_dir("models")
 
 
 def documents_dir() -> Path:
