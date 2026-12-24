@@ -1,0 +1,244 @@
+"""The running session, as the interface sees it."""
+
+from __future__ import annotations
+
+import base64
+import re
+import time
+from typing import Any, List
+
+from PySide6.QtCore import Property, QBuffer, QIODevice, QTimer, Signal, Slot
+from PySide6.QtGui import QImage
+
+from dash_app.engine.session import Session
+from dash_app.ui.bridge.base import Bridge, problem
+
+_CODE = re.compile(r"```([\w+#.-]*)\n?(.*?)(?:```|\Z)", re.DOTALL)
+
+
+def pieces(text: str) -> List[dict]:
+    """Split an answer into prose and code, including a code block still being written."""
+    out, end = [], 0
+    for match in _CODE.finditer(text):
+        before = text[end:match.start()].strip()
+        if before:
+            out.append({"code": False, "text": before, "language": ""})
+        out.append({"code": True, "text": match.group(2).rstrip(), "language": match.group(1)})
+        end = match.end()
+    after = text[end:].strip()
+    if after:
+        out.append({"code": False, "text": after, "language": ""})
+    return out
+
+
+class Live(Bridge):
+    state_changed = Signal()
+    level_changed = Signal()
+    heard_changed = Signal()
+    turn_changed = Signal()
+    problem_changed = Signal()
+    asked = Signal()
+    answered = Signal()
+
+    def __init__(self, session: Session) -> None:
+        super().__init__()
+        self._session = session
+        self._turns: List[dict] = []
+        self._index = -1
+        self._level, self._source, self._heard, self._waiting = 0.0, "", "", ""
+        self._problem: Any = None
+        self._draw = QTimer(self, interval=40, singleShot=True)
+        self._draw.timeout.connect(self.turn_changed)
+
+    # Called by the session, on any thread.
+    def receive(self, name: str, value: Any) -> None:
+        self.later(lambda _v: getattr(self, f"_on_{name}")(value))
+
+    def _on_state(self, _state: str) -> None:
+        if _state == "off":
+            self._level, self._heard = 0.0, ""
+            self.level_changed.emit()
+            self.heard_changed.emit()
+        elif _state == "listening":
+            self._set_problem(None)
+        self.state_changed.emit()
+
+    def _on_level(self, level: float) -> None:
+        # Rises at once and falls gently, so the bars look like a voice.
+        self._level = max(level, self._level * 0.82) if level < self._level else level
+        self.level_changed.emit()
+
+    def _on_source(self, label: str) -> None:
+        self._source = label
+        self.state_changed.emit()
+
+    def _on_heard(self, text: str) -> None:
+        self._heard, self._waiting = text, ""
+        self.heard_changed.emit()
+
+    def _on_ignored(self, _text: str) -> None:
+        QTimer.singleShot(1600, lambda: self._on_heard("") if not self._waiting else None)
+
+    def _on_waiting(self, text: str) -> None:
+        self._heard, self._waiting = text, text
+        self.heard_changed.emit()
+
+    def _on_problem(self, error: Exception) -> None:
+        self._set_problem(problem(error))
+
+    def _set_problem(self, value: Any) -> None:
+        self._problem = value
+        self.problem_changed.emit()
+
+    def _on_asked(self, turn: dict) -> None:
+        turn.update(text="", status="thinking", provider="", seconds=0.0, fell_back="",
+                    problem=None, started=time.monotonic())
+        limit = self._session.settings.get("overlay.cards")
+        self._turns = [*self._turns, turn][-limit:]
+        self._index = len(self._turns) - 1
+        self._heard = self._waiting = ""
+        self.heard_changed.emit()
+        self.turn_changed.emit()
+        self.asked.emit()
+
+    def _turn(self, number: int) -> dict:
+        return next((turn for turn in self._turns if turn["id"] == number), {})
+
+    def _on_partial(self, value: dict) -> None:
+        self._turn(value["id"]).update(text=value["text"], status="writing")
+        if not self._draw.isActive():
+            self._draw.start()
+
+    def _on_answered(self, value: dict) -> None:
+        answer = value["answer"]
+        self._turn(value["id"]).update(text=answer.text, status="done", provider=answer.provider,
+                                       seconds=round(answer.seconds, 1), fell_back=answer.fell_back)
+        self.turn_changed.emit()
+        self.answered.emit()
+
+    def _on_failed(self, value: dict) -> None:
+        self._turn(value["id"]).update(status="failed", problem=problem(value["problem"]))
+        self.turn_changed.emit()
+        self.answered.emit()
+
+    def _on_cancelled(self, number: int) -> None:
+        self._turn(number).update(status="stopped")
+        self.turn_changed.emit()
+
+    @Property(str, notify=state_changed)
+    def state(self) -> str:
+        return self._session.state
+
+    @Property(bool, notify=state_changed)
+    def on(self) -> bool:
+        return self._session.state != "off"
+
+    @Property(str, notify=state_changed)
+    def source(self) -> str:
+        return self._source
+
+    @Property(float, notify=level_changed)
+    def level(self) -> float:
+        return self._level
+
+    @Property(str, notify=heard_changed)
+    def heard(self) -> str:
+        return self._heard
+
+    @Property(bool, notify=heard_changed)
+    def waiting(self) -> bool:
+        return bool(self._waiting)
+
+    @Property("QVariant", notify=problem_changed)
+    def problem(self) -> Any:
+        return self._problem
+
+    @Property("QVariant", notify=turn_changed)
+    def turn(self) -> Any:
+        return self._turns[self._index] if self._turns else None
+
+    @Property("QVariant", notify=turn_changed)
+    def pieces(self) -> List[dict]:
+        return pieces(self._turns[self._index]["text"]) if self._turns else []
+
+    @Property(int, notify=turn_changed)
+    def index(self) -> int:
+        return self._index
+
+    @Property(int, notify=turn_changed)
+    def count(self) -> int:
+        return len(self._turns)
+
+    @Slot(str, result="QVariant")
+    def split(self, text: str) -> List[dict]:
+        return pieces(text)
+
+    @Slot()
+    def toggle(self) -> None:
+        if self._session.state == "off":
+            self._set_problem(None)
+            self._session.start()
+        else:
+            # Stopping waits for the listener, so it must not hold up the interface.
+            self.run(self._session.stop)
+
+    @Slot()
+    def stop(self) -> None:
+        self.run(self._session.stop)
+
+    @Slot(str)
+    def ask(self, text: str) -> None:
+        if text.strip():
+            self._session.ask(text.strip())
+
+    @Slot()
+    def ask_waiting(self) -> None:
+        if self._waiting:
+            self._session.ask(self._waiting)
+
+    @Slot(str)
+    def ask_selection(self, text: str) -> None:
+        self._session.ask_selection(text)
+
+    def ask_image(self, image: QImage) -> None:
+        """Shrink to what the models read well, then ask about it."""
+        if max(image.width(), image.height()) > 1600:
+            from PySide6.QtCore import Qt
+            image = image.scaled(1600, 1600, Qt.AspectRatioMode.KeepAspectRatio,
+                                 Qt.TransformationMode.SmoothTransformation)
+        buffer = QBuffer()
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        image.save(buffer, "PNG")
+        self._session.ask_image("image/png", base64.b64encode(bytes(buffer.data())).decode())
+
+    @Slot()
+    def again(self) -> None:
+        """Ask the current question once more."""
+        turn = self.turn
+        if turn and turn["source"] == "voice":
+            self._session.ask(turn["question"])
+        elif turn and turn["source"] == "text":
+            self._session.ask_selection(turn["question"])
+
+    @Slot()
+    def cancel(self) -> None:
+        self._session.cancel_answer()
+
+    @Slot(int)
+    def move(self, step: int) -> None:
+        wanted = min(max(self._index + step, 0), len(self._turns) - 1)
+        if wanted != self._index:
+            self._index = wanted
+            self.turn_changed.emit()
+
+    @Slot()
+    def clear(self) -> None:
+        """Forget the conversation and empty the overlay. Saved history stays."""
+        self._session.cancel_answer()
+        self._session.memory.clear()
+        self._turns, self._index = [], -1
+        self.turn_changed.emit()
+
+    @Slot()
+    def dismiss(self) -> None:
+        self._set_problem(None)
