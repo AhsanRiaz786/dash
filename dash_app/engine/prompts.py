@@ -1,0 +1,105 @@
+"""The instructions sent with every question."""
+
+from __future__ import annotations
+
+from typing import Dict, List, Sequence
+
+from dash_app.engine.providers import Message
+
+_WORDS: Dict[str, Dict[str, str]] = {
+    "spoken": {"short": "30 to 50", "medium": "60 to 100", "long": "120 to 170"},
+    "points": {"short": "25 to 45", "medium": "50 to 90", "long": "100 to 160"},
+    "detailed": {"short": "70 to 110", "medium": "130 to 200", "long": "220 to 340"},
+}
+
+_STYLE = {
+    "spoken": (
+        "Write the way a clear, friendly person talks. Use full sentences that are easy to say "
+        "out loud. No lists, headings or symbols. Say 'linear time', not 'O(n)'."),
+    "points": (
+        "Give three to five short points, one per line, each starting with '- '. Put the two or "
+        "three words that matter most in **bold**. Start with the direct answer."),
+    "detailed": (
+        "Start with the direct answer, then explain how it works and why it matters, with one "
+        "concrete example and the main trade-off. Use short paragraphs."),
+}
+
+_BASE = """\
+You help someone answer questions during practice interviews, study sessions and meetings.
+Answer the question they were asked, so they can understand it and reply in their own words.
+
+Rules
+- Get the facts right. If you are not sure of a detail, leave it out instead of guessing.
+- If the question names a technology, answer for that technology.
+- Start with the answer. No greeting, no restating the question, no comment about yourself.
+- If the question came through garbled, answer its most likely meaning.
+- Use the notes only where they fit this question. Ignore the rest.
+- Never invent experience, employers, projects or numbers for this person.
+"""
+
+_PERSONAL = """\
+This is a question about the person. Answer in the first person, warmly and honestly, using only
+the background below. For "tell me about a time" questions, give the situation, what they did and
+what came of it. If the background does not cover it, suggest what kind of true example to use.
+
+Background
+{background}
+"""
+
+_SCREEN = """\
+The question is on a screen: text, code or a diagram.
+- For a coding problem, give the approach and why it works, the time and space cost, then working
+  code in a fenced block in the language shown (Python if none), then the edge cases to mention.
+- For code with a fault, name the fault, say why it fails, then show the corrected lines.
+- For anything else, answer it directly.
+"""
+
+_PRACTICE = """\
+You are a kind, exact interview coach. Someone answered a practice question out loud. The answer
+was transcribed, so ignore small transcription slips. Reply with exactly these three lines and
+nothing else, each under 30 words:
+WORKED: what was good, with a detail from their answer
+IMPROVE: the one change that would help most
+TRY: one or two sentences they could say next time, in their own voice
+"""
+
+
+def _length(style: str, length: str) -> str:
+    return f"Aim for {_WORDS[style][length]} words. {_STYLE[style]}"
+
+
+def question(text: str, *, personal: bool, passages: Sequence[str], about: str,
+             history: Sequence[Message], style: str, length: str) -> List[Message]:
+    """A spoken question, with the person's documents as context."""
+    system = _BASE + "\n" + _length(style, length)
+    if personal:
+        background = "\n\n".join(filter(None, [about.strip(), *passages])) or "Nothing added yet."
+        system += "\n\n" + _PERSONAL.format(background=background)
+        asked = f'Question: "{text}"'
+    else:
+        notes = "\n\n".join(passages)
+        asked = f"Question: {text}" + (f"\n\nNotes that may help:\n{notes}" if notes else "")
+    return [Message("system", system), *history, Message("user", asked)]
+
+
+def selection(text: str, *, about: str, history: Sequence[Message], length: str) -> List[Message]:
+    """Text the person selected in another app."""
+    return [Message("system", _screen_system(about, length)), *history,
+            Message("user", f"The selected text:\n\n{text}")]
+
+
+def image(mime: str, data: str, *, about: str, history: Sequence[Message],
+          length: str) -> List[Message]:
+    """A picture of the screen, or of part of it."""
+    return [Message("system", _screen_system(about, length)), *history,
+            Message("user", "Answer the question in this screenshot.", (mime, data))]
+
+
+def _screen_system(about: str, length: str) -> str:
+    system = f"{_BASE}\n{_SCREEN}\n{_length('detailed', length)}"
+    return system + (f"\n\nAbout the person:\n{about.strip()}" if about.strip() else "")
+
+
+def practice(asked: str, answered: str) -> List[Message]:
+    return [Message("system", _PRACTICE),
+            Message("user", f"Question: {asked}\n\nTheir answer: {answered}")]
