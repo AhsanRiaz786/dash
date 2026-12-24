@@ -14,7 +14,7 @@ class AnswerError(RuntimeError):
 
 
 def no_key(name: str) -> AnswerError:
-    return AnswerError("no_key", f"There is no {name} key yet.", "Add one in Settings, Models.")
+    return AnswerError("no_key", f"There is no {name} key yet.", "Add one in Settings, Keys.")
 
 
 def offline(name: str) -> AnswerError:
@@ -24,7 +24,7 @@ def offline(name: str) -> AnswerError:
 
 def timeout(name: str) -> AnswerError:
     return AnswerError("timeout", f"{name} took too long to answer.",
-                       "Try again, or pick a faster model in Settings, Models.")
+                       "Try again, or pick a faster model in Settings, Keys.")
 
 
 def empty(name: str) -> AnswerError:
@@ -36,10 +36,10 @@ def from_status(name: str, status: int, detail: str = "") -> AnswerError:
     lowered = detail.lower()
     if status in (401, 403) or (status == 400 and "api key" in lowered):
         return AnswerError("bad_key", f"{name} did not accept your key.",
-                           "Check it in Settings, Models, or create a new one.")
+                           "Copy it again, or create a new one.")
     if status == 404 or "decommissioned" in lowered or "model_not_found" in lowered:
         return AnswerError("model_gone", f"{name} no longer offers this model.",
-                           "Pick another one in Settings, Models.")
+                           "Pick another one in Settings, Keys.")
     if status == 429:
         return AnswerError("limit", f"You have reached your {name} limit for now.",
                            "Wait a minute, or switch provider.")
@@ -50,4 +50,4 @@ def from_status(name: str, status: int, detail: str = "") -> AnswerError:
         return AnswerError("server", f"{name} is having problems.",
                            "Try again in a moment, or switch provider.")
     return AnswerError("rejected", f"{name} could not handle this request ({status}).",
-                       "Try another model in Settings, Models.")
+                       "Try another model in Settings, Keys.")

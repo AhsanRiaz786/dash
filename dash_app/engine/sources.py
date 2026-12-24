@@ -71,7 +71,7 @@ class Microphone(Source):
             if device["max_input_channels"] > 0 and wanted in device["name"].lower():
                 return index
         raise AudioError(f"“{self._name}” is not connected.",
-                         "Plug it in, or choose another microphone in Settings, Audio.")
+                         "Plug it in, or choose another microphone in Settings, Listening.")
 
     def start(self, on_block: OnBlock) -> None:
         import sounddevice

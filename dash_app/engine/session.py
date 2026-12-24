@@ -90,7 +90,7 @@ class Session:
         model = self.settings.get("audio.model")
         if not all(item.ready for item in needed(model)):
             raise AnswerError("no_models", "The speech files are not on this computer yet.",
-                              "Download them in Settings, Audio.")
+                              "Download them in Settings, Listening.")
         self.transcriber.load(model)
         self._embedder.load()
         if self._classifier is None:
