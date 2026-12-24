@@ -1,0 +1,156 @@
+"""A stand-in for Groq, Gemini and Ollama, for tests and demos.
+
+    python tools/mock_provider.py            # http://127.0.0.1:8899
+
+Point the server addresses in Settings, Models at it:
+Groq http://127.0.0.1:8899/openai/v1, Gemini http://127.0.0.1:8899/v1beta,
+Ollama http://127.0.0.1:8899. The key decides what happens:
+
+    mock-good-key       answers
+    mock-bad-key        refused
+    mock-limit-key      over its limit
+    mock-broken-key     server error
+    mock-slow-key       answers after a long pause
+    mock-empty-key      sends nothing back
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ANSWERS = {
+    r"hash|collision": (
+        "A hash table turns each key into a number and uses that number to pick a slot, so finding "
+        "a value usually takes the same short time however much you store. When two keys land in "
+        "the same slot, that is a collision. Most tables keep a small list in that slot, or try "
+        "the next free one. Lookups stay fast as long as the table grows before it gets crowded."),
+    r"yourself|background": (
+        "I'm a full-stack developer who enjoys turning a vague problem into something people use "
+        "every day. Most of my recent work has been in React and Node, where I look after a "
+        "feature from the first sketch to the moment it is live. I like teams that talk openly "
+        "and ship in small steps, and I'm looking for a place where I can own more of the product."),
+    r"tcp|udp": (
+        "TCP sets up a connection and makes sure everything arrives, in order, by sending lost "
+        "pieces again. UDP just sends and moves on, so it is quicker but makes no promises. I'd "
+        "use TCP for a payment or a web page, and UDP for a live call, where a late packet is "
+        "worse than a missing one."),
+    r"index": (
+        "An index is a sorted copy of one or more columns, so the database can jump to the rows "
+        "it needs instead of reading the whole table. The price is slower writes and more "
+        "storage. I'd add one for columns we filter or join on often, then check the query plan "
+        "to make sure it is used."),
+    r"screenshot|two ?sum|selected text": (
+        "Keep a table of the numbers you have already seen. For each new number, check whether "
+        "the one that completes the target is in the table. That needs a single pass.\n\n"
+        "```python\ndef two_sum(numbers, target):\n    seen = {}\n"
+        "    for i, n in enumerate(numbers):\n        if target - n in seen:\n"
+        "            return [seen[target - n], i]\n        seen[n] = i\n```\n\n"
+        "**Cost:** linear time and linear space. **Mention:** repeated numbers, and no match."),
+}
+DEFAULT = (
+    "Start with the short answer, then give one reason and one example. That shape works for "
+    "almost any question, and it gives the other person an easy place to ask for more.")
+FEEDBACK = (
+    "WORKED: You gave the direct answer first and backed it with a real example.\n"
+    "IMPROVE: Say what the approach costs, so they know you have weighed it.\n"
+    "TRY: It's usually constant time, but if the table gets crowded it slows down, so I'd grow it early.")
+MODELS = {"groq": ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b", "whisper-large-v3"],
+          "gemini": ["gemini-3.8-flash", "gemini-3.5-flash-lite"], "ollama": ["llama3.2:3b"]}
+FAULTS = {"mock-bad-key": (401, "Invalid API Key"), "mock-limit-key": (429, "Rate limit reached"),
+          "mock-broken-key": (503, "Service unavailable")}
+
+
+def pick(question: str, system: str) -> str:
+    if "WORKED:" in system:
+        return FEEDBACK
+    for pattern, answer in ANSWERS.items():
+        if re.search(pattern, question, re.IGNORECASE):
+            return answer
+    return DEFAULT
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    pace = 0.028     # seconds between words
+    requests: list = []  # what was asked, for tests
+
+    def log_message(self, *_args) -> None:
+        pass
+
+    def _key(self) -> str:
+        return (self.headers.get("x-goog-api-key")
+                or self.headers.get("Authorization", "").removeprefix("Bearer "))
+
+    def _json(self, status: int, body: dict) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _refuse(self) -> bool:
+        fault = FAULTS.get(self._key())
+        if fault:
+            self._json(fault[0], {"error": {"message": fault[1]}})
+        return bool(fault)
+
+    def do_GET(self) -> None:
+        if self._refuse():
+            return
+        if self.path.startswith("/v1beta"):
+            self._json(200, {"models": [{"name": f"models/{name}", "supportedGenerationMethods":
+                                         ["generateContent"]} for name in MODELS["gemini"]]})
+        else:
+            kind = "groq" if self.path.startswith("/openai") else "ollama"
+            self._json(200, {"data": [{"id": name} for name in MODELS[kind]]})
+
+    def do_POST(self) -> None:
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        Handler.requests.append({"path": self.path, "body": body})
+        if self._refuse():
+            return
+        gemini = self.path.startswith("/v1beta")
+        model = self.path.split("/models/")[-1].split(":")[0] if gemini else body["model"]
+        if "retired" in model:
+            self._json(404, {"error": {"message": "model_not_found", "code": "model_not_found"}})
+            return
+        if gemini:
+            system = body["systemInstruction"]["parts"][0]["text"]
+            question = body["contents"][-1]["parts"][0]["text"]
+        else:
+            system = body["messages"][0]["content"]
+            content = body["messages"][-1]["content"]
+            question = content if isinstance(content, str) else content[0]["text"]
+        text = "" if self._key() == "mock-empty-key" else pick(question, system)
+        if self._key() == "mock-slow-key":
+            time.sleep(6)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            for word in re.findall(r"\S+\s*", text):
+                piece = {"candidates": [{"content": {"parts": [{"text": word}]}}]} if gemini \
+                    else {"choices": [{"delta": {"content": word}}]}
+                self.wfile.write(f"data: {json.dumps(piece, ensure_ascii=False)}\n\n".encode())
+                self.wfile.flush()
+                time.sleep(Handler.pace)
+            self.wfile.write(b"data: [DONE]\n\n")
+        except (BrokenPipeError, ConnectionError):
+            pass
+        self.close_connection = True
+
+
+def serve(port: int = 8899) -> ThreadingHTTPServer:
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8899
+    print(f"Mock provider on http://127.0.0.1:{port}")
+    serve(port).serve_forever()
