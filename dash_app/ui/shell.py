@@ -1,0 +1,225 @@
+"""Puts Dash together: engine, windows, tray and shortcuts."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import shiboken6
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QTimer, QUrl, qInstallMessageHandler
+from PySide6.QtGui import QAction, QFontDatabase, QIcon, QPixmap, QWindow
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
+from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+
+import dash_app
+from dash_app.core import keys, log, paths
+from dash_app.core.settings import Settings
+from dash_app.engine.embed import Embedder
+from dash_app.engine.history import History
+from dash_app.engine.library import Library
+from dash_app.engine.session import Session
+from dash_app.system import desktop
+from dash_app.ui import icons
+from dash_app.ui.bridge.coach import Coach, SoundCheck
+from dash_app.ui.bridge.desk import Desk
+from dash_app.ui.bridge.files import Docs, Models, Past
+from dash_app.ui.bridge.live import Live
+from dash_app.ui.bridge.prefs import Keys, Prefs
+
+_log = log.get("shell")
+QML = Path(__file__).parent / "qml"
+
+
+def call(item: QObject, function: str, value: str) -> None:
+    """Run a function that a QML file defines."""
+    QMetaObject.invokeMethod(item, function, Q_ARG("QVariant", value))
+
+
+class Shell(QObject):
+    def __init__(self, app: QApplication) -> None:
+        super().__init__()
+        self.app = app
+        self.settings = Settings()
+        embedder = Embedder()
+        self.library, self.history = Library(embedder), History()
+        self.session = Session(self.settings, self.library, self.history, embedder, self._heard)
+        self._icons, self._shots = icons.IconProvider(), icons.ShotProvider()
+
+        self.prefs, self.keys = Prefs(self.settings), Keys(self.settings)
+        self.models = Models(self.settings)
+        self.docs, self.past = Docs(self.library, self.models), Past(self.history)
+        self.live, self.coach = Live(self.session), Coach(self.session)
+        self.sound = SoundCheck(self.settings)
+        self.desk = Desk(self.settings, self._shots)
+
+        self.engine = QQmlApplicationEngine()
+        self.engine.addImageProvider("icon", self._icons)
+        self.engine.addImageProvider("shot", self._shots)
+        self.engine.addImportPath(str(QML))
+        context = self.engine.rootContext()
+        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Desk"):
+            context.setContextProperty(name, getattr(self, name.lower()))
+        context.setContextProperty("Sound", self.sound)
+        context.setContextProperty("Accounts", self.keys)  # `Keys` belongs to the language
+        self.engine.load(QUrl.fromLocalFile(str(QML / "Main.qml")))
+        if not self.engine.rootObjects():
+            raise RuntimeError("The interface could not be loaded")
+        self.window = self.engine.rootObjects()[0]
+        self.overlay = self.window.findChild(QWindow, "overlay")
+
+        self._tray()
+        self._connect()
+        self.desk.claim()
+        self.desk.look_again()
+
+    def _heard(self, name: str, value) -> None:
+        self.live.receive(name, value)
+
+    def _connect(self) -> None:
+        self.desk.pressed.connect(self._pressed)
+        self.desk.selected.connect(self.live.ask_selection)
+        self.desk.picture.connect(self.live.ask_image)
+        self.live.asked.connect(self.past.refresh)
+        self.live.answered.connect(self.past.refresh)
+        self.live.state_changed.connect(self._update_tray)
+        self.models.finished.connect(self.models.refresh)
+        self.prefs.changed.connect(self._changed)
+        self.app.aboutToQuit.connect(self._quitting)
+        self.app.applicationStateChanged.connect(lambda _s: self.desk.changed.emit())
+        desktop.prepare_overlay(int(self.overlay.winId()), self.settings.get("overlay.in_capture"))
+
+    def _changed(self, key: str) -> None:
+        if key == "overlay.in_capture":
+            desktop.prepare_overlay(int(self.overlay.winId()), self.settings.get(key))
+        elif key == "audio.model":
+            self.models.refresh()
+        elif key in ("audio.source", "audio.device") and self.live.on:
+            self.live.toggle()  # the next start uses the new device
+        elif key in ("memory.turns", "memory.images"):
+            self.session.memory.resize(self.settings.get("memory.turns"),
+                                       self.settings.get("memory.images"))
+        elif key == "provider":
+            self.keys.changed.emit()
+
+    # -- shortcuts -------------------------------------------------------------
+
+    def _pressed(self, name: str) -> None:
+        actions = {
+            "listen": self.live.toggle, "text": self.desk.read_selection,
+            "back": lambda: self.live.move(-1), "forward": lambda: self.live.move(1),
+            "clear": self.live.clear,
+            "groq": lambda: self._use("groq"), "gemini": lambda: self._use("gemini"),
+            "screen": lambda: self._without_overlay(self.desk.take_screen),
+            "region": lambda: self._without_overlay(self.desk.pick_area),
+        }
+        if name in actions:
+            actions[name]()
+        call(self.overlay, "shortcut", name)
+
+    def _use(self, provider: str) -> None:
+        self.settings.set("provider", provider)
+        self.desk.notice.emit(f"{provider.title()} answers first now.", "zap")
+
+    def _without_overlay(self, then) -> None:
+        """Dash should not appear in its own picture of the screen."""
+        if not self.overlay.isVisible():
+            then()
+            return
+        self.overlay.setProperty("away", True)
+
+        def go() -> None:
+            then()
+            self.overlay.setProperty("away", False)
+
+        QTimer.singleShot(90, go)
+
+    # -- tray ------------------------------------------------------------------
+
+    def _tray(self) -> None:
+        self._images = {
+            "off": QIcon(QPixmap.fromImage(icons.logo(64, "#EFF3F2", "#EFF3F2", "#0B2226"))),
+            "on": QIcon(QPixmap.fromImage(icons.logo(64, "#EFF3F2", "#FF9A5B", "#0B2226")))}
+        self.app.setWindowIcon(self._images["on"])
+        self.tray = QSystemTrayIcon(self._images["off"], self)
+        menu = self._menu = QMenu()
+        self._listen = QAction("Start listening", menu, triggered=self.live.toggle)
+        menu.addAction(self._listen)
+        menu.addAction(QAction("Show or hide the overlay", menu,
+                               triggered=lambda: call(self.overlay, "shortcut", "hide")))
+        menu.addSeparator()
+        menu.addAction(QAction("Open Dash", menu, triggered=self.show))
+        menu.addAction(QAction("Settings", menu, triggered=lambda: self.show("settings")))
+        menu.addSeparator()
+        menu.addAction(QAction("Quit Dash", menu, triggered=self.quit))
+        self.tray.setContextMenu(menu)
+        self.tray.activated.connect(
+            lambda reason: self.show() if reason == QSystemTrayIcon.ActivationReason.Trigger
+            and not desktop.MAC else None)
+        self._update_tray()
+        self.tray.show()
+
+    def _update_tray(self) -> None:
+        on = self.live.on
+        self.tray.setIcon(self._images["on" if on else "off"])
+        self.tray.setToolTip("Dash is listening" if on else "Dash is not listening")
+        self._listen.setText("Stop listening" if on else "Start listening")
+
+    def show(self, page: str = "") -> None:
+        if isinstance(page, str) and page:
+            call(self.window, "open", page)
+        self.window.show()
+        self.window.raise_()
+        self.window.requestActivate()
+
+    def quit(self) -> None:
+        self.window.setProperty("quitting", True)
+        self.app.quit()
+
+    def close(self) -> None:
+        """Take the interface down first; it still points at everything else."""
+        shiboken6.delete(self.window)
+        shiboken6.delete(self.engine)
+
+    def _quitting(self) -> None:
+        self.desk.stop()
+        self.sound.stop()
+        self.session.stop()
+        self.tray.hide()
+
+
+def _already_open(name: str) -> bool:
+    """Bring the running Dash forward instead of starting a second one."""
+    socket = QLocalSocket()
+    socket.connectToServer(name)
+    if not socket.waitForConnected(300):
+        return False
+    socket.write(b"show")
+    socket.waitForBytesWritten(300)
+    return True
+
+
+def main() -> int:
+    log.setup().info("Dash %s starting", dash_app.__version__)
+    qInstallMessageHandler(lambda _kind, _where, text: _log.warning("Qt: %s", text))
+    keys.use_native_store()
+    if desktop.WINDOWS:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Dash.Desktop")
+    app = QApplication(sys.argv)
+    app.setApplicationName("Dash")
+    app.setApplicationVersion(dash_app.__version__)
+    app.setQuitOnLastWindowClosed(False)
+    channel = "dash-" + "".join(c if c.isalnum() else "-" for c in str(paths.data_dir()))[-80:]
+    if _already_open(channel):
+        return 0
+    QLocalServer.removeServer(channel)
+    for font in paths.asset("fonts").glob("*.ttf"):
+        QFontDatabase.addApplicationFont(str(font))
+    shell = Shell(app)
+    server = QLocalServer()
+    server.newConnection.connect(lambda: shell.show())
+    server.listen(channel)
+    code = app.exec()
+    shell.close()
+    return code
