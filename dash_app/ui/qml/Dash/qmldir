@@ -1,15 +1,22 @@
 module Dash
 singleton Theme 1.0 Theme.qml
 Area 1.0 Area.qml
+Chip 1.0 Chip.qml
+ChoiceCard 1.0 ChoiceCard.qml
 Field 1.0 Field.qml
 Flip 1.0 Flip.qml
 FocusRing 1.0 FocusRing.qml
 Hint 1.0 Hint.qml
 Icon 1.0 Icon.qml
 IconPush 1.0 IconPush.qml
+Lifted 1.0 Lifted.qml
 Mark 1.0 Mark.qml
+Pick 1.0 Pick.qml
+Pill 1.0 Pill.qml
 Push 1.0 Push.qml
+Segments 1.0 Segments.qml
 Slide 1.0 Slide.qml
+Tag 1.0 Tag.qml
 Txt 1.0 Txt.qml
 Working 1.0 Working.qml
 qmldir 1.0 qmldir.qml
