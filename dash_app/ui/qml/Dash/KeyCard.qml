@@ -34,7 +34,7 @@ Panel {
         width: parent.width; spacing: 13
         Item {
             width: parent.width; height: Math.max(26, words.height)
-            Chip { id: chip; name: root.local ? "cpu" : "key-round" }
+            Chip { id: chip; name: "plug"; maker: root.open ? "" : root.which.split("_")[0] }
             Column {
                 id: words
                 anchors { left: chip.right; leftMargin: 11; right: state.left; rightMargin: 10 }

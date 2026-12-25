@@ -4,6 +4,8 @@ import QtQuick
 Item {
     id: root
     property string icon: ""
+    property string maker: ""
+    readonly property bool marked: icon !== "" || maker !== ""
     property string title: ""
     property string note: ""
     property string tag: ""
@@ -33,10 +35,10 @@ Item {
         border { width: root.chosen ? 2 : 1; color: root.chosen ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
         Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
     }
-    Chip { id: chip; x: 16; y: 16; name: root.icon; on: root.chosen; visible: root.icon !== "" }
+    Chip { id: chip; x: 16; y: 16; name: root.icon; on: root.chosen; maker: root.maker; visible: root.marked }
     Column {
         id: words
-        anchors { left: root.icon ? chip.right : parent.left; leftMargin: root.icon ? 12 : 16; right: tick.left; rightMargin: 10 }
+        anchors { left: root.marked ? chip.right : parent.left; leftMargin: root.marked ? 12 : 16; right: tick.left; rightMargin: 10 }
         y: 16
         spacing: 3
         Row {
