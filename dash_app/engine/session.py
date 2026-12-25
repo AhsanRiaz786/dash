@@ -15,7 +15,7 @@ import re
 import sqlite3
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -237,9 +237,9 @@ class Session:
         `stayed` means that no company has seen `after`, so none may get it now.
         """
         title = f"{text.rstrip('?.! ')}: {about}" if about and len(text.split()) <= 4 else text
-        used: List[str] = []
-        self._run(source, text, lambda own: self._question(text, personal, after, stayed, own, used),
-                  title=title, about=about, used=used)
+        told: Dict[str, Any] = {}
+        self._run(source, text, lambda own: self._question(text, personal, after, stayed, own, told),
+                  title=title, about=about, told=told)
 
     def ask_selection(self, text: str) -> None:
         get = self.settings.get
@@ -260,8 +260,8 @@ class Session:
 
     def _question(self, text: str, personal: Optional[bool],
                   after: Optional[Tuple[str, str]] = None, stayed: bool = False,
-                  own: bool = False, used: Optional[List[str]] = None) -> list:
-        """`used` receives the names of the documents that go along."""
+                  own: bool = False, told: Optional[Dict[str, Any]] = None) -> list:
+        """`told` receives what went along: the names of the documents, or that nothing is known."""
         if after and stayed and not own:
             raise stayed_home()
         get = self.settings.get
@@ -274,10 +274,12 @@ class Session:
                 found = personal and self.library.find(text, count + 2, "resume") \
                     or self.library.find(text, count)
                 passages = [passage for passage, _name in found]
-                if used is not None:
-                    used.extend(dict.fromkeys(name for _passage, name in found))
+                if told is not None:
+                    told["used"] = list(dict.fromkeys(name for _passage, name in found))
             except sqlite3.Error as error:  # busy or damaged: an answer without them beats none
                 _log.warning("The documents could not be searched: %s", error)
+        if told is not None:
+            told["stranger"] = bool(personal and not passages and not get("profile.about").strip())
         return prompts.question(
             text, personal=personal, passages=passages, about=get("profile.about"),
             goal=get("profile.goal"), history=self.memory.messages(last=after, own=own),
@@ -300,7 +302,7 @@ class Session:
 
     def _run(self, source: str, question: str, build: Build,
              picture: Optional[tuple] = None, title: str = "", about: str = "",
-             used: Sequence[str] = ()) -> int:
+             told: Optional[Dict[str, Any]] = None) -> int:
         with self._answer_lock:
             self._number += 1
             number = self._number
@@ -309,12 +311,12 @@ class Session:
                              "about": about})
         threading.Thread(target=self._answer, name=f"answer-{number}", daemon=True,
                          args=(number, source, question, build, picture, cancel, title or question,
-                               used)).start()
+                               {} if told is None else told)).start()
         return number
 
     def _answer(self, number: int, source: str, question: str, build: Build,
                 picture: Optional[tuple], cancel: threading.Event, title: str,
-                used: Sequence[str]) -> None:
+                told: Dict[str, Any]) -> None:
         purpose = {"screen": "image", "typed": "voice"}.get(source, source)
 
         def show(text: str) -> None:
@@ -350,4 +352,4 @@ class Session:
             except (sqlite3.Error, OSError) as error:  # a full disk must not cost the answer
                 _log.warning("An answer could not be saved: %s", error)
                 kept = False
-        self._emit("answered", {"id": number, "answer": answer, "kept": kept, "used": list(used)})
+        self._emit("answered", {"id": number, "answer": answer, "kept": kept, **told})

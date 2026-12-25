@@ -128,7 +128,7 @@ Scroll {
         Column {
             width: parent.width; spacing: 18
             topPadding: 8
-            Exchange { width: parent.width; turn: page.turn; pieces: Live.pieces }
+            Exchange { width: parent.width; turn: page.turn; pieces: Live.pieces; onAbout: Desk.wanted("documents") }
             Flow {
                 visible: !page.busy
                 width: parent.width; spacing: 7

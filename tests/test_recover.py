@@ -133,3 +133,15 @@ def test_an_answer_names_the_document_it_was_looked_up_in(open_dash, app, monkey
     assert dash.live.turn["notes"] == "Refund rules.docx"
     seen = [one.property("file") for one in shown(dash, "Source")]
     assert "Refund rules.docx" in seen
+
+
+def test_a_person_dash_knows_nothing_about_is_never_made_up(open_dash, app):  # noqa: F811
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({**READY, "profile.about": ""})
+    dash.live.ask("Tell me about yourself.")
+    assert spin(app, lambda: dash.live.turn and dash.live.turn["status"] == "done")
+    assert dash.live.turn["stranger"] and "[your current role]" in dash.live.turn["text"]
+    dash.settings.set("profile.about", "Shop manager with a team of six.")
+    dash.live.ask("Tell me about yourself.")
+    assert spin(app, lambda: dash.live.turn and dash.live.turn["status"] == "done" and dash.live.count == 2)
+    assert not dash.live.turn["stranger"]

@@ -7,6 +7,7 @@ Column {
     property var pieces: []
     property var pal: Theme.c
     property bool tools: true
+    signal about()                  // add something about yourself
     readonly property string status: turn?.status ?? ""
     readonly property var words: ({ thinking: turn?.source === "screen" ? "Looking at the picture" : "Thinking", writing: "Answering", failed: "No answer", stopped: "Stopped" })
     spacing: 18
@@ -52,6 +53,11 @@ Column {
             onOtherActed: Desk.wanted("settings.accounts")
         }
         Source { visible: root.status === "done" && file !== ""; file: root.turn?.notes ?? ""; widest: parent.width; pal: root.pal }
+        Notice {
+            width: parent.width; warm: true
+            problem: root.status === "done" && root.turn.stranger ? { title: "Dash knows nothing about you yet", fix: "Add your résumé or a few lines about you, and answers use your own experience.", kind: "info" } : null
+            action: "Add it"; onActed: root.about()
+        }
         Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
         Row {
             visible: root.tools && root.status === "done"

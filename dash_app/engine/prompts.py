@@ -46,6 +46,15 @@ Background
 {background}
 """
 
+_STRANGER = """\
+This is a question about the person, and nothing is known about them. Do not answer as them, and
+do not make up a name, job, employer, study, project, number or story, not even as an example.
+Reply with exactly this, in plain words:
+- one sentence that says you know nothing about them yet, so this is a plan and not an answer
+- a plan of three short points for their own answer, with every fact left as a gap in square
+  brackets, such as [your current role] or [one result you are proud of]
+"""
+
 _SCREEN = """\
 The question is on a screen: text, code or a diagram.
 - For a coding problem, give the approach and why it works, the time and space cost, then working
@@ -90,8 +99,8 @@ def question(text: str, *, personal: bool, passages: Sequence[str], about: str, 
     """A spoken question, with the person's documents as context."""
     system = _BASE + "\n" + _length(style, length) + _goal(goal)
     if personal:
-        background = "\n\n".join(filter(None, [about.strip(), *passages])) or "Nothing added yet."
-        system += "\n\n" + _PERSONAL.format(background=background)
+        background = "\n\n".join(filter(None, [about.strip(), *passages]))
+        system += "\n\n" + (_PERSONAL.format(background=background) if background else _STRANGER)
         asked = f'Question: "{text}"'
     else:
         notes = "\n\n".join(passages)

@@ -90,11 +90,20 @@ FAULTS = {"mock-bad-key": (401, "Invalid API Key"), "mock-limit-key": (429, "Rat
           "mock-broken-key": (503, "Service unavailable")}
 
 
+PLAN = (
+    "I know nothing about you yet, so here is a plan to fill in rather than an answer.\n\n"
+    "- **Now:** I am a [your current role], and I spend most of my time on [what you do].\n"
+    "- **Before:** I got here through [the job or study that led to it].\n"
+    "- **Next:** I am looking for [what you want], because [your reason].")
+
+
 def pick(question: str, system: str) -> str:
     if "WORKED:" in system:
         return PEOPLE_FEEDBACK if re.search(r"team|shop|customer", question, re.IGNORECASE) else FEEDBACK
     if "one question per line" in system:
         return PEOPLE_QUESTIONS if re.search(r"shop|manager", question, re.IGNORECASE) else QUESTIONS
+    if "nothing is known about them" in system:
+        return PLAN
     for pattern, answer in ANSWERS.items():
         if re.search(pattern, question, re.IGNORECASE):
             return answer

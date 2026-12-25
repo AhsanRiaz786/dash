@@ -107,7 +107,7 @@ class Live(Bridge):
 
     def _on_asked(self, turn: dict) -> None:
         turn.update(text="", status="thinking", provider="", seconds=0.0, fell_back="", cut=False,
-                    problem=None, notes="", started=time.monotonic())
+                    problem=None, notes="", stranger=False, started=time.monotonic())
         limit = self._session.settings.get("overlay.cards")
         self._turns = [*self._turns, turn][-limit:]
         self._index = len(self._turns) - 1
@@ -131,7 +131,8 @@ class Live(Bridge):
         self._turn(value["id"]).update(text=answer.text, status="done", provider=NAMES[answer.provider],
                                        seconds=round(answer.seconds, 1), fell_back=NAMES.get(answer.fell_back, ""),
                                        unsaved=not value.get("kept", True), cut=answer.cut,
-                                       own=answer.own, notes=_names(value.get("used", [])))
+                                       own=answer.own, notes=_names(value.get("used", [])),
+                                       stranger=value.get("stranger", False))
         self.turn_changed.emit()
         self.answered.emit()
 
