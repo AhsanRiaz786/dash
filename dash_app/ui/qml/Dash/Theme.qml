@@ -14,7 +14,7 @@ QtObject {
     readonly property var looks: ({ light: day, dark: night, signature: signature, cute: cute, festive: festive })
     readonly property Look c: looks[shown] ?? day
     readonly property bool dark: c.dark
-    readonly property Look deep: c === signature ? signatureDeep : c === cute ? cuteDeep : c === festive ? festiveDeep : night      // for what stands on a dark card
+    readonly property Look deep: c === signature ? signatureDeep : c === cute ? cute : c === festive ? festiveDeep : night      // for what stands on the large card of a page
     readonly property color rim: Qt.tint(c.line, Qt.alpha(c.ink, 0.16))      // the edge of a field that is typed in
     readonly property Look plain: dark ? night : day      // for the answer window, which stays quiet
 
@@ -53,6 +53,7 @@ QtObject {
         here: "#2B130A"; hereInk: "#FFF5EC"; hereMark: "#FF9A6B"; moon: "#FFEBDC"; dot: "#2B130A"
         glow: "#FFC7A6"; hero: "#2B130A"; heroLine: "#472617"; stage: "#FF6A2B"; stageInk: "#2B130A"
         stageSoft: "#3F1C0E"; stageDim: "#4A200B"; stageMark: "#2B130A"; stageLine: "#D9531B"
+        lightTwo: "#FF9A6B"; lightThree: "#FFEBDC"
     }
     readonly property Look cute: Look {
         dark: false; bold: true; plump: true; bg: "#FFF8F2"; panel: "#FFFEFC"; raised: "#FFFFFF"; sunk: "#FCE6DA"
@@ -61,8 +62,9 @@ QtObject {
         cool: "#4B78B0"; good: "#1F7348"; bad: "#AE1F50"; badTint: "#FDE3EA"; topLight: "#FFFFFF"
         shade: "#1F3B1A12"; field: "#FFC8B4"; fieldInk: "#3B1A12"; fieldSoft: "#5A2D20"; fieldLine: "#FFC8B4"
         here: "#FFFFFF"; hereInk: "#3B1A12"; hereMark: "#B5400E"; moon: "#FFF4EC"; dot: "#B5400E"
-        glow: "#FFD9C4"; hero: "#6B3527"; heroInk: "#FFF6F0"; heroSoft: "#F0D9CE"; heroMark: "#FFC3A6"; heroLine: "#854B3B"
+        glow: "#FFD9C4"; hero: "#FFDDCF"; heroInk: "#3B1A12"; heroSoft: "#5A2D20"; heroMark: "#93360B"; heroLine: "#FACBB8"
         stage: "#FFC8B4"; stageInk: "#3B1A12"; stageSoft: "#5A2D20"; stageDim: "#63362A"; stageMark: "#A03A0C"; stageLine: "#F4B394"
+        lightOne: "#C2410C"; lightTwo: "#E0622E"; lightThree: "#FF8A5C"
     }
     // Success is teal and trouble is amber here, so neither can be mistaken for the green and red around them.
     readonly property Look festive: Look {
@@ -74,19 +76,14 @@ QtObject {
         here: "#FBF1E1"; hereInk: "#17281F"; hereMark: "#A3203C"; moon: "#A3203C"; dot: "#EDB84F"
         glow: "#D5E4D7"; hero: "#12352A"; heroInk: "#FBF1E1"; heroSoft: "#BFD0C4"; heroMark: "#F2C465"; heroLine: "#2A5644"
         stage: "#1D4A38"; stageInk: "#FBF1E1"; stageSoft: "#D9E4D8"; stageDim: "#B9CBBF"; stageMark: "#EDB84F"; stageLine: "#2F6350"
+        lightOne: "#EDB84F"; lightTwo: "#F2D79A"; lightThree: "#FBF1E1"
     }
-    // The same themes on their dark cards.
+    // The same themes on their dark cards. The soft one has a light card instead.
     readonly property Look signatureDeep: Look {
         dark: true; bg: "#2B130A"; panel: "#391B0F"; raised: "#4A2718"; sunk: "#210D06"; tray: "#331709"
         line: "#573222"; ink: "#FFF5EC"; soft: "#D3BFB4"; faint: "#B79F92"; brand: "#FF8A57"
         overBrand: "#260E03"; tint: "#4A2212"; warm: "#FF6A2B"; warmInk: "#FFB48F"; warmTint: "#43200F"
         cool: "#9CCBFF"; good: "#79D6A5"; bad: "#FF9DB6"; badTint: "#4A1C26"; topLight: "#5E3826"; shade: "#59000000"
-    }
-    readonly property Look cuteDeep: Look {
-        dark: true; plump: true; bg: "#5B2B1F"; panel: "#673324"; raised: "#7A4132"; sunk: "#4E2418"; tray: "#5B2B1F"
-        line: "#8A5141"; ink: "#FFF6F0"; soft: "#F0D9CE"; faint: "#EBCDBF"; brand: "#FFC3A6"
-        overBrand: "#3B1A12"; tint: "#7A4132"; warm: "#FF9A72"; warmInk: "#FFD9C6"; warmTint: "#6E3728"
-        cool: "#C2DCFF"; good: "#A5E6C3"; bad: "#FFD0DC"; badTint: "#7A2E42"; topLight: "#93594A"; shade: "#59000000"
     }
     readonly property Look festiveDeep: Look {
         dark: true; bg: "#12352A"; panel: "#194436"; raised: "#235545"; sunk: "#0D2A21"; tray: "#153C30"

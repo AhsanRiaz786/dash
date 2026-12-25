@@ -40,9 +40,10 @@ Item {
             // As a line the three lie on top of each other, so together they give one light.
             property real strength: [1, 0.72, 0.5][index] * (root.curl < 0.999 ? 0.45 + 0.55 * root.curl : 1)
             property vector2d box: Qt.vector2d(width, height)
-            property color one: "#FF6A2B"
-            property color two: "#F2487A"
-            property color three: "#9CCBFF"
+            property real inked: Theme.c.hero.hslLightness > 0.6 ? 1 : 0
+            property color one: Theme.c.lightOne
+            property color two: Theme.c.lightTwo
+            property color three: Theme.c.lightThree
             vertexShader: "shaders/ring.vert.qsb"
             fragmentShader: "shaders/ring.frag.qsb"
         }

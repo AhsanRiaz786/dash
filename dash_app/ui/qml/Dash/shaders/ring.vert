@@ -19,6 +19,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 one;
     vec4 two;
     vec4 three;
+    float inked;
 };
 
 const float TURN = 6.2831853;

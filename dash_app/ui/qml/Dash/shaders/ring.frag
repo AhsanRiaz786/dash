@@ -16,6 +16,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 one;
     vec4 two;
     vec4 three;
+    float inked;
 };
 
 // Three colours around a circle, without a seam.
@@ -33,6 +34,12 @@ void main() {
     // Soft ends while it is a line; none once the ring has closed.
     float ends = mix(smoothstep(0.0, 0.05, at.x) * smoothstep(0.0, 0.05, 1.0 - at.x), 1.0, smoothstep(0.9, 1.0, curl));
     vec3 light = colour * bloom * (0.55 + level * 0.9) + mix(colour, vec3(1.0), 0.45) * core * 0.9;
+    if (inked > 0.5) {
+        // Light can't be added to a light card, so there it is a clean line of colour.
+        float line = (1.0 - smoothstep(1.7, 3.2, d * thick)) * (0.62 + 0.38 * strength) * ends;
+        fragColor = vec4(colour * line, line) * qt_Opacity;
+        return;
+    }
     // No alpha: the rings add up like light does.
     fragColor = vec4(light * ends * strength, 0.0) * qt_Opacity;
 }

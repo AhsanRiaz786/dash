@@ -17,6 +17,7 @@ QtObject {
     // The large circle, the small one, and the circle behind an empty page.
     property color moon: tint; property color dot: brand; property color glow: tint
     // Dark cards: listening, a practice question, an example answer.
+    property color lightOne: "#FF6A2B"; property color lightTwo: "#F2487A"; property color lightThree: "#9CCBFF"      // the line and the ring of light
     property color hero: "#17120F"; property color heroInk: "#F5F2F0"; property color heroSoft: "#BDB3AC"; property color heroMark: "#FF8A57"; property color heroLine: "#362F2B"
     // The side of the setup.
     property color stage: hero; property color stageInk: heroInk; property color stageSoft: heroSoft; property color stageDim: "#8C807A"; property color stageMark: heroMark; property color stageLine: heroLine
