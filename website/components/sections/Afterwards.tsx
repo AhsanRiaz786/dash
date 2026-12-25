@@ -1,7 +1,7 @@
 'use client'
 import { AudioLines, ChevronDown, Crop, Download, MessagesSquare, Pencil, SearchX, Star, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Rich } from '@/components/product/Overlay'
 import { Rise, Words } from '@/components/Rise'
 import { Button, IconButton, LinkPill } from '@/components/ui/Button'
@@ -15,7 +15,7 @@ import { SOFT, useStill } from '@/lib/motion'
 const KINDS: Record<Entry['source'], [LucideIcon, string]> = { heard: [AudioLines, 'Heard'], practice: [MessagesSquare, 'Practice'], region: [Crop, 'Screen'], typed: [Pencil, 'Typed'] }
 
 export function Afterwards() {
-  const [words, setWords] = useState(''), [kind, setKind] = useState('all'), [only, setOnly] = useState(false), [open, setOpen] = useState(3), still = useStill()
+  const [words, setWords] = useState(''), [kind, setKind] = useState('all'), [only, setOnly] = useState(false), [open, setOpen] = useState(3), still = useStill(), panel = useRef<HTMLDivElement>(null)
   const [stars, setStars] = useState(() => new Set(DAY.filter(e => e.star).map(e => e.id)))
   const found = DAY.filter(e => (kind === 'all' || e.source === kind) && (!only || stars.has(e.id)) && `${e.ask} ${e.answer}`.toLowerCase().includes(words.trim().toLowerCase()))
   const star = (id: number) => setStars(now => { const next = new Set(now); if (!next.delete(id)) next.add(id); return next })
@@ -35,7 +35,7 @@ export function Afterwards() {
         <Rise className="mt-7"><Button icon={Download} disabled={!found.length} onClick={save}>Download this sample</Button></Rise>
       </div>
       <Rise i={1} className="card p-4 sm:p-6">
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div ref={panel} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
           <SearchBox label="Search the sample history" value={words} onValue={setWords} count={`${found.length} found`} />
           <LinkPill icon={Star} chosen={only} onClick={() => setOnly(!only)}>Starred</LinkPill>
         </div>
@@ -55,12 +55,12 @@ export function Afterwards() {
                     </button>
                     <IconButton icon={Star} label={stars.has(id) ? 'Remove star' : 'Star'} size={38} on={stars.has(id)} onClick={() => star(id)} />
                   </div>
-                  <div id={`past-${id}`} className="grid transition-[grid-template-rows,opacity] duration-300 ease-settle" style={{ gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0 }} inert={!on}><div className="overflow-hidden"><div className="pb-4 pl-12 pr-10 text-[0.95rem] text-soft"><Rich text={answer} /></div></div></div>
+                  <div id={`past-${id}`} data-fold className="grid transition-[grid-template-rows,opacity] duration-300 ease-settle" style={{ gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0 }} inert={!on}><div className="overflow-hidden"><div className="pb-4 pl-12 pr-10 text-[0.95rem] text-soft"><Rich text={answer} /></div></div></div>
                 </motion.li>
               )
             })}
           </AnimatePresence>
-          {!found.length && <li><Empty icon={SearchX} title="Nothing found" note="Try another word, or show everything again."><Button size="small" onClick={() => { setWords(''); setKind('all'); setOnly(false) }}>Show everything</Button></Empty></li>}
+          {!found.length && <li><Empty icon={SearchX} title="Nothing found" note="Try another word, or show everything again."><Button size="small" onClick={() => { setWords(''); setKind('all'); setOnly(false); panel.current?.querySelector('input')?.focus() }}>Show everything</Button></Empty></li>}
         </ul>
       </Rise>
     </section>

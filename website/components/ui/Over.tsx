@@ -2,7 +2,7 @@
 import { CircleAlert, CircleCheck, Info, X, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Dialog as D, DropdownMenu as M, Tooltip as T } from 'radix-ui'
-import { useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
+import { useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
 import { SOFT, useStill } from '@/lib/motion'
 import { IconButton } from './Button'
 
@@ -17,10 +17,10 @@ export function Menu({ trigger, items, align = 'start' }: { trigger: ReactElemen
     <M.Root onOpenChange={() => setAt(-1)}>
       <M.Trigger asChild>{trigger}</M.Trigger>
       <M.Portal>
-        <M.Content align={align} sideOffset={8} className={`pop min-w-56 p-1.5 ${FLOAT}`}>
+        <M.Content align={align} sideOffset={8} className={`pop isolate min-w-56 p-1.5 ${FLOAT}`}>
           {items.map(({ label, icon: Icon, onPick, danger, disabled, keys }, i) => (
             <M.Item key={label} disabled={disabled} onSelect={onPick} onFocus={() => setAt(i)} style={{ '--i': i } as React.CSSProperties}
-              className={`appear relative isolate flex h-10 cursor-pointer select-none items-center gap-2.5 rounded-[11px] px-3 text-[0.95rem] outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 ${danger ? 'text-bad' : ''}`}>
+              className={`appear relative flex h-10 cursor-pointer select-none items-center gap-2.5 rounded-[11px] px-3 text-[0.95rem] outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 ${danger ? 'text-bad' : ''}`}>
               {at === i && <motion.span layoutId="menu-row" transition={still ? { duration: 0 } : { type: 'spring', stiffness: 620, damping: 44, mass: 0.6 }} className={`absolute inset-0 -z-10 rounded-[11px] ${danger ? 'bg-bad-tint' : 'bg-sunk'}`} />}
               <Icon size={16} className="relative" /><span className="relative">{label}</span>
               {keys && <span className="relative ml-auto pl-6 text-[0.82rem] text-faint">{keys}</span>}
@@ -32,15 +32,25 @@ export function Menu({ trigger, items, align = 'start' }: { trigger: ReactElemen
   )
 }
 
+/** Closing puts the keyboard back on whatever opened it. */
+function useReturn() {
+  const from = useRef<HTMLElement | null>(null)
+  return {
+    onOpenAutoFocus: () => { from.current = document.activeElement as HTMLElement | null },
+    onCloseAutoFocus: (event: Event) => { event.preventDefault(); from.current?.focus() },
+  }
+}
+
 const VEIL = 'fixed inset-0 z-50 bg-[#17120f]/45 backdrop-blur-[3px] data-[state=open]:animate-[veil_.2s_ease-out_both] data-[state=closed]:animate-[veil_.14s_ease-in_reverse_both]'
 
 export function Dialog({ open, onOpen, title, note, children, actions }: { open: boolean; onOpen: (open: boolean) => void; title: string; note?: string; children?: ReactNode; actions?: ReactNode }) {
+  const back = useReturn()
   return (
     <D.Root open={open} onOpenChange={onOpen}>
       <D.Portal>
         <D.Overlay className={VEIL}>
           <div className="grid min-h-full place-items-center p-5">
-            <D.Content {...(note ? {} : { 'aria-describedby': undefined })} className={`pop relative w-full max-w-md p-6 ${FLOAT} rounded-[22px]`}>
+            <D.Content {...back} aria-modal {...(note ? {} : { 'aria-describedby': undefined })} className={`pop relative w-full max-w-md p-6 ${FLOAT} rounded-[22px]`}>
               <D.Title className="pr-10 text-[1.3rem]">{title}</D.Title>
               {note && <D.Description className="mt-2 text-soft">{note}</D.Description>}
               {children && <div className="mt-5">{children}</div>}
@@ -55,11 +65,12 @@ export function Dialog({ open, onOpen, title, note, children, actions }: { open:
 }
 
 export function Sheet({ open, onOpen, title, children, side = 'right' }: { open: boolean; onOpen: (open: boolean) => void; title: string; children: ReactNode; side?: 'right' | 'full' }) {
+  const back = useReturn()
   return (
     <D.Root open={open} onOpenChange={onOpen}>
       <D.Portal>
         <D.Overlay className={VEIL} />
-        <D.Content aria-describedby={undefined} className={`fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-y-auto border-l border-line bg-bg text-ink data-[state=closed]:animate-[sheet_.18s_ease-in_reverse_both] data-[state=open]:animate-[sheet_.46s_var(--ease-settle)_both] ${side === 'full' ? '' : 'max-w-md'}`}>
+        <D.Content {...back} aria-modal aria-describedby={undefined} className={`fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-y-auto border-l border-line bg-bg text-ink data-[state=closed]:animate-[sheet_.18s_ease-in_reverse_both] data-[state=open]:animate-[sheet_.46s_var(--ease-settle)_both] ${side === 'full' ? '' : 'max-w-md'}`}>
           <div className="sticky top-0 z-10 flex h-[72px] shrink-0 items-center justify-between bg-bg/85 px-5 backdrop-blur-md">
             <D.Title className={side === 'full' ? 'sr-only' : 'text-[1.25rem]'}>{title}</D.Title>
             <D.Close asChild><IconButton icon={X} label="Close" size={44} className="ml-auto" /></D.Close>

@@ -26,15 +26,15 @@ export function useArrows(ids: string[], value: string, pick: (id: string) => vo
 export function Segments({ options, value, onPick, label, panel, size = 'normal' }: { options: Option[]; value: string; onPick: (id: string) => void; label: string; panel?: string; size?: 'small' | 'normal' }) {
   const group = useId(), still = useStill(), { onKeyDown, keep } = useArrows(options.map(o => o.id), value, onPick)
   return (
-    <div role={panel ? 'tablist' : 'radiogroup'} aria-label={label} onKeyDown={onKeyDown} className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[14px] border border-line bg-sunk p-1 [scrollbar-width:none] max-sm:flex">
+    <div role={panel ? 'tablist' : 'radiogroup'} aria-label={label} onKeyDown={onKeyDown} className="isolate inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[14px] border border-line bg-sunk p-1 [scrollbar-width:none] max-sm:flex">
       {options.map(({ id, label, icon: Icon }) => {
         const chosen = id === value
         return (
           <button key={id} ref={keep(id)} type="button" role={panel ? 'tab' : 'radio'} {...(panel ? { 'aria-selected': chosen, 'aria-controls': panel } : { 'aria-checked': chosen })} tabIndex={chosen ? 0 : -1} onClick={() => onPick(id)}
-            className={`relative isolate inline-flex shrink-0 items-center gap-2 rounded-[10px] font-[550] transition-[color,transform] duration-200 active:scale-[0.97] max-sm:flex-1 max-sm:justify-center max-sm:px-2 ${size === 'small' ? 'h-8 px-3 text-[0.86rem]' : 'h-10 px-4 text-[0.94rem]'} ${chosen ? 'text-ink' : 'text-soft hover:text-ink'}`}>
+            className={`group relative inline-flex shrink-0 items-center gap-2 rounded-[10px] font-[550] transition-colors duration-200 max-sm:flex-1 max-sm:justify-center max-sm:px-2 ${size === 'small' ? 'h-8 px-3 text-[0.86rem]' : 'h-10 px-4 text-[0.94rem]'} ${chosen ? 'text-ink' : 'text-soft hover:text-ink'}`}>
             {chosen && <motion.span layoutId={group} transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[10px] border border-line bg-raised shadow-[inset_0_1px_0_var(--gleam),0_1px_3px_rgb(26_22_19/0.1)]" />}
-            {Icon && <Icon size={16} className={`relative max-[440px]:hidden ${chosen ? 'text-brand' : ''}`} />}
-            <span className="relative">{label}</span>
+            {Icon && <Icon size={16} className={`transition-transform duration-200 group-active:scale-90 max-[440px]:hidden ${chosen ? 'text-brand' : ''}`} />}
+            <span className="transition-transform duration-200 group-active:scale-[0.96]">{label}</span>
           </button>
         )
       })}

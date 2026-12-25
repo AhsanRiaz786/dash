@@ -4,8 +4,8 @@ import { motion } from 'motion/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { NavigationMenu as N } from 'radix-ui'
-import { useEffect, useRef, useState } from 'react'
-import { GLIDE, useStill } from '@/lib/motion'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { GLIDE, useMedia, useStill } from '@/lib/motion'
 import { NAV, REPO, type NavItem } from '@/lib/site'
 import { OUT } from '@/lib/release'
 import { ThemeButton } from './Client'
@@ -20,7 +20,7 @@ function Row({ item, on, onEnter }: { item: NavItem; on: boolean; onEnter: () =>
   const Icon = ICONS[item.icon], still = useStill()
   return (
     <N.Link asChild>
-      <Link href={item.href} onPointerEnter={onEnter} onFocus={onEnter} className="group relative isolate flex items-start gap-3.5 rounded-[14px] p-3">
+      <Link href={item.href} onPointerEnter={onEnter} onFocus={onEnter} className="group relative flex items-start gap-3.5 rounded-[14px] p-3">
         {on && <motion.span aria-hidden layoutId="nav-row" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[14px] bg-sunk" />}
         <span className="relative grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand/12 text-brand"><Icon size={19} className="transition-transform duration-300 ease-spring group-hover:scale-110" /></span>
         <span className="relative"><span className="block font-[600]">{item.title}</span><span className="block text-[0.9rem] text-soft">{item.line}</span></span>
@@ -49,21 +49,30 @@ function useOverDark(path: string) {
 }
 
 export function Nav() {
-  const path = usePathname(), dark = useOverDark(path), [menu, setMenu] = useState(''), drop = useRef<HTMLDivElement>(null)
+  const path = usePathname(), dark = useOverDark(path), [menu, setMenu] = useState(''), drop = useRef<HTMLDivElement>(null), held = useRef(''), wide = useMedia('(min-width: 768px)')
   // The panel opens under its own button, and slides over when the pointer moves to the other one.
   const turn = (to: string) => {
     const button = document.getElementById(`menu-${to}`), box = drop.current
     if (button && box) { box.style.transition = menu ? 'transform .36s var(--ease-settle)' : 'none'; box.style.transform = `translateX(${button.offsetLeft}px)` }
+    if (!to) held.current = ''
     setMenu(to)
   }
+  // Pointing already opened the panel, so the click that follows must not close it again.
+  const press = (event: MouseEvent, title: string) => {
+    if (menu === title && held.current !== title) event.preventDefault()
+    held.current = title
+  }
   const [open, setOpen] = useState(false), [row, setRow] = useState(''), [moved, setMoved] = useState(false)
-  useEffect(() => setOpen(false), [path])
+  useEffect(() => setOpen(false), [path, wide])
   useEffect(() => {
     const look = () => setMoved(scrollY > 24)
     look()
     addEventListener('scroll', look, { passive: true })
     return () => removeEventListener('scroll', look)
   }, [])
+  // On the practice page itself, the button leads to the question.
+  const there = !OUT && path === '/practice/', goal = OUT ? '/download/' : there ? '#start' : '/practice/'
+  const begin = () => { if (there && matchMedia('(hover: hover)').matches) setTimeout(() => document.getElementById('answer')?.focus({ preventScroll: true })) }
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
       <a href="#main" className="pointer-events-auto absolute left-6 top-5 z-10 -translate-y-24 rounded-xl bg-brand px-4 py-2 text-over focus:translate-y-0">Skip to the page</a>
@@ -79,9 +88,9 @@ export function Nav() {
               if (!items) return <N.Item key={title}><N.Link asChild active={here}><Link href={href} className={`${look} hover:bg-ink/[0.06]`}>{title}</Link></N.Link></N.Item>
               return (
                 <N.Item key={title} value={title}>
-                  <N.Trigger id={`menu-${title}`} className={`group ${look}`}>{title}<ChevronDown size={15} className="transition-transform duration-300 ease-spring group-data-[state=open]:rotate-180" /></N.Trigger>
+                  <N.Trigger id={`menu-${title}`} onClick={event => press(event, title)} className={`group ${look}`}>{title}<ChevronDown size={15} className="transition-transform duration-300 ease-spring group-data-[state=open]:rotate-180" /></N.Trigger>
                   <N.Content className="nav-content absolute left-0 top-0 w-max p-2">
-                    <div className={`grid gap-0.5 ${items.length > 3 ? 'w-[620px] grid-cols-2' : 'w-[320px]'}`} onPointerLeave={() => setRow('')}>
+                    <div className={`isolate grid gap-0.5 ${items.length > 3 ? 'w-[620px] grid-cols-2' : 'w-[320px]'}`} onPointerLeave={() => setRow('')}>
                       {items.map(item => <Row key={item.href} item={item} on={row === item.href} onEnter={() => setRow(item.href)} />)}
                     </div>
                   </N.Content>
@@ -94,10 +103,10 @@ export function Nav() {
           </div>
         </N.Root>
         <div className="ml-auto flex items-center gap-1">
-          <span className="hidden sm:block"><ThemeButton /></span>
+          <span className="needs-js hidden sm:block"><ThemeButton /></span>
           {OUT && <span className="hidden lg:block"><Button href={REPO} kind="ghost" size="small">Source</Button></span>}
-          <Button href={OUT ? '/download/' : '/practice/'} kind="main" icon={OUT ? Download : MessagesSquare} size="small" className="h-10! rounded-[13px]!">{OUT ? 'Get Dash' : 'Practise now'}</Button>
-          <IconButton icon={MenuIcon} label="Open the menu" size={44} className="md:hidden" onClick={() => setOpen(true)} aria-expanded={open} />
+          <Button href={goal} onClick={begin} kind="main" icon={OUT ? Download : MessagesSquare} size="small" className="h-10! rounded-[13px]!">{OUT ? 'Get Dash' : 'Practise now'}</Button>
+          <IconButton icon={MenuIcon} label="Open the menu" size={44} className="needs-js md:hidden" onClick={() => setOpen(true)} aria-expanded={open} />
         </div>
       </div>
       <Sheet open={open} onOpen={setOpen} title="Menu" side="full">
@@ -107,7 +116,7 @@ export function Nav() {
           ))}
           <div className="mt-auto grid gap-3 pt-10">
             <div className="flex items-center justify-between text-soft"><span>Colours</span><ThemeButton /></div>
-            <Button href={OUT ? '/download/' : '/practice/'} kind="main" size="large" icon={OUT ? Download : MessagesSquare} onClick={() => setOpen(false)}>{OUT ? 'Get Dash' : 'Practise now'}</Button>
+            <Button href={goal} kind="main" size="large" icon={OUT ? Download : MessagesSquare} onClick={() => { setOpen(false); begin() }}>{OUT ? 'Get Dash' : 'Practise now'}</Button>
             {OUT ? <Button href={REPO} size="large">See the source</Button> : <NotOut className="justify-self-center" />}
           </div>
         </nav>

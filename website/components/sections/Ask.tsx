@@ -16,7 +16,7 @@ function One({ ask, answer, links, open, onTurn }: Question & { open: boolean; o
   return (
     <li className="border-b border-line">
       <h3 className="font-sans text-[1.08rem] font-[600] tracking-normal"><button type="button" aria-expanded={open} aria-controls={id} onClick={onTurn} className="group flex w-full items-center justify-between gap-5 rounded-lg py-5 text-left transition-colors hover:text-brand">{ask}<Plus size={20} className={`shrink-0 text-faint transition-transform duration-300 ease-spring group-hover:text-brand ${open ? 'rotate-45' : ''}`} /></button></h3>
-      <div id={id} inert={!open} className="grid transition-[grid-template-rows,opacity] duration-300 ease-settle" style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }}>
+      <div id={id} inert={!open} className="grid transition-[grid-template-rows,opacity] duration-300 ease-settle" data-fold style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }}>
         <div className="overflow-hidden"><p className="max-w-[44rem] text-soft">{answer}</p>{links && <p className="mt-3 flex gap-2">{links.map(link => <LinkPill key={link.href} href={link.href}>{link.label}</LinkPill>)}</p>}<div className="h-6" /></div>
       </div>
     </li>
@@ -30,7 +30,7 @@ export function Ask({ all, first }: { all: Question[]; first?: string[] }) {
   const groups = first || terms.length ? [''] : [...new Set(all.map(q => q.group))]
   const side = !first && !terms.length
   return (
-    <div className={first ? '' : 'grid gap-x-16 gap-y-8 lg:grid-cols-[210px_minmax(0,820px)]'}>
+    <div className={first ? '' : 'grid gap-x-16 gap-y-8 lg:grid-cols-[210px_minmax(0,1fr)]'}>
       {!first && <nav aria-label="Groups" className="top-[112px] hidden self-start lg:sticky lg:block"><ul className={`grid gap-0.5 transition-opacity duration-200 ${side ? '' : 'opacity-40'}`}>{[...new Set(all.map(q => q.group))].map(group => <li key={group}><a href={`#${slug(group)}`} className="flex min-h-10 items-center rounded-lg text-soft transition-[color,transform] duration-300 ease-spring hover:translate-x-1 hover:text-ink">{group}</a></li>)}</ul></nav>}
       <div>
       <Rise><SearchBox label="Search the questions" placeholder="Search, for example: price, CV, Zoom" value={words} onValue={setWords} count={`${found.length} found`} /></Rise>
@@ -40,7 +40,7 @@ export function Ask({ all, first }: { all: Question[]; first?: string[] }) {
           <ul>{found.filter(q => !group || q.group === group).map(q => <One key={q.ask} {...q} open={open === q.ask} onTurn={() => setOpen(open === q.ask ? '' : q.ask)} />)}</ul>
         </div>
       ))}
-      {!found.length && <Empty icon={SearchX} title={`Nothing about “${words}”`} note="Ask it on GitHub and a person will answer."><Button size="small" href={`${REPO}/issues/new?title=${encodeURIComponent(words)}`}>Ask this question</Button></Empty>}
+      {!found.length && <Empty icon={SearchX} title={`Nothing about “${words.length > 48 ? `${words.slice(0, 48)}…` : words}”`} note="Ask it on GitHub and a person will answer."><Button size="small" href={`${REPO}/issues/new?title=${encodeURIComponent(words.slice(0, 200))}`}>Ask this question</Button></Empty>}
       <Rise className="mt-8 flex flex-wrap items-center gap-4"><Button href={`${REPO}/issues`} icon={MessageCircleQuestionMark}>Ask a person</Button><span className="text-[0.94rem] text-soft">Opens on GitHub. You need a free account to write there.</span></Rise>
       </div>
     </div>

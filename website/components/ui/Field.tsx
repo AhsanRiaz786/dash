@@ -1,6 +1,6 @@
 'use client'
 import { CircleAlert, CircleCheck, Search, X, type LucideIcon } from 'lucide-react'
-import { useId, type ComponentProps, type ReactNode, type Ref } from 'react'
+import { useId, useRef, type ComponentProps, type ReactNode, type Ref } from 'react'
 
 export const BOX = 'rounded-[13px] border bg-raised shadow-[inset_0_1px_2px_rgb(26_22_19/0.04)] transition-[border-color,box-shadow] duration-200'
 export const edge = (error?: string, good?: string) => (error ? 'border-bad' : good ? 'border-good' : 'border-line hover:border-faint/50 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/12')
@@ -46,12 +46,13 @@ export function Area({ label, note, error, good, ...rest }: More & ComponentProp
 }
 
 export function SearchBox({ value, onValue, placeholder = 'Search', label, count }: { value: string; onValue: (value: string) => void; placeholder?: string; label: string; count?: string }) {
+  const box = useRef<HTMLInputElement>(null)
   return (
     <div role="search">
-      <Field type="text" enterKeyHint="search" aria-label={label} icon={Search} placeholder={placeholder} value={value} onChange={event => onValue(event.target.value)} onKeyDown={event => event.key === 'Escape' && onValue('')}
+      <Field ref={box} type="text" enterKeyHint="search" aria-label={label} icon={Search} placeholder={placeholder} value={value} onChange={event => onValue(event.target.value)} onKeyDown={event => event.key === 'Escape' && onValue('')}
         after={<>
           {count && value && <span className="tnum shrink-0 text-[0.86rem] text-faint" aria-live="polite">{count}</span>}
-          {value && <button type="button" aria-label="Clear the search" onClick={() => onValue('')} className="appear grid size-7 place-items-center rounded-lg text-faint transition active:scale-90 hover:bg-ink/[0.07] hover:text-ink"><X size={15} /></button>}
+          {value && <button type="button" aria-label="Clear the search" onClick={() => { onValue(''); box.current?.focus() }} className="appear grid size-7 place-items-center rounded-lg text-faint transition active:scale-90 hover:bg-ink/[0.07] hover:text-ink"><X size={15} /></button>}
         </>} />
     </div>
   )

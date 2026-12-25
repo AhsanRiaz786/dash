@@ -8,12 +8,12 @@ export const Card = ({ className = '', ...rest }: ComponentProps<'div'>) => <div
 const TONES = { brand: 'bg-brand/14 text-brand', cool: 'bg-cool/14 text-cool', good: 'bg-good/14 text-good', bad: 'bg-bad/14 text-bad', plain: 'bg-ink/8 text-soft' }
 export type Tone = keyof typeof TONES
 export const Chip = ({ icon: Icon, tone = 'brand', big }: { icon: LucideIcon; tone?: Tone; big?: boolean }) => <span className={`grid shrink-0 place-items-center ${big ? 'size-11 rounded-[13px]' : 'size-[26px] rounded-[8px]'} ${TONES[tone]}`}><Icon size={big ? 21 : 15} strokeWidth={2.1} /></span>
-export const Tag = ({ tone = 'brand', children }: { tone?: Tone; children: ReactNode }) => <span className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.8rem] font-[600] ${TONES[tone]}`}>{children}</span>
+export const Tag = ({ tone = 'brand', children }: { tone?: Tone; children: ReactNode }) => <span className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.8rem] font-[600] ${TONES[tone]}`} style={{ color: 'color-mix(in srgb, currentColor 78%, var(--ink))' }}>{children}</span>
 
 /** Nothing here yet: says why, and what to do about it. */
 export const Empty = ({ icon, title, note, children }: { icon: LucideIcon; title: string; note: string; children?: ReactNode }) => (
   <div className="appear grid justify-items-center gap-2 px-6 py-12 text-center">
-    <Chip icon={icon} big /><p className="mt-2 font-[600]">{title}</p><p className="max-w-xs text-[0.95rem] text-soft">{note}</p>
+    <Chip icon={icon} big /><p className="mt-2 max-w-full font-[600] [overflow-wrap:anywhere]">{title}</p><p className="max-w-xs text-[0.95rem] text-soft">{note}</p>
     {children && <div className="mt-3">{children}</div>}
   </div>
 )
@@ -36,14 +36,16 @@ export function Stars({ value, onRate, label }: { value: number; onRate?: (value
 /** Drag, or use the arrow keys, to compare two states of one thing. */
 export function Compare({ before, after, label, names = ['Before', 'After'] }: { before: ReactNode; after: ReactNode; label: string; names?: [string, string] }) {
   const [at, setAt] = useState(50)
+  const Name = ({ side }: { side: 0 | 1 }) => <span className={`transition-colors duration-200 ${(side ? at < 50 : at >= 50) ? 'font-[600] text-ink' : 'text-faint'}`}>{names[side]}</span>
   return (
-    <div className="card relative isolate select-none overflow-hidden focus-within:ring-2 focus-within:ring-brand">
-      <div>{after}</div>
-      <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - at}% 0 0)` }}>{before}</div>
-      <span className="absolute bottom-3 left-3 rounded-full bg-[#2a2421] px-3 py-1 text-[0.8rem] font-[600] text-white transition-opacity" style={{ opacity: at > 22 ? 1 : 0 }}>{names[0]}</span>
-      <span className="absolute bottom-3 right-3 rounded-full bg-[#2a2421] px-3 py-1 text-[0.8rem] font-[600] text-white transition-opacity" style={{ opacity: at < 78 ? 1 : 0 }}>{names[1]}</span>
-      <div aria-hidden className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-warm" style={{ left: `${at}%` }}><span className="absolute left-1/2 top-1/2 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-warm text-[#260e03] shadow-lg"><ChevronsLeftRight size={18} /></span></div>
-      <input type="range" min={0} max={100} value={at} onChange={event => setAt(Number(event.target.value))} aria-label={label} className="absolute inset-0 h-full w-full cursor-ew-resize touch-pan-y opacity-0" />
+    <div>
+      <div className="card relative isolate select-none overflow-hidden focus-within:ring-2 focus-within:ring-brand">
+        <div>{after}</div>
+        <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - at}% 0 0)` }}>{before}</div>
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-warm" style={{ left: `${at}%` }}><span className="absolute left-1/2 top-1/2 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-warm text-[#260e03] shadow-lg"><ChevronsLeftRight size={18} /></span></div>
+        <input type="range" min={0} max={100} value={at} onChange={event => setAt(Number(event.target.value))} aria-label={label} className="absolute inset-0 h-full w-full cursor-ew-resize touch-pan-y opacity-0" />
+      </div>
+      <p aria-hidden className="mt-3 flex justify-between px-1 text-[0.92rem]"><Name side={0} /><Name side={1} /></p>
     </div>
   )
 }
