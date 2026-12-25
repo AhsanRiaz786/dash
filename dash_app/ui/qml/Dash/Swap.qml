@@ -20,7 +20,7 @@ Item {
         if (!active || !show) { for (const one of sheets.children) one.destroy(); first = null; return }
         if (first?.page === show.page || first && String(first.page) === String(show.page)) { first.at = show.at; return }
         const before = first, side = !before || show.at >= before.at ? 1 : -1
-        for (const one of sheets.children) one.side = side
+        for (const one of sheets.children) if (one.part === 1) one.side = side      // one that is still opening goes on the same way
         Theme.calm = known[show.page] === true
         first = sheet.createObject(sheets, { page: show.page, at: show.at, side: side, part: before && Theme.motion ? 0 : 1 })
         Theme.calm = false
@@ -52,15 +52,16 @@ Item {
                 // The front page follows its edge a little. The one behind makes room for it.
                 readonly property real drift: one.front ? one.side * 46 * one.hidden : -one.side * 30 * (1 - (root.first?.hidden ?? 0))
                 x: -one.x + (one.wide ? drift : 0); y: -one.y + (one.wide ? 0 : drift)
+                opacity: one.front ? 1 : Math.max(0, 1 - 1.9 * (1 - (root.first?.hidden ?? 0)))
                 Component.onCompleted: if (one.page instanceof Component) sourceComponent = one.page; else source = one.page
             }
             MouseArea { anchors.fill: parent; visible: !one.front; hoverEnabled: true }
             Rectangle {
                 // The edge that turns the page.
                 visible: one.front && one.part < 1
-                width: one.wide ? 2 : parent.width; height: one.wide ? parent.height : 2
-                x: one.wide && one.side < 0 ? parent.width - 2 : 0; y: !one.wide && one.side < 0 ? parent.height - 2 : 0
-                color: Theme.c.warm; opacity: Math.min(1, one.hidden * 1.6)
+                width: one.wide ? 1 : parent.width; height: one.wide ? parent.height : 1
+                x: one.wide && one.side < 0 ? parent.width - 1 : 0; y: !one.wide && one.side < 0 ? parent.height - 1 : 0
+                color: Theme.c.line; opacity: Math.min(1, one.hidden * 1.6)
             }
         }
     }
