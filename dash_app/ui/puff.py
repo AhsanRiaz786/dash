@@ -67,6 +67,9 @@ SHAPES: Dict[str, Tuple[str, str]] = {
     "inner": (_fluff(CX + 4, CY, 68, 22, 12, 0.42, (0, 2, -2), 2), PEACH),
     "heart": (_fluff(CX + 7, CY, 62, 18, 12, 0.16, (0, 1.5, -1.5)), CREAM),
     "plain": (_fluff(CX + 5, CY, 69, 19, 9, 0.2), CREAM),
+    # From 16 to 32 pixels the trail is only noise, so the body stands alone in the middle.
+    "small": (_fluff(127, 128, 104, 28, 13, 0.2, (0, 5, -4, 3, -2)), HOT),
+    "small-heart": (_ball(133, 128, 85), CREAM),
 }
 
 
@@ -95,6 +98,17 @@ def _face(wide: float, tall: float, apart: float, shine: float, smile: Tuple[flo
     return (f'{eyes}<path d="M{FX - half} {FY + below}Q{FX} {FY + below + drop} {FX + half} '
             f'{FY + below}" fill="none" stroke="{INK}" stroke-width="{thick}" '
             f'stroke-linecap="round"/>')
+
+
+def small(side: int, down: str = HOT, eyes: str = INK, heart: str = CREAM) -> str:
+    """The puff without its trail, for 16 to 32 pixels. The smallest has only its eyes."""
+    wide, tall, y = (17, 29, 128) if side <= 20 else (15, 22, 118)
+    face = "".join(f'<ellipse cx="{x}" cy="{y}" rx="{wide}" ry="{tall}" fill="{eyes}"/>'
+                   for x in (137 - 36, 137 + 36))
+    if side > 20:
+        face += (f'<path d="M121 152Q137 168 153 152" fill="none" stroke="{eyes}" '
+                 'stroke-width="10" stroke-linecap="round"/>')
+    return board(_shape(SHAPES["small"][0], down) + _shape(SHAPES["small-heart"][0], heart) + face)
 
 
 def mark(side: int, down: str = HOT, eyes: str = INK, heart: str = CREAM) -> str:

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { isStill } from '@/lib/motion'
-import { HEART, INNER, MIDDLE, OUTER, PLAIN, SIDES } from './puff-shapes'
+import { HEART, INNER, MIDDLE, OUTER, PLAIN, SIDES, SMALL, SMALL_HEART } from './puff-shapes'
 
 export type Mood = 'idle' | 'listening' | 'hearing' | 'thinking' | 'answering' | 'success' | 'worried' | 'asleep'
 
@@ -24,10 +24,10 @@ function mouth({ wide, high, drop, gap }: typeof REST) {
   return `M${-wide} ${high}Q0 ${high + top} ${wide} ${high}Q${out} ${high + low} 0 ${high + low}Q${-out} ${high + low} ${-wide} ${high}`
 }
 
-/** Dash's puff. It shows what Dash is doing, blinks now and then, and looks at the pointer. */
+/** Dash's puff. It shows what Dash is doing, blinks now and then, and looks at the pointer. A tiny one has no trail and a bigger face. */
 export function Puff({ mood = 'idle', size = 96, className = '', style }: { mood?: Mood; size?: number; className?: string; style?: CSSProperties }) {
   const svg = useRef<SVGSVGElement>(null), [blinks, setBlinks] = useState(0), pose = { ...REST, ...POSES[mood] }
-  const plain = size <= 44, k = plain ? 1.16 : 1, shut = pose.shut !== 0
+  const tiny = size <= 32, plain = size <= 44, k = tiny ? 1.4 : plain ? 1.16 : 1, middle = tiny ? '128px 128px' : '150px 130px', shut = pose.shut !== 0
 
   useEffect(() => {
     const element = svg.current
@@ -57,12 +57,12 @@ export function Puff({ mood = 'idle', size = 96, className = '', style }: { mood
   return (
     <svg ref={svg} width={size} height={size} viewBox="0 0 256 256" aria-hidden data-mood={mood} className={`puff ${className}`} style={style}>
       <g style={move(`translateY(${pose.lift}px) rotate(${pose.turn}deg) scale(${1 + pose.squash}, ${1 - pose.squash})`, '150px 200px')}>
-        <path d={SIDES} fill={HOT} style={move(`rotate(${pose.wag}deg) scaleX(${pose.long * pose.side})`, '120px 130px')} />
-        <path d={MIDDLE} fill={HOT} style={move(`rotate(${pose.wag + pose.droop}deg) scaleX(${pose.long})`, '120px 130px')} />
-        <g className="puff-down"><path d={OUTER} fill={HOT} style={move(`scale(${pose.swell})`, '150px 130px')} /></g>
+        {!tiny && <path d={SIDES} fill={HOT} style={move(`rotate(${pose.wag}deg) scaleX(${pose.long * pose.side})`, '120px 130px')} />}
+        {!tiny && <path d={MIDDLE} fill={HOT} style={move(`rotate(${pose.wag + pose.droop}deg) scaleX(${pose.long})`, '120px 130px')} />}
+        <g className="puff-down"><path d={tiny ? SMALL : OUTER} fill={HOT} style={move(`scale(${pose.swell})`, middle)} /></g>
         {!plain && <path d={INNER} fill="#ffb893" style={move(`scale(${(1 + pose.swell) / 2})`, '150px 130px')} />}
-        <path d={plain ? PLAIN : HEART} fill="#fff5ec" />
-        <g style={move(`translate(calc(${163 + pose.look[0]}px + var(--gx, 0) * 1px), calc(${131 + pose.look[1]}px + var(--gy, 0) * 1px)) scale(${k})`, '0 0')}>
+        <path d={tiny ? SMALL_HEART : plain ? PLAIN : HEART} fill="#fff5ec" />
+        <g style={move(`translate(calc(${(tiny ? 137 : 163) + pose.look[0]}px + var(--gx, 0) * 1px), calc(${(tiny ? 122 : 131) + pose.look[1]}px + var(--gy, 0) * 1px)) scale(${k})`, '0 0')}>
           {[-1, 1].map(side => (
             <g key={side} style={move(`translateX(${side * 26}px)`, '0 0')}>
               <ellipse cx={18 * side} cy="20" rx="10.5" ry="6.5" fill="#ffc3a3" style={{ opacity: pose.blush }} />
@@ -74,7 +74,7 @@ export function Puff({ mood = 'idle', size = 96, className = '', style }: { mood
           <g className="puff-mouth"><path d={mouth(pose)} fill={pose.gap ? INK : 'transparent'} stroke={INK} strokeWidth={plain ? 6.4 : 5} strokeLinecap="round" strokeLinejoin="round" /></g>
         </g>
       </g>
-      <g className="puff-thoughts" fill={HOT}>{[[206, 30, 6], [226, 20, 8], [246, 9, 9]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g>
+      {!tiny && <g className="puff-thoughts" fill={HOT}>{[[206, 30, 6], [226, 20, 8], [246, 9, 9]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g>}
     </svg>
   )
 }

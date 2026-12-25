@@ -11,6 +11,9 @@ Item {
     property bool looks: true       // follows the pointer over the item it sits on
     readonly property real u: size / 256
     readonly property bool plain: size <= 44
+    readonly property bool tiny: size <= 32        // only the body and a bigger face
+    readonly property real midX: tiny ? 128 : 150
+    readonly property real midY: tiny ? 128 : 130
     readonly property var poses: ({
         idle: {}, listening: { turn: 9, lift: 2, long: 1.14, look: [3, 0], wide: 7, drop: 8, big: 1.08 },
         thinking: { turn: -5, long: 0.9, wag: -8, look: [5, -9], wide: 7, drop: 4 },
@@ -73,8 +76,8 @@ Item {
         property real puffed: root.mode === "listening" ? 1.02 + Math.min(1, root.level) * 0.1 : root.pose.swell
         width: root.size; height: root.size
         transform: [
-            Scale { origin { x: 150 * root.u; y: 216 * root.u } xScale: 1 + sink.v; yScale: 1 - sink.v },
-            Rotation { origin { x: 150 * root.u; y: 190 * root.u } angle: root.pose.turn; Behavior on angle { enabled: Theme.motion; Bounce {} } },
+            Scale { origin { x: root.midX * root.u; y: 216 * root.u } xScale: 1 + sink.v; yScale: 1 - sink.v },
+            Rotation { origin { x: root.midX * root.u; y: 190 * root.u } angle: root.pose.turn; Behavior on angle { enabled: Theme.motion; Bounce {} } },
             Translate { y: root.pose.lift * root.u; Behavior on y { enabled: Theme.motion; Bounce {} } },
             Translate { id: hops }
         ]
@@ -90,10 +93,10 @@ Item {
                 Rotation { origin { x: 120 * root.u + lock.off; y: 130 * root.u + lock.off } angle: root.pose.wag + (lock.middle ? root.pose.droop : 0); Behavior on angle { enabled: Theme.motion; SpringAnimation { spring: 2.6; damping: 0.2; mass: 0.9 } } }
             ]
         }
-        component Down: Piece { id: down; transform: Scale { origin { x: 150 * root.u - down.anchors.margins; y: 130 * root.u - down.anchors.margins } xScale: body.puffed; yScale: body.puffed } }
+        component Down: Piece { id: down; transform: Scale { origin { x: root.midX * root.u - down.anchors.margins; y: root.midY * root.u - down.anchors.margins } xScale: body.puffed; yScale: body.puffed } }
         Loader {
             // A cream edge all round, for a background as strong as the puff itself.
-            anchors.fill: parent; active: root.rim
+            anchors.fill: parent; active: root.rim && !root.tiny
             sourceComponent: Item {
                 // Drawn on a board one sixteenth larger on every side, so the edge is not cut off.
                 Lock { part: "sides-rim"; anchors.margins: -root.size / 16 }
@@ -101,15 +104,15 @@ Item {
                 Down { part: "outer-rim"; anchors.margins: -root.size / 16 }
             }
         }
-        Lock { part: "sides" }
-        Lock { part: "middle" }
-        Down { part: "outer" }
+        Lock { visible: !root.tiny; part: "sides" }
+        Lock { visible: !root.tiny; part: "middle" }
+        Down { part: root.tiny ? "small" : "outer" }
         Piece { visible: !root.plain; part: "inner"; transform: Scale { origin { x: 150 * root.u; y: 130 * root.u } xScale: (1 + body.puffed) / 2; yScale: (1 + body.puffed) / 2 } }
-        Piece { part: root.plain ? "plain" : "heart" }
+        Piece { part: root.tiny ? "small-heart" : root.plain ? "plain" : "heart" }
         Item {
             id: face
-            readonly property real k: root.u * (root.plain ? 1.16 : 1)
-            x: (163 + root.pose.look[0] + root.eye.x) * root.u; y: (131 + root.pose.look[1] + root.eye.y) * root.u
+            readonly property real k: root.u * (root.tiny ? 1.4 : root.plain ? 1.16 : 1)
+            x: ((root.tiny ? 137 : 163) + root.pose.look[0] + root.eye.x) * root.u; y: ((root.tiny ? 122 : 131) + root.pose.look[1] + root.eye.y) * root.u
             Behavior on x { enabled: Theme.motion; SpringAnimation { spring: 3; damping: 0.4 } }
             Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 3; damping: 0.4 } }
             Repeater {
@@ -183,6 +186,7 @@ Item {
         model: [[206, 30, 6], [226, 20, 8], [246, 9, 9]]
         Rectangle {
             id: thought
+            visible: !root.tiny
             required property var modelData
             required property int index
             width: 2 * modelData[2] * root.u; height: width; radius: width / 2; color: "#FF6A2B"; antialiasing: true
@@ -190,7 +194,7 @@ Item {
             scale: root.mode === "thinking" ? 1 : 0
             Behavior on scale { enabled: Theme.motion; SequentialAnimation { PauseAnimation { duration: thought.index * 70 } Bounce {} } }
             SequentialAnimation on opacity {
-                running: root.awake && root.mode === "thinking"; loops: Animation.Infinite
+                running: root.awake && !root.tiny && root.mode === "thinking"; loops: Animation.Infinite
                 PauseAnimation { duration: thought.index * 160 }
                 NumberAnimation { to: 0.35; duration: 320 }
                 NumberAnimation { to: 1; duration: 320 }

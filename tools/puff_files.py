@@ -11,7 +11,7 @@ from dash_app.ui import puff
 
 if __name__ == "__main__":
     lines = ["// Made by tools/puff_files.py from the drawing in dash_app/ui/puff.py."]
-    lines += [f"export const {name.upper()} = {json.dumps(path)}"
+    lines += [f"export const {name.upper().replace('-', '_')} = {json.dumps(path)}"
               for name, (path, _colour) in puff.SHAPES.items()]
     (ROOT / "website/components/puff-shapes.ts").write_text(
         "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
