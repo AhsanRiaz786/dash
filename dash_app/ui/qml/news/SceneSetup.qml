@@ -10,6 +10,7 @@ Story {
     lines: [[0, "Paste your key here"], [0.36, "Then press Test"], [0.60, "It works, and it's saved"]]
     heat: ease(0.5, 0.6) * (1 - ease(0.76, 0.92))
     readonly property int dots: Math.round(ramp(0.25, 0.37) * 16)
+    Puff { x: 366; y: 50 + 50 * (1 - s.pop(0.58)); opacity: s.ease(0.57, 0.6); size: 88; looks: false; mode: "success" }
     Rectangle {
         x: 50; y: 116; width: 420; height: 122; radius: 24; color: "#FDFBFA"
         Rectangle {
