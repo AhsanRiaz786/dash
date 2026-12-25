@@ -14,13 +14,13 @@ const month = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' })
 
 /** A month with one gliding mark. Dots show days with something on them. */
 export function Calendar({ value, onPick, marks = [], earliest }: { value?: Date; onPick: (day: Date) => void; marks?: number[]; earliest?: Date }) {
-  const [shown, setShown] = useState(() => value ?? new Date()), group = useId(), still = useStill(), grid = useRef<HTMLDivElement>(null)
+  const [shown, setShown] = useState(() => value ?? new Date()), [focused, setFocused] = useState<Date>(), group = useId(), still = useStill(), grid = useRef<HTMLDivElement>(null)
   const first = new Date(shown.getFullYear(), shown.getMonth(), 1), lead = (first.getDay() + 6) % 7
   const days = Array.from({ length: 42 }, (_, i) => new Date(shown.getFullYear(), shown.getMonth(), 1 - lead + i)).filter((_, i, all) => i < 35 || all[35].getMonth() === shown.getMonth())
   // A page made yesterday must not decide what today is, so the month is drawn in the browser.
   const here = useSyncExternalStore(() => () => {}, () => true, () => false)
   const today = new Date(), closed = (day: Date) => !!earliest && day < earliest && !same(day, earliest)
-  const inMonth = (day: Date) => day.getMonth() === shown.getMonth(), stop = days.find(d => inMonth(d) && same(d, value)) ?? days.find(d => inMonth(d) && !closed(d)) ?? first
+  const inMonth = (day: Date) => day.getMonth() === shown.getMonth(), stop = days.find(d => same(d, focused)) ?? days.find(d => inMonth(d) && same(d, value)) ?? days.find(d => inMonth(d) && !closed(d)) ?? first
   const from = earliest ?? new Date(today.getFullYear() - 1, today.getMonth(), 1), until = new Date(today.getFullYear() + 1, today.getMonth() + 1, 0)
   const ends = [first <= from, new Date(shown.getFullYear(), shown.getMonth() + 1, 1) > until]
   const turn = (by: 1 | -1) => { if (!ends[by > 0 ? 1 : 0]) setShown(new Date(shown.getFullYear(), shown.getMonth() + by, 1)) }
@@ -53,7 +53,7 @@ export function Calendar({ value, onPick, marks = [], earliest }: { value?: Date
         {days.map(day => {
           const chosen = same(day, value), outside = !inMonth(day)
           return (
-            <button key={day.toDateString()} data-day={day.toDateString()} type="button" disabled={closed(day)} aria-label={long.format(day)} aria-pressed={chosen} aria-current={same(day, today) ? 'date' : undefined} tabIndex={same(day, stop) ? 0 : -1} onClick={() => onPick(day)} onKeyDown={event => keys(event, day)}
+            <button key={day.toDateString()} data-day={day.toDateString()} type="button" disabled={closed(day)} aria-label={long.format(day)} aria-pressed={chosen} aria-current={same(day, today) ? 'date' : undefined} tabIndex={same(day, stop) ? 0 : -1} onFocus={() => setFocused(day)} onClick={() => onPick(day)} onKeyDown={event => keys(event, day)}
               className={`tnum group relative mx-auto grid size-10 place-items-center rounded-[12px] text-[0.92rem] transition-colors duration-150 disabled:opacity-35 ${chosen ? 'text-over' : outside ? 'text-faint/70 hover:bg-sunk' : 'hover:bg-sunk'} ${same(day, today) && !chosen ? 'font-[700] text-brand' : ''}`}>
               {chosen && <motion.span layoutId={group} transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[12px] bg-brand" />}
               <span className="transition-transform duration-150 group-active:scale-90">{day.getDate()}</span>
@@ -86,10 +86,10 @@ export function DatePicker({ id, value, onPick, label, error, earliest }: { id?:
   )
 }
 
-export const TIMES = Array.from({ length: 24 }, (_, i) => `${String(8 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+export const TIMES = Array.from({ length: 28 }, (_, i) => `${String(8 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 const ACROSS = 4
 export function TimePicker({ value, onPick, label, after = '' }: { value: string; onPick: (time: string) => void; label: string; after?: string }) {
-  const { trigger, open, setOpen, panel } = usePanel(), free = TIMES.filter(time => time > after), stop = free.includes(value) ? value : free[0]
+  const { trigger, open, setOpen, panel } = usePanel(), [here, setHere] = useState(''), free = TIMES.filter(time => time > after), stop = [here, value].find(time => free.includes(time)) ?? free[0]
   const keys = (event: KeyboardEvent<HTMLElement>, time: string) => {
     const at = TIMES.indexOf(time), row = at % ACROSS, by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: ACROSS, ArrowUp: -ACROSS, Home: -row, End: ACROSS - 1 - row }[event.key]
     if (by === undefined) return
@@ -97,12 +97,12 @@ export function TimePicker({ value, onPick, label, after = '' }: { value: string
     event.currentTarget.parentElement!.querySelector<HTMLElement>(`[data-time="${TIMES[at + by]}"]:enabled`)?.focus()
   }
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={to => { setHere(''); setOpen(to) }}>
       <Popover.Trigger ref={trigger} aria-label={`${label}: ${value || 'not chosen'}`} className={`tnum inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge()}`}><Clock size={17} className="text-faint" />{value || 'Pick a time'}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content aria-label={label} onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-time][tabindex="0"]')?.focus({ preventScroll: true }) }} sideOffset={8} collisionPadding={10} align="start" className={panel}>
           <div role="group" aria-label={label} className="grid grid-cols-4 gap-1.5">
-            {TIMES.map(time => <button key={time} data-time={time} type="button" tabIndex={time === stop ? 0 : -1} onKeyDown={event => keys(event, time)} aria-pressed={time === value} disabled={time <= after} onClick={() => { onPick(time); setOpen(false) }} className={`tnum h-9 w-[62px] rounded-[10px] text-[0.9rem] transition active:scale-90 disabled:opacity-35 ${time === value ? 'bg-brand text-over' : 'hover:bg-sunk'}`}>{time}</button>)}
+            {TIMES.map(time => <button key={time} data-time={time} type="button" tabIndex={time === stop ? 0 : -1} onFocus={() => setHere(time)} onKeyDown={event => keys(event, time)} aria-pressed={time === value} disabled={time <= after} onClick={() => { onPick(time); setOpen(false) }} className={`tnum h-9 w-[62px] rounded-[10px] text-[0.9rem] transition active:scale-90 disabled:opacity-35 ${time === value ? 'bg-brand text-over' : 'hover:bg-sunk'}`}>{time}</button>)}
           </div>
         </Popover.Content>
       </Popover.Portal>

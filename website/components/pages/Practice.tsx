@@ -1,10 +1,10 @@
 'use client'
-import { ChevronsDown, CalendarPlus, Check, ChevronRight, Circle, CornerUpLeft, Eye, RotateCcw, SearchX, Shuffle } from 'lucide-react'
+import { ChevronsDown, CalendarPlus, Check, ChevronRight, ChevronUp, Circle, CornerUpLeft, Eye, RotateCcw, SearchX, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Shot } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
 import { Button, LinkPill } from '@/components/ui/Button'
-import { Segments } from '@/components/ui/Choice'
+import { Segments, Select } from '@/components/ui/Choice'
 import { DatePicker, TimePicker, TIMES } from '@/components/ui/Dates'
 import { Area, SearchBox } from '@/components/ui/Field'
 import { say } from '@/components/ui/Over'
@@ -20,8 +20,8 @@ const brief = (text: string) => text.length > 48 ? `${text.slice(0, 48)}…` : t
 const GROUPS: [string, number, number][] = [['Any job', 0, 4], ['Programming', 4, 8]]
 
 /** One real question from the app. The visitor answers and checks it against what a strong answer covers. */
-function Try({ bank }: { bank: Bank }) {
-  const [topic, setTopic] = useState(0), [places, setPlaces] = useState<Record<number, number>>({}), [left, setLeft] = useState<{ topic: number; at: number }>(), [drafts, setDrafts] = useState<Record<string, string>>({}), [open, setOpen] = useState(false), [has, setHas] = useState<string[]>([])
+function Try({ bank, wanted }: { bank: Bank; wanted?: { topic: number; at: number } }) {
+  const [topic, setTopic] = useState(0), [places, setPlaces] = useState<Record<number, number>>({}), [left, setLeft] = useState<{ topic: number; at: number; ask: string }>(), [drafts, setDrafts] = useState<Record<string, string>>({}), [open, setOpen] = useState(false), [has, setHas] = useState<string[]>([])
   // Each topic opens where it was left.
   const { questions } = bank[topic], at = places[topic] ?? 0, one = questions[at % questions.length], said = drafts[one.ask] ?? '', parts = one.cover.replace(/\.$/, '').split(/, (?:and )?/), count = said.trim().split(/\s+/).filter(Boolean).length
   // A second click on the way back must not land on the button that takes its place.
@@ -34,9 +34,13 @@ function Try({ bank }: { bank: Bank }) {
   }
   const move = (to: number, next = places[to] ?? 0) => {
     moved.current = Date.now()
-    if (said) setLeft({ topic, at })
+    if (said.trim()) setLeft({ topic, at, ask: one.ask })
     setTopic(to); setPlaces({ ...places, [to]: next }); setOpen(false); setHas([])
   }
+  // A question picked from the list below.
+  const [taken, setTaken] = useState(wanted)
+  if (wanted !== taken) { setTaken(wanted); if (wanted) move(wanted.topic, wanted.at) }
+  useEffect(() => { if (wanted) top.current!.focus({ preventScroll: true }) }, [wanted])
   // The button that was pressed goes away, so the keyboard goes to the question.
   const read = () => setTimeout(() => top.current?.focus({ preventScroll: true }))
   // The points open below the button, so they are brought into view, and the keyboard goes along.
@@ -49,28 +53,30 @@ function Try({ bank }: { bank: Bank }) {
     const over = top.current!.getBoundingClientRect().top - 96
     if (over < 0) scrollBy({ top: over, behavior: isStill() ? 'auto' : 'smooth' })
   }, [one.ask])
-  const arrive = (panel: HTMLDivElement | null) => {
-    if (!panel) return
-    panel.focus({ preventScroll: true })
-    const more = Math.min(panel.getBoundingClientRect().bottom - innerHeight + 24, top.current!.getBoundingClientRect().top - 96)
+  const points = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    points.current!.focus({ preventScroll: true })
+    const more = Math.min(points.current!.getBoundingClientRect().bottom - innerHeight + 24, top.current!.getBoundingClientRect().top - 96)
     if (more > 0) scrollBy({ top: more, behavior: isStill() ? 'auto' : 'smooth' })
-  }
+  }, [open])
   return (
     <div className="card overflow-hidden">
       <div className="deep p-6 sm:p-9">
-        <div className="grid gap-x-10 gap-y-4 min-[900px]:grid-cols-[auto_1fr]">{GROUPS.map(([group, from, to]) => <div key={group}><p className="mb-2 text-[0.86rem] text-faint">{group}</p><div className="flex flex-wrap gap-2">{bank.slice(from, to).map(({ topic: name }, i) => <LinkPill key={name} chosen={from + i === topic} onClick={() => { if (from + i !== topic) move(from + i) }}>{name}</LinkPill>)}</div></div>)}</div>
-        <div aria-live="polite"><p key={one.ask} ref={top} tabIndex={-1} className="appear mt-9 min-h-[2.3em] max-w-3xl font-display text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.03em] outline-none">{one.ask}</p></div>
+        <div className="sm:hidden"><Select wide label="Topic" value={String(topic)} onPick={to => move(Number(to))} options={bank.map(({ topic: name }, i) => ({ id: String(i), label: name }))} /></div>
+        <div className="grid gap-x-10 gap-y-4 max-sm:hidden min-[900px]:grid-cols-[auto_1fr]">{GROUPS.map(([group, from, to]) => <div key={group}><p className="mb-2 text-[0.86rem] text-faint">{group}</p><div className="flex flex-wrap gap-2">{bank.slice(from, to).map(({ topic: name }, i) => <LinkPill key={name} chosen={from + i === topic} onClick={() => { if (from + i !== topic) move(from + i) }}>{name}</LinkPill>)}</div></div>)}</div>
+        <div aria-live="polite"><p key={one.ask} ref={top} tabIndex={-1} className="appear mt-6 min-h-[2.3em] max-w-3xl font-display sm:mt-9 text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.03em] outline-none">{one.ask}</p></div>
       </div>
       <div className="grid gap-5 p-6 sm:p-9">
         <Area id="answer" aria-label="Your answer" placeholder="Say it out loud, then write down what you said." value={said} onChange={event => setDrafts({ ...drafts, [one.ask]: event.target.value })} note={count ? `${count} ${count === 1 ? 'word' : 'words'}. Spoken answers work best between 60 and 100.` : 'Nothing you write here leaves this page.'} />
         <div className="flex flex-wrap gap-2.5">
           <Button kind="main" icon={Eye} onClick={() => setOpen(true)} disabled={open}>Show the key points</Button>
           <Button icon={Shuffle} onClick={() => move(topic, at + 1)}>Another question</Button>
-          {left && (left.topic !== topic || left.at !== at) && <Button kind="ghost" icon={CornerUpLeft} onClick={() => { move(left.topic, left.at); read() }}>Back to my answer</Button>}
+          {left && left.ask !== one.ask && drafts[left.ask]?.trim() && <Button kind="ghost" icon={CornerUpLeft} onClick={() => { move(left.topic, left.at); read() }}>Back to my answer</Button>}
           {said && <Button kind="ghost" icon={RotateCcw} onClick={clear}>Start again</Button>}
         </div>
         {open && (
-          <div ref={arrive} tabIndex={-1} role="group" aria-label="What a strong answer covers" className="appear border-t border-line pt-5 outline-none">
+          <div ref={points} tabIndex={-1} role="group" aria-label="What a strong answer covers" className="appear border-t border-line pt-5 outline-none">
             <p className="font-[600]">A strong answer covers these. Tick what you said.</p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {parts.map(part => { const on = has.includes(part); return <li key={part}><button type="button" aria-pressed={on} onClick={() => setHas(on ? has.filter(p => p !== part) : [...has, part])} className={`inline-flex min-h-10 items-center gap-2 rounded-[12px] border px-3.5 py-2 text-left text-[0.95rem] transition-[background-color,border-color,transform] duration-200 active:scale-95 ${on ? 'border-good/50 bg-good/12' : 'border-line bg-raised hover:border-faint/50'}`}>{on ? <Check size={16} strokeWidth={2.6} className="pop shrink-0 text-good" /> : <Circle size={16} className="shrink-0 text-faint/70" />}{part.charAt(0).toUpperCase() + part.slice(1)}</button></li> })}
@@ -83,17 +89,18 @@ function Try({ bank }: { bank: Bank }) {
   )
 }
 
-function Bank_({ bank }: { bank: Bank }) {
+function Bank_({ bank, onPractise }: { bank: Bank; onPractise: (topic: number, at: number) => void }) {
   const [topic, setTopic] = useState('all'), [words, setWords] = useState(''), [all, setAll] = useState(false), list = useRef<HTMLUListElement>(null)
-  const about = useMemo(() => bank.flatMap(b => b.questions.map(q => ({ ...q, topic: b.topic }))).filter(q => `${q.ask} ${q.cover}`.toLowerCase().includes(words.trim().toLowerCase())), [bank, words])
+  const about = useMemo(() => bank.flatMap((b, i) => b.questions.map((q, at) => ({ ...q, topic: b.topic, place: [i, at] as const }))).filter(q => `${q.ask} ${q.cover}`.toLowerCase().includes(words.trim().toLowerCase())), [bank, words])
   const short = !all && topic === 'all' && !words, found = about.filter(q => topic === 'all' || q.topic === topic), total = bank.reduce((sum, b) => sum + b.questions.length, 0)
   return (
     <section className="border-y border-line bg-sunk/60">
       <div className="band wrap">
-        <Words className="h-two">{`All ${total} questions, open to read.`}</Words>
+        <Words className="h-two">{`All ${total} questions, ready to try.`}</Words>
+        <Rise className="lead mt-4">Press one to answer it at the top of this page.</Rise>
         <Rise className="mt-8"><SearchBox label="Search the practice questions" value={words} onValue={setWords} count={`${found.length} found`} /></Rise>
         <Rise className="mt-4 flex flex-wrap gap-2"><LinkPill chosen={topic === 'all'} onClick={() => setTopic('all')}>All</LinkPill>{bank.map(b => <LinkPill key={b.topic} chosen={topic === b.topic} onClick={() => setTopic(b.topic)}>{b.topic}</LinkPill>)}</Rise>
-        <ul ref={list} tabIndex={-1} aria-label="Questions" className="mt-6 grid gap-x-12 outline-none md:grid-cols-2">{(short ? bank.flatMap(b => b.questions.slice(0, 2)) : found).map(q => <li key={q.ask} className="appear border-t border-line py-4"><p className="font-[550]">{q.ask}</p><p className="mt-0.5 text-[0.92rem] text-soft">{q.cover.replace(/\.$/, '')}</p></li>)}</ul>
+        <ul ref={list} tabIndex={-1} aria-label="Questions" className="mt-6 grid gap-x-12 outline-none md:grid-cols-2">{(short ? found.filter(q => q.place[1] < 2) : found).map(q => <li key={q.ask} className="appear border-t border-line"><button type="button" onClick={() => onPractise(...q.place)} className="group flex w-full items-center gap-4 rounded-[12px] py-4 text-left transition-transform duration-200 active:scale-[0.99]"><span className="min-w-0 flex-1"><span className="block font-[550]">{q.ask}</span><span className="mt-0.5 block text-[0.92rem] text-soft">{q.cover.replace(/\.$/, '')}</span></span><span className="sr-only">Practise this question</span><ChevronUp size={18} className="shrink-0 text-faint transition-[transform,color] duration-200 ease-spring group-hover:-translate-y-0.5 group-hover:text-brand" /></button></li>)}</ul>
         {short && <div className="mt-8 flex justify-center"><Button icon={ChevronsDown} onClick={() => { setAll(true); list.current?.focus({ preventScroll: true }) }}>{`Show all ${total}`}</Button></div>}
         {!found.length && <Empty icon={SearchX} title={about.length ? `Nothing in ${topic} mentions “${brief(words)}”` : `No question mentions “${brief(words)}”`} note={about.length ? 'Another topic does.' : 'In the app you can add your own.'}>{about.length > 0 && <Button size="small" icon={ChevronsDown} onClick={() => { setTopic('all'); list.current?.focus({ preventScroll: true }) }}>{`Show ${about.length} in all topics`}</Button>}</Empty>}
       </div>
@@ -128,9 +135,14 @@ function Plan() {
 }
 
 export function Practice({ bank }: { bank: Bank }) {
+  const [wanted, setWanted] = useState<{ topic: number; at: number }>()
+  const practise = (topic: number, at: number) => {
+    setWanted({ topic, at })
+    document.getElementById('start')!.scrollIntoView({ behavior: isStill() ? 'auto' : 'smooth' })
+  }
   return (
     <>
-      <section id="start" className="wrap pb-[clamp(76px,10vw,148px)]"><Rise><Try bank={bank} /></Rise></section>
+      <section id="start" className="wrap pb-[clamp(76px,10vw,148px)]"><Rise><Try bank={bank} wanted={wanted} /></Rise></section>
       <section id="mock" className="deep">
         <div className="band wrap grid items-center gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
           <div>
@@ -142,7 +154,7 @@ export function Practice({ bank }: { bank: Bank }) {
           <Rise i={2}><Shot name="mock" alt="A mock interview in Dash, second question of five" /></Rise>
         </div>
       </section>
-      <Bank_ bank={bank} />
+      <Bank_ bank={bank} onPractise={practise} />
     </>
   )
 }
