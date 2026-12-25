@@ -85,15 +85,75 @@
   --night: #2b130a;
   --night-sun: #4a2012;
 }
+[data-theme='cute'] {
+  color-scheme: light;
+  --bg: #fff8f2;
+  --panel: #fffefc;
+  --raised: #ffffff;
+  --sunk: #fce6da;
+  --line: #f6d8c8;
+  --ink: #3b1a12;
+  --soft: #6a4337;
+  --faint: #79513f;
+  --brand: #b5400e;
+  --over: #ffffff;
+  --tint: #ffe0d0;
+  --warm: #ff8a5c;
+  --warm-ink: #8a3414;
+  --cool: #4b78b0;
+  --good: #1f7348;
+  --bad: #ae1f50;
+  --bad-tint: #fde3ea;
+  --graphite: #4a2419;
+  --low: 0 1px 1px rgb(59 26 18 / 0.03), 0 10px 24px -14px rgb(59 26 18 / 0.2);
+  --field: #ffc9ad;
+  --on-field: #3b1a12;
+  --on-field-soft: #5a2d20;
+  --moon: #fff1e6;
+  --spot: #b5400e;
+  --night: #4a2419;
+  --radius-card: 28px;
+}
+/* Success is teal and trouble is amber here, so neither is mistaken for the green and red around them. */
+[data-theme='festive'] {
+  color-scheme: light;
+  --bg: #fbf6ec;
+  --panel: #fffefb;
+  --raised: #ffffff;
+  --sunk: #efe6d3;
+  --line: #e2d6be;
+  --ink: #17281f;
+  --soft: #45564b;
+  --faint: #566459;
+  --brand: #a3203c;
+  --over: #fff8ee;
+  --tint: #f7e6c4;
+  --warm: #e5ae43;
+  --warm-ink: #74480a;
+  --cool: #2c6390;
+  --good: #17657a;
+  --bad: #8a4300;
+  --bad-tint: #fbe3cc;
+  --graphite: #12352a;
+  --low: 0 1px 1px rgb(23 40 31 / 0.03), 0 8px 20px -12px rgb(23 40 31 / 0.2);
+  --field: #1d4a38;
+  --on-field: #fbf1e1;
+  --on-field-soft: #d9e4d8;
+  --moon: #a3203c;
+  --spot: #edb84f;
+  --night: #12352a;
+}
 [data-theme='signature'] .deep { --bg: var(--night); --panel: #391b0f; --raised: #4a2718; --sunk: #210d06; --line: #573222; --soft: #d3bfb4; --faint: #b79f92; }
+[data-theme='cute'] .deep { --bg: var(--night); --panel: #572d20; --raised: #683a2b; --sunk: #3f1d13; --line: #734435; --soft: #e3c9bd; --faint: #cdaea0; --brand: #ffa67c; --over: #3b1a12; --bad: #ffa9c0; }
+[data-theme='festive'] :is(.deep, header [data-theme='dark']) { --bg: var(--night); --panel: #194436; --raised: #235545; --sunk: #0d2a21; --line: #2f6350; --ink: #fbf1e1; --soft: #bfd0c4; --faint: #b6c8bd; --brand: #f2c465; --over: #17281f; --good: #8fd6e0; --bad: #ffc391; --bad-tint: #43300f; }
 /* The new colours grow from the switch. */
 .spreading::view-transition-old(root), .spreading::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .theme-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; background: linear-gradient(115deg, var(--warm) 50%, var(--bg) 50%); }
 .mini-side { position: absolute; inset: 0 70% 0 0; background: var(--field, var(--panel)); border-right: 1px solid var(--line); }
 .mini-sun, .mini-spot { display: none; }
-[data-theme='signature'] > :is(.mini-side) { right: 61.8%; border: 0; }
-[data-theme='signature'] > .mini-sun { display: block; position: absolute; left: -31%; bottom: -50%; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--moon); clip-path: inset(0 0 0 0); }
-[data-theme='signature'] > .mini-spot { display: block; position: absolute; left: 33.5%; top: 25%; width: 9%; aspect-ratio: 1; border-radius: 50%; background: var(--spot); }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) > .mini-side { right: 61.8%; border: 0; }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) > .mini-sun { display: block; position: absolute; left: -31%; bottom: -50%; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--moon); clip-path: inset(0 0 0 0); }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) > .mini-spot { display: block; position: absolute; left: 33.5%; top: 25%; width: 9%; aspect-ratio: 1; border-radius: 50%; background: var(--spot); }
 .mini-line { position: absolute; left: 48%; top: 24%; width: 32%; height: 5px; border-radius: 9px; }
 .mini-line + .mini-line { top: 46%; width: 42%; height: 4px; }
 .mini-line + .mini-line + .mini-line { top: 70%; width: 22%; height: 7px; }
@@ -148,23 +208,32 @@
 
 /* ---- the coloured field of a bold theme --------------------------------------- */
 /* Words and buttons that stand on the coloured field itself. */
-[data-theme='signature'] .on-field { --ink: var(--on-field); --soft: var(--on-field-soft); --faint: var(--on-field-soft); --brand: var(--on-field); --over: #fff5ec; }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .on-field { --ink: var(--on-field); --soft: var(--on-field-soft); --faint: var(--on-field-soft); color: var(--ink); }
+[data-theme='signature'] .on-field { --brand: var(--on-field); --over: #fff5ec; }
+[data-theme='cute'] .on-field { --brand: #a03a0c; }
+[data-theme='festive'] .on-field { --brand: #f2c465; --over: #17281f; --raised: #2b5f4a; --line: #3f7561; --gleam: rgb(255 255 255 / 0.1); }
 .scene { display: none; }
-[data-theme='signature'] .page-top { margin-bottom: clamp(26px, 3.4vw, 48px); }
-[data-theme='signature'] .stage-light { background: none; }
-[data-theme='signature'] .scene { display: block; position: absolute; inset: 0; z-index: -10; overflow: clip; background: var(--field); }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .page-top { margin-bottom: clamp(26px, 3.4vw, 48px); }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .bar { background: var(--panel); }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .stage-light { background: none; }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .scene { display: block; position: absolute; inset: 0; z-index: -10; overflow: clip; background: var(--field); }
 .scene i { position: absolute; border-radius: 50%; aspect-ratio: 1; }
 .scene .sun { background: var(--moon); }
 .scene .spot { width: clamp(20px, 3vw, 44px); background: var(--spot); }
 /* The first screen: the field ends at a horizon behind the demo, and the sun stands in the corner. */
-[data-theme='signature'] .scene-first { bottom: min(38.2%, 330px); }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .scene-first { bottom: min(38.2%, 330px); }
 .scene-first .sun { width: max(44vw, 330px); right: max(-22vw, -330px); top: calc(max(44vw, 330px) * -0.42); }
 .scene-first .spot { left: 7vw; top: 61.8%; }
 .scene-top .sun { width: max(38.2vw, 300px); right: max(-9vw, -150px); bottom: calc(max(38.2vw, 300px) * -0.62); }
 .scene-top .spot { right: 61.8%; bottom: calc(clamp(20px, 3vw, 44px) * -0.5); }
-[data-theme='signature'] .scene-end { background: var(--night); }
+:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .scene-end { background: var(--night); }
 .scene-end .sun { width: 61.8vw; left: -30.9vw; bottom: -30.9vw; background: var(--field); }
 .scene-end .spot { right: 12vw; top: 24%; background: var(--moon); }
+.scene-puff { display: none; }
+[data-theme='cute'] .scene-puff { display: block; position: absolute; right: clamp(8px, 7vw, 110px); bottom: 8px; width: clamp(92px, 12vw, 172px); height: auto; aspect-ratio: 1; }
+/* A plump button is squeezed flat and springs back. */
+[data-theme='cute'] .press { border-radius: 999px !important; transition-timing-function: var(--ease-spring); transition-duration: 0.42s; }
+[data-theme='cute'] .press:active { scale: 1.03 0.9; transition-duration: 0.09s; }
 
 /* ---- the film and its poster ------------------------------------------------ */
 .film-box { position: relative; overflow: hidden; aspect-ratio: 16 / 9; container-type: inline-size; border: 1px solid var(--line); border-radius: clamp(20px, 2.4vw, 30px); background: #17120f; box-shadow: var(--low); }

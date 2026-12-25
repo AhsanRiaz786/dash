@@ -12,7 +12,7 @@ const KINDS: Record<Kind, string> = {
   dark: 'bg-graphite text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] hover:brightness-110',
 }
 const SIZES = { small: 'h-9 px-3.5 text-[0.88rem] gap-1.5 rounded-[11px]', normal: 'h-11 px-[18px] text-[0.96rem] gap-2 rounded-[13px]', large: 'h-[54px] px-6 text-[1.05rem] gap-2.5 rounded-[16px]' }
-const BASE = 'group/b relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-[550] transition-[transform,filter,background-color,border-color,opacity] duration-200 active:scale-[0.965] active:duration-75 disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45'
+const BASE = 'group/b press relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-[550] transition-[transform,scale,filter,background-color,border-color,opacity] duration-200 active:scale-[0.965] active:duration-75 disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45'
 
 export const Dots = () => <span className="inline-flex gap-1" aria-hidden>{[0, 1, 2].map(i => <span key={i} className="size-1.5 rounded-full bg-current" style={{ animation: 'dots 1s infinite', animationDelay: `${i * 0.13}s` }} />)}</span>
 

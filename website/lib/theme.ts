@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { isStill } from './motion'
 
 /** What can be chosen. `device` follows the computer or phone. */
-export const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['device', 'Same as my device'], ['signature', 'Signature']] as const
+export const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['device', 'Same as my device'], ['signature', 'Signature'], ['cute', 'Cute'], ['festive', 'Festive']] as const
 export type Theme = (typeof THEMES)[number][0]
 
 /** Runs before the first paint, so the page never shows the wrong colours first. */
