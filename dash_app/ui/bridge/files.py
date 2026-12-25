@@ -7,7 +7,7 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from PySide6.QtCore import Property, QTimer, QUrl, Signal, Slot
 
@@ -122,6 +122,7 @@ class Docs(Bridge):
     """Files wait in line, and also for the download that reading them needs."""
 
     changed = Signal()
+    told = Signal(str)  # something that went well, in words to show
     moved = Signal()  # only how far the reading is, which must not draw the list again
 
     def __init__(self, library: Library, models: Models) -> None:
@@ -131,6 +132,7 @@ class Docs(Bridge):
         self._reading: List[Tuple[Path, str]] = []
         self._cancel = threading.Event()
         self._busy, self._progress, self._problem = "", 0.0, None
+        self._turned_down: List[Tuple[str, Exception]] = []  # files that were not added, until the note is closed
         models.finished.connect(self._next)
         QTimer.singleShot(0, self._next)
 
@@ -196,17 +198,30 @@ class Docs(Bridge):
     @Slot("QVariantList")
     def add(self, urls: list) -> None:
         refused, queue = [], list(self._queue)
-        for file in (Path(QUrl(url).toLocalFile()) for url in urls):
+        for url in map(QUrl, urls):
+            if not url.isLocalFile():
+                refused.append((url.host() or "That", documents.DocumentError(
+                    "This is a link, not a file. Save the page or the file first, then add it.")))
+                continue
+            file = Path(url.toLocalFile())
             try:
                 documents.check(file)
                 if (file, "") not in queue:  # what it is, Dash sees when it reads it
                     queue.append((file, ""))
             except documents.DocumentError as error:
                 refused.append((file.name, error))
-        self._problem = _refused(refused)
+        self._turn_down(refused, [QUrl(url).fileName() for url in urls])
         self._wait(queue)
         self.changed.emit()
         self._next()
+
+    def _turn_down(self, refused: List[Tuple[str, Exception]], tried: Sequence[str] = ()) -> None:
+        """Add to the note what was not added, so that a later file never hides an earlier one.
+
+        A file that is tried once more leaves the note."""
+        known = {*tried, *(name for name, _error in refused)}
+        self._turned_down = [one for one in self._turned_down if one[0] not in known] + refused
+        self._problem = _refused(self._turned_down)
 
     @Slot()
     def _next(self) -> None:
@@ -220,7 +235,9 @@ class Docs(Bridge):
             refused = []
             for number, (file, kind) in enumerate(jobs):
                 try:
-                    self._library.add(file, kind, lambda part, n=number: step((n + part) / len(jobs)))
+                    if self._library.add(file, kind,
+                                         lambda part, n=number: step((n + part) / len(jobs))).renewed:
+                        self.later(self.told.emit, f"The new {file.name} took the place of the old one")
                 except documents.Stopped:
                     raise
                 except Removed:
@@ -250,7 +267,7 @@ class Docs(Bridge):
             self._busy, self._reading = "", []
             self._wait(self._queue)
             if isinstance(result, list) and result:
-                self._problem = _refused(result)
+                self._turn_down(result)
             elif isinstance(result, Exception) and not isinstance(result, documents.Stopped):
                 self._problem = problem(result)
             self.changed.emit()
@@ -318,7 +335,7 @@ class Docs(Bridge):
 
     @Slot()
     def dismiss(self) -> None:
-        self._problem = None
+        self._problem, self._turned_down = None, []
         self.changed.emit()
 
 
@@ -329,8 +346,10 @@ def _refused(files: List[Tuple[str, Exception]]) -> Any:
     reasons = [getattr(error, "message", "Something went wrong with it.") for _name, error in files]
     if len(files) == 1:
         return {"title": f"{files[0][0]} was not added", "fix": reasons[0], "kind": "document"}
-    return {"title": f"{len(files)} files were not added", "kind": "document",
-            "fix": "\n".join(f"{name}: {why}" for (name, _e), why in zip(files[:4], reasons))}
+    lines = [f"{name}: {why}" for (name, _error), why in zip(files[:4], reasons)]
+    if len(files) > 4:
+        lines.append(f"And {len(files) - 4} more.")
+    return {"title": f"{len(files)} files were not added", "kind": "document", "fix": "\n".join(lines)}
 
 
 class Past(Bridge):

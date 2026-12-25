@@ -310,7 +310,7 @@ def test_files_wait_for_the_download_and_one_bad_file_stops_nothing(open_dash, a
     monkeypatch.setattr(catalog, "UNDERSTANDING", type("Ready", (), {"ready": True}))
     dash.models.finished.emit()
     assert spin(app, lambda: [d["name"] for d in dash.docs.items] == ["good.txt"] and not dash.docs.busy)
-    assert dash.docs.problem["title"] == "bad.pdf was not added"
+    assert dash.docs.problem["title"] == "3 files were not added" and "bad.pdf: " in dash.docs.problem["fix"]
 
 
 def test_deleted_history_is_not_sent_again_and_one_answer_can_come_back(open_dash, app):

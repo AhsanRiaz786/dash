@@ -39,6 +39,7 @@ class Document:
     kind: str
     passages: int
     added: float
+    renewed: bool = False  # it took the place of an older file with the same name
 
 
 class Removed(Exception):
@@ -114,6 +115,17 @@ class Library:
                 kept.unlink(missing_ok=True)
             raise
 
+    def _older(self, ident: str, name: str, text: str) -> List[Tuple[str, str]]:
+        """Earlier versions: the same file name and mostly the same words. Two different notes both stay."""
+        words, found = set(_WORD.findall(text.lower())), []
+        for old, kind in self._db.execute("SELECT id, kind FROM documents WHERE id!=? AND lower(name)=lower(?)",
+                                          (ident, name)).fetchall():
+            rows = self._db.execute("SELECT text FROM passages WHERE document=?", (old,)).fetchall()
+            known = set(_WORD.findall(" ".join(row[0] for row in rows).lower()))
+            if known and words and len(known & words) >= 0.5 * min(len(known), len(words)):
+                found.append((old, kind))
+        return found
+
     def _index(self, ident: str, name: str, kind: str, text: str,
                on_progress: Callable[[float], None], mark: tuple,
                keep: Callable[[], object] = lambda: None) -> Document:
@@ -124,10 +136,12 @@ class Library:
             vectors.append(self._embedder.sentences(passages[start:start + 16]))
             on_progress(min(1.0, (start + 16) / len(passages)))
         stacked = np.concatenate(vectors)
-        document = Document(ident, name, kind, len(passages), time.time())
         with self._lock, self._db:
             if self._mark(ident) != mark:
                 raise Removed
+            older = self._older(ident, name, text)
+            kind = older[0][1] if older else kind  # it stays what the person said it is
+            document = Document(ident, name, kind, len(passages), time.time(), bool(older))
             keep()
             if store.in_memory(self._db):
                 self._loose.extend(paths.documents_dir().glob(f"{ident}.*"))
@@ -137,7 +151,12 @@ class Library:
             self._db.executemany("INSERT INTO passages VALUES(?,?,?,?)", [
                 (ident, position, passage, stacked[position].tobytes())
                 for position, passage in enumerate(passages)])
+            self._db.executemany("DELETE FROM documents WHERE id=?", [(old,) for old, _kind in older])
             self._cache = self._listed = None
+        for old, _kind in older:
+            for copy in paths.documents_dir().glob(f"{old}.*"):
+                with contextlib.suppress(OSError):  # another program holds it, and nothing points to it any more
+                    copy.unlink(missing_ok=True)
         return document
 
     def reindex(self, on_progress: Callable[[float], None] = lambda part: None) -> int:
