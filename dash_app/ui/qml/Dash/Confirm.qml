@@ -18,7 +18,7 @@ T.Popup {
     implicitHeight: contentHeight + topPadding + bottomPadding
     modal: true
     focus: true
-    padding: 24
+    padding: 0
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
     onOpened: keep.forceActiveFocus()
     enter: Transition {
@@ -32,16 +32,35 @@ T.Popup {
     T.Overlay.modal: Rectangle { color: "#8C0D0A09"; Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } } }
     background: Lifted { radius: 20 }
     contentItem: Column {
-        spacing: 8
         Accessible.role: Accessible.Dialog
         Accessible.name: root.title
-        Txt { width: parent.width; text: root.title; kind: "title"; font.pixelSize: 21 }
-        Txt { width: parent.width; text: root.note; color: Theme.c.soft }
-        Item { width: 1; height: 8 }
-        Row {
-            spacing: 13
-            Push { text: root.action; kind: "bad"; icon: root.icon; onClicked: { root.close(); root.then() } }
-            Push { id: keep; text: "Cancel"; icon: "x"; onClicked: root.close() }
+        Item {
+            width: parent.width; height: words.height + 46
+            Rectangle {
+                id: sign
+                x: 22; y: 24; width: 38; height: 38; radius: 12
+                color: Theme.c.badTint
+                Icon { anchors.centerIn: parent; name: root.icon; size: 19; color: Theme.c.bad }
+            }
+            Column {
+                id: words
+                x: 74; y: 22; width: parent.width - 98; spacing: 7
+                Txt { width: parent.width; text: root.title; kind: "title"; font.pixelSize: 20 }
+                Txt { width: parent.width; text: root.note; color: Theme.c.soft }
+            }
+        }
+        // What to press stands on its own strip, the safe way out first.
+        Rectangle {
+            width: parent.width; height: 70
+            color: Theme.c.tray
+            bottomLeftRadius: 19; bottomRightRadius: 19
+            Rectangle { width: parent.width; height: 1; color: Theme.c.line }
+            Row {
+                anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                spacing: 10
+                Push { id: keep; text: "Cancel"; icon: "x"; onClicked: root.close() }
+                Push { text: root.action; kind: "bad"; icon: root.icon; onClicked: { root.close(); root.then() } }
+            }
         }
     }
 }
