@@ -26,12 +26,12 @@ Item {
         id: aside
         width: root.slim ? 200 : 300; height: parent.height
         color: Theme.day.deep
-        Mark { x: 30; y: 30; size: 34; ink: "#EFF3F2" }
+        Mark { x: 30; y: 30; size: 34; ink: "#F5F2F0" }
         Item {
             x: 30; y: 112; width: parent.width - 60; height: root.steps.length * 40
             Rectangle {
                 // One dash slides down as you go.
-                x: 0; y: root.step * 40 + 10; width: 3; height: 20; radius: 1.5; color: "#FF9A5B"
+                x: 0; y: root.step * 40 + 10; width: 3; height: 20; radius: 1.5; color: "#FF6A2B"
                 Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 4; damping: 0.36; mass: 0.7 } }
             }
             Repeater {
@@ -47,8 +47,8 @@ Item {
                     Accessible.name: "Step " + (index + 1) + ", " + modelData + (done ? ", done" : index === root.step ? ", current" : "")
                     Keys.onReturnPressed: if (done) root.go(index)
                     FocusRing { target: stop; radius: 9; pal: Theme.night }
-                    Txt { x: 17; anchors.verticalCenter: parent.verticalCenter; text: stop.modelData; kind: "strong"; font.weight: Font.Medium; color: stop.index === root.step ? "#EFF3F2" : stop.done ? "#A9C0BF" : "#5F7F82"; Behavior on color { ColorAnimation { duration: Theme.ms(220) } } }
-                    Icon { visible: stop.done; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; weight: 2.4; color: "#7FD1C7" }
+                    Txt { x: 17; anchors.verticalCenter: parent.verticalCenter; text: stop.modelData; kind: "strong"; font.weight: Font.Medium; color: stop.index === root.step ? "#F5F2F0" : stop.done ? "#BDB3AC" : "#8C807A"; Behavior on color { ColorAnimation { duration: Theme.ms(220) } } }
+                    Icon { visible: stop.done; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; weight: 2.4; color: "#FF8A57" }
                     MouseArea { anchors.fill: parent; enabled: stop.done; cursorShape: Qt.PointingHandCursor; onClicked: root.go(stop.index) }
                 }
             }
@@ -57,9 +57,9 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 30 }
             spacing: 9
             visible: root.step > 0
-            Txt { width: parent.width; kind: "label"; color: "#A9C0BF"; text: Models.ready ? "Speech files are ready" : Models.busy ? "Getting speech files" : "Speech files stopped" }
-            Progress { visible: !Models.ready; width: parent.width; value: Models.progress; ink: "#FF9A5B" }
-            Txt { visible: !Models.ready; width: parent.width; kind: "small"; color: "#7F9A9B"; font.features: { "tnum": 1 } text: Models.busy ? Models.detail + ". You can carry on." : Models.problem?.title ?? "" }
+            Txt { width: parent.width; kind: "label"; color: "#BDB3AC"; text: Models.ready ? "Speech files are ready" : Models.busy ? "Getting speech files" : "Speech files stopped" }
+            Progress { visible: !Models.ready; width: parent.width; value: Models.progress; ink: "#FF6A2B" }
+            Txt { visible: !Models.ready; width: parent.width; kind: "small"; color: "#A59A93"; font.features: { "tnum": 1 } text: Models.busy ? Models.detail + ". You can carry on." : Models.problem?.title ?? "" }
             Push { visible: !Models.ready && !Models.busy; small: true; pal: Theme.night; text: "Try again"; icon: "refresh-cw"; onClicked: Models.start() }
         }
     }
@@ -111,15 +111,17 @@ Item {
         Scroll {
             side: 40; lead: 46; most: 600; spacing: 20
             FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { Accounts.apply_env(); root.imported = true; Window.window.say("Brought in " + (f.keys + f.settings) + " settings", "check") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
-            Item {
-                width: parent.width; height: 74
-                Voice {
+            Rectangle {
+                width: parent.width; height: 164; radius: 20
+                color: Theme.day.deep; border { width: 1; color: Theme.night.line }
+                VoiceRing {
                     id: line
-                    width: parent.width; height: 74; bars: 61; thick: 3.6; open: true
-                    // Plays once: the dash opens, speaks, and settles.
+                    anchors.fill: parent; radius: 48
+                    // Plays once: the line opens, hears a voice, and settles.
                     property int beat: 0
-                    Timer { interval: 60; repeat: true; running: Theme.motion && line.beat < 58; onTriggered: { line.beat++; line.level = line.beat > 46 ? 0 : 0.42 + 0.5 * Math.abs(Math.sin(line.beat * 0.55) * Math.sin(line.beat * 0.21)); if (line.beat === 57) line.open = false } }
-                    Component.onCompleted: if (!Theme.motion) open = false
+                    mode: beat < 8 || beat > 74 ? "idle" : beat < 20 || beat > 58 ? "listening" : "hearing"
+                    level: 0.38 + 0.5 * Math.abs(Math.sin(beat * 0.5) * Math.sin(beat * 0.19))
+                    Timer { interval: 70; repeat: true; running: Theme.motion && line.beat < 76; onTriggered: line.beat++ }
                 }
             }
             Head { title: "Say it better, with a little help"; note: "Dash hears a question, looks in your notes, and shows an answer to put in your own words." }
@@ -232,18 +234,8 @@ Item {
                     ChoiceCard { required property string modelData; width: parent.width; height: 52; title: modelData; enabled: Accounts.ready && !["thinking", "writing"].includes(page.turn?.status); chosen: page.turn?.question === modelData; onPicked: Live.ask(modelData) }
                 }
             }
-            Rectangle {
-                visible: !!page.turn
-                width: parent.width; height: reply.implicitHeight + 44; radius: 18
-                color: Theme.day.deep; border { width: 1; color: Theme.night.line }
-                Column {
-                    id: reply
-                    x: 22; y: 22; width: parent.width - 44; spacing: 12
-                    Voice { width: 60; height: 18; bars: 11; thick: 2.6; ink: "#7FD1C7"; busy: page.turn?.status === "thinking" || page.turn?.status === "writing" }
-                    Answer { width: parent.width; pieces: Live.pieces; pal: Theme.night }
-                    Txt { visible: page.turn?.status === "failed"; width: parent.width; color: "#FFBE94"; text: (page.turn?.problem?.title ?? "") + " " + (page.turn?.problem?.fix ?? "") }
-                }
-            }
+            Item { visible: !!page.turn; width: 1; height: 4 }
+            Exchange { visible: !!page.turn; width: parent.width; turn: page.turn; pieces: Live.pieces; tools: false }
         }
     }
 }

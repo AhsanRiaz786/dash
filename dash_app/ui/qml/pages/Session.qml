@@ -5,32 +5,32 @@ Scroll {
     id: page
     readonly property var turn: Live.turn
     readonly property var headline: ({ off: "Ready when you are", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
+    readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
 
     Rise {
         width: parent.width
         Rectangle {
             id: hero
-            width: parent.width; height: 262
+            width: parent.width; height: 276
             radius: 20
             color: Theme.day.deep
             border { width: 1; color: Theme.night.line }
             clip: true
-            Rectangle { x: 20; y: 1; width: parent.width - 40; height: 1; color: "#2B4C53" }
-            Voice {
-                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 34 }
-                width: Math.min(parent.width - 90, 520); height: 84
-                bars: 41; thick: 4
-                level: Live.level; open: Live.on; busy: Live.state === "starting"
-                ink: "#7FD1C7"
+            Rectangle { x: 20; y: 1; width: parent.width - 40; height: 1; color: "#3D342F" }
+            VoiceRing {
+                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: -4 }
+                width: parent.width; height: 190; radius: 56
+                mode: ({ off: "idle", starting: "working", hearing: "hearing" })[Live.state] ?? "listening"
+                level: Live.level
             }
             Column {
                 anchors { left: parent.left; leftMargin: 28; right: act.left; rightMargin: 20; bottom: parent.bottom; bottomMargin: 26 }
                 spacing: 4
-                Txt { text: page.headline[Live.state]; kind: "title"; color: "#EFF3F2" }
+                Txt { text: page.headline[Live.state]; kind: "title"; color: "#F5F2F0" }
                 Txt {
                     width: parent.width; maximumLineCount: 2; elide: Text.ElideRight
-                    color: "#A9C0BF"
+                    color: "#BDB3AC"
                     text: Live.heard || (Live.on ? (Live.source ? "Sound from " + Live.source : "Loading the speech files") :
                         Prefs.v.audio_source === "system" ? "Dash will listen to what this computer plays." : "Dash will listen to your microphone.")
                 }
@@ -65,50 +65,29 @@ Scroll {
     FirstTime { id: guide; width: parent.width; visible: wanted }
     Rise {
         width: parent.width; order: 1
-        Row {
-            width: parent.width; spacing: 10
-            Field {
-                id: type
-                width: parent.width - send.width - 10
-                placeholder: "Or type a question"; icon: "pencil"
-                onAccepted: page.send()
-            }
-            Push { id: send; text: "Ask"; icon: "corner-down-left"; height: 42; enabled: type.text.trim() !== ""; onClicked: page.send() }
+        Composer {
+            id: type
+            width: parent.width
+            placeholder: page.turn ? "Ask a follow-up question" : "Or type a question"
+            working: page.busy
+            onSent: page.send()
+            onStopped: Live.cancel()
         }
     }
     Rise {
         width: parent.width; order: 2
         visible: !!page.turn
-        Panel {
-            width: parent.width
-            Column {
-                width: parent.width
-                spacing: 12
-                Item {
-                    width: parent.width; height: 30
-                    Chip { id: chip; name: ({ voice: "audio-lines", text: "mouse-pointer-2", screen: "scan" })[page.turn?.source] ?? "audio-lines"; anchors.verticalCenter: parent.verticalCenter }
-                    Txt {
-                        anchors { left: chip.right; leftMargin: 11; right: tools.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                        text: page.turn?.question ?? ""; kind: "strong"; maximumLineCount: 1; elide: Text.ElideRight
-                    }
-                    Row {
-                        id: tools
-                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        spacing: 2
-                        Tag { visible: page.turn?.status === "done"; tone: "quiet"; text: (page.turn?.provider ?? "").replace(/^./, c => c.toUpperCase()) + ", " + (page.turn?.seconds ?? 0) + " s"; anchors.verticalCenter: parent.verticalCenter }
-                        Item { width: 6; height: 1 }
-                        IconPush { visible: Live.count > 1; icon: "chevron-left"; hint: "Earlier answer"; size: 30; enabled: Live.index > 0; onClicked: Live.move(-1) }
-                        IconPush { visible: Live.count > 1; icon: "chevron-right"; hint: "Later answer"; size: 30; enabled: Live.index < Live.count - 1; onClicked: Live.move(1) }
-                        CopyPush { visible: page.turn?.status === "done"; value: page.turn?.text ?? "" }
-                    }
+        Column {
+            width: parent.width; spacing: 18
+            topPadding: 8
+            Exchange { width: parent.width; turn: page.turn; pieces: Live.pieces }
+            Flow {
+                visible: page.turn?.status === "done"
+                width: parent.width; spacing: 7
+                Repeater {
+                    model: ["Make it shorter", "Explain it simply", "Give an example"]
+                    Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.ask(modelData) }
                 }
-                Column {
-                    visible: page.turn?.status === "thinking"
-                    width: parent.width; spacing: 10
-                    Repeater { model: [0.95, 0.88, 0.5]; Bone { required property real modelData; width: parent.width * modelData } }
-                }
-                Answer { width: parent.width; pieces: Live.pieces }
-                Notice { width: parent.width; problem: page.turn?.status === "failed" ? page.turn.problem : null; action: "Ask again"; onActed: Live.again() }
             }
         }
     }

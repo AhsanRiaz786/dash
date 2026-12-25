@@ -187,9 +187,9 @@ class Session:
         else:
             self.ask(text, personal=kind == PERSONAL)
 
-    def ask(self, text: str, personal: Optional[bool] = None) -> None:
+    def ask(self, text: str, personal: Optional[bool] = None, source: str = "voice") -> None:
         """Answer a question in the background."""
-        self._run("voice", text, lambda: self._question(text, personal))
+        self._run(source, text, lambda: self._question(text, personal))
 
     def ask_selection(self, text: str) -> None:
         get = self.settings.get
@@ -232,7 +232,7 @@ class Session:
 
     def _answer(self, number: int, source: str, question: str, build: Callable[[], list],
                 picture: Optional[tuple], cancel: threading.Event) -> None:
-        purpose = {"screen": "image"}.get(source, source)
+        purpose = {"screen": "image", "typed": "voice"}.get(source, source)
         try:
             answer = self.answerer.ask(
                 build(), purpose,

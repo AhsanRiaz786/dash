@@ -1,0 +1,56 @@
+import QtQuick
+
+// One question and its answer, laid out as a conversation.
+Column {
+    id: root
+    property var turn: null
+    property var pieces: []
+    property var pal: Theme.c
+    property bool tools: true
+    readonly property string status: turn?.status ?? ""
+    readonly property var words: ({ thinking: turn?.source === "screen" ? "Looking at the picture" : "Thinking", writing: "Answering", failed: "No answer", stopped: "Stopped" })
+    spacing: 18
+
+    Item {
+        width: parent.width; height: said.height
+        Rectangle {
+            id: said
+            anchors.right: parent.right
+            width: Math.min(ask.implicitWidth + mark.width + 45, parent.width * 0.86); height: ask.height + 24
+            radius: 18; color: root.pal.tint
+            // The corner nearest the person is tighter, so it reads as something said.
+            Rectangle { anchors { right: parent.right; bottom: parent.bottom } width: 18; height: 18; radius: 6; color: parent.color }
+            Icon { id: mark; x: 16; y: 14; name: ({ voice: "audio-lines", text: "mouse-pointer-2", screen: "scan", typed: "pencil" })[root.turn?.source] ?? "audio-lines"; size: 16; color: root.pal.brand }
+            Txt { id: ask; anchors { left: mark.right; leftMargin: 11; right: parent.right; rightMargin: 18 } y: 12; pal: root.pal; text: root.turn?.question ?? ""; font.weight: Font.Medium; maximumLineCount: 6; elide: Text.ElideRight }
+            Connections { target: root; function onTurnChanged() { if (Theme.motion && root.status === "thinking") arrive.restart() } }
+            ParallelAnimation {
+                id: arrive
+                NumberAnimation { target: said; property: "scale"; from: 0.94; to: 1; duration: 300; easing.type: Easing.OutBack }
+                NumberAnimation { target: said; property: "opacity"; from: 0; to: 1; duration: 160 }
+            }
+        }
+    }
+    Column {
+        width: parent.width; spacing: 9
+        Row {
+            height: 30; spacing: 11
+            Orb { mode: ({ thinking: "thinking", writing: "writing" })[root.status] ?? "rest"; side: 24; ink: root.pal.brand; anchors.verticalCenter: parent.verticalCenter }
+            Status {
+                anchors.verticalCenter: parent.verticalCenter
+                pal: root.pal; busy: root.status === "thinking" || root.status === "writing"
+                color: busy ? root.pal.soft : root.pal.faint
+                text: root.words[root.status] ?? (root.turn?.provider ?? "").replace(/^./, c => c.toUpperCase()) + " answered in " + (root.turn?.seconds ?? 0) + " s"
+            }
+        }
+        Answer { width: parent.width; pieces: root.pieces; pal: root.pal; size: 15 }
+        Notice { width: parent.width; problem: root.status === "failed" ? root.turn.problem : null; action: root.turn?.source === "screen" ? "" : "Ask again"; onActed: Live.again() }
+        Row {
+            visible: root.tools && root.status === "done"
+            x: -8; spacing: 2
+            CopyPush { value: root.turn?.text ?? "" }
+            IconPush { visible: root.turn?.source !== "screen"; icon: "refresh-cw"; hint: "Ask again"; size: 32; iconSize: 15; onClicked: Live.again() }
+            IconPush { visible: Live.count > 1; icon: "chevron-left"; hint: "Earlier answer"; size: 32; enabled: Live.index > 0; onClicked: Live.move(-1) }
+            IconPush { visible: Live.count > 1; icon: "chevron-right"; hint: "Later answer"; size: 32; enabled: Live.index < Live.count - 1; onClicked: Live.move(1) }
+        }
+    }
+}

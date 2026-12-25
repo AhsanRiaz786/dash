@@ -68,7 +68,7 @@ Item {
                     Keys.onSpacePressed: page.open = row.wide ? -1 : row.modelData.id
                     FocusRing { target: line; radius: Theme.radius; anchors.margins: 0 }
                     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.open = row.wide ? -1 : row.modelData.id }
-                    Chip { id: chip; x: 15; anchors.verticalCenter: parent.verticalCenter; name: ({ voice: "audio-lines", text: "mouse-pointer-2", screen: "scan", practice: "messages-square" })[row.modelData.source] ?? "info" }
+                    Chip { id: chip; x: 15; anchors.verticalCenter: parent.verticalCenter; name: ({ voice: "audio-lines", typed: "pencil", text: "mouse-pointer-2", screen: "scan", practice: "messages-square" })[row.modelData.source] ?? "info" }
                     Txt { anchors { left: chip.right; leftMargin: 12; right: acts.left; rightMargin: 10; verticalCenter: parent.verticalCenter } text: row.modelData.question; kind: "strong"; font.weight: Font.Medium; maximumLineCount: 1; elide: Text.ElideRight }
                     Row {
                         id: acts

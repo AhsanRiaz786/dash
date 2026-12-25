@@ -27,7 +27,7 @@ _COLUMNS = "id, asked, source, question, answer, provider, seconds, saved"
 class Entry:
     id: int
     asked: float
-    source: str      # voice, text, screen or practice
+    source: str      # voice, typed, text, screen or practice
     question: str
     answer: str
     provider: str
@@ -57,8 +57,10 @@ class History:
             where.append("(question LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\')")
             values += [f"%{escaped}%"] * 2
         if source:
-            where.append("source = ?")
-            values.append(source)
+            # Typed and selected text are one group to the person looking for them.
+            group = ["text", "typed"] if source == "text" else [source]
+            where.append(f"source IN ({', '.join('?' * len(group))})")
+            values.extend(group)
         if saved:
             where.append("saved = 1")
         with self._lock:

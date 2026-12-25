@@ -189,7 +189,7 @@ class Live(Bridge):
     @Slot(str)
     def ask(self, text: str) -> None:
         if text.strip():
-            self._session.ask(text.strip())
+            self._session.ask(text.strip(), source="typed")
 
     @Slot()
     def ask_waiting(self) -> None:
@@ -215,8 +215,8 @@ class Live(Bridge):
     def again(self) -> None:
         """Ask the current question once more."""
         turn = self.turn
-        if turn and turn["source"] == "voice":
-            self._session.ask(turn["question"])
+        if turn and turn["source"] in ("voice", "typed"):
+            self._session.ask(turn["question"], source=turn["source"])
         elif turn and turn["source"] == "text":
             self._session.ask_selection(turn["question"])
 
