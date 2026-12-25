@@ -89,8 +89,8 @@ Rectangle {
         }
     }
     Column {
-        // The Live page has its own large button, and Practice records by itself.
-        readonly property bool away: root.page === "session" || root.page === "practice" && !Live.on
+        // The Live page has its own large button while it is in view, and Practice records by itself.
+        readonly property bool away: root.page === "session" && !(Live.on && root.Window.window?.adrift) || root.page === "practice" && !Live.on
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
         spacing: 12
         opacity: away ? 0 : 1

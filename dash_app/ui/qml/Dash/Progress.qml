@@ -6,11 +6,12 @@ Item {
     property real value: 0
     property bool unknown: false
     property color ink: Theme.c.brand
+    property color track: Theme.c.sunk
     implicitHeight: 5
     implicitWidth: 200
     Accessible.role: Accessible.ProgressBar
     Accessible.name: unknown ? "Working" : Math.round(value * 100) + " percent"
-    Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.c.sunk; border { width: Theme.c.dark ? 1 : 0; color: Theme.c.line } }
+    Rectangle { anchors.fill: parent; radius: height / 2; color: root.track; border { width: Theme.c.dark ? 1 : 0; color: Theme.c.line } }
     Rectangle {
         height: parent.height; radius: height / 2; color: root.ink
         width: root.unknown ? parent.width * 0.3 : Math.max(height, parent.width * Math.min(1, root.value))

@@ -9,7 +9,7 @@ Panel {
     readonly property var steps: [
         ["Play or say a question", "Such as \"Why do we have leap years?\""],
         ["Then pause", "Dash answers when the question ends."],
-        ["Read it at the edge of your screen", "It opens there over any app."]]
+        ["Read the answer", "At the edge of your screen."]]
     function reach(step) { if (wanted) done = Math.max(done, step) }
     function finish() { Prefs.set("app.guided", true) }
 
@@ -22,7 +22,7 @@ Panel {
     }
     Timer { interval: 6000; running: root.done === 3; onTriggered: root.finish() }
     Item {
-        width: parent.width; height: 96
+        width: parent.width; height: width < 640 ? 114 : 96
         Txt { text: root.done === 3 ? "That's all there is to it" : "Your first question"; kind: "heading" }
         IconPush { anchors { right: parent.right; top: parent.top; topMargin: -7; rightMargin: -7 } icon: "x"; hint: "Hide this guide"; size: 30; onClicked: root.finish() }
         Row {
@@ -39,7 +39,7 @@ Panel {
                     Rectangle { width: parent.width; height: 4; radius: 2; color: Theme.c.line }
                     Rectangle { width: step.ticked ? parent.width : 0; height: 4; radius: 2; color: Theme.c.brand; Behavior on width { enabled: Theme.motion; SpringAnimation { spring: 4.4; damping: 0.5; mass: 0.8; epsilon: 0.2 } } }
                     Txt { id: name; y: 15; width: parent.width; text: step.modelData[0]; kind: "strong"; wrapMode: Text.NoWrap; elide: Text.ElideRight; color: step.index <= root.done ? Theme.c.ink : Theme.c.soft }
-                    Txt { y: 37; width: parent.width; text: step.modelData[1]; kind: "small"; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+                    Txt { y: 37; width: parent.width; text: step.modelData[1]; kind: "small"; maximumLineCount: 2; elide: Text.ElideRight }
                 }
             }
         }

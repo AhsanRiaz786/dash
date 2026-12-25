@@ -32,7 +32,7 @@ Window {
     visible: false
     title: "Dash"
     color: Theme.c.bg
-    Behavior on color { ColorAnimation { duration: Theme.ms(240) } }
+    property bool adrift: false          // the Live page is scrolled past its own Stop button
 
     onActiveFocusItemChanged: if (Date.now() - lastPress > 180) keyboard = true
     onClosing: close => {

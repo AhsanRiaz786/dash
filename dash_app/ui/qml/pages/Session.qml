@@ -15,6 +15,8 @@ Scroll {
     readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
     readonly property bool talking: !!turn         // the answer matters more than the ring now
     readonly property var way: Live.problem && Live.problem.kind !== "no_models" && (Accounts.ready || Live.problem.kind !== "no_key") ? Live.problem : null
+    Binding { target: page.Window.window; property: "adrift"; value: page.contentY > page.lead + hero.height - 64 }
+    Component.onDestruction: if (Window.window) Window.window.adrift = false
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
     Connections { target: Live; function onAsked() { page.reveal(talk) } }
 
@@ -68,7 +70,7 @@ Scroll {
                 Chord { visible: !page.talking && Models.ready && !page.taken; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.night }
                 Push { visible: !page.talking && Models.ready && page.taken; anchors.right: parent.right; small: true; kind: "ghost"; next: true; pal: Theme.night; text: Desk.pretty(Prefs.v.hotkey_listen) + " is taken. Change it"; onClicked: Window.window.open("settings.shortcuts") }
             }
-            Progress { visible: Models.busy && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 8 } value: Models.progress; ink: "#FF6A2B" }
+            Progress { visible: Models.busy && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 8 } value: Models.progress; ink: "#FF6A2B"; track: Theme.night.line }
         }
     }
     Panel {
