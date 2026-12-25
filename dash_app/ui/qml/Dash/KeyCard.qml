@@ -64,7 +64,7 @@ Panel {
             width: parent.width
             label: "Server address"; icon: "plug"; mono: true
             Component.onCompleted: text = Prefs.v.other_url
-            onEdited: { root.trouble = null; if (text.trim()) Prefs.set("other.url", text) }
+            onEdited: { root.trouble = null; Prefs.set("other.url", text) }
         }
         Row {
             visible: !root.local && root.hint !== "" && !root.editing

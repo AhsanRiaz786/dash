@@ -27,6 +27,10 @@ class Setting:
     def clean(self, value: Any) -> Any:
         """Return a valid value of the right type, or raise ValueError."""
         kind = type(self.default)
+        if kind in (int, float) and not -1e12 < float(value) < 1e12:  # also refuses NaN
+            raise ValueError(f"{self.key}: {value!r} is out of range")
+        if self.key.endswith(".url") and not str(value).strip():
+            return self.default  # an emptied address means the usual one
         if kind is bool:
             if isinstance(value, str):
                 return value.strip().lower() in ("1", "true", "yes", "on")

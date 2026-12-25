@@ -20,7 +20,15 @@ def test_parsing():
 def test_every_default_and_old_style_shortcut_is_usable():
     assert all(parse(chord) for chord, _ in spec.HOTKEYS.values())
     assert parse(envimport.chord_from_env("<cmd>+<shift>+/"))
-    assert parse(envimport.chord_from_env("<cmd>+left"))
+    assert envimport.chord_from_env("<cmd>+left") == "Cmd+Left"
+
+
+def test_an_old_shortcut_that_other_apps_need_is_not_brought_in(tmp_path):
+    old = tmp_path / "old.txt"
+    name = next(entry.env for entry in spec.ALL if entry.key.startswith("hotkey.") and entry.env)
+    old.write_text(f"{name}=<ctrl>+c\n", encoding="utf-8-sig")
+    found = envimport.read(old, windows=True)
+    assert not found.settings and "Ctrl+C belongs to other apps" in found.notes[0]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
@@ -38,3 +46,9 @@ def test_windows_registers_reports_clashes_and_delivers():
     keys.stop()
     assert rival.set({"taken": "Ctrl+Alt+Shift+F11"}) == []
     rival.stop()
+
+
+def test_keys_that_belong_to_other_apps_are_refused():
+    for taken in ("Ctrl+C", "Ctrl+V", "Alt+Tab", "Cmd+Q", "Alt+F4", "Shift+A"):
+        assert parse(taken) is None, taken
+    assert str(parse("Ctrl+F9")) == "Ctrl+F9" and str(parse("Ctrl+Alt+C")) == "Ctrl+Alt+C"

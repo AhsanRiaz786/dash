@@ -28,7 +28,7 @@ Item {
         if (event.key === Qt.Key_Escape) { stop(); return }
         if (event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete) { Prefs.set("hotkey." + name, ""); stop(); return }
         const next = Desk.chord(event.key, event.modifiers)
-        if (!next) { message = [Qt.Key_Control, Qt.Key_Shift, Qt.Key_Alt, Qt.Key_Meta].includes(event.key) ? "" : "Add Ctrl or Alt"; return }
+        if (!next) { message = [Qt.Key_Control, Qt.Key_Shift, Qt.Key_Alt, Qt.Key_Meta].includes(event.key) ? "" : Desk.mac ? "Use two, like ⌘ and ⇧" : "Use two, like Ctrl+Alt"; return }
         waiting = false; Prefs.set("hotkey." + name, next); Desk.claim()
     }
     FocusRing { target: root; radius: 13 }

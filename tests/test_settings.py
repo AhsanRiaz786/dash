@@ -148,3 +148,14 @@ def test_every_old_env_name_has_a_home():
             "EMBEDDER_MODEL", "ANONYMIZED_TELEMETRY", "AUDIO_CHUNK_SECONDS"}
     names = set(OLD_NAMES.split())
     assert names <= known | gone, names - known - gone
+
+
+def test_impossible_numbers_and_empty_addresses_fall_back(tmp_path):
+    file = tmp_path / "settings.json"
+    file.write_text('{"overlay.width": 1e999, "audio.sensitivity": NaN, "answer.style": "points"}')
+    settings = Settings(file)
+    assert settings.get("overlay.width") == spec.BY_KEY["overlay.width"].default
+    assert settings.get("audio.sensitivity") == spec.BY_KEY["audio.sensitivity"].default
+    assert settings.get("answer.style") == "points"
+    settings.set("ollama.url", "http://localhost:1")
+    assert settings.set("ollama.url", "  ") == spec.BY_KEY["ollama.url"].default

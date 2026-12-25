@@ -13,6 +13,7 @@ from typing import Any, Dict, List
 
 from dash_app.core import keys, spec
 from dash_app.core.settings import Settings
+from dash_app.system import chords
 
 _KEYS = {
     "GROQ_API_KEY": "groq",
@@ -63,7 +64,7 @@ def chord_from_env(chord: str) -> str:
 def read(path: Path, windows: bool) -> Preview:
     """Work out what the file would change, without changing anything."""
     preview = Preview()
-    for name, value in _parse(path.read_text(encoding="utf-8")).items():
+    for name, value in _parse(path.read_text(encoding="utf-8-sig")).items():
         if name in _KEYS:
             if value and not value.startswith("your_"):
                 preview.keys[_KEYS[name]] = value
@@ -78,6 +79,9 @@ def read(path: Path, windows: bool) -> Preview:
                 value = chord_from_env(value)
                 if windows and "Cmd" in value:
                     continue  # the Windows key belongs to the system
+                if chords.parse(value) is None:
+                    preview.notes.append(f"{value} belongs to other apps, so Dash keeps {entry.default}.")
+                    continue
             try:
                 cleaned = entry.clean(value)
             except ValueError:

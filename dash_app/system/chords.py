@@ -15,6 +15,7 @@ _NAMED = {name.lower(): name for name in (
     "Left", "Right", "Up", "Down", "Space", "Enter", "Tab", "Home", "End", "PageUp", "PageDown",
     *(f"F{number}" for number in range(1, 13)))}
 
+_FUNCTION = {f"F{number}" for number in range(1, 13)}
 WINDOWS_CODES: Dict[str, int] = {
     **{chr(code): code for code in range(ord("A"), ord("Z") + 1)},
     **{chr(code): code for code in range(ord("0"), ord("9") + 1)},
@@ -46,7 +47,11 @@ class Chord:
 
 
 def parse(text: str) -> Optional[Chord]:
-    """None when the text is not a usable shortcut. One modifier is required."""
+    """None when the text is not a usable shortcut.
+
+    Two modifiers are required, or one with a function key. Anything shorter, such as Ctrl+C or
+    Alt+Tab, already belongs to the system or to other apps, and Dash would take it from them.
+    """
     modifiers, key = set(), ""
     for part in (piece.strip() for piece in text.split("+")):
         if part.lower() in _ALIASES:
@@ -56,6 +61,8 @@ def parse(text: str) -> Optional[Chord]:
         else:
             key = _NAMED.get(part.lower(), part.upper())
     if key not in WINDOWS_CODES or not modifiers - {"Shift"}:
+        return None
+    if len(modifiers) < 2 and (key not in _FUNCTION or (key, *modifiers) == ("F4", "Alt")):
         return None
     return Chord(frozenset(modifiers), key)
 
