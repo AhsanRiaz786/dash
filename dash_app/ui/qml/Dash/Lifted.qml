@@ -18,6 +18,6 @@ Item {
         radius: root.radius
         color: root.color
         border { width: 1; color: root.pal.line }
-        Rectangle { x: root.radius; y: 1; width: parent.width - root.radius * 2; height: 1; color: root.pal.topLight }
+        TopLight { light: root.pal.topLight; corner: root.radius }
     }
 }

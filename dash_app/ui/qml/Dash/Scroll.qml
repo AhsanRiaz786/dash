@@ -49,6 +49,20 @@ Flickable {
         onWheel: event => { root.following = null; root.glideTo((glide.running ? glide.to : root.contentY) - event.angleDelta.y * 1.1) }
     }
     NumberAnimation { id: glide; target: root; property: "contentY"; duration: Theme.ms(260); easing.type: Easing.OutCubic }
+    Repeater {
+        // What runs under an edge fades instead of being cut.
+        model: 2
+        Rectangle {
+            required property int index
+            parent: root
+            width: root.width - 14; height: 18; y: index ? root.height - height : 0
+            opacity: (index ? root.end - root.contentY : root.contentY) > 2 ? 1 : 0
+            visible: opacity > 0
+            rotation: index ? 180 : 0
+            gradient: Gradient { GradientStop { position: 0; color: Theme.c.bg } GradientStop { position: 1; color: Qt.alpha(Theme.c.bg, 0) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
+        }
+    }
     Rectangle {
         parent: root
         readonly property real part: root.height / Math.max(root.contentHeight, 1)

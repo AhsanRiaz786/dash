@@ -13,6 +13,9 @@ QtObject {
     readonly property bool motion: !Prefs.v.app_reduce_motion && !Desk.reduce_motion
     function ms(time) { return motion ? time : 0 }
 
+    // A page that was already seen arrives at once instead of card by card.
+    property bool calm: false
+
     readonly property string display: "Host Grotesk"
     readonly property string text: "Inter Tight"
     readonly property string mono: "Geist Mono"

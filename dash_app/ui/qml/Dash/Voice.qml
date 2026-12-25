@@ -24,6 +24,15 @@ Item {
     }
     onOpenChanged: if (!open) past = []
 
+    Rectangle {
+        // At rest it is one line, without the seams between the bars.
+        readonly property bool still: !root.open && !root.busy
+        width: parent.width; height: root.thick; radius: height / 2
+        y: (root.height - height) / 2
+        color: root.ink
+        opacity: still ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(300) } }
+    }
     Repeater {
         model: root.bars
         Rectangle {
@@ -40,7 +49,7 @@ Item {
             y: (root.height - height) / 2
             radius: root.thick / 2
             color: far <= 1 && root.open && loud > 0.06 ? root.hot : root.ink
-            opacity: root.open || root.busy ? 1 - 0.55 * far / (root.middle + 1) : 1
+            opacity: root.open || root.busy ? 1 - 0.55 * far / (root.middle + 1) : 0
             Behavior on width { enabled: Theme.motion; NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
             Behavior on height { enabled: Theme.motion && !root.busy; NumberAnimation { duration: 80 } }
             Behavior on opacity { NumberAnimation { duration: Theme.ms(300) } }

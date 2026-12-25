@@ -55,17 +55,21 @@ Item {
             }
         }
         Repeater {
-            model: 5
+            // Nine short pieces that overlap: one line, one smile, or five bars that follow a voice.
+            model: 9
             Rectangle {
                 required property int index
                 readonly property bool open: root.mode === "listening"
-                readonly property real curve: root.mode === "pleased" ? -Math.pow(Math.abs(index - 2), 1.6) * 1.5 : 0
-                width: (open ? 2.8 : 7.4) * root.u
-                height: (open ? 3 + 15 * Math.min(1, root.level * [0.5, 0.85, 1.1, 0.8, 0.45][index]) : 3) * root.u
+                readonly property real turn: root.mode === "pleased" ? (index - 4) * 11.5 : 0
+                readonly property real bend: turn * Math.PI / 180
+                opacity: open && index % 2 ? 0 : 1
+                width: (open ? 2.8 : 5) * root.u
+                height: (open ? 3 + 15 * Math.min(1, root.level * [0.5, 0, 0.85, 0, 1.1, 0, 0.8, 0, 0.45][index]) : 3) * root.u
                 radius: 1.5 * root.u
-                x: (28 + (index - 2) * 4.6) * root.u - width / 2
-                y: (39 + curve) * root.u - height / 2
-                rotation: root.mode === "pleased" ? (index - 2) * -17 : 0
+                x: (28 + (turn ? 12.6 * Math.sin(bend) : (index - 4) * 2.3)) * root.u - width / 2
+                y: (39 + (turn ? 1 - 12.6 * (1 - Math.cos(bend)) : 0)) * root.u - height / 2
+                rotation: -turn
+                antialiasing: true
                 color: "#FF6A2B"
                 Behavior on rotation { NumberAnimation { duration: Theme.ms(240) } }
                 Behavior on height { NumberAnimation { duration: Theme.ms(70) } }

@@ -15,7 +15,8 @@ Text {
     font.family: headline ? Theme.display : kind === "mono" ? Theme.mono : Theme.text
     font.pixelSize: kinds[kind][0]
     font.weight: kinds[kind][1]
-    font.letterSpacing: headline ? -0.4 : 0
+    // Small text gets a little air between its letters and words.
+    font.letterSpacing: headline ? -0.4 : kind !== "mono" && kinds[kind][0] <= 14 ? 0.15 : 0
     lineHeight: wrapMode === Text.NoWrap ? 1 : kinds[kind][2]
     // Extra line height goes above and below, so text sits in the middle of its box.
     topPadding: Math.round((lineHeight - 1) * font.pixelSize * 0.45)

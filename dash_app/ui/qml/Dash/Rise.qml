@@ -16,7 +16,7 @@ Item {
         transform: Translate { id: shift; y: root.rise }
     }
     function play() { if (!Theme.motion) { slot.opacity = 1; shift.y = 0 } else arrive.restart() }
-    Component.onCompleted: if (shown) play()
+    Component.onCompleted: if (shown) { if (Theme.calm) { slot.opacity = 1; shift.y = 0 } else play() }
     onShownChanged: if (shown) play(); else { arrive.stop(); slot.opacity = 0; shift.y = rise }
     SequentialAnimation {
         id: arrive

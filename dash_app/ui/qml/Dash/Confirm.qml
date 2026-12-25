@@ -25,7 +25,10 @@ T.Popup {
         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(140) }
         NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.ms(280); easing.type: Easing.OutBack; easing.overshoot: 1.2 }
     }
-    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(110) } }
+    exit: Transition {
+        NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(170); easing.type: Easing.OutCubic }
+        NumberAnimation { property: "scale"; to: 0.97; duration: Theme.ms(170); easing.type: Easing.OutCubic }
+    }
     T.Overlay.modal: Rectangle { color: "#8C0D0A09"; Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } } }
     background: Lifted { radius: 20 }
     contentItem: Column {
@@ -36,7 +39,7 @@ T.Popup {
         Txt { width: parent.width; text: root.note; color: Theme.c.soft }
         Item { width: 1; height: 8 }
         Row {
-            spacing: 8
+            spacing: 13
             Push { text: root.action; kind: "bad"; icon: root.icon; onClicked: { root.close(); root.then() } }
             Push { id: keep; text: "Cancel"; icon: "x"; onClicked: root.close() }
         }

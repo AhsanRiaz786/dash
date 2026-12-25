@@ -11,7 +11,7 @@ T.ToolTip {
     timeout: 6000
     y: parent.height + 7
     x: Math.round((parent.width - width) / 2)
-    margins: 8
+    margins: 8 + (parent?.Window.window?.edge ?? 0)    // a floating card keeps it inside its own edge
     padding: 6
     leftPadding: 10
     rightPadding: 10

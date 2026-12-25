@@ -32,7 +32,7 @@ Item {
         }
     }
     Item { id: mask; anchors { fill: parent; margins: 1 } layer.enabled: true; visible: false; Rectangle { anchors.fill: parent; radius: Theme.radius - 1 } }
-    Rectangle { x: Theme.radius; y: 1; width: parent.width - Theme.radius * 2; height: 1; color: Theme.c.topLight }
+    TopLight {}
     HoverHandler { id: hover; acceptedDevices: PointerDevice.Mouse; enabled: root.light }
     Item { id: slot; x: root.pad; y: root.pad; width: parent.width - root.pad * 2; height: parent.height - root.pad * 2 }
 }

@@ -12,6 +12,7 @@ Item {
     property var pal: Theme.c
     property color ink: on ? pal.brand : pal.soft
     property bool fill: false
+    property bool pressed_: false     // no tooltip over what the press just changed
     signal clicked()
 
     implicitWidth: size
@@ -47,7 +48,8 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onClicked: { root.pressed_ = true; root.clicked() }
+        onExited: root.pressed_ = false
     }
-    Hint { text: root.hint; shown: mouse.containsMouse && !mouse.pressed; pal: root.pal }
+    Hint { text: root.hint; shown: mouse.containsMouse && !mouse.pressed && !root.pressed_ && root.enabled; pal: root.pal }
 }

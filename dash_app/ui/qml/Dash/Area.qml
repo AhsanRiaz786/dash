@@ -39,12 +39,12 @@ Rectangle {
             selectedTextColor: Theme.c.overBrand
             selectByMouse: true
             activeFocusOnTab: true
-            font { family: Theme.text; pixelSize: 14 }
+            font { family: Theme.text; pixelSize: 14; letterSpacing: 0.15 }
             Accessible.name: root.name
             onCursorRectangleChanged: view.follow(cursorRectangle)
             onTextChanged: if (activeFocus) root.edited()
             Keys.onTabPressed: event => { nextItemInFocusChain().forceActiveFocus(); event.accepted = true }
-            Txt { visible: !input.text; width: parent.width; text: root.placeholder; color: Theme.c.faint }
+            Txt { visible: !input.text; width: parent.width; lineHeight: 1; text: root.placeholder; color: Theme.c.faint }
         }
     }
 }
