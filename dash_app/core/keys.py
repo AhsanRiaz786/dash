@@ -10,13 +10,22 @@ import os
 import sys
 
 import keyring
-from keyring.errors import KeyringError, PasswordDeleteError
+from keyring.errors import PasswordDeleteError
 
 NAMES = ("groq", "groq_backup", "gemini", "other")
 
 
+LONGEST = 1200  # what Windows keeps in one entry
+
+
 class KeyStoreError(RuntimeError):
-    """The credential store refused to read or save a key."""
+    """The credential store refused. `message` and `fix` are shown as they are."""
+
+    kind = "keys"
+
+    def __init__(self, message: str, fix: str = "Restart your computer, then try again.") -> None:
+        super().__init__(message)
+        self.message, self.fix = message, fix
 
 
 def _service() -> str:
@@ -36,8 +45,8 @@ def use_native_store() -> None:
 def get(name: str) -> str:
     try:
         return (keyring.get_password(_service(), name) or "").strip()
-    except KeyringError as error:
-        raise KeyStoreError("Dash could not read your keys from the system store.") from error
+    except Exception as error:  # Windows raises its own kind, next to the ones of keyring
+        raise KeyStoreError("Your computer did not let Dash read your keys.") from error
 
 
 def put(name: str, value: str) -> None:
@@ -47,19 +56,22 @@ def put(name: str, value: str) -> None:
     if not value:
         remove(name)
         return
+    if len(value) > LONGEST and sys.platform == "win32":
+        raise KeyStoreError("This key is too long for Windows to keep.",
+                            "Check that you copied only the key, and nothing around it.")
     try:
         keyring.set_password(_service(), name, value)
-    except KeyringError as error:
-        raise KeyStoreError("Dash could not save the key to the system store.") from error
+    except Exception as error:
+        raise KeyStoreError("Your computer did not let Dash save the key.") from error
 
 
 def remove(name: str) -> None:
     try:
         keyring.delete_password(_service(), name)
-    except PasswordDeleteError:
-        pass  # nothing was stored
-    except KeyringError as error:
-        raise KeyStoreError("Dash could not remove the key from the system store.") from error
+    except Exception as error:
+        # Usually nothing was stored. A refusal looks the same, so see if the key is still there.
+        if not isinstance(error, PasswordDeleteError) or get(name):
+            raise KeyStoreError("Your computer did not let Dash remove the key.") from error
 
 
 def hint(name: str) -> str:

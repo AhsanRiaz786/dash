@@ -95,3 +95,20 @@ def test_a_setting_that_cannot_be_saved_still_counts_and_is_saved_later(monkeypa
     values.flush()
     assert not values.unsaved
     assert json.loads(paths.settings_file().read_text(encoding="utf-8"))["history.save"] is False
+
+
+# -- keys -------------------------------------------------------------------------------
+
+
+def test_a_key_that_stays_is_never_called_removed(monkeypatch):
+    keys.put("groq", "mock-good-key")
+    store_ = keys.keyring.get_keyring()
+
+    def refuse(_service, _name):
+        raise keys.PasswordDeleteError("not allowed")
+
+    monkeypatch.setattr(store_, "delete_password", refuse)
+    with pytest.raises(keys.KeyStoreError) as error:
+        keys.remove("groq")
+    assert error.value.message and error.value.fix
+    keys.remove("gemini")  # nothing was stored, so nothing is wrong
