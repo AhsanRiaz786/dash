@@ -1,7 +1,7 @@
 'use client'
 import { FileText, Hand, MousePointer2, SquareDashedMousePointer } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { countWords, Overlay } from '@/components/product/Overlay'
 import { useTurn } from '@/components/product/useTurn'
 import { LinkPill } from '@/components/ui/Button'
@@ -99,7 +99,7 @@ export function Find() {
           </li>
         ))}
       </ul>
-      <Overlay phase={turn.phase} ask={one.ask} answer={one.answer} shown={turn.shown} from={`Found in ${SHEETS[one.at].file}`} className="mt-5 min-h-[250px]" />
+      <Overlay phase={turn.phase} ask={one.ask} answer={one.answer} shown={turn.shown} from={`Looked up in ${SHEETS[one.at].file}`} className="mt-5 min-h-[250px]" />
     </div>
   )
 }
@@ -117,7 +117,8 @@ export function Playground() {
       <div className="relative h-[430px] overflow-hidden bg-[linear-gradient(140deg,#c9d8e8,#e9d9cf_55%,#f3c7ae)] sm:h-[460px]">
         <div aria-hidden className="absolute inset-x-[8%] bottom-0 top-[16%] rounded-t-[16px] border border-white/70 bg-white/75 p-6"><p className="font-display text-[1.3rem] font-[600] text-[#1a1613]">Why do we have leap years?</p>{[92, 84, 96, 70, 88, 60].map((w, i) => <span key={i} className="mt-4 block h-2.5 rounded-full bg-[#1a1613]/10" style={{ width: `${w}%` }} />)}</div>
         <div className={`absolute inset-0 flex p-4 sm:p-6 ${up === 'top' ? 'items-start' : 'items-end'} ${side === 'left' ? 'justify-start' : 'justify-end'}`}>
-          <motion.div layout transition={GLIDE} style={{ width: wide }} className="max-w-full"><Overlay phase="done" ask="Why do we have leap years?" answer={text} shown={countWords(text)} style={{ fontSize: size, background: `rgb(29 25 23 / ${solid / 100})` }} /></motion.div>
+          {/* On a phone the pretend desktop is small, so the window keeps its share of it. */}
+          <motion.div layout transition={GLIDE} style={{ width: `min(${wide}px, ${70 + (wide - 300) * 30 / 260}%)` }} className="[--fit:1] max-sm:[--fit:0.8]"><Overlay phase="done" ask="Why do we have leap years?" answer={text} shown={countWords(text)} style={{ fontSize: `calc(${size}px * var(--fit))`, background: `rgb(29 25 23 / ${solid / 100})`, ...(solid < 85 && { '--faint': '#f5f0ec', '--soft': '#f5f0ec' }) } as CSSProperties} /></motion.div>
         </div>
       </div>
       <div className="grid gap-x-10 gap-y-5 bg-panel p-5 sm:p-7 lg:grid-cols-3">

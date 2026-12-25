@@ -1,6 +1,6 @@
 'use client'
 import { Check, ChevronsLeftRight, Star, type LucideIcon } from 'lucide-react'
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import { useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from 'react'
 import { useArrows } from './Choice'
 
 export const Card = ({ className = '', ...rest }: ComponentProps<'div'>) => <div className={`card lit p-6 ${className}`} {...rest} />
@@ -35,15 +35,34 @@ export function Stars({ value, onRate, label }: { value: number; onRate?: (value
 
 /** Drag, or use the arrow keys, to compare two states of one thing. */
 export function Compare({ before, after, label, names = ['Before', 'After'], start = 50 }: { before: ReactNode; after: ReactNode; label: string; names?: [string, string]; start?: number }) {
-  const [at, setAt] = useState(start)
+  const [at, setAt] = useState(start), box = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null), held = useRef<{ x: number; y: number; on: boolean }>(undefined)
+  const move = (event: PointerEvent) => { const area = box.current!.getBoundingClientRect(); setAt(Math.round(Math.max(0, Math.min(100, (event.clientX - area.left) / area.width * 100)))) }
+  // A finger that goes up or down scrolls the page. Only one that goes sideways, or taps, moves the handle.
+  const press = (event: PointerEvent) => {
+    const touch = event.pointerType === 'touch'
+    held.current = { x: event.clientX, y: event.clientY, on: !touch }
+    if (touch) return
+    event.preventDefault(); box.current!.setPointerCapture(event.pointerId); input.current!.focus({ preventScroll: true }); move(event)
+  }
+  const drag = (event: PointerEvent) => {
+    const from = held.current
+    if (!from) return
+    if (!from.on && Math.abs(event.clientX - from.x) > 6 && Math.abs(event.clientX - from.x) > Math.abs(event.clientY - from.y)) { from.on = true; box.current!.setPointerCapture(event.pointerId) }
+    if (from.on) move(event)
+  }
+  const release = (event: PointerEvent) => {
+    const from = held.current
+    if (from && !from.on && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 6) move(event)
+    held.current = undefined
+  }
   const Name = ({ side }: { side: 0 | 1 }) => <span className={`transition-colors duration-200 ${(side ? at < 50 : at >= 50) ? 'font-[600] text-ink' : 'text-faint'}`}>{names[side]}</span>
   return (
     <div>
-      <div className="card relative isolate select-none overflow-hidden focus-within:ring-2 focus-within:ring-brand">
+      <div ref={box} onPointerDown={press} onPointerMove={drag} onPointerUp={release} onPointerCancel={() => { held.current = undefined }} className="card relative isolate cursor-ew-resize touch-pan-y select-none overflow-hidden has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand">
         <div>{after}</div>
         <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - at}% 0 0)` }}>{before}</div>
         <div aria-hidden className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-warm" style={{ left: `${at}%` }}><span className="absolute left-1/2 top-1/2 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-warm text-[#260e03] shadow-lg"><ChevronsLeftRight size={18} /></span></div>
-        <input type="range" min={0} max={100} value={at} onChange={event => setAt(Number(event.target.value))} aria-label={label} className="absolute inset-0 h-full w-full cursor-ew-resize touch-pan-y opacity-0" />
+        <input ref={input} type="range" min={0} max={100} value={at} onChange={event => setAt(Number(event.target.value))} aria-label={label} className="pointer-events-none absolute inset-0 h-full w-full opacity-0" />
       </div>
       <p aria-hidden className="mt-3 flex justify-between px-1 text-[0.92rem]"><Name side={0} /><Name side={1} /></p>
     </div>
