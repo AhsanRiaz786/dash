@@ -99,15 +99,17 @@ Scroll {
             Txt { text: "From any app"; kind: "heading" }
             Row {
                 id: three
+                property real tallest: 0     // all three as tall as the wordiest
                 width: parent.width; spacing: 12
                 Repeater {
                     model: [["mouse-pointer-2", "Selected text", "Select a question or an error first.", "text"], ["crop", "Part of the screen", "Drag a box around code or a diagram.", "region"], ["panel-top", "The overlay", "Show or hide the answers.", "hide"]]
                     Panel {
                         id: way
                         required property var modelData
-                        width: (three.width - 24) / 3; pad: 18; implicitHeight: 172
+                        width: (three.width - 24) / 3; pad: 18; implicitHeight: Math.max(172, three.tallest)
                         Column {
                             width: parent.width; spacing: 9
+                            onHeightChanged: three.tallest = Math.max(three.tallest, height + 78)
                             Chip { name: way.modelData[0] }
                             Txt { text: way.modelData[1]; kind: "strong" }
                             Txt { width: parent.width; text: way.modelData[2]; kind: "small" }
