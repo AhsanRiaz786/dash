@@ -122,11 +122,13 @@ class Docs(Bridge):
     """Files wait in line, and also for the download that reading them needs."""
 
     changed = Signal()
+    moved = Signal()  # only how far the reading is, which must not draw the list again
 
     def __init__(self, library: Library, models: Models) -> None:
         super().__init__()
         self._library, self._models = library, models
         self._queue: List[Tuple[Path, str]] = self._left()
+        self._reading: List[Tuple[Path, str]] = []
         self._cancel = threading.Event()
         self._busy, self._progress, self._problem = "", 0.0, None
         models.finished.connect(self._next)
@@ -141,16 +143,27 @@ class Docs(Bridge):
         except (OSError, ValueError, TypeError):
             return []
 
-    def _wait(self, queue: List[Tuple[Path, str]]) -> None:
+    def _wait(self, queue: List[Tuple[Path, str]]) -> bool:
+        """Note what is not finished, so that quitting loses nothing. False when that failed."""
         self._queue = queue
+        left = [*self._reading, *(one for one in queue if one not in self._reading)]
         try:
-            if queue:
+            if left:
                 paths.waiting_file().write_text(
-                    json.dumps([(str(file), kind) for file, kind in queue]), encoding="utf-8")
+                    json.dumps([(str(file), kind) for file, kind in left]), encoding="utf-8")
             else:
                 paths.waiting_file().unlink(missing_ok=True)
         except OSError as error:
             _log.warning("The waiting files could not be noted: %s", error)
+            return False
+        return True
+
+    def _read(self, job: Tuple[Path, str]) -> None:
+        """One file is finished, or was refused."""
+        if job in self._reading:
+            self._reading.remove(job)
+            self._wait(self._queue)
+        self.changed.emit()
 
     @Property("QVariant", notify=changed)
     def items(self) -> List[dict]:
@@ -171,7 +184,7 @@ class Docs(Bridge):
     def busy(self) -> str:
         return self._busy
 
-    @Property(float, notify=changed)
+    @Property(float, notify=moved)
     def progress(self) -> float:
         return self._progress
 
@@ -199,6 +212,7 @@ class Docs(Bridge):
         if self._busy or not self._queue or not catalog.UNDERSTANDING.ready:
             return
         jobs = self._queue
+        self._reading = list(jobs)
         self._wait([])
 
         def work(step: Callable[[float], None]) -> list:
@@ -206,12 +220,13 @@ class Docs(Bridge):
             for number, (file, kind) in enumerate(jobs):
                 try:
                     self._library.add(file, kind, lambda part, n=number: step((n + part) / len(jobs)))
-                except Stopped:
+                except documents.Stopped:
                     raise
                 except Removed:
-                    continue
+                    pass
                 except Exception as error:
                     refused.append((file.name, error))
+                self.later(self._read, (file, kind))
             return refused
 
         self._work(jobs[0][0].name if len(jobs) == 1 else f"{len(jobs)} files", work)
@@ -220,17 +235,22 @@ class Docs(Bridge):
         cancel = self._cancel = threading.Event()
         self._busy, self._progress = label, 0.0
         self.changed.emit()
+        self.moved.emit()
+        told = [0.0]
 
         def step(part: float) -> None:
             if cancel.is_set():
-                raise Stopped
-            self.later(self._step, part)
+                raise documents.Stopped
+            if time.monotonic() - told[0] > 0.1:  # a file can have a thousand pages
+                told[0] = time.monotonic()
+                self.later(self._step, part)
 
         def ended(result: Any) -> None:
-            self._busy = ""
+            self._busy, self._reading = "", []
+            self._wait(self._queue)
             if isinstance(result, list) and result:
                 self._problem = _refused(result)
-            elif isinstance(result, Exception) and not isinstance(result, Stopped):
+            elif isinstance(result, Exception) and not isinstance(result, documents.Stopped):
                 self._problem = problem(result)
             self.changed.emit()
             self._next()
@@ -239,7 +259,7 @@ class Docs(Bridge):
 
     def _step(self, part: float) -> None:
         self._progress = part
-        self.changed.emit()
+        self.moved.emit()
 
     @Slot()
     def cancel(self) -> None:
@@ -262,15 +282,21 @@ class Docs(Bridge):
                              "fix": "Another program is using the file. Close it and try again."}
         self.changed.emit()
 
-    @Slot(str)
-    def remove(self, ident: str) -> None:
-        self._delete(lambda: self._library.remove(ident))
+    @Slot(str, result=bool)
+    def remove(self, ident: str) -> bool:
+        return self._delete(lambda: self._library.remove(ident))
 
     @Slot(result=bool)
     def clear(self) -> bool:
+        """Everything Dash keeps of them, also in a damaged file that was set aside."""
+        def work() -> None:
+            self._library.clear()
+            store.drop_damaged(paths.data_dir(), paths.database_file().stem)
+
         self._cancel.set()  # also what is being read right now
-        self._wait([])
-        return self._delete(self._library.clear)
+        self._reading = []
+        forgotten = self._wait([])
+        return self._delete(work) and forgotten
 
     def _delete(self, work: Callable[[], None]) -> bool:
         done = False
@@ -293,10 +319,6 @@ class Docs(Bridge):
     def dismiss(self) -> None:
         self._problem = None
         self.changed.emit()
-
-
-class Stopped(Exception):
-    """The person pressed Stop."""
 
 
 def _refused(files: List[Tuple[str, Exception]]) -> Any:
@@ -323,22 +345,56 @@ class Past(Bridge):
         self._history, self._memory = history, memory
         self._words, self._source, self._saved, self._limit = "", "", False, PAGE
         self._gone: Dict[int, Any] = {}  # deleted a moment ago, by number
-        self._back = 0
+        self._restored = 0
+        self._found: List[Any] = []
+        self._old = True     # something changed since `_found` was read
+        self._stuck = False  # the file was busy when Dash wanted to read it
+        self._retry = QTimer(self, singleShot=True, interval=3000)
+        self._retry.timeout.connect(self._again)
+        self.changed.connect(self._outdated)
+
+    def _outdated(self) -> None:
+        self._old = self._old or not self._stuck
+
+    def _again(self) -> None:
+        """Look in the background until the file is free."""
+        def free(_rows: Any) -> None:
+            self._stuck = False
+            self.changed.emit()
+
+        self.run(lambda: self._history.find(limit=1), free, lambda _error: self._retry.start())
+
+    @Property(bool, notify=changed)
+    def stuck(self) -> bool:
+        self._find()
+        return self._stuck
+
+    def _find(self) -> List[Any]:
+        """One more than `items` shows, read once per change. The last known while the file is busy."""
+        if self._old:
+            self._old = False
+            try:
+                self._found = self._history.find(self._words, self._source, self._saved, self._limit + 1)
+            except sqlite3.Error as error:
+                _log.warning("The history could not be read: %s", error)
+                self._stuck = True
+                self._retry.start()
+        return self._found
 
     @Property(int, notify=changed)
     def back(self) -> int:
         """The answer that was put back a moment ago, until `settled`."""
-        return self._back
+        return self._restored
 
     @Slot()
     def settled(self) -> None:
-        self._back = 0
+        self._restored = 0
 
     @Property("QVariant", notify=changed)
     def items(self) -> List[dict]:
         today = time.strftime("%Y%j")
         out = []
-        for e in self._history.find(self._words, self._source, self._saved, self._limit):
+        for e in self._find()[:self._limit]:
             when = time.localtime(e.asked)
             day = "Today" if time.strftime("%Y%j", when) == today else time.strftime("%d %B", when)
             out.append({"id": e.id, "question": e.question, "answer": e.answer, "source": e.source,
@@ -353,8 +409,7 @@ class Past(Bridge):
     @Property(bool, notify=changed)
     def more(self) -> bool:
         """Older answers exist that are not in `items` yet."""
-        return len(self._history.find(self._words, self._source, self._saved,
-                                      self._limit + 1)) > self._limit
+        return len(self._find()) > self._limit
 
     @Slot()
     def show_more(self) -> None:
@@ -400,7 +455,7 @@ class Past(Bridge):
         """Put an answer that was just deleted back."""
         entry = self._gone.pop(ident, None)
         if entry:
-            self._back = ident
+            self._restored = ident
             self._change(lambda: self._history.restore(entry))
 
     @Slot(result=bool)

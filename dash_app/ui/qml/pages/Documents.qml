@@ -28,7 +28,7 @@ Scroll {
                         Txt { text: "Added " + row.modelData.added; kind: "small" }
                     }
                     Pick { id: sort; anchors { right: bin.left; rightMargin: 6; verticalCenter: parent.verticalCenter } width: 112; height: 34; name: "What this file is"; value: row.modelData.kind; options: [{ id: "resume", label: "Résumé", note: "For questions about you" }, { id: "notes", label: "Notes", note: "Lectures, papers, plans" }, { id: "code", label: "Code", note: "Your own programs" }]; onPicked: id => Docs.sort(row.modelData.id, id) }
-                    IconPush { id: bin; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } icon: "trash-2"; hint: "Remove"; onClicked: { Docs.remove(row.modelData.id); Window.window.say("Removed from Dash. Your own file is untouched.", "check") } }
+                    IconPush { id: bin; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } icon: "trash-2"; hint: "Remove"; onClicked: if (Docs.remove(row.modelData.id)) Window.window.say("Removed from Dash. Your own file is untouched.", "check") }
                 }
             }
         }

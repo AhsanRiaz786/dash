@@ -41,6 +41,10 @@ class DocumentError(AnswerError):
         super().__init__("document", message)
 
 
+class Stopped(Exception):
+    """The person pressed Stop while a file was being read."""
+
+
 def check(path: Path) -> None:
     """Refuse what Dash could never read, before anything is copied or downloaded."""
     if path.suffix.lower() == ".doc":
@@ -60,7 +64,7 @@ def check(path: Path) -> None:
 def read_text(path: Path, on_progress: Callable[[float], None] = lambda part: None) -> str:
     """All the text in a file, or a DocumentError that says what to do.
 
-    `on_progress` is called between pages and may raise to stop."""
+    `on_progress` is called between pages and may raise Stopped."""
     check(path)
     kind = path.suffix.lower()
     try:
@@ -70,7 +74,7 @@ def read_text(path: Path, on_progress: Callable[[float], None] = lambda part: No
             text = _read_docx(path)
         else:
             text = _read_plain(path)
-    except DocumentError:
+    except (DocumentError, Stopped):
         raise
     except PermissionError as error:
         raise DocumentError("Another program is using this file. Close it there first.") from error

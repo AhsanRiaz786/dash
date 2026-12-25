@@ -264,8 +264,11 @@ class Session:
         passages: List[str] = []
         if get("documents.use"):
             count = get("documents.passages")
-            passages = personal and self.library.search(text, count + 2, "resume") \
-                or self.library.search(text, count)
+            try:
+                passages = personal and self.library.search(text, count + 2, "resume") \
+                    or self.library.search(text, count)
+            except sqlite3.Error as error:  # busy or damaged: an answer without them beats none
+                _log.warning("The documents could not be searched: %s", error)
         return prompts.question(
             text, personal=personal, passages=passages, about=get("profile.about"),
             goal=get("profile.goal"), history=self.memory.messages(last=after),

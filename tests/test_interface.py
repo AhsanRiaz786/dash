@@ -181,6 +181,52 @@ def test_an_old_setup_says_when_the_keys_were_refused(open_dash, monkeypatch, tm
     assert dash.keys.apply_env() is False and dash.settings.get("question.confidence") == 70
 
 
+def test_files_being_read_are_still_there_after_quitting(open_dash, app, monkeypatch, tmp_path):
+    import json
+    import threading
+    from dash_app.engine import catalog
+
+    dash, held = open_dash(), threading.Event()
+    monkeypatch.setattr(type(catalog.UNDERSTANDING), "ready", property(lambda _self: True))
+
+    def add(file, _kind, _progress):
+        if file.name == "two.txt":
+            held.wait(5)
+
+    monkeypatch.setattr(dash.library, "add", add)
+    files = [tmp_path / name for name in ("one.txt", "two.txt")]
+    for file in files:
+        file.write_text("Some notes about a long afternoon.")
+    dash.docs.add([QUrl.fromLocalFile(str(file)) for file in files])
+    assert spin(app, lambda: [name for name, _k in json.loads(
+        paths.waiting_file().read_text(encoding="utf-8"))] == [str(files[1])])
+    held.set()
+    assert spin(app, lambda: not paths.waiting_file().exists() and dash.docs.busy == "")
+
+
+def test_a_busy_history_file_is_asked_once(open_dash, app, monkeypatch):
+    import sqlite3
+    dash, asked = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"}), []
+    dash.history.add("typed", "Kept", "Yes.", "groq", 1.0)
+    dash.past.refresh()
+    assert len(dash.past.items) == 1
+
+    def busy(*_args):
+        asked.append(1)
+        raise sqlite3.OperationalError("database is locked")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(dash.history, "find", busy)
+        dash.past.refresh()
+        assert len(dash.past.items) == 1 and dash.past.more is False and len(asked) == 1
+        assert dash.past.stuck
+        dash.past.refresh()
+        assert dash.past.items and len(asked) == 1
+    dash.history.add("typed", "Later", "Yes.", "groq", 1.0)
+    dash.past._again()
+    assert spin(app, lambda: len(dash.past.items) == 2) and not dash.past.stuck
+
+
 def test_practice_gives_feedback(open_dash, app):
     keys.put("groq", "mock-good-key")
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
