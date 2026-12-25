@@ -5,9 +5,8 @@ import { useState } from 'react'
 import { Mark } from '@/components/Mark'
 import { Rise, Words } from '@/components/Rise'
 import { LinkPill } from '@/components/ui/Button'
-import { useArrows } from '@/components/ui/Choice'
 import type { Excerpt } from '@/lib/code'
-import { GLIDE, useStill } from '@/lib/motion'
+import { GLIDE, useMedia, useStill } from '@/lib/motion'
 import { OUT } from '@/lib/release'
 import { AUTHOR, REPO, source } from '@/lib/site'
 
@@ -18,9 +17,19 @@ const CLAIMS: { icon: LucideIcon; title: string; text: string; check: string }[]
   { icon: Download, title: 'One download, from one place', text: 'After that, Dash talks only to the AI you chose.', check: 'The speech files come from this one address, once. Settings, Privacy in the app lists what goes where.' },
 ]
 
-/** The lines of the app that keep each promise, read from its code when this page was built. */
+/** How to check one promise, and the lines of the app that keep it, read from its code when this page was built. */
+const Evidence = ({ check, shown }: { check: string; shown: Excerpt }) => (
+  <div data-theme="dark" className="flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-line bg-[#17120f] text-ink">
+    <div className="flex gap-4 border-b border-line px-5 py-6 sm:px-7"><Check size={20} strokeWidth={2.6} className="mt-1 shrink-0 text-warm" /><p className="text-[1.08rem] leading-relaxed">{check}</p></div>
+    <p className="flex items-center gap-2.5 border-b border-line px-5 py-3.5 font-mono text-[0.8rem] text-soft"><Code size={15} className="shrink-0 text-warm" /><span className="truncate">{shown.file}</span><span className="ml-auto shrink-0 font-sans text-faint max-sm:hidden">The lines that do it</span></p>
+    <div className="grow py-4 font-mono text-[0.76rem] leading-[1.7] sm:text-[0.82rem]">{shown.lines.map((line, i) => { const pad = line.length - line.trimStart().length; return <code key={i} className="appear flex pr-5" style={{ '--i': Math.min(i, 12) } as React.CSSProperties}><span aria-hidden className="w-11 shrink-0 select-none pr-3 text-right text-faint/70 sm:w-14 sm:pr-4">{shown.start + i}</span><span className={`min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] ${line.trim().startsWith('#') || line.trim().startsWith('"""') ? 'text-warm-ink' : ''}`} style={{ paddingLeft: `min(${pad + 2}ch, 24%)`, textIndent: '-2ch' }}>{line.trim() || ' '}</span></code> })}</div>
+    {OUT && <a href={source(shown.file)} target="_blank" rel="noreferrer" className="border-t border-line px-5 py-3 text-[0.9rem] text-soft transition-colors hover:text-ink">Open the whole file</a>}
+  </div>
+)
+
+/** On a wide screen the evidence stands beside the promises. On a phone it opens under the one you press. */
 export function Proof({ code }: { code: Excerpt[] }) {
-  const [at, setAt] = useState('0'), still = useStill(), ids = CLAIMS.map((_, i) => String(i)), { onKeyDown, keep } = useArrows(ids, at, setAt), shown = code[Number(at)]
+  const [at, setAt] = useState(0), still = useStill(), wide = useMedia('(min-width: 1024px)')
   return (
     <section className="band wrap">
       <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1fr_0.8fr]">
@@ -28,24 +37,22 @@ export function Proof({ code }: { code: Excerpt[] }) {
         <Rise className="lead">Dash is new, and we won&rsquo;t make up quotes. Here are four promises, how to check each one, and the lines in the app that keep it.</Rise>
       </div>
       <Rise className="mt-11 grid gap-4 lg:grid-cols-[0.8fr_1.2fr] lg:gap-6">
-        <div role="tablist" aria-label="Promises" aria-orientation="vertical" onKeyDown={onKeyDown} className="grid content-start gap-1">
-          {CLAIMS.map(({ icon: Icon, title, text }, i) => {
-            const on = at === String(i)
+        <ul className="isolate grid content-start gap-1">
+          {CLAIMS.map(({ icon: Icon, title, text, check }, i) => {
+            const on = at === i
             return (
-              <button key={title} ref={keep(String(i))} type="button" role="tab" aria-selected={on} aria-controls="lines" tabIndex={on ? 0 : -1} onClick={() => setAt(String(i))} className="group relative isolate flex items-start gap-4 rounded-[18px] p-4 text-left transition-transform active:scale-[0.99] sm:p-5">
-                {on && <motion.span layoutId="promise" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[18px] border border-line bg-panel shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}
-                <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] transition-colors duration-200 ${on ? 'bg-brand text-over' : 'bg-brand/12 text-brand'}`}><Icon size={19} className="transition-transform duration-300 ease-spring group-hover:scale-110" /></span>
-                <span><span className="block text-[1.06rem] font-[600]">{title}</span><span className="mt-0.5 block text-[0.95rem] text-soft">{text}</span></span>
-              </button>
+              <li key={title}>
+                <button type="button" aria-expanded={on} aria-controls={wide ? 'evidence' : `evidence-${i}`} onClick={() => setAt(i)} className="group relative flex w-full items-start gap-4 rounded-[18px] p-4 text-left sm:p-5">
+                  {on && <motion.span layoutId="promise" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[18px] border border-line bg-panel shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] transition-colors duration-200 ${on ? 'bg-brand text-over' : 'bg-brand/12 text-brand'}`}><Icon size={19} className="transition-transform duration-300 ease-spring group-hover:scale-110 group-active:scale-90" /></span>
+                  <span><span className="block text-[1.06rem] font-[600]">{title}</span><span className="mt-0.5 block text-[0.95rem] text-soft">{text}</span></span>
+                </button>
+                <div id={`evidence-${i}`} inert={!on || wide} data-fold className="grid transition-[grid-template-rows,opacity] duration-300 ease-settle lg:hidden" style={{ gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0 }}><div className="overflow-hidden"><div className="pb-4 pt-2">{!wide && <Evidence check={check} shown={code[i]} />}</div></div></div>
+              </li>
             )
           })}
-        </div>
-        <div id="lines" role="tabpanel" aria-label={CLAIMS[Number(at)].title} data-theme="dark" className="flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-line bg-[#17120f] text-ink">
-          <div key={`check-${at}`} className="appear flex gap-4 border-b border-line px-5 py-6 sm:px-7"><Check size={20} strokeWidth={2.6} className="mt-1 shrink-0 text-warm" /><p className="text-[1.08rem] leading-relaxed">{CLAIMS[Number(at)].check}</p></div>
-          <p className="flex items-center gap-2.5 border-b border-line px-5 py-3.5 font-mono text-[0.8rem] text-soft"><Code size={15} className="shrink-0 text-warm" /><span className="truncate">{shown.file}</span><span className="ml-auto shrink-0 font-sans text-faint max-sm:hidden">The lines that do it</span></p>
-          <pre key={at} tabIndex={0} aria-label={`Code from ${shown.file}`} className="grow overflow-x-auto py-4 font-mono text-[0.78rem] leading-[1.75] sm:text-[0.84rem]">{shown.lines.map((line, i) => <code key={i} className="appear flex pr-5" style={{ '--i': Math.min(i, 12) } as React.CSSProperties}><span aria-hidden className="w-14 shrink-0 select-none pr-4 text-right text-faint/70">{shown.start + i}</span><span className={line.trim().startsWith('#') || line.trim().startsWith('"""') ? 'text-warm-ink' : ''}>{line || ' '}</span></code>)}</pre>
-          {OUT && <a href={source(shown.file)} target="_blank" rel="noreferrer" className="border-t border-line px-5 py-3 text-[0.9rem] text-soft transition-colors hover:text-ink">Open the whole file</a>}
-        </div>
+        </ul>
+        <div id="evidence" className="hidden lg:grid">{wide && <Evidence key={at} check={CLAIMS[at].check} shown={code[at]} />}</div>
       </Rise>
       <Rise className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-4 border-t border-line pt-7">
         <span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-[#17120f] text-[#f5f2f0]"><Mark size={28} /></span>

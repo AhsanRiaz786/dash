@@ -25,17 +25,17 @@ export function Steps() {
           <Rise><Button href="/setup/" next>Read the setup guide</Button></Rise>
         </div>
         <div className="mt-12 grid items-start gap-8 lg:grid-cols-[0.8fr_1.35fr] lg:gap-14">
-          <Rise as="ol" className="grid gap-1.5">
+          <Rise as="ol" className="isolate grid gap-1.5">
             {STEPS.map(({ id: own, title, text, shot, alt }, i) => {
               const on = own === id
               return (
                 <li key={own}>
-                  <button type="button" aria-expanded={on} aria-controls={wide ? 'step-picture' : `under-${own}`} onClick={() => setId(own)} className="group relative isolate flex w-full gap-4 rounded-[18px] p-4 text-left transition-transform active:scale-[0.99] sm:p-5">
+                  <button type="button" aria-expanded={on} aria-controls={wide ? 'step-picture' : `under-${own}`} onClick={() => setId(own)} className="group relative flex w-full gap-4 rounded-[18px] p-4 text-left sm:p-5">
                     {on && <motion.span layoutId="step" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[18px] border border-line bg-panel shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}
-                    <span className={`tnum grid size-8 shrink-0 place-items-center rounded-full font-[600] transition-colors duration-200 ${on ? 'bg-brand text-over' : 'bg-line/70 text-soft group-hover:text-ink'}`}>{i + 1}</span>
+                    <span className={`tnum grid size-8 shrink-0 place-items-center rounded-full font-[600] transition-[background-color,color,transform] duration-200 ease-spring group-active:scale-90 ${on ? 'bg-brand text-over' : 'bg-line/70 text-soft group-hover:text-ink'}`}>{i + 1}</span>
                     <span><span className="block pt-0.5 font-display text-[1.2rem] font-[600] tracking-[-0.015em]">{title}</span><span className="mt-1 block text-[0.97rem] text-soft">{text}</span></span>
                   </button>
-                  <div id={`under-${own}`} inert={!on || wide} className="grid transition-[grid-template-rows,opacity] duration-300 ease-settle lg:hidden" style={{ gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0 }}><div className="overflow-hidden"><div className="pb-5 pt-2">{!wide && <Shot name={shot} alt={alt} />}</div></div></div>
+                  <div id={`under-${own}`} inert={!on || wide} data-fold className="grid transition-[grid-template-rows,opacity] duration-300 ease-settle lg:hidden" style={{ gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0 }}><div className="overflow-hidden"><div className="pb-5 pt-2">{!wide && <Shot name={shot} alt={alt} className="shadow-none!" />}</div></div></div>
                 </li>
               )
             })}

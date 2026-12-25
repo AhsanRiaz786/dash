@@ -1,7 +1,7 @@
 'use client'
-import { AudioLines, Laptop, Play, RotateCcw, Scale, Volume2 } from 'lucide-react'
+import { AudioLines, Handshake, Laptop, Play, RotateCcw, Scale, Volume2 } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Main, NotOut } from '@/components/Get'
 import { Light, type LightMode } from '@/components/Light'
 import { Parallax } from '@/components/Parallax'
@@ -10,7 +10,7 @@ import { useTurn } from '@/components/product/useTurn'
 import { Wave } from '@/components/product/Wave'
 import { Button } from '@/components/ui/Button'
 import { HERO } from '@/lib/demo'
-import { useMedia } from '@/lib/motion'
+import { onceSeen, useMedia } from '@/lib/motion'
 import { OUT } from '@/lib/release'
 
 const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': reach }) as CSSProperties
@@ -19,52 +19,53 @@ const LIGHT: Record<Phase, LightMode> = { listening: 'listening', hearing: 'hear
 const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Speech stays on your computer'], [Laptop, OUT ? 'Windows and macOS' : 'Windows first, then Mac']] as const
 
 export function Hero() {
-  const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false)
+  const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), stage = useRef<HTMLDivElement>(null)
   const wide = useMedia('(min-width: 1024px)'), hearing = turn.phase === 'hearing', early = hearing || turn.phase === 'listening'
   useEffect(() => {
-    const timer = setTimeout(() => { setWoken(true); turn.play() }, 700)
-    return () => clearTimeout(timer)
-    // Once, when the page opens.
+    let timer = 0
+    const off = onceSeen(stage.current!, () => { timer = window.setTimeout(() => { setWoken(true); turn.play() }, 700) }, '0px 0px -130px 0px')
+    return () => { off(); clearTimeout(timer) }
+    // Once, when there is enough of it to see.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
-    <Parallax className="relative overflow-clip pb-6 pt-[112px] sm:pt-[132px]">
+    <Parallax className="relative overflow-clip pb-6 pt-[100px] sm:pt-[104px]">
       <div className="wrap grid justify-items-center text-center">
-        {!OUT && <Link href="/download/" className="appear mb-6 rounded-full transition-transform active:scale-[0.98]"><NotOut /></Link>}
+        {!OUT && <Link href="/download/" className="appear mb-4 rounded-full transition-transform active:scale-[0.98]"><NotOut /></Link>}
         <h1 className="h-hero">
           <span className="line-in"><span>Hear the question.</span></span>
           <span className="line-in"><span style={at(1)} className="text-brand">See the answer.</span></span>
         </h1>
-        <p className="lead appear mt-5 max-w-[45rem]" style={at(4)}>Dash listens to your computer, spots the question, and shows an answer built on your own notes. Use it to practise, to study, and in meetings where help is allowed.</p>
-        <div className="appear mt-7 flex flex-wrap justify-center gap-3" style={at(6)}>
+        <p className="lead appear mt-4 max-w-[45rem]" style={at(4)}>Dash listens to your computer, spots the question, and shows an answer built on your own notes. Use it to practise, to study, and in meetings where help is allowed.</p>
+        <div className="appear mt-6 flex flex-wrap justify-center gap-3" style={at(6)}>
           <Main />
           <Button href="#try" size="large" icon={Play}>Ask it something</Button>
         </div>
-        <ul className="appear mt-6 flex flex-wrap justify-center gap-x-7 gap-y-1.5 text-[0.92rem] text-soft" style={at(8)}>
-          {PROOF.map(([Icon, text]) => <li key={text} className="flex items-center gap-2"><Icon size={16} className="text-brand" />{text}</li>)}
+        <ul className="appear mt-5 flex flex-wrap justify-center gap-x-7 gap-y-1.5 text-[0.92rem] text-soft" style={at(8)}>
+          {PROOF.map(([Icon, text]) => <li key={text} className="flex items-center gap-2"><Icon size={16} className="shrink-0 text-brand" />{text}</li>)}
+          <li className="flex items-center gap-2"><Handshake size={16} className="shrink-0 text-brand" />In a real interview? Only if they agree.</li>
         </ul>
-        <p className="appear mt-2.5 text-[0.92rem] text-faint" style={at(10)}>In a real interview? Only if your interviewer agrees.</p>
       </div>
 
-      <div className="appear mx-auto mt-9 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
+      <div ref={stage} className="appear mx-auto mt-7 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
         <div className="deep relative isolate overflow-clip rounded-[30px] border border-line shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:rounded-[40px]">
           <div data-depth aria-hidden style={layer(0.1, -12)} className="absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
           <div data-depth style={layer(0.05, 12)} className="absolute inset-0 -z-10">
-            <Light follow mode={woken ? LIGHT[turn.phase] : 'line'} radius={wide ? 142 : 84} x={wide ? 0.44 : 0.5} y={wide ? 0.5 : 0.36} className="absolute inset-0 h-full w-full" />
+            <Light follow mode={woken ? LIGHT[turn.phase] : 'line'} radius={wide ? 142 : 84} x={wide ? 0.44 : 0.5} y={wide ? 0.4 : 0.36} className="absolute inset-0 h-full w-full" />
           </div>
-          <div className="grid gap-[230px] px-4 pb-20 pt-6 sm:px-8 lg:min-h-[560px] lg:grid-cols-[300px_1fr_430px] lg:items-center lg:gap-6 lg:px-12 lg:py-14">
+          <div className="grid gap-[230px] px-4 pb-20 pt-6 sm:px-8 lg:min-h-[530px] lg:grid-cols-[300px_1fr_430px] lg:items-start lg:gap-6 lg:px-8 lg:pb-16 lg:pt-8">
             <div data-depth style={layer(-0.03, 20)} className="mx-auto w-full max-w-[430px]">
               <div className="rounded-[20px] border border-line bg-white/[0.045] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]">
                 <p className="flex items-center gap-2 text-[0.88rem] text-faint"><Volume2 size={16} />Playing on this computer</p>
                 <Wave on={hearing} className="mt-5 h-12" />
                 <p className="mt-5 min-h-[3.1em] text-[1.06rem] font-[550] leading-snug">
-                  {ask.split(' ').map((word, i) => <span key={i} className="transition-opacity duration-200" style={{ opacity: turn.phase === 'listening' ? 0 : i < turn.heard ? 1 : 0 }}>{word} </span>)}
+                  {ask.split(' ').map((word, i) => <span key={i} data-word className="transition-opacity duration-200" style={{ opacity: turn.phase === 'listening' ? 0 : i < turn.heard ? 1 : 0 }}>{word} </span>)}
                 </p>
               </div>
             </div>
             <span className="hidden lg:block" />
             <div data-depth style={layer(-0.07, 30)} className="mx-auto w-full max-w-[430px]">
-              <div className={`transition-[opacity,transform] duration-500 ease-settle ${early ? 'translate-y-3 scale-[0.97] opacity-0' : ''}`}>
+              <div data-word className={`transition-[opacity,transform] duration-500 ease-settle ${early ? 'translate-y-3 scale-[0.97] opacity-0' : ''}`}>
                 <Overlay phase={turn.phase} ask={ask} answer={answers.spoken} shown={turn.shown} from={notes} />
               </div>
             </div>

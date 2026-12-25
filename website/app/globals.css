@@ -91,6 +91,7 @@
   body { font-family: var(--font-sans); font-size: 17px; line-height: 1.55; overflow-x: clip; }
   h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.028em; line-height: 1.04; text-wrap: balance; }
   h3, h4 { letter-spacing: -0.015em; line-height: 1.2; }
+  body { overflow-wrap: break-word; }
   p, li { text-wrap: pretty; }
   dd, .lead { text-wrap: balance; }
   button, summary, [role='tab'], [role='menuitem'], label { cursor: pointer; }
@@ -103,7 +104,7 @@
 
 @utility wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: clamp(20px, 5vw, 44px); }
 @utility band { padding-block: clamp(76px, 10vw, 148px); }
-@utility h-hero { font-size: clamp(2.75rem, 1.25rem + 6.2vw, 6.1rem); line-height: 0.96; letter-spacing: -0.045em; }
+@utility h-hero { font-size: min(clamp(2.75rem, 1.25rem + 6.2vw, 5.7rem), max(2.75rem, 11svh)); line-height: 0.96; letter-spacing: -0.045em; }
 @utility h-one { font-size: clamp(2.3rem, 1.4rem + 3.9vw, 4.4rem); letter-spacing: -0.038em; }
 @utility h-two { font-size: clamp(1.95rem, 1.35rem + 2.5vw, 3.35rem); letter-spacing: -0.034em; }
 @utility lead { font-size: clamp(1.08rem, 1.02rem + 0.28vw, 1.25rem); line-height: 1.5; color: var(--soft); }
@@ -139,6 +140,7 @@
 /* ---- entrances ------------------------------------------------------------- */
 /* Everything is visible by default. A script marks what is still below the fold as waiting. */
 [data-rise='wait'] { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+[data-rise='wait']:focus-within { opacity: 1; transform: none; filter: none; }
 [data-rise='in'] { opacity: 1; transform: none; filter: none; transition: opacity 0.42s ease-out, transform 0.56s var(--ease-settle), filter 0.42s ease-out; transition-delay: calc(var(--i, 0) * 34ms); }
 .line-in { display: block; overflow: clip; overflow-clip-margin: 0.14em; }
 .line-in > span { display: block; animation: line-in 0.58s var(--ease-settle) both; animation-delay: calc(var(--i, 0) * 80ms); }
@@ -148,7 +150,7 @@
 @keyframes dots { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
 @keyframes pop { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
 @keyframes pop-out { to { opacity: 0; transform: scale(0.97); } }
-.appear { animation: appear 0.5s var(--ease-settle) both; animation-delay: calc(var(--i, 0) * 34ms); }
+.appear { animation: appear 0.5s var(--ease-settle) backwards; animation-delay: calc(var(--i, 0) * 34ms); }
 .pop { transform-origin: var(--radix-popper-transform-origin, 50% 0); animation: pop 0.26s var(--ease-settle) both; }
 .pop[data-state='closed'] { animation: pop-out 0.12s ease-in both; }
 .shimmer { background: linear-gradient(100deg, var(--soft) 35%, var(--ink) 50%, var(--soft) 65%) 0 0 / 200% 100%; background-clip: text; color: transparent; animation: shimmer 1.6s linear infinite; }
