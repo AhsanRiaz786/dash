@@ -8,6 +8,7 @@ from typing import List, Sequence, Tuple
 import numpy as np
 
 from dash_app.engine.catalog import UNDERSTANDING
+from dash_app.engine.download import damaged, drop_broken
 
 _MAX_TOKENS = 256
 _BATCH = 16
@@ -29,15 +30,19 @@ class Embedder:
             from tokenizers import Tokenizer
 
             folder = UNDERSTANDING.folder
-            tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
-            tokenizer.enable_truncation(_MAX_TOKENS)
-            tokenizer.enable_padding()
             options = onnxruntime.SessionOptions()
             options.intra_op_num_threads = 2  # leave room for speech recognition
             options.log_severity_level = 3
-            self._tokenizer = tokenizer
-            self._session = onnxruntime.InferenceSession(
-                str(folder / "model.onnx"), options, providers=["CPUExecutionProvider"])
+            try:
+                tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+                tokenizer.enable_truncation(_MAX_TOKENS)
+                tokenizer.enable_padding()
+                session = onnxruntime.InferenceSession(
+                    str(folder / "model.onnx"), options, providers=["CPUExecutionProvider"])
+            except Exception as error:
+                drop_broken([UNDERSTANDING])
+                raise damaged() from error
+            self._tokenizer, self._session = tokenizer, session
 
     def tokens(self, texts: Sequence[str]) -> Tuple[np.ndarray, np.ndarray]:
         """Per-token vectors and the mask that marks real tokens."""

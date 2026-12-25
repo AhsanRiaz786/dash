@@ -16,6 +16,7 @@ from dash_app.engine.errors import AnswerError
 
 _log = log.get("download")
 _CHUNK = 1 << 18
+_QUIET, _TRIES = 5, 6  # seconds without a byte, and how often to ask again before giving up
 Progress = Callable[[int, int], None]
 
 
@@ -45,6 +46,23 @@ def _digest(path: Path) -> "hashlib._Hash":
     return digest
 
 
+def _pull(url: str, partial: Path, have: int, cancel: threading.Event,
+          on_bytes: Callable[[int], None]) -> None:
+    """One request for the bytes that are still missing."""
+    headers = {"Range": f"bytes={have}-"} if have else {}
+    with requests.get(url, headers=headers, stream=True, timeout=(10, _QUIET)) as reply:
+        reply.raise_for_status()
+        if have and reply.status_code != 206:  # the server ignored the resume request
+            on_bytes(-have)
+            have = 0
+        with open(partial, "ab" if have else "wb") as out:
+            for block in reply.iter_content(_CHUNK):
+                if cancel.is_set():
+                    raise Cancelled
+                out.write(block)
+                on_bytes(len(block))
+
+
 def _fetch(model: Model, item: ModelFile, cancel: threading.Event,
            on_bytes: Callable[[int], None]) -> None:
     target = model.folder / Path(item.path).name
@@ -57,20 +75,21 @@ def _fetch(model: Model, item: ModelFile, cancel: threading.Event,
         partial.unlink()
         have = 0
     on_bytes(have)
-    if have < item.size:
-        url = f"{_host()}/{model.repo}/resolve/{model.revision}/{item.path}"
-        headers = {"Range": f"bytes={have}-"} if have else {}
-        with requests.get(url, headers=headers, stream=True, timeout=(10, 30)) as reply:
-            reply.raise_for_status()
-            if have and reply.status_code != 206:  # the server ignored the resume request
-                on_bytes(-have)
-                have = 0
-            with open(partial, "ab" if have else "wb") as out:
-                for block in reply.iter_content(_CHUNK):
-                    if cancel.is_set():
-                        raise Cancelled
-                    out.write(block)
-                    on_bytes(len(block))
+    url = f"{_host()}/{model.repo}/resolve/{model.revision}/{item.path}"
+    tries = 0
+    while have < item.size:
+        if cancel.is_set():
+            raise Cancelled
+        try:
+            _pull(url, partial, have, cancel, on_bytes)
+            break
+        except requests.RequestException as error:
+            now = partial.stat().st_size if partial.exists() else 0
+            tries = 1 if now > have else tries + 1
+            stalled = "timed out" in str(error).lower() and not isinstance(error, requests.ConnectTimeout)
+            if not stalled or tries >= _TRIES:
+                raise
+            have = now
     if partial.stat().st_size < item.size:
         raise _dropped()
     if partial.stat().st_size > item.size or (
@@ -78,6 +97,23 @@ def _fetch(model: Model, item: ModelFile, cancel: threading.Event,
         partial.unlink()
         raise DownloadError("A file arrived damaged.", "Start the download again.")
     os.replace(partial, target)
+
+
+def drop_broken(models: Iterable[Model]) -> int:
+    """Remove files that are not what they should be, so they are downloaded again."""
+    files = [(item, model.folder / Path(item.path).name) for model in models for item in model.files]
+    files = [(item, file) for item, file in files if file.is_file()]
+    broken = [file for item, file in files if file.stat().st_size != item.size
+              or item.sha256 and _digest(file).hexdigest() != item.sha256]
+    # The small files have no checksum, so they are suspects when the large ones are fine.
+    for file in broken or [file for item, file in files if not item.sha256]:
+        file.unlink(missing_ok=True)
+    return len(broken)
+
+
+def damaged() -> AnswerError:
+    return AnswerError("no_models", "A speech file on this computer was damaged.",
+                       "Dash removed it. Download it again, once, in Settings, Listening.")
 
 
 def download(models: Iterable[Model], on_progress: Progress, cancel: threading.Event) -> None:

@@ -11,6 +11,7 @@ import types
 import numpy as np
 
 from dash_app.engine.catalog import SPEECH
+from dash_app.engine.download import damaged, drop_broken
 
 _HINT = ("A technical interview about hash tables, binary search trees, mutexes, semaphores, "
          "TCP and UDP, SQL joins and indexes, React hooks, closures, async await, Kubernetes, "
@@ -68,8 +69,12 @@ class Transcriber:
             from faster_whisper import WhisperModel
 
             threads = max(2, min(6, (os.cpu_count() or 4) // 2))
-            self._model = WhisperModel(str(SPEECH[model_id].folder), device="cpu",
-                                       compute_type="int8", cpu_threads=threads)
+            try:
+                self._model = WhisperModel(str(SPEECH[model_id].folder), device="cpu",
+                                           compute_type="int8", cpu_threads=threads)
+            except Exception as error:
+                drop_broken([SPEECH[model_id]])
+                raise damaged() from error
             self._loaded = model_id
 
     def text(self, audio: np.ndarray, strictness: int = 50) -> str:

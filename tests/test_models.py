@@ -108,3 +108,12 @@ def test_a_download_that_ends_early_keeps_what_arrived(small):
                           lambda *_: None, threading.Event())
     assert "dropped" in problem.value.message
     assert (model.folder / "model.bin.part").stat().st_size == model.size
+
+
+def test_a_damaged_file_of_the_right_size_is_removed(small):
+    model = small[0] if isinstance(small, tuple) else small
+    download.download([model], lambda *_: None, threading.Event())
+    assert download.drop_broken([model]) == 0 and model.ready
+    file = model.folder / "model.bin"
+    file.write_bytes(b"\0" * file.stat().st_size)
+    assert model.ready and download.drop_broken([model]) == 1 and not model.ready
