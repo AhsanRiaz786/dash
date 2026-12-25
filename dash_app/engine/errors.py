@@ -62,6 +62,11 @@ def empty(name: str) -> AnswerError:
     return AnswerError("empty", f"{name} sent back an empty answer.", "Ask again.")
 
 
+def blocked(name: str) -> AnswerError:
+    return AnswerError("blocked", f"{name} did not want to answer this.",
+                       "Its own safety rules stopped it. Ask in another way.")
+
+
 def from_status(name: str, status: int, detail: str = "") -> AnswerError:
     """Turn an HTTP status into the matching problem."""
     lowered = detail.lower()

@@ -9,9 +9,9 @@ import zipfile
 import numpy as np
 import pytest
 
-from dash_app.core import keys, paths, spec, store
+from dash_app.core import address, keys, paths, spec, store
 from dash_app.core.settings import Settings, Unreadable
-from dash_app.engine import answers, documents, errors, providers, sources
+from dash_app.engine import answers, documents, errors, practice, providers, sources
 from dash_app.engine import session as session_module
 from dash_app.engine.history import History
 from dash_app.engine.library import Library
@@ -127,7 +127,7 @@ def test_what_the_key_store_says_reaches_the_person(monkeypatch, settings):
 # -- answers ----------------------------------------------------------------------------
 
 
-def streamed(monkeypatch, *events, done=True):
+def streamed(monkeypatch, *events, done=True, on_text=lambda _t: None):
     lines = [f"data: {json.dumps(event)}\n\n".encode() for event in events]
     lines += [b"data: [DONE]\n\n"] if done else []
 
@@ -139,7 +139,7 @@ def streamed(monkeypatch, *events, done=True):
     monkeypatch.setattr(providers, "_blocks", lambda _reply: iter(lines))
     monkeypatch.setattr(providers.requests, "post", lambda *_a, **_k: Reply())
     return lambda who="groq": providers.stream(
-        Request(who, "http://x/v1", "model", "key"), [Message("user", "Hi")], lambda _t: None)
+        Request(who, "http://x/v1", "model", "key"), [Message("user", "Hi")], on_text)
 
 
 def said(text, reason=None):
@@ -154,18 +154,49 @@ def test_an_answer_that_stops_early_is_not_called_finished(monkeypatch):
         with pytest.raises(errors.AnswerError) as error:
             ask()
         assert "middle of the answer" in error.value.message
+    seen = []
+    assert streamed(monkeypatch, said("<thi"), said("nk>A plan.</think>\n"), said("Real."), said("", "stop"),
+                    on_text=seen.append)() == "Real." == seen[0]
     simple = streamed(monkeypatch, {"choices": [{"delta": {"content": "Plain."}}]}, done=False)
     assert simple("other") == "Plain."  # a small server that never says when it is finished
 
 
 @pytest.mark.parametrize("address, private", [
     ("http://localhost:1234/v1", True), ("http://127.0.0.1:8080", True), ("http://192.168.1.20/v1", True),
-    ("http://studio.local/v1", True), ("nas:8080", True), ("https://api.openai.com/v1", False)])
+    ("http://studio.local/v1", True), ("nas:8080", True), ("https://api.openai.com/v1", False),
+    ("https://nas.fritz.box/v1", True), ("https://100.101.2.3/v1", True), ("https://box.home/v1", True),
+    ("https://llm.internal/v1", True), ("https://localhost./v1", True), ("http://my.example.com/v1", True),
+    ("api.openai.com/v1", False), ("localhost:1234//v1", True), ("192.168.1.20:1234/v1", True)])
 def test_a_server_of_ones_own_never_hands_questions_on(settings, address, private):
     keys.put("groq", "mock-good-key")
     settings.update({"provider": "other", "other.url": address, "other.model": "m"})
     assert answers.stays_here(settings) is private
     assert answers.Answerer(settings)._order() == (["other"] if private else ["other", "groq"])
+
+
+def test_an_address_gets_the_beginning_that_was_left_out(settings):
+    for typed, full in (("localhost:1234/v1", "http://localhost:1234/v1"), ("nas:8080", "http://nas:8080"),
+                        ("api.example.com/v1", "https://api.example.com/v1"),
+                        ("http://192.168.1.2/v1", "http://192.168.1.2/v1")):
+        assert settings.set("other.url", typed) == full
+    assert address.here("http://localhost:11434") and not address.here("http://192.168.1.2:11434")
+
+
+def test_a_refusal_is_named_and_nobody_else_is_asked(monkeypatch, settings):
+    with pytest.raises(errors.AnswerError) as error:
+        streamed(monkeypatch, said("I can"), said("", "content_filter"))()
+    assert error.value.kind == "blocked"
+    keys.put("groq", "mock-good-key"), keys.put("gemini", "mock-good-key")
+    asked = []
+
+    def refuse(request, *_rest):
+        asked.append(request.provider)
+        raise errors.blocked("Groq")
+
+    monkeypatch.setattr(providers, "stream", refuse)
+    with pytest.raises(errors.AnswerError):
+        answers.Answerer(settings).ask([Message("user", "Q")], "text", lambda _t: None)
+    assert asked == ["groq"]
 
 
 # -- documents --------------------------------------------------------------------------

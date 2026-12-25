@@ -9,6 +9,7 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from PySide6.QtQml import QQmlPropertyMap
 
 from dash_app.core import envimport, keys, log, spec
+from dash_app.core.address import here
 from dash_app.core.settings import Settings
 from dash_app.engine import providers
 from dash_app.engine.answers import stays_here
@@ -104,6 +105,11 @@ class Keys(Bridge):
         """Questions stay on a computer of the person's own."""
         return stays_here(self._settings)
 
+    @Property(bool, notify=changed)
+    def local(self) -> bool:
+        """Ollama answers on this very computer."""
+        return self._settings.get("provider") == "ollama" and here(self._settings.get("ollama.url"))
+
     @Property("QVariant", notify=changed)
     def reserves(self) -> list:
         """The companies that get the question when the first choice fails."""
@@ -111,7 +117,8 @@ class Keys(Bridge):
         if self.private or not self._settings.get("provider.fallback"):
             return []
         return [{"groq": "Groq", "gemini": "Google", "other": "the provider you added"}[name]
-                for name in ("groq", "gemini", "other") if name != first and self._hints.get(name)]
+                for name in ("groq", "gemini", "other") if name != first and self._hints.get(name)
+                and (name != "other" or self._settings.get("other.model"))]
 
     @Slot(str, str)
     def check(self, name: str, value: str) -> None:

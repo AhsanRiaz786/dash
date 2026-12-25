@@ -10,6 +10,8 @@ import sys
 from dataclasses import dataclass
 from typing import Any, Optional, Tuple
 
+from dash_app.core import address
+
 _MAC = sys.platform == "darwin"
 # Ctrl+Alt is free in most Windows apps; the Windows key is reserved by the system.
 _MOD = "Ctrl+Cmd" if _MAC else "Ctrl+Alt"  # the Mac already uses Shift and Command with most letters
@@ -41,6 +43,8 @@ class Setting:
             value = float(value)
         else:
             value = str(value).strip()
+            if self.key.endswith(".url"):
+                value = address.complete(value)
         if self.choices and value not in self.choices:
             raise ValueError(f"{self.key}: {value!r} is not one of {self.choices}")
         if self.low is not None:

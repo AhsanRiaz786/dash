@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import ipaddress
 import threading
 import time
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence
-from urllib.parse import urlsplit
 
 from dash_app.core import keys, log
+from dash_app.core.address import nearby
 from dash_app.core.settings import Settings
 from dash_app.engine import providers
 from dash_app.engine.errors import AnswerError, no_key
@@ -31,20 +30,10 @@ class Answer:
         return self.text.endswith(providers.CUT)
 
 
-def _nearby(address: str) -> bool:
-    """A server on this computer or on the network at home or at work."""
-    host = (urlsplit(address if "//" in address else f"//{address}").hostname or "").lower()
-    try:
-        return ipaddress.ip_address(host).is_private
-    except ValueError:
-        return host == "localhost" or host.endswith((".local", ".lan", ".home.arpa")) or \
-            bool(host) and "." not in host
-
-
 def stays_here(settings: Settings) -> bool:
     """Questions go to a machine of the person's own, so no company may ever get them instead."""
     first = settings.get("provider")
-    return first == "ollama" or first == "other" and _nearby(settings.get("other.url"))
+    return first == "ollama" or first == "other" and nearby(settings.get("other.url"))
 
 
 class Answerer:
@@ -100,6 +89,8 @@ class Answerer:
                     _log.warning("%s failed: %s", provider, problem.kind)
                     if first_problem is None:
                         first_problem, first_provider = problem, provider
+                    if problem.kind == "blocked":  # a refusal is an answer, so nobody else is asked
+                        raise
                 if cancel is not None and cancel.is_set():
                     return Answer("", provider, time.perf_counter() - started)
         raise first_problem or no_key("provider")

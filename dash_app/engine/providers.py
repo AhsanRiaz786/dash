@@ -18,6 +18,7 @@ import urllib3
 from dash_app.engine import errors
 
 NAMES = {"groq": "Groq", "gemini": "Gemini", "ollama": "Ollama", "other": "Your provider"}
+_REFUSED = ("content_filter", "safety", "prohibited_content", "blocklist", "recitation", "spii")
 CUT = " …"  # ends an answer that reached its length limit
 NEEDS_KEY = ("groq", "gemini")  # a server of your own may not ask for one
 OnText = Callable[[str], None]
@@ -53,15 +54,21 @@ def _blocks(reply: requests.Response) -> Iterator[bytes]:
         raise requests.ConnectionError(error) from error
 
 
-def _events(reply: requests.Response, cancel: threading.Event) -> Iterator[dict]:
-    """Decode server-sent events as UTF-8, as soon as each line arrives."""
+def _lines(reply: requests.Response) -> Iterator[bytes]:
     pending = b""
     for block in _blocks(reply):
+        *lines, pending = (pending + block).split(b"\n")
+        yield from lines
+        yield b""  # a moment to look whether anybody still waits
+    yield pending  # some servers leave out the last line break
+
+
+def _events(reply: requests.Response, cancel: threading.Event) -> Iterator[dict]:
+    """Decode server-sent events as UTF-8, as soon as each line arrives."""
+    for line in _lines(reply):
         if cancel.is_set():
             return
-        pending += block
-        *lines, pending = pending.split(b"\n")
-        for line in lines:
+        if line:
             data = line.strip()
             if not data.startswith(b"data:"):
                 continue
@@ -71,9 +78,11 @@ def _events(reply: requests.Response, cancel: threading.Event) -> Iterator[dict]
             if data in (b"", b"[DONE]"):
                 continue
             try:
-                yield json.loads(data)
+                event = json.loads(data)
             except ValueError:
                 continue
+            if isinstance(event, dict):
+                yield event
 
 
 def _chat_body(request: Request, messages: Sequence[Message]) -> dict:
@@ -132,6 +141,8 @@ def _delta(provider: str, event: dict) -> str:
 
 def _ending(provider: str, event: dict) -> Optional[str]:
     """Why the provider stopped, "" while it goes on, or None if it never says."""
+    if (event.get("promptFeedback") or {}).get("blockReason"):
+        return "safety"
     try:
         if provider == "gemini":
             return event["candidates"][0].get("finishReason") or ""
@@ -139,6 +150,14 @@ def _ending(provider: str, event: dict) -> Optional[str]:
         return choice["finish_reason"] or "" if "finish_reason" in choice else None
     except (KeyError, IndexError, TypeError):
         return ""
+
+
+def _spoken(answer: str) -> str:
+    """The answer without the thinking that some local models write in front of it."""
+    start = answer.lstrip()
+    if start.startswith("<think>"):
+        return start.partition("</think>")[2].lstrip()
+    return "" if "<think>".startswith(start) else answer
 
 
 def _headers(provider: str, key: str) -> Dict[str, str]:
@@ -173,7 +192,7 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
         url = f"{base}/v1/chat/completions" if request.provider == "ollama" \
             else f"{base}/chat/completions"
         body = _chat_body(request, messages)
-    answer, ending, tells = "", "", request.provider != "other"
+    whole, answer, ending, tells = "", "", "", request.provider != "other"
 
     def post() -> requests.Response:
         return requests.post(url, json=body, headers=_headers(request.provider, request.key),
@@ -206,8 +225,10 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
                 tells, ending = tells or reason is not None, reason or ending
                 piece = _delta(request.provider, event)
                 if piece:
-                    answer += piece
-                    on_text(answer)
+                    whole += piece
+                    answer = _spoken(whole)
+                    if answer:
+                        on_text(answer)
     except requests.RequestException as error:
         if cancel.is_set():
             return answer.strip()
@@ -215,6 +236,8 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
             raise errors.halted(name) from error
         slow = isinstance(error, requests.Timeout) or "timed out" in str(error).lower()
         raise (errors.timeout(name) if slow else errors.offline(name)) from error
+    if ending.lower() in _REFUSED and not cancel.is_set():
+        raise errors.blocked(name)
     if not answer.strip() and not cancel.is_set():
         raise errors.empty(name)
     if tells and not ending and not cancel.is_set():
