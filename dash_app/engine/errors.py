@@ -67,6 +67,13 @@ def odd(name: str) -> AnswerError:
                        "Ask again, or pick another model in Settings, Keys.")
 
 
+def stayed_home() -> AnswerError:
+    """A follow-up to an answer that no company has seen, while a company answers now."""
+    return AnswerError("private", "That answer stayed on your own computer.",
+                       "To keep it there, Dash did not send it to a company. Ask the whole question again, "
+                       "or go back to the provider that wrote it.")
+
+
 def blocked(name: str) -> AnswerError:
     return AnswerError("blocked", f"{name} did not want to answer this.",
                        "Its own safety rules stopped it. Ask in another way.")

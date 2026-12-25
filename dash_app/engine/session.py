@@ -23,10 +23,10 @@ from dash_app.core import log
 from dash_app.core.keys import KeyStoreError
 from dash_app.core.settings import Settings
 from dash_app.engine import prompts, sources
-from dash_app.engine.answers import Answerer
+from dash_app.engine.answers import Answerer, Build
 from dash_app.engine.catalog import UNDERSTANDING, needed
 from dash_app.engine.embed import Embedder
-from dash_app.engine.errors import AnswerError
+from dash_app.engine.errors import AnswerError, stayed_home
 from dash_app.engine.history import History, Memory
 from dash_app.engine.library import Library
 from dash_app.engine.question import NOISE, PERSONAL, QuestionClassifier
@@ -230,24 +230,25 @@ class Session:
             self.ask(text, personal=kind == PERSONAL)
 
     def ask(self, text: str, personal: Optional[bool] = None, source: str = "voice",
-            after: Optional[Tuple[str, str]] = None, about: str = "") -> None:
+            after: Optional[Tuple[str, str]] = None, about: str = "", stayed: bool = False) -> None:
         """Answer in the background. `after` is the question and answer this one follows up on.
 
         `about` is the question that began it, so a short follow-up still makes sense in the history.
+        `stayed` means that no company has seen `after`, so none may get it now.
         """
         title = f"{text.rstrip('?.! ')}: {about}" if about and len(text.split()) <= 4 else text
-        self._run(source, text, lambda: self._question(text, personal, after), title=title,
+        self._run(source, text, lambda own: self._question(text, personal, after, stayed, own), title=title,
                   about=about)
 
     def ask_selection(self, text: str) -> None:
         get = self.settings.get
-        self._run("text", text, lambda: prompts.selection(
+        self._run("text", text, lambda own: prompts.selection(
             text, about=get("profile.about") if self._about_the_person(text) else "",
-            history=self.memory.messages(), length=get("answer.length"), style=get("answer.style")))
+            history=self.memory.messages(own=own), length=get("answer.length"), style=get("answer.style")))
 
     def ask_image(self, mime: str, data: str) -> int:
-        return self._run("screen", "Screenshot", lambda: prompts.image(
-            mime, data, history=self.memory.messages(images=True),
+        return self._run("screen", "Screenshot", lambda own: prompts.image(
+            mime, data, history=self.memory.messages(images=True, own=own),
             length=self.settings.get("answer.length"), style=self.settings.get("answer.style")),
             picture=(mime, data))
 
@@ -257,7 +258,10 @@ class Session:
             else bool(_ABOUT_YOU.search(text[:600]))
 
     def _question(self, text: str, personal: Optional[bool],
-                  after: Optional[Tuple[str, str]] = None) -> list:
+                  after: Optional[Tuple[str, str]] = None, stayed: bool = False,
+                  own: bool = False) -> list:
+        if after and stayed and not own:
+            raise stayed_home()
         get = self.settings.get
         if personal is None:
             personal = self._about_the_person(text)
@@ -271,7 +275,7 @@ class Session:
                 _log.warning("The documents could not be searched: %s", error)
         return prompts.question(
             text, personal=personal, passages=passages, about=get("profile.about"),
-            goal=get("profile.goal"), history=self.memory.messages(last=after),
+            goal=get("profile.goal"), history=self.memory.messages(last=after, own=own),
             style=get("answer.style"), length=get("answer.length"))
 
     def cancel_answer(self, number: Optional[int] = None) -> None:
@@ -289,7 +293,7 @@ class Session:
         self.memory.clear()
         self.settings.set("memory.since", time.time())
 
-    def _run(self, source: str, question: str, build: Callable[[], list],
+    def _run(self, source: str, question: str, build: Build,
              picture: Optional[tuple] = None, title: str = "", about: str = "") -> int:
         with self._answer_lock:
             self._number += 1
@@ -301,7 +305,7 @@ class Session:
                          args=(number, source, question, build, picture, cancel, title or question)).start()
         return number
 
-    def _answer(self, number: int, source: str, question: str, build: Callable[[], list],
+    def _answer(self, number: int, source: str, question: str, build: Build,
                 picture: Optional[tuple], cancel: threading.Event, title: str) -> None:
         purpose = {"screen": "image", "typed": "voice"}.get(source, source)
 
@@ -312,7 +316,7 @@ class Session:
         answer = problem = None
         wiped = self.history.wiped
         try:
-            answer = self.answerer.ask(build(), purpose, show, cancel)
+            answer = self.answerer.ask(build, purpose, show, cancel)
         except AnswerError as error:
             problem = error
         except KeyStoreError as error:
@@ -327,14 +331,14 @@ class Session:
             self._emit("failed", {"id": number, "problem": problem})
             return
         if picture:
-            self.memory.add_image(*picture, answer.text)
+            self.memory.add_image(*picture, answer.text, answer.own)
         else:
-            self.memory.add(question, answer.text)
+            self.memory.add(question, answer.text, answer.own)
         kept = True
         if self.settings.get("history.save"):
             try:
                 self.history.add(source, title, answer.text, answer.provider, answer.seconds,
-                                 wiped)
+                                 wiped, answer.own)
             except (sqlite3.Error, OSError) as error:  # a full disk must not cost the answer
                 _log.warning("An answer could not be saved: %s", error)
                 kept = False

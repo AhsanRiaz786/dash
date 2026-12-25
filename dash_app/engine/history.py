@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import re
+import sqlite3
 import threading
 import time
 from collections import deque
@@ -17,10 +18,18 @@ from dash_app.engine.providers import Message
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS answers(
   id INTEGER PRIMARY KEY, asked REAL, source TEXT, question TEXT, answer TEXT,
-  provider TEXT, seconds REAL, saved INTEGER DEFAULT 0);
+  provider TEXT, seconds REAL, saved INTEGER DEFAULT 0, own INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS answers_asked ON answers(asked);
 """
-_COLUMNS = "id, asked, source, question, answer, provider, seconds, saved"
+_COLUMNS = "id, asked, source, question, answer, provider, seconds, saved, own"
+
+
+def _complete(database: sqlite3.Connection) -> sqlite3.Connection:
+    """Files from before `own` get it. Nobody knows who saw those answers, so they count as private."""
+    if not any(column[1] == "own" for column in database.execute("PRAGMA table_info(answers)")):
+        with database:
+            database.execute("ALTER TABLE answers ADD COLUMN own INTEGER DEFAULT 1")
+    return database
 
 
 @dataclass(frozen=True)
@@ -33,13 +42,18 @@ class Entry:
     provider: str
     seconds: float
     saved: bool
+    own: bool = False  # only a machine of the person's own has seen it
+
+    @classmethod
+    def of(cls, row: tuple) -> "Entry":
+        return cls(*row[:7], bool(row[7]), bool(row[8]))
 
 
 class History:
     def __init__(self, file: Optional[Path] = None) -> None:
         self._lock = threading.RLock()
         self._file = file or paths.database_file()
-        self._db = store.open_database(self._file, _SCHEMA)
+        self._db = _complete(store.open_database(self._file, _SCHEMA))
         self.wiped = 0  # how often everything was deleted
 
     def close(self) -> None:
@@ -47,15 +61,15 @@ class History:
             self._db.close()
 
     def add(self, source: str, question: str, answer: str, provider: str, seconds: float,
-            wiped: Optional[int] = None) -> int:
+            wiped: Optional[int] = None, own: bool = False) -> int:
         """`wiped` is the count when the question was asked. What was deleted since stays away."""
         with self._lock, self._db:
             if wiped is not None and wiped != self.wiped:
                 return 0
             return int(self._db.execute(
-                "INSERT INTO answers(asked, source, question, answer, provider, seconds) "
-                "VALUES(?,?,?,?,?,?)",
-                (time.time(), source, question, answer, provider, seconds)).lastrowid)
+                "INSERT INTO answers(asked, source, question, answer, provider, seconds, own) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (time.time(), source, question, answer, provider, seconds, int(own))).lastrowid)
 
     def find(self, words: str = "", source: str = "", saved: bool = False,
              limit: int = 200) -> List[Entry]:
@@ -76,7 +90,7 @@ class History:
             rows = self._db.execute(
                 f"SELECT {_COLUMNS} FROM answers WHERE {' AND '.join(where)} "
                 "ORDER BY id DESC LIMIT ?", (*values, limit)).fetchall()
-        return [Entry(*row[:7], bool(row[7])) for row in rows]
+        return [Entry.of(row) for row in rows]
 
     def set_saved(self, ident: int, saved: bool) -> None:
         with self._lock, self._db:
@@ -87,19 +101,19 @@ class History:
         with self._lock, self._db:
             row = self._db.execute(f"SELECT {_COLUMNS} FROM answers WHERE id=?", (ident,)).fetchone()
             self._db.execute("DELETE FROM answers WHERE id=?", (ident,))
-        return Entry(*row[:7], bool(row[7])) if row else None
+        return Entry.of(row) if row else None
 
     def restore(self, entry: Entry) -> None:
         with self._lock, self._db:
-            self._db.execute(f"INSERT OR IGNORE INTO answers({_COLUMNS}) VALUES(?,?,?,?,?,?,?,?)", (
+            self._db.execute(f"INSERT OR IGNORE INTO answers({_COLUMNS}) VALUES(?,?,?,?,?,?,?,?,?)", (
                 entry.id, entry.asked, entry.source, entry.question, entry.answer, entry.provider,
-                entry.seconds, int(entry.saved)))
+                entry.seconds, int(entry.saved), int(entry.own)))
 
     def clear(self) -> None:
         """Raises when the file still holds something."""
         with self._lock:
             self.wiped += 1
-            self._db = store.back_to_file(self._db, self._file, _SCHEMA)
+            self._db = _complete(store.back_to_file(self._db, self._file, _SCHEMA))
         with self._lock, self._db:
             self._db.execute("DELETE FROM answers")
         with self._lock:
@@ -136,12 +150,14 @@ def _short(text: str) -> str:
 
 
 class Memory:
-    """The last few turns, so "how would you optimise that?" makes sense."""
+    """The last few turns, so "how would you optimise that?" makes sense.
+
+    A turn that only a machine of the person's own has seen never goes along to a company."""
 
     def __init__(self, turns: int, images: int) -> None:
         self._lock = threading.Lock()
-        self._turns: Deque[Tuple[str, str]] = deque()
-        self._images: Deque[Tuple[str, str, str]] = deque()
+        self._turns: Deque[Tuple[str, str, bool]] = deque()
+        self._images: Deque[Tuple[str, str, str, bool]] = deque()
         self.resize(turns, images)
 
     def resize(self, turns: int, images: int) -> None:
@@ -155,16 +171,16 @@ class Memory:
         recent = [entry for entry in history.find(limit=self._turns.maxlen or 0)
                   if entry.asked > oldest and entry.source != "practice"]
         with self._lock:
-            self._turns.extend((entry.question, entry.answer) for entry in reversed(recent))
+            self._turns.extend((entry.question, entry.answer, entry.own) for entry in reversed(recent))
         return len(recent)
 
-    def add(self, question: str, answer: str) -> None:
+    def add(self, question: str, answer: str, own: bool = False) -> None:
         with self._lock:
-            self._turns.append((question, answer))
+            self._turns.append((question, answer, own))
 
-    def add_image(self, mime: str, data: str, answer: str) -> None:
+    def add_image(self, mime: str, data: str, answer: str, own: bool = False) -> None:
         with self._lock:
-            self._images.append((mime, data, answer))
+            self._images.append((mime, data, answer, own))
 
     def clear(self) -> None:
         with self._lock:
@@ -182,12 +198,15 @@ class Memory:
     def __len__(self) -> int:
         return len(self._turns) + len(self._images)
 
-    def messages(self, images: bool = False,
-                 last: Optional[Tuple[str, str]] = None) -> List[Message]:
-        """`last` is the answer a follow-up is about, when it is not the newest one."""
+    def messages(self, images: bool = False, last: Optional[Tuple[str, str]] = None,
+                 own: bool = False) -> List[Message]:
+        """`last` is the answer a follow-up is about, when it is not the newest one.
+
+        `own` says that these messages stay with the person, so everything may go along."""
         with self._lock:
             out: List[Message] = []
-            turns = [turn for turn in self._turns if turn != last] + ([last] if last else [])
+            turns = [turn[:2] for turn in self._turns
+                     if turn[:2] != last and (own or not turn[2])] + ([last] if last else [])
             room = _ALL
             for question, answer in reversed(turns):  # the newest matter most
                 question, answer = _short(question), _short(answer)
@@ -196,7 +215,9 @@ class Memory:
                     break
                 out = [Message("user", question), Message("assistant", answer)] + out
             if images:
-                for mime, data, answer in self._images:
+                for mime, data, answer, stayed in self._images:
+                    if stayed and not own:
+                        continue
                     out += [Message("user", "An earlier screenshot.", (mime, data)),
                             Message("assistant", answer)]
             return out

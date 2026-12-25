@@ -62,7 +62,7 @@ def make(settings, monkeypatch):
         source = Script(len(lines), error)
         session.make_source = lambda *_: source
         session.warm_up = lambda: None
-        session._question = lambda text, personal, _after=None: [
+        session._question = lambda text, personal, *_: [
             session_module.prompts.Message("system", ""), session_module.prompts.Message("user", text)]
         session.transcriber.text = lambda audio, _s: lines[int(round(audio.max() * 10)) - 1]
         session._classifier = type("C", (), {

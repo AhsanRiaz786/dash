@@ -10,6 +10,7 @@ from typing import Any, List
 from PySide6.QtCore import Property, QBuffer, QIODevice, QTimer, Signal, Slot
 from PySide6.QtGui import QImage
 
+from dash_app.engine.answers import stays_here
 from dash_app.engine.providers import NAMES
 from dash_app.engine.session import Session
 from dash_app.ui.bridge.base import Bridge, problem
@@ -123,7 +124,8 @@ class Live(Bridge):
             self._session.settings.set("ollama.works", True)
         self._turn(value["id"]).update(text=answer.text, status="done", provider=NAMES[answer.provider],
                                        seconds=round(answer.seconds, 1), fell_back=NAMES.get(answer.fell_back, ""),
-                                       unsaved=not value.get("kept", True), cut=answer.cut)
+                                       unsaved=not value.get("kept", True), cut=answer.cut,
+                                       own=answer.own)
         self.turn_changed.emit()
         self.answered.emit()
 
@@ -209,7 +211,10 @@ class Live(Bridge):
     @Slot(str)
     def ask(self, text: str) -> None:
         """A typed question. It follows up on the answer that is showing, unless nothing is remembered."""
-        self._follow(text, self._session.settings.get("memory.turns") > 0)
+        settings, turn = self._session.settings, self.turn
+        # What stayed at home is not carried to a company, so there the question stands by itself.
+        self._follow(text, settings.get("memory.turns") > 0
+                     and not (turn and turn.get("own") and not stays_here(settings)))
 
     @Slot(str)
     def refine(self, text: str) -> None:
@@ -222,7 +227,8 @@ class Live(Bridge):
             and turn["source"] != "screen" else None
         if text.strip():
             self._session.ask(text.strip(), source="typed", after=after,
-                              about=(turn.get("about") or turn["question"]) if after else "")
+                              about=(turn.get("about") or turn["question"]) if after else "",
+                              stayed=bool(after and turn.get("own")))
 
     @Slot()
     def ask_waiting(self) -> None:

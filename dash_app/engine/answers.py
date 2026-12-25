@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass
-from typing import Callable, List, Optional, Sequence
+from typing import Callable, List, Optional, Sequence, Union
 
 from dash_app.core import keys, log
 from dash_app.core.address import nearby, site
@@ -15,6 +15,7 @@ from dash_app.engine.errors import AnswerError
 from dash_app.engine.providers import Message, Request
 
 _log = log.get("answers")
+Build = Callable[[bool], Sequence[Message]]  # told whether everything stays with the person
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class Answer:
     provider: str
     seconds: float
     fell_back: str = ""   # the provider that failed first, if any
+    own: bool = False     # no company saw the question
 
     @property
     def cut(self) -> bool:
@@ -88,17 +90,22 @@ class Answerer:
                   and (name != "other" or self._settings.get("other.model"))]
         return [first, *others]
 
-    def ask(self, messages: Sequence[Message], purpose: str, on_text: Callable[[str], None],
-            cancel: Optional[threading.Event] = None) -> Answer:
+    def ask(self, messages: Union[Sequence[Message], Build], purpose: str,
+            on_text: Callable[[str], None], cancel: Optional[threading.Event] = None) -> Answer:
         """`purpose` is voice, text, image or practice. Raises the first real problem."""
         started = time.perf_counter()
         first_problem: Optional[AnswerError] = None
         first_provider = ""
-        for provider in self._order():
-            for request in self._requests(provider, purpose):
+        # Decided once, so that a change of settings in this moment cannot send it elsewhere.
+        plan = [(provider, self._requests(provider, purpose)) for provider in self._order()]
+        own = all(provider == "ollama" or nearby(one.url) for provider, asks in plan for one in asks)
+        if callable(messages):
+            messages = messages(own)
+        for provider, requests in plan:
+            for request in requests:
                 try:
                     text = providers.stream(request, messages, on_text, cancel)
-                    return Answer(text, provider, time.perf_counter() - started, first_provider)
+                    return Answer(text, provider, time.perf_counter() - started, first_provider, own)
                 except AnswerError as problem:
                     _log.warning("%s failed: %s", provider, problem.kind)
                     if first_problem is None:
