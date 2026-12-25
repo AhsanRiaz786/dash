@@ -54,6 +54,10 @@ def timeout(name: str) -> AnswerError:
                        "Try again, or pick a faster model in Settings, Keys.")
 
 
+def halted(name: str) -> AnswerError:
+    return AnswerError("timeout", f"{name} stopped in the middle of the answer.", "Ask again.")
+
+
 def empty(name: str) -> AnswerError:
     return AnswerError("empty", f"{name} sent back an empty answer.", "Ask again.")
 
@@ -72,7 +76,7 @@ def from_status(name: str, status: int, detail: str = "") -> AnswerError:
                            "Wait a minute, or switch provider.")
     if status == 413:
         return AnswerError("too_big", "That was too much to send at once.",
-                           "Select less text, or a smaller part of the screen.")
+                           "Use fewer words, or a smaller part of the screen.")
     if status >= 500:
         return AnswerError("server", f"{name} is having problems.",
                            "Try again in a moment, or switch provider.")

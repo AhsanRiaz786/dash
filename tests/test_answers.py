@@ -1,4 +1,5 @@
 import threading
+import time
 
 import pytest
 
@@ -179,3 +180,39 @@ def test_a_missing_ollama_model_is_named(provider):
     with pytest.raises(AnswerError) as problem:
         providers.stream(Request("ollama", provider, "retired-1"), ASK, lambda _t: None)
     assert problem.value.kind == "no_model" and "retired-1" in problem.value.message
+
+
+def test_text_appears_as_it_arrives_without_chunks_and_a_stall_is_named():
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Plain(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for word in ("One ", "two "):
+                self.wfile.write(b'data: {"choices":[{"delta":{"content":"%s"}}]}\n\n' % word.encode())
+                self.wfile.flush()
+                time.sleep(0.25)
+            time.sleep(1.5)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Plain)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    seen = []
+    with pytest.raises(AnswerError) as problem:
+        providers.stream(Request("other", f"http://127.0.0.1:{server.server_port}", "m", timeout=1), ASK,
+                         lambda text: seen.append((time.monotonic(), text)))
+    server.shutdown()
+    assert [text for _, text in seen] == ["One ", "One two "] and seen[1][0] - seen[0][0] > 0.15
+    assert problem.value.message == "Your provider stopped in the middle of the answer."
+
+
+def test_key_points_also_shape_selected_text():
+    from dash_app.engine.prompts import selection
+    shape = dict(about="", history=[], length="medium")
+    assert "- " in selection("x", style="points", **shape)[0].text
+    assert selection("x", style="points", **shape) != selection("x", style="spoken", **shape)

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import requests
+import urllib3
 
 from dash_app.engine import errors
 
@@ -39,10 +40,22 @@ class Request:
     timeout: int = 45
 
 
+def _blocks(reply: requests.Response) -> Iterator[bytes]:
+    """Bytes as they arrive, also from a server that does not send them in chunks."""
+    if getattr(reply.raw, "chunked", False):
+        yield from reply.iter_content(chunk_size=None)
+        return
+    try:
+        while block := reply.raw.read1(1 << 16, decode_content=True):
+            yield block
+    except urllib3.exceptions.HTTPError as error:
+        raise requests.ConnectionError(error) from error
+
+
 def _events(reply: requests.Response, cancel: threading.Event) -> Iterator[dict]:
     """Decode server-sent events as UTF-8, as soon as each line arrives."""
     pending = b""
-    for block in reply.iter_content(chunk_size=None):
+    for block in _blocks(reply):
         if cancel.is_set():
             return
         pending += block
@@ -174,10 +187,13 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
                 if piece:
                     answer += piece
                     on_text(answer)
-    except requests.Timeout as error:
-        raise errors.timeout(name) from error
     except requests.RequestException as error:
-        raise errors.offline(name) from error
+        if cancel.is_set():
+            return answer.strip()
+        if answer:
+            raise errors.halted(name) from error
+        slow = isinstance(error, requests.Timeout) or "timed out" in str(error).lower()
+        raise (errors.timeout(name) if slow else errors.offline(name)) from error
     if not answer.strip() and not cancel.is_set():
         raise errors.empty(name)
     return answer.strip()

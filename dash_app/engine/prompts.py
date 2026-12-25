@@ -99,20 +99,24 @@ def question(text: str, *, personal: bool, passages: Sequence[str], about: str, 
     return [Message("system", system), *history, Message("user", asked)]
 
 
-def selection(text: str, *, about: str, history: Sequence[Message], length: str) -> List[Message]:
+def selection(text: str, *, about: str, history: Sequence[Message], length: str,
+              style: str = "detailed") -> List[Message]:
     """Text the person selected in another app."""
-    return [Message("system", _screen_system(about, length)), *history,
+    return [Message("system", _screen_system(about, length, style)), *history,
             Message("user", f"The selected text:\n\n{text}")]
 
 
-def image(mime: str, data: str, *, history: Sequence[Message], length: str) -> List[Message]:
+def image(mime: str, data: str, *, history: Sequence[Message], length: str,
+          style: str = "detailed") -> List[Message]:
     """A picture of the screen, or of part of it."""
-    return [Message("system", _screen_system("", length)), *history,
+    return [Message("system", _screen_system("", length, style)), *history,
             Message("user", "Answer the question in this screenshot.", (mime, data))]
 
 
-def _screen_system(about: str, length: str) -> str:
-    system = f"{_BASE}\n{_SCREEN}\n{_length('detailed', length)}"
+def _screen_system(about: str, length: str, style: str) -> str:
+    # Something on a screen needs its reasons, so spoken sentences do not fit here.
+    chosen = "points" if style == "points" else "detailed"
+    system = f"{_BASE}\n{_SCREEN}\n{_length(chosen, length)}"
     return system + (f"\n\nAbout the person:\n{about.strip()}" if about.strip() else "")
 
 
