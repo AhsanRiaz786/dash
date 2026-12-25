@@ -19,6 +19,6 @@ with macOS 13 or newer before publishing.
 10. Turn on Start when I sign in, sign out and in. Dash must wait in the menu bar without a window.
 11. Close the window, click the Dock icon (the window returns), then press ⌘Q (Dash leaves).
 12. Turn on Reduce motion in macOS, open Dash again. Nothing may move, and everything must be there.
-13. Remove a key under Settings, Keys. It must be gone from Keychain Access (search for Dash).
+13. Remove a key under Settings, AI account. It must be gone from Keychain Access (search for Dash).
 14. Drag Dash to the Bin. What stays is `~/Library/Application Support/Dash`; deleting it removes
     settings, documents and history.

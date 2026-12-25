@@ -14,12 +14,12 @@ class AnswerError(RuntimeError):
 
 
 def no_key(name: str) -> AnswerError:
-    return AnswerError("no_key", f"There is no {name} key yet.", "Add one in Settings, Keys.")
+    return AnswerError("no_key", f"There is no {name} key yet.", "Add one in Settings, AI account.")
 
 
 def no_model(name: str) -> AnswerError:
     return AnswerError("no_model", f"Dash does not know which model {name} should use.",
-                       "Pick one in Settings, Keys.")
+                       "Pick one in Settings, AI account.")
 
 
 def no_local_model(name: str = "") -> AnswerError:
@@ -51,7 +51,7 @@ def wrong_address() -> AnswerError:
 
 def timeout(name: str) -> AnswerError:
     return AnswerError("timeout", f"{name} took too long to answer.",
-                       "Try again, or pick a faster model in Settings, Keys.")
+                       "Try again, or pick a faster model in Settings, AI account.")
 
 
 def halted(name: str) -> AnswerError:
@@ -64,7 +64,7 @@ def empty(name: str) -> AnswerError:
 
 def odd(name: str) -> AnswerError:
     return AnswerError("empty", f"{name} sent back something Dash can't read.",
-                       "Ask again, or pick another model in Settings, Keys.")
+                       "Ask again, or pick another model in Settings, AI account.")
 
 
 def stayed_home() -> AnswerError:
@@ -87,7 +87,7 @@ def from_status(name: str, status: int, detail: str = "") -> AnswerError:
                            "Copy it again, or create a new one.")
     if status == 404 or "decommissioned" in lowered or "model_not_found" in lowered:
         return AnswerError("model_gone", f"{name} no longer offers this model.",
-                           "Pick another one in Settings, Keys.")
+                           "Pick another one in Settings, AI account.")
     if status == 429:
         return AnswerError("limit", f"You have reached your {name} limit for now.",
                            "Wait a minute, or switch provider.")
@@ -98,4 +98,4 @@ def from_status(name: str, status: int, detail: str = "") -> AnswerError:
         return AnswerError("server", f"{name} is having problems.",
                            "Try again in a moment, or switch provider.")
     return AnswerError("rejected", f"{name} could not handle this request ({status}).",
-                       "Try another model in Settings, Keys.")
+                       "Try another model in Settings, AI account.")
