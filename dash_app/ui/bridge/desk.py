@@ -13,7 +13,7 @@ from PySide6.QtGui import QAccessible, QCursor, QDesktopServices, QGuiApplicatio
 import dash_app
 from dash_app.core import paths, spec
 from dash_app.engine import sources
-from dash_app.system import chords, desktop, selection
+from dash_app.system import chords, desktop
 from dash_app.system.hotkeys import Hotkeys
 from dash_app.ui.bridge.base import Bridge
 from dash_app.ui.icons import ShotProvider
@@ -39,15 +39,17 @@ class Desk(Bridge):
     picking = Signal(QRect)        # show the area picker on this screen
     notice = Signal(str, str)      # a short message and an icon name
 
-    def __init__(self, settings, shots: ShotProvider) -> None:
+    def __init__(self, settings, shots: ShotProvider, hidden: bool = False) -> None:
         super().__init__()
-        self._settings, self._shots = settings, shots
+        self._settings, self._shots, self._hidden = settings, shots, hidden
         self._microphones: List[str] = []
         self._failed: List[str] = []
         self._keys = Hotkeys(lambda name: self.later(self.pressed.emit, name),
                              lambda: self.later(self.pressed.emit, "recall"))
         settings.on_change(lambda key, _v: self.claim() if key.startswith("hotkey.") else None)
         self._reduce = desktop.reduce_motion()
+        self._allowed = desktop.permissions()
+        self._at_sign_in = desktop.starts_at_sign_in()
 
     # -- facts ---------------------------------------------------------------
 
@@ -58,6 +60,11 @@ class Desk(Bridge):
     @Property(str, constant=True)
     def edition(self) -> str:
         return EDITION
+
+    @Property(bool, constant=True)
+    def start_hidden(self) -> bool:
+        """The system started Dash at sign-in, so it stays out of the way."""
+        return self._hidden
 
     @Property(bool, constant=True)
     def mac(self) -> bool:
@@ -81,7 +88,39 @@ class Desk(Bridge):
 
     @Property("QVariant", notify=changed)
     def permissions(self) -> Dict[str, bool]:
-        return desktop.permissions()
+        return self._allowed
+
+    @Property(str, constant=True)
+    def key_store(self) -> str:
+        return desktop.KEY_STORE
+
+    @Property(str, constant=True)
+    def tray_place(self) -> str:
+        return desktop.TRAY_PLACE
+
+    @Property(bool, constant=True)
+    def can_start_at_sign_in(self) -> bool:
+        return self._at_sign_in is not None
+
+    @Property(bool, notify=changed)
+    def at_sign_in(self) -> bool:
+        return bool(self._at_sign_in)
+
+    @Slot(bool)
+    def start_at_sign_in(self, wanted: bool) -> None:
+        self._at_sign_in = desktop.start_at_sign_in(wanted)
+        self.changed.emit()
+        if self._at_sign_in != wanted:
+            self.notice.emit("The system did not allow that change.", "triangle-alert")
+
+    @Slot()
+    def came_back(self) -> None:
+        """Dash is in front again. Permissions may have changed in the meantime."""
+        allowed, before = desktop.permissions(), self._allowed
+        self._allowed, self._at_sign_in = allowed, desktop.starts_at_sign_in()
+        if allowed.get("accessibility") and not before.get("accessibility"):
+            self.claim()
+        self.changed.emit()
 
     @Property("QVariant", notify=changed)
     def screens(self) -> List[str]:
@@ -93,6 +132,7 @@ class Desk(Bridge):
         def show(names: list) -> None:
             self._microphones = names
             self.changed.emit()
+        self._allowed = desktop.permissions()
         self.run(sources.microphones, show)
 
     @Slot(str)
@@ -113,6 +153,10 @@ class Desk(Bridge):
     @Slot(str)
     def copy(self, text: str) -> None:
         QGuiApplication.clipboard().setText(text)
+
+    @Slot(QObject, str, str)
+    def tint(self, window: QObject, background: str, text: str) -> None:
+        desktop.tint_title_bar(int(window.winId()), background, text)
 
     @Slot(QObject, float, float, float, float)
     def shape(self, window: QObject, x: float, y: float, width: float, height: float) -> None:
@@ -167,7 +211,7 @@ class Desk(Bridge):
         for kind in current.formats():
             before.setData(kind, current.data(kind))
         number = desktop.clipboard_number()
-        threading.Thread(target=selection.press_copy, daemon=True).start()
+        threading.Thread(target=desktop.press_copy, daemon=True).start()
         tries = {"left": 24}
         timer = QTimer(self, interval=50)
 

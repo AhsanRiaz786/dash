@@ -6,11 +6,13 @@ import sys
 from pathlib import Path
 
 import shiboken6
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QTimer, QUrl, qInstallMessageHandler
-from PySide6.QtGui import QAction, QFontDatabase, QIcon, QPixmap, QWindow
+from PySide6.QtCore import (Q_ARG, QEvent, QMetaObject, QObject, Qt, QTimer, QUrl,
+                            qInstallMessageHandler)
+from PySide6.QtGui import (QAction, QCursor, QFontDatabase, QIcon, QKeySequence, QPixmap,
+                           QWindow)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QMenu, QMenuBar, QSystemTrayIcon
 
 import dash_app
 from dash_app.core import keys, log, paths
@@ -37,7 +39,7 @@ def call(item: QObject, function: str, value: str) -> None:
 
 
 class Shell(QObject):
-    def __init__(self, app: QApplication) -> None:
+    def __init__(self, app: QApplication, hidden: bool = False) -> None:
         super().__init__()
         self.app = app
         self.settings = Settings()
@@ -51,7 +53,7 @@ class Shell(QObject):
         self.docs, self.past = Docs(self.library, self.models), Past(self.history)
         self.live, self.coach = Live(self.session), Coach(self.session)
         self.sound = SoundCheck(self.settings)
-        self.desk = Desk(self.settings, self._shots)
+        self.desk = Desk(self.settings, self._shots, hidden)
 
         self.engine = QQmlApplicationEngine()
         self.engine.addImageProvider("icon", self._icons)
@@ -86,7 +88,8 @@ class Shell(QObject):
         self.models.finished.connect(self.models.refresh)
         self.prefs.changed.connect(self._changed)
         self.app.aboutToQuit.connect(self._quitting)
-        self.app.applicationStateChanged.connect(lambda _s: self.desk.changed.emit())
+        self.app.applicationStateChanged.connect(self._came_back)
+        self.app.installEventFilter(self)
         desktop.prepare_overlay(int(self.overlay.winId()), self.settings.get("overlay.in_capture"))
 
     def _changed(self, key: str) -> None:
@@ -101,6 +104,21 @@ class Shell(QObject):
                                        self.settings.get("memory.images"))
         elif key == "provider":
             self.keys.changed.emit()
+
+    def _came_back(self, state) -> None:
+        if state != Qt.ApplicationState.ApplicationActive:
+            return
+        self.desk.came_back()
+        # A click on the Dock icon brings the window back; a click on the overlay does not.
+        if (desktop.MAC and not self.window.isVisible()
+                and not self.overlay.geometry().contains(QCursor.pos())):
+            self.show()
+
+    def eventFilter(self, _item, event) -> bool:
+        # Command+Q, the Dock menu and signing out all mean leave, not hide.
+        if event.type() == QEvent.Type.Quit and shiboken6.isValid(self.window):
+            self.window.setProperty("quitting", True)
+        return False
 
     # -- shortcuts -------------------------------------------------------------
 
@@ -137,10 +155,17 @@ class Shell(QObject):
     # -- tray ------------------------------------------------------------------
 
     def _tray(self) -> None:
-        self._images = {
-            "off": QIcon(QPixmap.fromImage(icons.logo(64, "#F5F2F0", "#F5F2F0", "#17120F"))),
-            "on": QIcon(QPixmap.fromImage(icons.logo(64, "#F5F2F0", "#FF6A2B", "#17120F")))}
-        self.app.setWindowIcon(self._images["on"])
+        def image(ink: str, bar: str, plate: str = "") -> QIcon:
+            return QIcon(QPixmap.fromImage(icons.logo(64, ink, bar, plate)))
+
+        self.app.setWindowIcon(image("#F5F2F0", "#FF6A2B", "#17120F"))
+        if desktop.MAC:
+            # The menu bar draws a plain shape in its own colour. Orange means listening.
+            self._images = {"off": image("#000000", "#000000"), "on": image("#FF6A2B", "#FF6A2B")}
+            self._images["off"].setIsMask(True)
+        else:
+            self._images = {"off": image("#F5F2F0", "#F5F2F0", "#17120F"),
+                            "on": image("#F5F2F0", "#FF6A2B", "#17120F")}
         self.tray = QSystemTrayIcon(self._images["off"], self)
         menu = self._menu = QMenu()
         self._listen = QAction("Start listening", menu, triggered=self.live.toggle)
@@ -158,6 +183,12 @@ class Shell(QObject):
             and not desktop.MAC else None)
         self._update_tray()
         self.tray.show()
+        if desktop.MAC:
+            self._bar = QMenuBar()
+            settings = QAction("Settings", self._bar, triggered=lambda: self.show("settings"))
+            settings.setMenuRole(QAction.MenuRole.PreferencesRole)
+            settings.setShortcut(QKeySequence("Ctrl+,"))  # shown as Command and comma
+            self._bar.addMenu("Dash").addAction(settings)
 
     def _update_tray(self) -> None:
         on = self.live.on
@@ -200,26 +231,27 @@ def _already_open(name: str) -> bool:
     return True
 
 
-def main() -> int:
-    log.setup().info("Dash %s starting", dash_app.__version__)
-    qInstallMessageHandler(lambda _kind, _where, text: _log.warning("Qt: %s", text))
-    keys.use_native_store()
-    if desktop.WINDOWS:
-        import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Dash.Desktop")
-        # The installer looks for this name before it replaces files.
-        ctypes.windll.kernel32.CreateMutexW(None, False, "DashDesktopRunning")
+def make_app() -> QApplication:
     app = QApplication(sys.argv)
     app.setApplicationName("Dash")
     app.setApplicationVersion(dash_app.__version__)
     app.setQuitOnLastWindowClosed(False)
+    for font in paths.asset("fonts").glob("*.ttf"):
+        QFontDatabase.addApplicationFont(str(font))
+    return app
+
+
+def main() -> int:
+    log.setup().info("Dash %s starting", dash_app.__version__)
+    qInstallMessageHandler(lambda _kind, _where, text: _log.warning("Qt: %s", text))
+    keys.use_native_store()
+    desktop.prepare_app()
+    app = make_app()
     channel = "dash-" + "".join(c if c.isalnum() else "-" for c in str(paths.data_dir()))[-80:]
     if _already_open(channel):
         return 0
     QLocalServer.removeServer(channel)
-    for font in paths.asset("fonts").glob("*.ttf"):
-        QFontDatabase.addApplicationFont(str(font))
-    shell = Shell(app)
+    shell = Shell(app, hidden="--hidden" in sys.argv)
     server = QLocalServer()
     server.newConnection.connect(lambda: shell.show())
     server.listen(channel)

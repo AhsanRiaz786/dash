@@ -33,7 +33,7 @@ Window {
     onClosing: close => {
         if (quitting) return
         if (Prefs.v.app_keep_running) {
-            if (Prefs.v.app_welcomed) Desk.notice("Dash keeps running next to the clock.", "power")
+            if (Prefs.v.app_welcomed) Desk.notice("Dash keeps running " + Desk.tray_place + ".", "power")
         } else Qt.callLater(Qt.quit)
     }
 
@@ -83,5 +83,8 @@ Window {
         function onNotice(text, icon) { if (root.active) root.say(text, icon); else overlay.tell(text, icon) }
         function onPicking(box) { region.show(box) }
     }
-    Component.onCompleted: { root.show(); if (Prefs.v.app_welcomed) Desk.look_again() }
+    readonly property string look: Theme.c.bg + " " + Theme.c.ink
+    onLookChanged: tint()
+    function tint() { Desk.tint(root, Theme.c.bg.toString(), Theme.c.ink.toString()) }
+    Component.onCompleted: { if (!Desk.start_hidden || !Prefs.v.app_welcomed) root.show(); tint(); if (Prefs.v.app_welcomed) Desk.look_again() }
 }

@@ -13,7 +13,7 @@ Scroll {
     Column {
         width: parent.width; spacing: 12
         Row { spacing: 9; Chip { name: "key-round"; width: 22; height: 22; radius: 7 } Txt { text: "Keys"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
-        Txt { width: parent.width; kind: "small"; text: "Kept in " + (Desk.mac ? "your Keychain" : "Windows Credential Manager") + ", never in a file. Each key is sent only to its own provider." }
+        Txt { width: parent.width; kind: "small"; text: "Kept in " + Desk.key_store + ", never in a file. Each key is sent only to its own provider." }
         KeyCard { width: parent.width; which: "groq"; title: "Groq"; note: "Answers in about a second." }
         KeyCard { width: parent.width; which: "groq_backup"; title: "Second Groq key"; note: "Optional. Used when the first one reaches its limit." }
         KeyCard { width: parent.width; which: "gemini"; title: "Google Gemini"; note: "Also reads screenshots." }

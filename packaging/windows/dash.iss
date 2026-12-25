@@ -57,7 +57,12 @@ Type: filesandordirs; Name: "{app}\_internal"
 [Icons]
 Name: "{autoprograms}\Dash"; Filename: "{app}\Dash.exe"; AppUserModelID: "Dash.Desktop"
 Name: "{autodesktop}\Dash"; Filename: "{app}\Dash.exe"; Tasks: desktopicon; AppUserModelID: "Dash.Desktop"
-Name: "{userstartup}\Dash"; Filename: "{app}\Dash.exe"; Tasks: startup; AppUserModelID: "Dash.Desktop"
+
+[Registry]
+; The same switch as in Dash itself, under Settings, General.
+#define Run "Software\Microsoft\Windows\CurrentVersion\Run"
+Root: HKCU; Subkey: "{#Run}"; ValueName: "Dash"; ValueType: string; ValueData: """{app}\Dash.exe"" --hidden"; Tasks: startup
+Root: HKCU; Subkey: "{#Run}"; ValueName: "Dash"; ValueType: none; Flags: dontcreatekey uninsdeletevalue
 
 [Run]
 Filename: "{app}\Dash.exe"; Description: "Open Dash"; Flags: nowait postinstall skipifsilent

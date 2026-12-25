@@ -167,7 +167,7 @@ Item {
                 note: which === "ollama" ? "Dash checks that it is running." : "Create one on their site, copy it, and paste it here."
                 onPassed: Window.window.say(which === "ollama" ? "Ollama is running" : "The key works and is saved", "check")
             }
-            Row { spacing: 9; Icon { name: "lock"; size: 15; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter } Txt { kind: "small"; text: "Kept in " + (Desk.mac ? "your Keychain" : "Windows Credential Manager") + " and sent only to that provider."; anchors.verticalCenter: parent.verticalCenter } }
+            Row { spacing: 9; Icon { name: "lock"; size: 15; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter } Txt { kind: "small"; text: "Kept in " + Desk.key_store + " and sent only to that provider."; anchors.verticalCenter: parent.verticalCenter } }
         }
     }
     Component {
@@ -201,12 +201,7 @@ Item {
             side: 40; lead: 46; most: 600
             Head { title: "Three shortcuts to know"; note: "They work in any app. You can change them all later." }
             Item { width: 1; height: 2 }
-            Group {
-                visible: Desk.mac && !(Desk.permissions.screen && Desk.permissions.accessibility)
-                title: "macOS needs your permission"; icon: "lock"
-                SettingRow { title: "Screen and system audio"; note: "To hear the computer and read a screenshot you ask about."; Push { small: true; text: Desk.permissions.screen ? "Allowed" : "Allow"; icon: Desk.permissions.screen ? "check" : "external-link"; enabled: !Desk.permissions.screen; onClicked: Desk.ask_permission("screen") } }
-                SettingRow { last: true; title: "Accessibility"; note: "For shortcuts and copying the text you select."; Push { small: true; text: Desk.permissions.accessibility ? "Allowed" : "Allow"; icon: Desk.permissions.accessibility ? "check" : "external-link"; enabled: !Desk.permissions.accessibility; onClicked: Desk.ask_permission("accessibility") } }
-            }
+            Permissions { width: parent.width; visible: needed }
             Group {
                 title: "Shortcuts"; icon: "keyboard"
                 SettingRow { title: "Start or stop listening"; ChordField { name: "listen"; title: "Start or stop listening" } }
