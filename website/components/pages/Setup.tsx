@@ -1,6 +1,7 @@
 'use client'
 import { Check, FileText, Headphones, KeyRound, Keyboard, PackageOpen, Play, type IconType } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
+import { MAKERS } from '@/components/Maker'
 import { Warning } from '@/components/pages/Warning'
 import { Shot, type ShotName } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
@@ -30,7 +31,7 @@ function Key({ who, setWho }: { who: string; setWho: (who: string) => void }) {
   return (
     <>
       <p className="text-soft">A provider is the company whose AI writes your answers. A key is a password that lets Dash use your account there. There is no Dash account.</p>
-      <div className="mt-5"><Segments label="Provider" value={who} onPick={setWho} options={Object.keys(KEYS).map(id => ({ id, label: id === 'Google Gemini' ? 'Gemini' : id }))} /></div>
+      <div className="mt-5"><Segments label="Provider" value={who} onPick={setWho} options={Object.keys(KEYS).map(id => ({ id, icon: MAKERS[id], label: id === 'Google Gemini' ? 'Gemini' : id }))} /></div>
       <Steps key={who} items={KEYS[who]} />
       <div className="mt-6"><Button href={provider.url}>{who === 'Ollama' ? 'Open the Ollama website' : `Open the ${who === 'Groq' ? 'Groq' : 'Gemini'} key page`}</Button></div>
     </>
