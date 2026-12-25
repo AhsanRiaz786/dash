@@ -21,7 +21,7 @@ Item {
     FileDialog {
         id: file
         fileMode: FileDialog.SaveFile; title: "Save your history"; nameFilters: ["Spreadsheet (*.csv)"]; defaultSuffix: "csv"
-        onAccepted: { const n = Past.export(selectedFile); Window.window.say(n < 0 ? "Dash could not save there. Choose another folder." : n + (n === 1 ? " answer saved" : " answers saved"), n < 0 ? "triangle-alert" : "check") }
+        onAccepted: { const n = Past.export(selectedFile); Window.window.say(n === -2 ? "Your history is busy. Try again in a moment." : n < 0 ? "Dash could not save there. Choose another folder." : n + (n === 1 ? " answer saved" : " answers saved"), n < 0 ? "triangle-alert" : "check") }
     }
     Item {
         id: top

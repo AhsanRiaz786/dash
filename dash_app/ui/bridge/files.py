@@ -345,12 +345,15 @@ class Past(Bridge):
         self._history, self._memory = history, memory
         self._words, self._source, self._saved, self._limit = "", "", False, PAGE
         self._gone: Dict[int, Any] = {}  # deleted a moment ago, by number
+        self._owed: List[Any] = []       # to be put back as soon as the file is free
         self._restored = 0
         self._found: List[Any] = []
         self._old = True     # something changed since `_found` was read
         self._stuck = False  # the file was busy when Dash wanted to read it
         self._retry = QTimer(self, singleShot=True, interval=3000)
         self._retry.timeout.connect(self._again)
+        self._later = QTimer(self, singleShot=True, interval=3000)
+        self._later.timeout.connect(lambda: self.pay() or self._later.start())
         self.changed.connect(self._outdated)
 
     def _outdated(self) -> None:
@@ -456,7 +459,22 @@ class Past(Bridge):
         entry = self._gone.pop(ident, None)
         if entry:
             self._restored = ident
-            self._change(lambda: self._history.restore(entry))
+            self._owed.append(entry)
+            if not self.pay():
+                self.failed.emit("The history file is busy. Your answer comes back when it is free.")
+                self._later.start()
+
+    def pay(self) -> bool:
+        """Put back what is owed. False while the file is still busy."""
+        try:
+            while self._owed:
+                self._history.restore(self._owed[0])
+                self._owed.pop(0)
+        except (sqlite3.Error, OSError) as error:
+            _log.warning("An answer could not be put back yet: %s", error)
+            return False
+        self.changed.emit()
+        return True
 
     @Slot(result=bool)
     def clear(self) -> bool:
@@ -468,14 +486,18 @@ class Past(Bridge):
 
         self._memory.clear()
         self._gone.clear()
+        self._owed.clear()
         done = bool(self._change(work))
         self.cleared.emit()
         return done
 
     @Slot(QUrl, result=int)
     def export(self, url: QUrl) -> int:
-        """How many answers were written, or -1 when the file could not be saved."""
+        """How many answers were written, -1 when the table could not be saved, -2 when the history is busy."""
         try:
             return self._history.export(Path(url.toLocalFile()))
         except OSError:
             return -1
+        except sqlite3.Error as error:
+            _log.warning("The history could not be read: %s", error)
+            return -2
