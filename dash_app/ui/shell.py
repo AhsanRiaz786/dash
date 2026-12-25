@@ -207,6 +207,8 @@ def main() -> int:
     if desktop.WINDOWS:
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Dash.Desktop")
+        # The installer looks for this name before it replaces files.
+        ctypes.windll.kernel32.CreateMutexW(None, False, "DashDesktopRunning")
     app = QApplication(sys.argv)
     app.setApplicationName("Dash")
     app.setApplicationVersion(dash_app.__version__)

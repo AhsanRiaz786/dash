@@ -27,6 +27,7 @@ LINKS = {
     "ollama": "https://ollama.com/download",
     "source": "https://github.com/m-faizananwar/dash",
     "issues": "https://github.com/m-faizananwar/dash/issues",
+    "licences": "https://github.com/m-faizananwar/dash/blob/main/packaging/notices.py",
 }
 
 
@@ -104,6 +105,8 @@ class Desk(Bridge):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.logs_dir())))
         elif name == "data":
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.data_dir())))
+        elif name == "licences" and paths.licences_file().exists():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.licences_file())))
         elif name in LINKS:
             QDesktopServices.openUrl(QUrl(LINKS[name]))
 

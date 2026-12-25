@@ -55,3 +55,8 @@ def database_file() -> Path:
 def asset(*parts: str) -> Path:
     """A read-only file that ships inside the app."""
     return Path(__file__).resolve().parent.parent.joinpath("assets", *parts)
+
+
+def licences_file() -> Path:
+    """Written by the installer build; not there when running from source."""
+    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2] / "build")) / "LICENCES.txt"
