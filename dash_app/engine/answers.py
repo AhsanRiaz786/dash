@@ -30,8 +30,9 @@ class Answerer:
 
     def ready(self) -> bool:
         """At least one provider has what it needs."""
-        return (self._settings.get("provider") == "ollama"
-                or bool(keys.get("groq") or keys.get("groq_backup") or keys.get("gemini")))
+        first = self._settings.get("provider")
+        return first == "ollama" or (first == "other" and bool(self._settings.get("other.model"))) \
+            or any(keys.get(name) for name in ("groq", "groq_backup", "gemini"))
 
     def _requests(self, provider: str, purpose: str) -> List[Request]:
         """The ways to ask one provider. Groq can have a second key in reserve."""
@@ -41,6 +42,8 @@ class Answerer:
                   "creativity": get("answer.creativity"), "timeout": get("answer.timeout")}
         if provider == "ollama":
             return [Request(model=get("ollama.model"), **common)]
+        if provider == "other":
+            return [Request(model=get("other.model"), key=keys.get("other"), **common)]
         if provider == "gemini":
             model = get("gemini.fast_model") if purpose == "voice" else get("gemini.model")
             return [Request(model=model, key=keys.get("gemini"), **common)]
@@ -52,7 +55,8 @@ class Answerer:
         first = self._settings.get("provider")
         if not self._settings.get("provider.fallback"):
             return [first]
-        others = [name for name in ("groq", "gemini") if name != first and keys.get(name)]
+        others = [name for name in ("groq", "gemini", "other") if name != first and keys.get(name)
+                  and (name != "other" or self._settings.get("other.model"))]
         return [first, *others]
 
     def ask(self, messages: Sequence[Message], purpose: str, on_text: Callable[[str], None],

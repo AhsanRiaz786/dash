@@ -12,6 +12,7 @@ from PySide6.QtCore import Property, QUrl, Signal, Slot
 from dash_app.engine import catalog, download
 from dash_app.engine.history import History
 from dash_app.engine.library import Library
+from dash_app.engine.providers import NAMES
 from dash_app.ui.bridge.base import Bridge, problem
 
 
@@ -193,7 +194,7 @@ class Past(Bridge):
             when = time.localtime(e.asked)
             day = "Today" if time.strftime("%Y%j", when) == today else time.strftime("%d %B", when)
             out.append({"id": e.id, "question": e.question, "answer": e.answer, "source": e.source,
-                        "provider": e.provider, "saved": e.saved, "day": day,
+                        "provider": NAMES.get(e.provider, e.provider), "saved": e.saved, "day": day,
                         "time": time.strftime("%H:%M", when), "seconds": round(e.seconds, 1)})
         return out
 

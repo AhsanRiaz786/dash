@@ -1,4 +1,4 @@
-"""Talk to Groq, Gemini and Ollama over their streaming HTTP interfaces.
+"""Talk to Groq, Gemini, Ollama and OpenAI-compatible servers over streaming HTTP.
 
 A conversation is a list of `Message`. Each provider turns it into its own
 format. Keys always travel in headers, never in a URL, so they cannot end up
@@ -16,7 +16,8 @@ import requests
 
 from dash_app.engine import errors
 
-NAMES = {"groq": "Groq", "gemini": "Gemini", "ollama": "Ollama"}
+NAMES = {"groq": "Groq", "gemini": "Gemini", "ollama": "Ollama", "other": "Your provider"}
+NEEDS_KEY = ("groq", "gemini")  # a server of your own may not ask for one
 OnText = Callable[[str], None]
 
 
@@ -60,7 +61,7 @@ def _events(reply: requests.Response, cancel: threading.Event) -> Iterator[dict]
 
 
 def _chat_body(request: Request, messages: Sequence[Message]) -> dict:
-    """The chat format that Groq and Ollama share."""
+    """The chat format that everyone but Gemini shares."""
     out: List[dict] = []
     for message in messages:
         content: object = message.text
@@ -131,8 +132,10 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
     """Ask for an answer. `on_text` receives the whole answer so far, repeatedly."""
     name = NAMES[request.provider]
     cancel = cancel or threading.Event()
-    if request.provider != "ollama" and not request.key:
+    if request.provider in NEEDS_KEY and not request.key:
         raise errors.no_key(name)
+    if not request.model:
+        raise errors.no_model(name)
     base = request.url.rstrip("/")
     if request.provider == "gemini":
         url = f"{base}/models/{request.model}:streamGenerateContent?alt=sse"
@@ -142,9 +145,20 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
             else f"{base}/chat/completions"
         body = _chat_body(request, messages)
     answer = ""
+
+    def post() -> requests.Response:
+        return requests.post(url, json=body, headers=_headers(request.provider, request.key),
+                             timeout=(8, request.timeout), stream=True)
+
     try:
-        with requests.post(url, json=body, headers=_headers(request.provider, request.key),
-                           timeout=(8, request.timeout), stream=True) as reply:
+        reply = post()
+        if request.provider == "other" and reply.status_code == 400 and "max_tokens" in body:
+            # Newer models take their limit under another name and fix the creativity themselves.
+            reply.close()
+            body["max_completion_tokens"] = body.pop("max_tokens") + 600
+            body.pop("temperature")
+            reply = post()
+        with reply:
             if reply.status_code != 200:
                 raise errors.from_status(name, reply.status_code, _detail(reply))
             for event in _events(reply, cancel):
@@ -166,7 +180,7 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
 def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[str]:
     """List the models a key can use. Doubles as the "test my key" check."""
     name = NAMES[provider]
-    if provider != "ollama" and not key:
+    if provider in NEEDS_KEY and not key:
         raise errors.no_key(name)
     base = url.rstrip("/")
     path = f"{base}/v1/models" if provider == "ollama" else f"{base}/models"

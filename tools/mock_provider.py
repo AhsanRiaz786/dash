@@ -4,7 +4,7 @@
 
 Point the server addresses in Settings, Models at it:
 Groq http://127.0.0.1:8899/openai/v1, Gemini http://127.0.0.1:8899/v1beta,
-Ollama http://127.0.0.1:8899. The key decides what happens:
+Ollama http://127.0.0.1:8899, any other provider http://127.0.0.1:8899/other/v1. The key decides what happens:
 
     mock-good-key       answers
     mock-bad-key        refused
@@ -58,8 +58,15 @@ FEEDBACK = (
     "WORKED: You gave the direct answer first and backed it with a real example.\n"
     "IMPROVE: Say what the approach costs, so they know you have weighed it.\n"
     "TRY: It's usually constant time, but if the table gets crowded it slows down, so I'd grow it early.")
+QUESTIONS = """\
+How would you keep a booking service fast when many teams use it at once? | Limits, caching, measuring first
+Tell me about a time you changed a design after hearing from users. | What changed, why, the result
+How do you decide what to test first in a new feature? | Risk, cost of failure, speed
+What would you check before adding an index to a large table? | Query plan, write cost, size
+How would you explain a slow page to someone outside engineering? | Plain words, impact, next step
+What makes an API pleasant to work with? | Names, errors, examples, stability"""
 MODELS = {"groq": ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b", "whisper-large-v3"],
-          "gemini": ["gemini-3.8-flash", "gemini-3.5-flash-lite"], "ollama": ["llama3.2:3b"]}
+          "gemini": ["gemini-3.8-flash", "gemini-3.5-flash-lite"], "ollama": ["llama3.2:3b"], "other": ["mock-small", "mock-large"]}
 FAULTS = {"mock-bad-key": (401, "Invalid API Key"), "mock-limit-key": (429, "Rate limit reached"),
           "mock-broken-key": (503, "Service unavailable")}
 
@@ -67,6 +74,8 @@ FAULTS = {"mock-bad-key": (401, "Invalid API Key"), "mock-limit-key": (429, "Rat
 def pick(question: str, system: str) -> str:
     if "WORKED:" in system:
         return FEEDBACK
+    if "one question per line" in system:
+        return QUESTIONS
     for pattern, answer in ANSWERS.items():
         if re.search(pattern, question, re.IGNORECASE):
             return answer
@@ -106,7 +115,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"models": [{"name": f"models/{name}", "supportedGenerationMethods":
                                          ["generateContent"]} for name in MODELS["gemini"]]})
         else:
-            kind = "groq" if self.path.startswith("/openai") else "ollama"
+            kind = "groq" if self.path.startswith("/openai") else "other" \
+                if self.path.startswith("/other") else "ollama"
             self._json(200, {"data": [{"id": name} for name in MODELS[kind]]})
 
     def do_POST(self) -> None:
@@ -116,6 +126,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         gemini = self.path.startswith("/v1beta")
         model = self.path.split("/models/")[-1].split(":")[0] if gemini else body["model"]
+        if self.path.startswith("/other") and "max_tokens" in body:
+            self._json(400, {"error": {"message": "Unsupported parameter: 'max_tokens'"}})
+            return
         if "retired" in model:
             self._json(404, {"error": {"message": "model_not_found", "code": "model_not_found"}})
             return

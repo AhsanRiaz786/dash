@@ -12,7 +12,7 @@ import sys
 import keyring
 from keyring.errors import KeyringError, PasswordDeleteError
 
-NAMES = ("groq", "groq_backup", "gemini")
+NAMES = ("groq", "groq_backup", "gemini", "other")
 
 
 class KeyStoreError(RuntimeError):

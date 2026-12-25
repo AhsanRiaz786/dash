@@ -3,10 +3,11 @@ import QtQuick
 // One provider: get a key, paste it, test it. A key is only saved once it works.
 Panel {
     id: root
-    property string which: "groq"            // groq, groq_backup, gemini, ollama
+    property string which: "groq"            // groq, groq_backup, gemini, ollama, other
     property string title: ""
     property string note: ""
     readonly property bool local: which === "ollama"
+    readonly property bool open: which === "other"      // any server, with or without a key
     readonly property string hint: Accounts.hints[which] ?? ""
     readonly property bool busy: Accounts.testing === which
     property bool good: false
@@ -35,6 +36,14 @@ Panel {
             }
             Tag { id: state; anchors { right: parent.right; top: parent.top; topMargin: 2 } visible: root.hint !== "" || root.good; tone: "brand"; text: root.local ? "Running" : root.good ? "Works" : "Saved" }
         }
+        Field {
+            id: address
+            visible: root.open
+            width: parent.width
+            label: "Server address"; icon: "plug"; mono: true
+            Component.onCompleted: text = Prefs.v.other_url
+            onEdited: { root.trouble = null; if (text.trim()) Prefs.set("other.url", text) }
+        }
         Row {
             visible: !root.local && root.hint !== "" && !root.editing
             width: parent.width; spacing: 9
@@ -53,12 +62,12 @@ Panel {
             Field {
                 id: key
                 width: parent.width - save.width - 9 - (stop.visible ? stop.width + 9 : 0)
-                secret: true; placeholder: "Paste your key"; icon: "key-round"
+                secret: true; placeholder: root.open ? "Paste your key, if it needs one" : "Paste your key"; icon: "key-round"
                 error: root.trouble ? root.trouble.title + " " + root.trouble.fix : ""
                 onEdited: root.trouble = null
                 onAccepted: if (text) Accounts.check(root.which, text)
             }
-            Push { id: save; height: 42; text: "Test and save"; icon: "plug"; kind: key.text ? "main" : "plain"; enabled: key.text !== ""; busy: root.busy; onClicked: Accounts.check(root.which, key.text) }
+            Push { id: save; height: 42; text: "Test and save"; icon: "plug"; kind: key.text ? "main" : "plain"; enabled: key.text !== "" || (root.open && address.text.trim() !== ""); busy: root.busy; onClicked: Accounts.check(root.which, key.text) }
             Push { id: stop; visible: root.editing; height: 42; text: "Cancel"; icon: "x"; onClicked: { root.editing = false; key.text = ""; root.trouble = null } }
         }
         Row {
@@ -68,7 +77,7 @@ Panel {
         }
         Notice { width: parent.width; problem: root.trouble && (root.local || (root.hint !== "" && !root.editing)) ? root.trouble : null }
         Push {
-            visible: root.local || (root.hint === "" && root.which !== "groq_backup")
+            visible: root.local || (root.hint === "" && root.which !== "groq_backup" && !root.open)
             small: true; kind: "ghost"; next: true; text: root.local ? "Get Ollama" : "Create a free key"
             onClicked: Desk.open(root.which.split("_")[0])
         }

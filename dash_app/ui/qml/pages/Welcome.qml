@@ -150,21 +150,21 @@ Item {
         id: answers
         Scroll {
             side: 40; lead: 46; most: 600
-            Head { title: "Who should answer?"; note: "Dash uses your own account, so you decide what it costs. All three have a free way to start." }
+            Head { title: "Who should answer?"; note: "Dash uses your own account with one of these, so you decide what it costs." }
             Item { width: 1; height: 2 }
-            Row {
-                id: three
-                width: parent.width; spacing: 12
+            Grid {
+                id: four
+                width: parent.width; spacing: 12; columns: 2
                 Repeater {
-                    model: [["groq", "zap", "Groq", "The fastest to answer."], ["gemini", "eye", "Gemini", "Strong with pictures."], ["ollama", "cpu", "Ollama", "Runs on this computer."]]
-                    ChoiceCard { required property var modelData; width: (three.width - 24) / 3; height: 76; icon: ""; title: modelData[2]; note: modelData[3]; tag: ""; chosen: Prefs.v.provider === modelData[0]; onPicked: Prefs.set("provider", modelData[0]) }
+                    model: [["groq", "Groq", "The fastest to answer. Free to start."], ["gemini", "Google Gemini", "Strong with pictures. Free to start."], ["ollama", "Ollama", "Runs on this computer, without a key."], ["other", "Another provider", "OpenAI, OpenRouter, LM Studio and more."]]
+                    ChoiceCard { required property var modelData; width: (four.width - 12) / 2; height: 72; title: modelData[1]; note: modelData[2]; chosen: Prefs.v.provider === modelData[0]; onPicked: Prefs.set("provider", modelData[0]) }
                 }
             }
             KeyCard {
                 width: parent.width
                 which: Prefs.v.provider
-                title: ({ groq: "Your Groq key", gemini: "Your Gemini key", ollama: "Ollama on this computer" })[which]
-                note: which === "ollama" ? "Dash checks that it is running." : "Create one on their site, copy it, and paste it here."
+                title: ({ groq: "Your Groq key", gemini: "Your Gemini key", ollama: "Ollama on this computer", other: "Your provider" })[which]
+                note: which === "ollama" ? "Dash checks that it is running." : which === "other" ? "Its address, and a key if it needs one." : "Create one on their site, copy it, and paste it here."
                 onPassed: Window.window.say(which === "ollama" ? "Ollama is running" : "The key works and is saved", "check")
             }
             Row { spacing: 9; Icon { name: "lock"; size: 15; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter } Txt { kind: "small"; text: "Kept in " + Desk.key_store + " and sent only to that provider."; anchors.verticalCenter: parent.verticalCenter } }

@@ -17,6 +17,11 @@ def no_key(name: str) -> AnswerError:
     return AnswerError("no_key", f"There is no {name} key yet.", "Add one in Settings, Keys.")
 
 
+def no_model(name: str) -> AnswerError:
+    return AnswerError("no_model", f"Dash does not know which model {name} should use.",
+                       "Pick one in Settings, Keys.")
+
+
 def offline(name: str) -> AnswerError:
     return AnswerError("offline", f"Dash can't reach {name}.",
                        "Check your internet connection, then try again.")

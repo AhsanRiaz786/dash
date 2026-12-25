@@ -87,7 +87,7 @@ Item {
                     Answer { width: parent.width; pieces: row.wide ? Live.split(row.modelData.answer) : [] }
                     Row {
                         spacing: 4
-                        Txt { text: row.modelData.provider ? row.modelData.provider.replace(/^./, c => c.toUpperCase()) + ", " + row.modelData.seconds + " s" : ""; kind: "small"; anchors.verticalCenter: parent.verticalCenter; rightPadding: 8 }
+                        Txt { text: row.modelData.provider ? row.modelData.provider + ", " + row.modelData.seconds + " s" : ""; kind: "small"; anchors.verticalCenter: parent.verticalCenter; rightPadding: 8 }
                         CopyPush { value: row.modelData.answer }
                         IconPush { size: 30; iconSize: 15; icon: "trash-2"; hint: "Delete this answer"; onClicked: { Past.remove(row.modelData.id); Window.window.say("Answer deleted", "trash-2") } }
                     }

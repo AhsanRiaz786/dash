@@ -46,7 +46,7 @@ class Setting:
         return value
 
 
-PROVIDERS = ("groq", "gemini", "ollama")
+PROVIDERS = ("groq", "gemini", "ollama", "other")
 
 _ANSWERS = [
     Setting("provider", "groq", "HOTKEY_PROVIDER", PROVIDERS),
@@ -59,6 +59,9 @@ _ANSWERS = [
     Setting("gemini.url", "https://generativelanguage.googleapis.com/v1beta"),
     Setting("ollama.model", "llama3.2:3b", "OLLAMA_MODEL"),
     Setting("ollama.url", "http://localhost:11434", "OLLAMA_URL"),
+    # Anything that speaks the OpenAI chat format: OpenAI, OpenRouter, LM Studio and so on.
+    Setting("other.model", ""),
+    Setting("other.url", "https://api.openai.com/v1"),
     Setting("answer.style", "spoken", choices=("spoken", "points", "detailed")),
     Setting("answer.length", "medium", choices=("short", "medium", "long")),
     Setting("answer.max_tokens", 1024, "HOTKEY_MAX_TOKENS", low=128, high=8192),
@@ -98,6 +101,7 @@ _DOCUMENTS = [
     Setting("documents.use", True),
     Setting("documents.passages", 3, "TOP_K_CHUNKS", low=1, high=10),
     Setting("profile.about", ""),
+    Setting("profile.goal", ""),     # the role or the meeting they are preparing for
 ]
 
 _PRIVACY = [
@@ -143,4 +147,4 @@ BY_KEY = {setting.key: setting for setting in ALL}
 BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 
 # "Reset settings" leaves these alone: they describe the person, not a preference.
-KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about")
+KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal")

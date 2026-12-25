@@ -145,7 +145,7 @@ Window {
                     pal: root.pal; kind: "label"; color: root.pal.soft; wrapMode: Text.NoWrap; elide: Text.ElideRight
                     width: tools.x - x - 8
                     text: root.message || (root.help ? "Shortcuts" : ({ thinking: "Thinking", writing: "Answering", failed: "No answer", stopped: "Stopped",
-                        done: (root.turn?.provider ?? "").replace(/^./, c => c.toUpperCase()) + ", " + (root.turn?.seconds ?? 0) + " s" })[root.status] ?? "")
+                        done: (root.turn?.provider ?? "") + ", " + (root.turn?.seconds ?? 0) + " s" })[root.status] ?? "")
                 }
                 Row {
                     id: tools
@@ -180,7 +180,7 @@ Window {
                     width: parent.width
                     spacing: 10
                     Answer { width: parent.width; pieces: Live.pieces; pal: root.pal; size: Prefs.v.overlay_text_size }
-                    Txt { visible: !!root.turn?.fell_back; width: parent.width; pal: root.pal; kind: "small"; text: (root.turn?.fell_back ?? "").replace(/^./, c => c.toUpperCase()) + " did not answer, so Dash asked the next one." }
+                    Txt { visible: !!root.turn?.fell_back; width: parent.width; pal: root.pal; kind: "small"; text: (root.turn?.fell_back ?? "") + " did not answer, so Dash asked the next one." }
                     Column {
                         visible: root.status === "failed"
                         width: parent.width

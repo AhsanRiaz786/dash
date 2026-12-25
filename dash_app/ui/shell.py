@@ -102,7 +102,7 @@ class Shell(QObject):
         elif key in ("memory.turns", "memory.images"):
             self.session.memory.resize(self.settings.get("memory.turns"),
                                        self.settings.get("memory.images"))
-        elif key == "provider":
+        elif key in ("provider", "other.model"):
             self.keys.changed.emit()
 
     def _came_back(self, state) -> None:

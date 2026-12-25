@@ -10,6 +10,7 @@ from typing import Any, List
 from PySide6.QtCore import Property, QBuffer, QIODevice, QTimer, Signal, Slot
 from PySide6.QtGui import QImage
 
+from dash_app.engine.providers import NAMES
 from dash_app.engine.session import Session
 from dash_app.ui.bridge.base import Bridge, problem
 
@@ -111,8 +112,8 @@ class Live(Bridge):
 
     def _on_answered(self, value: dict) -> None:
         answer = value["answer"]
-        self._turn(value["id"]).update(text=answer.text, status="done", provider=answer.provider,
-                                       seconds=round(answer.seconds, 1), fell_back=answer.fell_back)
+        self._turn(value["id"]).update(text=answer.text, status="done", provider=NAMES[answer.provider],
+                                       seconds=round(answer.seconds, 1), fell_back=NAMES.get(answer.fell_back, ""))
         self.turn_changed.emit()
         self.answered.emit()
 
