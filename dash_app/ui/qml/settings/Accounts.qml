@@ -9,7 +9,7 @@ Scroll {
         ["groq", "Groq", "Answers in about a second."],
         ["groq_backup", "Second Groq key", "Optional. Used when the first one reaches its limit."],
         ["gemini", "Google Gemini", "Also reads screenshots."],
-        ["ollama", "Ollama", "Free and private. Needs the Ollama app on this computer."],
+        ["ollama", "Ollama", "Free and private. Needs the Ollama app and a model downloaded in it."],
         ["other", "Another provider", "OpenAI, OpenRouter, LM Studio and many others. You need its address and a model name."]]
     Group {
         title: "Who answers"; icon: "zap"
@@ -19,11 +19,11 @@ Scroll {
     Column {
         width: parent.width; spacing: 12
         Row { spacing: 9; Chip { name: "key-round"; width: 22; height: 22; radius: 7 } Txt { text: "Keys"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
-        Txt { width: parent.width; kind: "small"; text: "Kept in " + Desk.key_store + ", never in a file. Each key is sent only to its own provider." }
+        Txt { width: parent.width; kind: "small"; text: "Kept in " + Desk.key_store + ", never in a file. A key is a password that lets Dash use your account, and each one goes only to its own provider." }
         Repeater {
             // The one that answers first comes first.
             model: page.cards.filter(c => c[0].startsWith(Prefs.v.provider)).concat(page.cards.filter(c => !c[0].startsWith(Prefs.v.provider)))
-            KeyCard { required property var modelData; width: parent.width; which: modelData[0]; title: modelData[1]; note: modelData[2] }
+            KeyCard { required property var modelData; width: parent.width; steps: which === Prefs.v.provider; which: modelData[0]; title: modelData[1]; note: modelData[2] }
         }
     }
     Push { small: true; kind: "ghost"; x: -12; text: page.more ? "Hide models and addresses" : "Models and addresses"; icon: "settings"; onClicked: page.more = !page.more }

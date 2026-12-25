@@ -17,6 +17,8 @@ Panel {
     readonly property string maker: ({ groq: "Groq", groq_backup: "Groq", gemini: "Google" })[which] ?? ""
     readonly property bool lacks: !local && (hint === "" || editing)
     signal passed()
+    signal troubled()
+    onTroubleChanged: if (trouble) troubled()
     onWhichChanged: { good = false; trouble = null; editing = false; key.text = ""; key.shown = false }
 
     Connections {
@@ -44,7 +46,7 @@ Panel {
             visible: root.steps && root.lacks && !root.open
             width: parent.width; spacing: 9
             Repeater {
-                model: ["Open " + root.maker + "'s key page and sign in. It is free.", "Press Create API key there and copy the key."]
+                model: ["Open " + root.maker + "'s key page and sign in. It is free.", "Press Create API Key, give it any name, then copy the long code."]
                 Item {
                     id: one
                     required property string modelData

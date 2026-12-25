@@ -50,11 +50,13 @@ Item {
                     y: index * 40; width: parent.width; height: 40
                     activeFocusOnTab: done
                     Accessible.role: Accessible.Button
-                    Accessible.name: "Step " + (index + 1) + ", " + modelData + (done ? ", done" : index === root.step ? ", current" : "")
+                    Accessible.name: "Step " + (index + 1) + ", " + modelData + (later ? ", left for later" : done ? ", done" : index === root.step ? ", current" : "")
                     Keys.onReturnPressed: if (done) root.go(index)
                     FocusRing { target: stop; radius: 9; pal: Theme.night }
                     Txt { x: 17; anchors.verticalCenter: parent.verticalCenter; text: stop.modelData; kind: "strong"; font.weight: Font.Medium; color: stop.index === root.step ? "#F5F2F0" : stop.done ? "#BDB3AC" : "#8C807A"; Behavior on color { ColorAnimation { duration: Theme.ms(220) } } }
-                    Icon { visible: stop.done; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; weight: 2.4; color: "#FF8A57" }
+                    readonly property bool later: done && (index === 1 && !Accounts.ready || index === 3 && Docs.items.length + Docs.waiting.length === 0 && !Prefs.v.profile_about)
+                    Txt { visible: stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } text: "Later"; kind: "label"; color: "#8C807A"; wrapMode: Text.NoWrap }
+                    Icon { visible: stop.done && !stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; weight: 2.4; color: "#FF8A57" }
                     MouseArea { anchors.fill: parent; enabled: stop.done; cursorShape: Qt.PointingHandCursor; onClicked: root.go(stop.index) }
                 }
             }
@@ -94,7 +96,7 @@ Item {
         Row {
             anchors { right: parent.right; rightMargin: 40; verticalCenter: parent.verticalCenter }
             spacing: 9
-            Push { visible: (root.step === 1 && !root.passed) || root.step === 3 && Docs.items.length === 0; text: root.step === 1 ? "Do this later" : "Add them later"; kind: "ghost"; onClicked: root.go(root.step + 1) }
+            Push { visible: (root.step === 1 && !root.passed) || root.step === 3 && Docs.items.length + Docs.waiting.length === 0 && !Docs.busy; text: root.step === 1 ? "Do this later" : "Add them later"; kind: "ghost"; onClicked: root.go(root.step + 1) }
             Push {
                 id: forward
                 kind: "main"; next: true
@@ -116,14 +118,14 @@ Item {
     Component {
         id: hello
         Scroll {
-            side: 40; lead: root.short_ ? 28 : 46; most: 600; spacing: root.short_ ? 14 : 20
+            side: 40; lead: root.short_ ? 26 : root.height < 800 ? 32 : 46; most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : 20
             FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { Accounts.apply_env(); root.imported = true; Window.window.say("Brought in " + (f.keys + f.settings) + " settings", "check") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
             Rectangle {
-                width: parent.width; height: root.short_ ? 100 : 164; radius: 20
+                width: parent.width; height: root.short_ ? 72 : root.height < 800 ? 132 : 164; radius: 20
                 color: Theme.day.deep; border { width: 1; color: Theme.night.line }
                 VoiceRing {
                     id: line
-                    anchors.fill: parent; radius: root.short_ ? 30 : 48
+                    anchors.fill: parent; radius: root.short_ ? 22 : root.height < 800 ? 40 : 48
                     // Plays once: the line opens, hears a voice, and settles.
                     property int beat: 0
                     mode: beat < 8 || beat > 74 ? "idle" : beat < 20 || beat > 58 ? "listening" : "hearing"
@@ -142,7 +144,7 @@ Item {
                         required property int index
                         width: parent.width; order: 3 + index
                         Item {
-                            width: use.width; height: root.short_ ? 50 : 56
+                            width: use.width; height: root.short_ ? 44 : 56
                             Chip { id: chip; name: use.modelData[0]; anchors.verticalCenter: parent.verticalCenter; width: 34; height: 34; radius: 10 }
                             Column { anchors { left: chip.right; leftMargin: 14; right: parent.right; verticalCenter: parent.verticalCenter } Txt { text: use.modelData[1]; kind: "strong" } Txt { width: parent.width; text: use.modelData[2]; kind: "small" } }
                         }
@@ -157,14 +159,15 @@ Item {
     Component {
         id: answers
         Scroll {
+            id: choose
             side: 40; lead: root.short_ ? 32 : 46; most: 600
-            Head { title: "Who should answer?"; note: "Pick whose AI writes your answers. It runs on your own account, so you decide what it costs." }
+            Head { title: "Who should answer?"; note: "Pick whose AI writes your answers. It runs on your own account with them." }
             Item { width: 1; height: 2 }
             Cards {
                 id: four
                 width: parent.width; columns: 2
                 Repeater {
-                    model: [["groq", "Groq", "The fastest to answer. Free to start.", "Recommended"], ["gemini", "Google Gemini", "Strong with pictures. Free to start."], ["ollama", "Ollama", "Runs on this computer, without a key."], ["other", "Another provider", "OpenAI, OpenRouter, LM Studio and more."]]
+                    model: [["groq", "Groq", "The fastest to answer. Free to start.", "Recommended"], ["gemini", "Google Gemini", "Uses your Google account. Free to start."], ["ollama", "Ollama", "Free and private. Needs its own app and a large download."], ["other", "Another provider", "For people who already use one and know its address."]]
                     ChoiceCard { required property var modelData; width: four.share; height: four.tallest; title: modelData[1]; note: modelData[2]; tag: modelData[3] ?? ""; chosen: Prefs.v.provider === modelData[0]; onPicked: Prefs.set("provider", modelData[0]) }
                 }
             }
@@ -173,7 +176,9 @@ Item {
                 which: Prefs.v.provider
                 title: ({ groq: "Your Groq key", gemini: "Your Gemini key", ollama: "Ollama on this computer", other: "Your provider" })[which]
                 note: which === "ollama" ? "Dash checks that it is running." : which === "other" ? "Its address, and a key if it needs one." : "A key is a password that lets Dash use your account."
-                onPassed: Window.window.say(which === "ollama" ? "Ollama is running" : "The key works and is saved", "check")
+                id: card
+                onTroubled: choose.reveal(card)
+                onPassed: { root.lead(); Window.window.say(which === "ollama" ? "Ollama is running" : "The key works and is saved", "check") }
             }
             Row { visible: Prefs.v.provider !== "ollama"; spacing: 9; Icon { name: "lock"; size: 15; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter } Txt { kind: "small"; text: "Kept in " + Desk.key_store + " and sent only to that provider."; anchors.verticalCenter: parent.verticalCenter } }
         }
@@ -228,6 +233,7 @@ Item {
             side: 40; lead: root.short_ ? 32 : 46; most: 600
             readonly property var turn: Live.turn
             readonly property bool done: turn?.status === "done"
+            readonly property string unread: Docs.waiting.length ? (Docs.waiting.length === 1 ? Docs.waiting[0] : Docs.waiting.length + " files") : Docs.busy
             Head { title: page.done ? "That's it. Dash works." : "Try one question"; note: page.done ? "The same answer is in the answer window, at the edge of your screen." : "Press one and watch the answer arrive. The answer window shows it too." }
             Item { width: 1; height: 2 }
             Notice { width: parent.width; warm: true; problem: Accounts.ready ? null : { title: "Nobody can answer yet", fix: "Go back to choose who answers, or open Dash and do it later.", kind: "no_key" }; action: "Choose"; onActed: root.go(1) }
@@ -235,11 +241,12 @@ Item {
                 width: parent.width; spacing: 9
                 Repeater {
                     model: ["Why do we have leap years?", "Tell me about yourself."]
-                    ChoiceCard { required property string modelData; width: parent.width; height: 52; title: modelData; enabled: Accounts.ready && !["thinking", "writing"].includes(page.turn?.status); chosen: page.turn?.question === modelData; onPicked: Live.ask(modelData) }
+                    ChoiceCard { required property string modelData; width: parent.width; height: 52; title: modelData; runs: true; enabled: Accounts.ready && !["thinking", "writing"].includes(page.turn?.status); chosen: page.turn?.question === modelData; onPicked: Live.ask(modelData) }
                 }
             }
             Item { visible: !!page.turn; width: 1; height: 4 }
             Exchange { visible: !!page.turn; width: parent.width; turn: page.turn; pieces: Live.pieces; tools: false }
+            Notice { width: parent.width; warm: true; problem: page.done && page.unread ? { title: "This answer does not use your documents yet", fix: Models.ready ? "Dash is still reading " + page.unread + "." : "Dash reads " + page.unread + " when the download ends.", kind: "wait" } : null }
         }
     }
 }

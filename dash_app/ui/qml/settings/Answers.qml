@@ -10,7 +10,7 @@ Scroll {
             id: styles
             width: parent.width; columns: 3
             Repeater {
-                model: [["spoken", "Spoken", "Sentences you can say as they are."], ["points", "Key points", "Short lines to glance at."], ["detailed", "Detailed", "Reasons, trade-offs and an example."]]
+                model: [["spoken", "Spoken", "Sentences you can say out loud."], ["points", "Key points", "Short lines to glance at."], ["detailed", "Detailed", "Reasons and trade-offs, with an example."]]
                 ChoiceCard { required property var modelData; width: styles.share; height: styles.tallest; title: modelData[1]; note: modelData[2]; chosen: Prefs.v.answer_style === modelData[0]; onPicked: Prefs.set("answer.style", modelData[0]) }
             }
         }
@@ -32,10 +32,10 @@ Scroll {
                 }
             }
         }
-        Item {
-            width: parent.width; height: size.height
-            Txt { text: "How long"; kind: "strong"; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-            Segments { id: size; anchors.right: parent.right; small: true; name: "How long"; options: [{ id: "short", label: "Short" }, { id: "medium", label: "Medium" }, { id: "long", label: "Long" }]; value: Prefs.v.answer_length; onPicked: id => Prefs.set("answer.length", id) }
+        Panel {
+            width: parent.width; pad: 0; implicitHeight: 62
+            Txt { x: 20; text: "How long"; kind: "strong"; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            Segments { anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } small: true; name: "How long"; options: [{ id: "short", label: "Short" }, { id: "medium", label: "Medium" }, { id: "long", label: "Long" }]; value: Prefs.v.answer_length; onPicked: id => Prefs.set("answer.length", id) }
         }
     }
     Group {
@@ -45,9 +45,12 @@ Scroll {
         SettingRow { last: true; title: "Pause before answering"; note: "How long to wait in case the question goes on."; Slide { name: "Pause before answering"; low: 0.3; high: 6; step: 0.1; unit: " s"; value: Prefs.v.question_pause; onMoved: v => Prefs.set("question.pause", v) } }
     }
     Group {
-        title: "Fine tuning"; icon: "sliders-horizontal"
+        title: "Advanced"; icon: "sliders-horizontal"; note: "Dash comes with good values for these."
         SettingRow { title: "Creativity"; note: "Low stays close to the facts. Some models ignore this."; Slide { name: "Creativity"; low: 0; high: 1; step: 0.05; value: Prefs.v.answer_creativity; onMoved: v => Prefs.set("answer.creativity", v) } }
         SettingRow { title: "Longest answer"; note: "Dash stops here even if there is more to say."; Slide { name: "Longest answer, in words"; low: 100; high: 6000; step: 100; value: Math.round(Prefs.v.answer_max_tokens * 0.0075) * 100; onMoved: v => Prefs.set("answer.max_tokens", Math.min(8192, Math.round(v / 0.75))) } }
+        SettingRow { title: "Answers to remember"; note: "So a follow-up such as \"how would you improve it?\" makes sense."; Slide { name: "Answers to remember"; low: 0; high: 20; value: Prefs.v.memory_turns; onMoved: v => Prefs.set("memory.turns", v) } }
+        SettingRow { title: "Screenshots to remember"; Slide { name: "Screenshots to remember"; low: 0; high: 6; value: Prefs.v.memory_images; onMoved: v => Prefs.set("memory.images", v) } }
+        SettingRow { title: "Carry on after a restart"; note: "Only if the last answer is not older than this."; enabled: Prefs.v.memory_resume; Slide { name: "Carry on after a restart, within"; low: 5; high: 1440; step: 5; unit: " min"; value: Prefs.v.memory_resume_minutes; onMoved: v => Prefs.set("memory.resume_minutes", v) } }
         SettingRow { last: true; title: "Give up after"; note: "Then Dash tries the next provider."; Slide { name: "Give up after"; low: 5; high: 180; step: 5; unit: " s"; value: Prefs.v.answer_timeout; onMoved: v => Prefs.set("answer.timeout", v) } }
     }
 }

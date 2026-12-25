@@ -4,7 +4,13 @@ import Dash
 Scroll {
     id: page
     readonly property var turn: Live.turn
-    readonly property var headline: ({ off: "Ready when you are", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
+    readonly property var headline: ({ off: Models.ready ? "Ready when you are" : Models.busy ? "Almost ready" : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
+    readonly property string under: Live.heard || (Live.on ? (Live.source ? "Sound from " + Live.source : "Loading the speech files")
+        : Models.busy && !Models.ready ? "Listening starts when the download ends: " + Models.detail + ". You can type a question now."
+        : !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
+        : Prefs.v.audio_source === "system" ? "Dash hears what this computer plays." : "Dash will listen to your microphone.")
+    readonly property bool small: height < 640
+    readonly property bool taken: Desk.failed.includes("listen")
     readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
     readonly property bool talking: !!turn         // the answer matters more than the ring now
     readonly property var way: Live.problem && Live.problem.kind !== "no_models" ? Live.problem : null
@@ -15,45 +21,53 @@ Scroll {
         width: parent.width
         Rectangle {
             id: hero
-            width: parent.width; height: page.talking ? 116 : 276
+            width: parent.width; height: page.talking ? 116 : page.small ? 232 : 276
             Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
             radius: 20
             color: Theme.day.deep
             border { width: 1; color: Theme.night.line }
             clip: true
-            Rectangle { x: 20; y: 1; width: parent.width - 40; height: 1; color: "#3D342F" }
+            TopLight { light: "#3D342F"; corner: 20 }
+            property real shift: page.talking ? 1 : 0      // 0 is the large stage, 1 the slim bar
+            Behavior on shift { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
             VoiceRing {
-                y: page.talking ? 0 : -4
-                width: page.talking ? 178 : parent.width; Behavior on width { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-                height: page.talking ? parent.height : 190; radius: page.talking ? 21 : 56
+                // One movement: the line shrinks into the corner while the words follow it.
+                readonly property real tall: page.small ? 150 : 190
+                y: -4 * (1 - hero.shift)
+                width: 178 + (parent.width - 178) * (1 - hero.shift)
+                height: tall + (116 - tall) * hero.shift
+                radius: 21 + ((page.small ? 44 : 56) - 21) * (1 - hero.shift)
                 mode: ({ off: "idle", starting: "working", hearing: "hearing" })[Live.state] ?? "listening"
                 level: Live.level
             }
             Column {
-                anchors { left: parent.left; leftMargin: page.talking ? 178 : 28; right: act.left; rightMargin: 20; bottom: parent.bottom; bottomMargin: page.talking ? (hero.height - height) / 2 : 26 }
+                id: told
+                anchors { left: parent.left; leftMargin: 28 + 150 * hero.shift; right: act.left; rightMargin: 20; bottom: parent.bottom; bottomMargin: 26 + ((116 - height) / 2 - 26) * hero.shift }
+                // The words let go while the stage changes shape, so the line never runs through them.
+                opacity: Math.max(0, hero.shift < 0.5 ? 1 - hero.shift * 3.4 : hero.shift * 5 - 4)
                 spacing: 4
                 Txt { text: page.headline[Live.state]; kind: "title"; color: "#F5F2F0" }
                 Txt {
                     width: parent.width; maximumLineCount: 2; elide: Text.ElideRight
                     color: "#BDB3AC"
-                    text: Live.heard || (Live.on ? (Live.source ? "Sound from " + Live.source : "Loading the speech files") :
-                        Prefs.v.audio_source === "system" ? "It hears what this computer plays." : "Dash will listen to your microphone.")
+                    text: page.under
                 }
             }
             Column {
                 id: act
-                anchors { right: parent.right; rightMargin: 26; bottom: parent.bottom; bottomMargin: page.talking ? (hero.height - height) / 2 : 26 }
+                anchors { right: parent.right; rightMargin: 26; bottom: parent.bottom; bottomMargin: 26 + ((116 - height) / 2 - 26) * hero.shift }
                 spacing: 9
                 Push {
                     anchors.right: parent.right
                     pal: Theme.night; kind: Live.on ? "plain" : "warm"
-                    text: Live.on ? "Stop listening" : "Start listening"; icon: Live.on ? "square" : "play"
-                    busy: Live.state === "starting"
-                    enabled: Models.ready
-                    onClicked: Live.toggle()
+                    text: Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Downloading" : "Download"; icon: Live.on ? "square" : Models.ready ? "play" : "download"
+                    busy: Live.state === "starting" || Models.busy && !Models.ready
+                    onClicked: if (Live.on || Models.ready) Live.toggle(); else Models.start()
                 }
-                Chord { visible: !page.talking; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.night; struck: Desk.failed.includes("listen") }
+                Chord { visible: !page.talking && Models.ready && !page.taken; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.night }
+                Push { visible: !page.talking && Models.ready && page.taken; anchors.right: parent.right; small: true; kind: "ghost"; next: true; pal: Theme.night; text: Desk.pretty(Prefs.v.hotkey_listen) + " is taken. Change it"; onClicked: Window.window.open("settings.shortcuts") }
             }
+            Progress { visible: Models.busy && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 8 } value: Models.progress; ink: "#FF6A2B" }
         }
     }
     Panel {
@@ -84,8 +98,8 @@ Scroll {
     }
     Notice {
         width: parent.width; warm: true
-        problem: Models.ready ? null : Models.problem ? Models.problem : { title: Models.busy ? "Downloading the speech files" : "Dash needs its speech files", fix: Models.busy ? Models.detail : "One download of " + Models.detail + ". After that, speech is turned into text on this computer.", kind: "no_models" }
-        action: Models.busy ? "" : "Download"; onActed: Models.start()
+        problem: Models.ready || Models.busy ? null : Models.problem
+        action: "Try again"; onActed: Models.start()
     }
     FirstTime { id: guide; width: parent.width; visible: wanted }
     Rise {
@@ -114,7 +128,7 @@ Scroll {
                     model: page.turn?.status === "done" ? ["Make it shorter", "Explain it simply", "Give an example"] : []
                     Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.ask(modelData) }
                 }
-                Pill { text: "New topic"; icon: "plus"; onClicked: { Live.clear(); type.input.forceActiveFocus(); Window.window.say("New topic. Earlier answers no longer count.", "check") } }
+                Pill { text: "New topic"; icon: "plus"; onClicked: { Live.clear(); type.input.forceActiveFocus(); Window.window.say(Words.fresh, "check") } }
             }
         }
     }
@@ -129,19 +143,34 @@ Scroll {
                 property real tallest: 0     // all three as tall as the wordiest
                 width: parent.width; spacing: 12
                 Repeater {
-                    model: [["mouse-pointer-2", "Selected text", "Select a question or an error first.", "text"], ["crop", "Part of the screen", "Drag a box around code or a diagram.", "region"], ["panel-top", "The answer window", "Show or hide your answers.", "hide"]]
+                    model: [["mouse-pointer-2", "Selected text", "Select a question or an error first.", "text"], ["crop", "Part of the screen", "Draw a box around anything.", "region"], ["panel-top", "The answer window", "Show or hide your answers.", "hide"]]
                     Panel {
                         id: way
                         required property var modelData
-                        width: (three.width - 24) / 3; pad: 18; implicitHeight: Math.max(172, three.tallest)
+                        readonly property string task: modelData[3]
+                        readonly property bool taken: Desk.failed.includes(task)
+                        width: (three.width - 24) / 3; pad: 18; implicitHeight: Math.max(page.small ? 150 : 172, three.tallest)
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: modelData[1]
+                        Accessible.description: modelData[2]
+                        Accessible.onPressAction: go()
+                        Keys.onReturnPressed: go()
+                        Keys.onSpacePressed: go()
+                        // Selected text lives in another app, so this one can only be explained.
+                        function go() { if (taken) Window.window.open("settings.shortcuts"); else if (task === "region") Desk.pick_area(); else if (task === "hide") Window.window.answers.shortcut("hide"); else Window.window.say(Prefs.v.hotkey_text ? "Select text in any app, then press " + Desk.pretty(Prefs.v.hotkey_text) : "Its shortcut is off. Set one in Settings.", "mouse-pointer-2") }
+                        scale: press.pressed ? 0.98 : 1
+                        Behavior on scale { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutBack } }
+                        FocusRing { parent: way; target: way; radius: Theme.radius + 3 }
+                        MouseArea { id: press; parent: way; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: way.go() }
                         Column {
                             width: parent.width; spacing: 9
                             onHeightChanged: three.tallest = Math.max(three.tallest, height + 78)
                             Chip { name: way.modelData[0] }
                             Txt { text: way.modelData[1]; kind: "strong" }
-                            Txt { width: parent.width; text: way.modelData[2]; kind: "small" }
+                            Txt { width: parent.width; text: way.taken ? "Another app has these keys. Press to change." : way.modelData[2]; kind: "small"; color: way.taken ? Theme.c.bad : Theme.c.faint }
                         }
-                        Chord { anchors.bottom: parent.bottom; chord: Prefs.v["hotkey_" + way.modelData[3]]; struck: Desk.failed.includes(way.modelData[3]) }
+                        Chord { anchors.bottom: parent.bottom; chord: Prefs.v["hotkey_" + way.task]; struck: way.taken }
                     }
                 }
             }

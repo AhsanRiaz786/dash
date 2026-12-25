@@ -10,7 +10,7 @@ Item {
     readonly property string chord: Prefs.v["hotkey_" + name]
     readonly property bool taken: chord !== "" && Desk.failed.includes(name)
     readonly property string twin: Desk.clashes[name] ?? ""     // the other shortcut with the same keys
-    implicitWidth: taken && !waiting ? 236 : 176
+    implicitWidth: !taken || waiting ? 176 : twin ? 246 : 312
     implicitHeight: 36
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -40,7 +40,7 @@ Item {
     }
     Txt { visible: root.waiting || root.chord === ""; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } kind: "label"; color: root.waiting ? Theme.c.brand : Theme.c.faint; text: root.waiting ? root.message || "Press the new keys" : "Off" }
     Chord { visible: !root.waiting && root.chord !== ""; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } chord: root.chord }
-    Tag { visible: root.taken && !root.waiting; x: 9; anchors.verticalCenter: parent.verticalCenter; tone: "bad"; text: root.twin ? "Twice" : "In use" }
+    Tag { visible: root.taken && !root.waiting; x: 9; anchors.verticalCenter: parent.verticalCenter; tone: "bad"; text: root.twin ? "Used twice" : "Taken by another app" }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.waiting ? root.stop() : root.start() }
     Hint { text: root.taken ? (root.twin ? "Dash already uses these keys for: " + Words.shortcut(root.twin) + "." : "Another app uses this shortcut. Choose a different one.") : "Click to change. Backspace turns it off."; shown: mouse.containsMouse && !root.waiting }
 }
