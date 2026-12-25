@@ -35,8 +35,7 @@ Compression=lzma2/max
 SolidCompression=yes
 LZMAUseSeparateProcess=yes
 WizardStyle=modern dynamic
-; Close a running Dash before replacing its files.
-AppMutex=DashDesktopRunning
+; A running Dash is asked to close before its files are replaced, see PrepareToInstall.
 CloseApplications=yes
 RestartApplications=no
 
@@ -63,16 +62,35 @@ Name: "{autodesktop}\Dash"; Filename: "{app}\Dash.exe"; Tasks: desktopicon; AppU
 #define Run "Software\Microsoft\Windows\CurrentVersion\Run"
 Root: HKCU; Subkey: "{#Run}"; ValueName: "Dash"; ValueType: string; ValueData: """{app}\Dash.exe"" --hidden"; Tasks: startup
 Root: HKCU; Subkey: "{#Run}"; ValueName: "Dash"; ValueType: none; Flags: dontcreatekey uninsdeletevalue
+; What Task Manager remembers about that switch.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueName: "Dash"; ValueType: none; Flags: dontcreatekey uninsdeletevalue
 
 [Run]
 Filename: "{app}\Dash.exe"; Description: "Open Dash"; Flags: nowait postinstall skipifsilent
 
 [Code]
+{ Asks a running Dash to close, and waits until it has. }
+procedure CloseDash;
+var
+  Code: Integer;
+begin
+  if FileExists(ExpandConstant('{app}\Dash.exe')) then
+    Exec(ExpandConstant('{app}\Dash.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  CloseDash;
+  Result := '';
+end;
+
 { Settings, documents and speech files stay unless the person asks to remove them. }
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Data: String;
 begin
+  if Step = usUninstall then
+    CloseDash;
   if Step <> usPostUninstall then
     Exit;
   Data := ExpandConstant('{localappdata}\Dash');
