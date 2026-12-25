@@ -6,7 +6,7 @@ Item {
     id: root
     property string kind: "resume"
     implicitHeight: 168
-    FileDialog { id: files; title: "Choose files for Dash"; fileMode: FileDialog.OpenFiles; nameFilters: ["Documents (*.pdf *.docx *.txt *.md *.csv *.py *.js *.ts *.java *.cpp *.c *.cs *.go *.rs *.sql *.html *.css *.json)", "Everything (*)"]; onAccepted: Docs.add(selectedFiles, root.kind) }
+    FileDialog { id: files; title: "Choose files for Dash"; fileMode: FileDialog.OpenFiles; nameFilters: ["Documents (" + Docs.types.map(t => "*" + t).join(" ") + ")", "Everything (*)"]; onAccepted: Docs.add(selectedFiles, root.kind) }
     DropArea { id: drop; anchors.fill: parent; keys: ["text/uri-list"]; onDropped: event => { Docs.add(event.urls, root.kind); event.accept() } }
     Rectangle {
         anchors.fill: parent
@@ -31,7 +31,11 @@ Item {
         spacing: 12
         visible: Docs.busy !== ""
         Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Reading " + Docs.busy; kind: "strong"; elide: Text.ElideMiddle; maximumLineCount: 1 }
-        Progress { width: parent.width; value: Docs.progress }
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; text: "It stays on this computer."; kind: "small" }
+        Progress { width: parent.width; value: Docs.progress; unknown: Docs.progress < 0.03 }
+        Item {
+            width: parent.width; height: 32
+            Txt { anchors.verticalCenter: parent.verticalCenter; width: parent.width - halt.width - 10; text: "The file stays on this computer."; kind: "small" }
+            Push { id: halt; anchors.right: parent.right; small: true; text: "Stop"; icon: "square"; onClicked: Docs.cancel() }
+        }
     }
 }
