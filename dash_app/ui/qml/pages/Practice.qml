@@ -75,7 +75,7 @@ Scroll {
             model: [...page.general, ...(Coach.own.length ? ["Yours"] : []), ...(page.deeper ? [...page.technical, ""] : [])]
             Pill { required property string modelData; text: modelData === "Yours" ? "Your questions" : modelData || "All topics"; chosen: Coach.topic === modelData; enabled: !page.working; onClicked: Coach.pick(modelData) }
         }
-        Pill { visible: !page.deeper; text: "Programming topics"; icon: "code"; onClicked: page.deeper = true }
+        Pill { visible: !page.deeper; text: "Programming"; icon: "code"; onClicked: page.deeper = true }
         Pill { text: "Add your own"; icon: "plus"; open: page.adding; onClicked: { page.asking = false; page.adding = !page.adding; if (page.adding) { page.following = null; page.glideTo(0) } } }
     }
     Fold { width: parent.width; open: page.adding && !Coach.mock; OwnQuestions { width: parent.width; onAdded: { page.adding = false; page.glideTo(0) } } }
@@ -204,21 +204,30 @@ Scroll {
             Txt { id: mine; property bool all: false; width: parent.width; text: Coach.answer; color: Theme.c.soft; maximumLineCount: all ? 1000 : 3; elide: Text.ElideRight }
             Push { visible: mine.truncated || mine.all; x: -12; small: true; kind: "ghost"; text: mine.all ? "Show less" : "Show all of it"; icon: mine.all ? "chevron-up" : "chevron-down"; onClicked: mine.all = !mine.all }
         }
-        Repeater {
-            model: [["worked", "What worked", "check", "brand"], ["improve", "What to change", "pencil", "warm"], ["try", "Try saying", "message-circle", "brand"]]
-            Rise {
-                id: part
-                required property var modelData
-                required property int index
-                width: parent.width; order: index * 2; shown: page.judged
-                visible: !!Coach.feedback[modelData[0]]
-                Panel {
-                    width: part.width
-                    Chip { id: chip; name: part.modelData[2]; tone: part.modelData[3] === "warm" ? Theme.c.warmInk : Theme.c.brand }
-                    Column {
-                        x: 40; width: parent.width - 40; spacing: 3
-                        Txt { text: part.modelData[1]; kind: "strong" }
-                        Txt { width: parent.width; text: Coach.feedback[part.modelData[0]] ?? ""; color: Theme.c.soft; font.italic: part.index === 2 }
+        Frame {
+            width: parent.width; title: "How it went"; icon: "messages-square"
+            foot: Coach.phase === "feedback" && Coach.question.cover ? "A strong answer covers " + Coach.question.cover.replace(/^[A-Z](?=[a-z ])/, one => one.toLowerCase()) + "." : ""
+            Column {
+                width: parent.width
+                Repeater {
+                    model: [["worked", "What worked", "check", "brand"], ["improve", "What to change", "pencil", "warm"], ["try", "Try saying", "message-circle", "brand"]]
+                    Rise {
+                        id: part
+                        required property var modelData
+                        required property int index
+                        width: parent.width; order: index * 2; shown: page.judged
+                        visible: !!Coach.feedback[modelData[0]]
+                        Item {
+                            width: part.width; height: told.height + 30
+                            Rectangle { visible: part.index > 0; x: 16; width: parent.width - 32; height: 1; color: Theme.c.line; opacity: 0.75 }
+                            Chip { x: 16; y: 16; name: part.modelData[2]; tone: part.modelData[3] === "warm" ? Theme.c.warmInk : Theme.c.brand }
+                            Column {
+                                id: told
+                                x: 56; y: 15; width: parent.width - 76; spacing: 3
+                                Txt { text: part.modelData[1]; kind: "strong" }
+                                Txt { width: parent.width; text: Coach.feedback[part.modelData[0]] ?? ""; color: Theme.c.soft; font.italic: part.index === 2 }
+                            }
+                        }
                     }
                 }
             }
@@ -226,19 +235,10 @@ Scroll {
         // After the cards, so nothing jumps while the feedback is still arriving.
         Rise {
             width: parent.width; order: 6; shown: Coach.phase === "feedback"; visible: shown
-            Column {
-                width: parent.width; spacing: 12
-                Column {
-                    visible: !!Coach.question.cover
-                    width: parent.width; spacing: 3
-                    Txt { text: "A strong answer covers"; kind: "label"; color: Theme.c.faint }
-                    Txt { width: parent.width; text: Coach.question.cover ?? ""; color: Theme.c.soft }
-                }
-                Row {
-                    spacing: 9
-                    Push { text: "Next question"; kind: "main"; next: true; onClicked: Coach.next() }
-                    Push { text: "Answer it again"; icon: "rotate-ccw"; onClicked: Coach.again() }
-                }
+            Row {
+                spacing: 9
+                Push { text: "Next question"; kind: "main"; next: true; onClicked: Coach.next() }
+                Push { text: "Answer it again"; icon: "rotate-ccw"; onClicked: Coach.again() }
             }
         }
     }
