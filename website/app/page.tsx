@@ -33,7 +33,7 @@ export default function Home() {
       <Price />
       <Right />
       <section className="wrap grid gap-10 border-t border-line pt-[clamp(76px,10vw,148px)] pb-[clamp(76px,10vw,148px)] lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
-        <div><Words className="h-two">Questions people ask.</Words><p className="lead mt-4">Search all of them, or ask a person.</p><p className="mt-6"><Button href="/questions/" next>See every question</Button></p></div>
+        <div><Words className="h-two">Questions people ask.</Words><p className="lead mt-4">Search all of them, or ask the maker.</p><p className="mt-6"><Button href="/questions/" next>See every question</Button></p></div>
         <Ask all={QUESTIONS} first={FIRST} />
       </section>
       <Close />

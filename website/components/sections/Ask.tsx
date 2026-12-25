@@ -6,7 +6,7 @@ import { Button, LinkPill } from '@/components/ui/Button'
 import { SearchBox } from '@/components/ui/Field'
 import { Empty } from '@/components/ui/Show'
 import { hold, useWhere } from '@/lib/motion'
-import { REPO } from '@/lib/site'
+import { useFeedback } from '@/lib/feedback'
 import type { Question } from '@/lib/questions'
 
 const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, '')
@@ -27,6 +27,7 @@ function One({ ask, answer, links, open, onTurn }: Question & { open: boolean; o
 /** Searches every question, even the ones that are not listed at first. */
 export function Ask({ all, first }: { all: Question[]; first?: string[] }) {
   const [words, setWords] = useState(''), [open, setOpen] = useState(first?.[0] ?? all[0].ask), terms = plain(words).split(' ').filter(Boolean)
+  const link = useFeedback()
   const found = terms.length ? all.filter(q => terms.every(term => plain(`${q.ask} ${q.answer} ${q.keys ?? ''}`).includes(term))) : first ? all.filter(q => first.includes(q.ask)) : all
   const groups = first || terms.length ? [''] : [...new Set(all.map(q => q.group))]
   const side = !first && !terms.length, names = [...new Set(all.map(q => q.group))], here = useWhere(names.map(slug)), number = Math.max(0, names.findIndex(name => slug(name) === here))
@@ -41,8 +42,8 @@ export function Ask({ all, first }: { all: Question[]; first?: string[] }) {
           <ul>{found.filter(q => !group || q.group === group).map(q => <One key={q.ask} {...q} open={open === q.ask} onTurn={() => setOpen(open === q.ask ? '' : q.ask)} />)}</ul>
         </div>
       ))}
-      {!found.length && <Empty title={`Nothing about “${words.length > 48 ? `${words.slice(0, 48)}…` : words}”`} note="Ask it on GitHub and a person will answer."><Button size="small" href={`${REPO}/issues/new?title=${encodeURIComponent(words.slice(0, 200))}`}>Ask this question</Button></Empty>}
-      <Rise className="mt-8 flex flex-wrap items-center gap-4"><Button href={`${REPO}/issues`} icon={MessageCircleQuestionMark}>Ask a person</Button><span className="text-[0.94rem] text-soft">Opens on GitHub. You need a free account to write there.</span></Rise>
+      {!found.length && <Empty title={`Nothing about “${words.length > 48 ? `${words.slice(0, 48)}…` : words}”`} note="Try fewer words, or ask the maker."><Button size="small" href={link('problem')}>Ask the maker</Button></Empty>}
+      <Rise className="mt-8 flex flex-wrap items-center gap-4"><Button href={link('problem')} icon={MessageCircleQuestionMark}>Ask the maker</Button><span className="text-[0.94rem] text-soft">Opens the feedback page. No account needed.</span></Rise>
       </div>
     </div>
   )

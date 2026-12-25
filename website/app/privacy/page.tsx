@@ -11,7 +11,7 @@ export default function Page() {
     <>
       <PageTop title="What goes where.">Your voice never leaves your computer. The written question, and the notes that fit it, go to the AI company you pick.</PageTop>
       <Privacy />
-      <End title="Something still unclear?" text="Search the questions, or ask a person on GitHub."><Button href="/questions/" kind="main" size="large" next>Search the questions</Button></End>
+      <End title="Something still unclear?" text="Search the questions, or ask the maker."><Button href="/questions/" kind="main" size="large" next>Search the questions</Button></End>
     </>
   )
 }
