@@ -36,7 +36,7 @@ def drop_damaged(folder: Path, what: str = "") -> int:
 
 
 def _open(file: "Path | str", schema: str) -> sqlite3.Connection:
-    database = sqlite3.connect(file, check_same_thread=False, timeout=2)
+    database = sqlite3.connect(file, check_same_thread=False, timeout=1)
     try:
         database.execute("PRAGMA foreign_keys=ON")
         database.execute("PRAGMA secure_delete=ON")  # what is deleted is also wiped from the file
@@ -50,9 +50,13 @@ def _open(file: "Path | str", schema: str) -> sqlite3.Connection:
         raise
 
 
+# Busy, locked, not allowed, read-only, disk fault, full, and out of reach.
+_FINE = {3, 5, 6, 8, 10, 13, 14}
+
+
 def _in_use(error: sqlite3.Error) -> bool:
-    """Busy, read-only or out of reach. The file itself is fine."""
-    return any(word in str(error).lower() for word in ("locked", "readonly", "unable to open", "disk"))
+    """Something is in the way, but the file itself is fine."""
+    return (getattr(error, "sqlite_errorcode", None) or 0) & 0xFF in _FINE
 
 
 def open_database(file: Path, schema: str) -> sqlite3.Connection:

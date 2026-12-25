@@ -31,8 +31,11 @@ def setup() -> logging.Logger:
     logger = logging.getLogger("dash")
     if logger.handlers:
         return logger
-    handler = RotatingFileHandler(
-        paths.logs_dir() / "dash.log", maxBytes=512_000, backupCount=2, encoding="utf-8")
+    try:
+        handler: logging.Handler = RotatingFileHandler(
+            paths.logs_dir() / "dash.log", maxBytes=512_000, backupCount=2, encoding="utf-8")
+    except OSError:  # Dash says why when it opens, and that must not depend on a log
+        handler = logging.NullHandler()
     handler.setFormatter(_RedactingFormatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)

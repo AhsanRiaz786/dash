@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 
 
-def data_dir() -> Path:
+def place() -> Path:
+    """The data folder, whether it is there yet or not."""
     override = os.environ.get("DASH_HOME", "").strip()
     if override:
         root = Path(override)
@@ -21,6 +22,11 @@ def data_dir() -> Path:
         root = Path.home() / "Library" / "Application Support" / "Dash"
     else:
         root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "dash"
+    return root
+
+
+def data_dir() -> Path:
+    root = place()
     root.mkdir(parents=True, exist_ok=True)
     return root
 
@@ -33,6 +39,11 @@ def sub_dir(name: str) -> Path:
 
 def own_questions_file() -> Path:
     return data_dir() / "my-questions.json"
+
+
+def waiting_file() -> Path:
+    """Names of documents that still have to be read."""
+    return data_dir() / "waiting.json"
 
 
 def settings_file() -> Path:
