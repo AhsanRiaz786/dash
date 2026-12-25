@@ -2,7 +2,8 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Popover } from 'radix-ui'
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { GLIDE, useStill } from '@/lib/motion'
 import { IconButton } from './Button'
 import { BOX, edge } from './Field'
@@ -16,25 +17,36 @@ export function Calendar({ value, onPick, marks = [], earliest }: { value?: Date
   const [shown, setShown] = useState(() => value ?? new Date()), group = useId(), still = useStill(), grid = useRef<HTMLDivElement>(null)
   const first = new Date(shown.getFullYear(), shown.getMonth(), 1), lead = (first.getDay() + 6) % 7
   const days = Array.from({ length: 42 }, (_, i) => new Date(shown.getFullYear(), shown.getMonth(), 1 - lead + i)).filter((_, i, all) => i < 35 || all[35].getMonth() === shown.getMonth())
-  const turn = (by: number) => setShown(new Date(shown.getFullYear(), shown.getMonth() + by, 1))
+  // A page made yesterday must not decide what today is, so the month is drawn in the browser.
+  const here = useSyncExternalStore(() => () => {}, () => true, () => false)
   const today = new Date(), closed = (day: Date) => !!earliest && day < earliest && !same(day, earliest)
   const inMonth = (day: Date) => day.getMonth() === shown.getMonth(), stop = days.find(d => inMonth(d) && same(d, value)) ?? days.find(d => inMonth(d) && !closed(d)) ?? first
   const from = earliest ?? new Date(today.getFullYear() - 1, today.getMonth(), 1), until = new Date(today.getFullYear() + 1, today.getMonth() + 1, 0)
+  const ends = [first <= from, new Date(shown.getFullYear(), shown.getMonth() + 1, 1) > until]
+  const turn = (by: 1 | -1) => { if (!ends[by > 0 ? 1 : 0]) setShown(new Date(shown.getFullYear(), shown.getMonth() + by, 1)) }
   const keys = (event: KeyboardEvent, day: Date) => {
-    const by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[event.key]
-    if (!by) return
+    const week = (day.getDay() + 6) % 7, by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7, Home: -week, End: 6 - week, PageUp: 0, PageDown: 0 }[event.key]
+    if (by === undefined) return
     event.preventDefault()
-    const to = new Date(day.getFullYear(), day.getMonth(), day.getDate() + by)
+    let to = new Date(day.getFullYear(), day.getMonth(), day.getDate() + by)
+    if (event.key.startsWith('Page')) {
+      const month = day.getMonth() + (event.key === 'PageUp' ? -1 : 1)
+      to = new Date(day.getFullYear(), month, Math.min(day.getDate(), new Date(day.getFullYear(), month + 1, 0).getDate()))
+    }
+    // The long jumps stop at the first and the last day that can be chosen.
+    if (!event.key.startsWith('Arrow')) { if (closed(to)) to = earliest!; if (to > until) to = until }
     if (closed(to) || to > until) return
-    if (to.getMonth() !== shown.getMonth()) setShown(new Date(to.getFullYear(), to.getMonth(), 1))
-    requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-day="${to.toDateString()}"]`)?.focus())
+    // Drawn at once, so that a held key never lands on the page in between.
+    if (to.getMonth() !== shown.getMonth()) flushSync(() => setShown(new Date(to.getFullYear(), to.getMonth(), 1)))
+    grid.current?.querySelector<HTMLElement>(`[data-day="${to.toDateString()}"]`)?.focus()
   }
+  if (!here) return <div aria-hidden className="h-[280px] w-[308px] max-w-full" />
   return (
     <div className="w-[308px] max-w-full">
       <div className="flex items-center justify-between pb-2">
-        <IconButton icon={ChevronLeft} label="Earlier month" size={36} disabled={first <= from} onClick={() => turn(-1)} />
+        <IconButton icon={ChevronLeft} label="Earlier month" size={36} aria-disabled={ends[0]} onClick={() => turn(-1)} />
         <p aria-live="polite" className="font-[600]">{month.format(shown)}</p>
-        <IconButton icon={ChevronRight} label="Later month" size={36} disabled={new Date(shown.getFullYear(), shown.getMonth() + 1, 1) > until} onClick={() => turn(1)} />
+        <IconButton icon={ChevronRight} label="Later month" size={36} aria-disabled={ends[1]} onClick={() => turn(1)} />
       </div>
       <div className="grid grid-cols-7 text-center text-[0.78rem] text-faint" aria-hidden>{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => <span key={d} className="py-1.5">{d}</span>)}</div>
       <div ref={grid} key={shown.getMonth()} role="group" aria-label={month.format(shown)} className="appear isolate grid grid-cols-7">
@@ -54,26 +66,27 @@ export function Calendar({ value, onPick, marks = [], earliest }: { value?: Date
   )
 }
 
-const PANEL = 'pop z-50 rounded-[18px] border border-line bg-panel p-4 text-ink shadow-[0_22px_50px_-20px_rgb(0_0_0/0.4)]'
+const PANEL = 'pop z-50 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-[18px] border border-line bg-panel p-4 text-ink shadow-[0_22px_50px_-20px_rgb(0_0_0/0.4)]'
 
-export function DatePicker({ value, onPick, label, error, earliest }: { earliest?: Date; value?: Date; onPick: (day: Date) => void; label: string; error?: string }) {
+/** `id` names the button. A message about it carries the same id with `-wrong` behind it. */
+export function DatePicker({ id, value, onPick, label, error, earliest }: { id?: string; earliest?: Date; value?: Date; onPick: (day: Date) => void; label: string; error?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger aria-label={label} className={`inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge(error)}`}><CalendarDays size={17} className="text-faint" />{value ? long.format(value) : 'Pick a day'}</Popover.Trigger>
-      <Popover.Portal><Popover.Content aria-label={label} onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-day][tabindex="0"]')?.focus() }} sideOffset={8} align="start" className={PANEL}><Calendar value={value} earliest={earliest} onPick={day => { onPick(day); setOpen(false) }} /></Popover.Content></Popover.Portal>
+      <Popover.Trigger id={id} aria-label={`${label}: ${value ? long.format(value) : 'not chosen'}`} aria-describedby={error && id ? `${id}-wrong` : undefined} className={`inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge(error)}`}><CalendarDays size={17} className="text-faint" />{value ? long.format(value) : 'Pick a day'}</Popover.Trigger>
+      <Popover.Portal><Popover.Content aria-label={label} onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-day][tabindex="0"]')?.focus({ preventScroll: true }) }} sideOffset={8} collisionPadding={10} align="start" className={PANEL}><Calendar value={value} earliest={earliest} onPick={day => { onPick(day); setOpen(false) }} /></Popover.Content></Popover.Portal>
     </Popover.Root>
   )
 }
 
-const TIMES = Array.from({ length: 24 }, (_, i) => `${String(8 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+export const TIMES = Array.from({ length: 24 }, (_, i) => `${String(8 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 export function TimePicker({ value, onPick, label, after = '' }: { value: string; onPick: (time: string) => void; label: string; after?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger aria-label={label} className={`tnum inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge()}`}><Clock size={17} className="text-faint" />{value || 'Pick a time'}</Popover.Trigger>
+      <Popover.Trigger aria-label={`${label}: ${value || 'not chosen'}`} className={`tnum inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge()}`}><Clock size={17} className="text-faint" />{value || 'Pick a time'}</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content aria-label={label} sideOffset={8} align="start" className={PANEL}>
+        <Popover.Content aria-label={label} sideOffset={8} collisionPadding={10} align="start" className={PANEL}>
           <div className="grid max-h-60 grid-cols-4 gap-1.5 overflow-y-auto">
             {TIMES.map(time => <button key={time} type="button" aria-pressed={time === value} disabled={time <= after} onClick={() => { onPick(time); setOpen(false) }} className={`tnum h-9 w-[62px] rounded-[10px] text-[0.9rem] transition active:scale-90 disabled:opacity-35 ${time === value ? 'bg-brand text-over' : 'hover:bg-sunk'}`}>{time}</button>)}
           </div>
