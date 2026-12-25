@@ -14,7 +14,7 @@ import { Mark } from './Mark'
 import { Button, IconButton } from './ui/Button'
 import { Sheet } from './ui/Over'
 
-const ICONS: Record<string, LucideIcon> = { AudioLines, Crop, FileText, MessagesSquare, ListChecks, CircleHelp, Sparkle }
+const ICONS: Record<string, LucideIcon> = { AudioLines, Crop, FileText, MessagesSquare, ListChecks, CircleHelp, Sparkle, Download }
 
 function Row({ item, on, onEnter }: { item: NavItem; on: boolean; onEnter: () => void }) {
   const Icon = ICONS[item.icon], still = useStill()
@@ -96,18 +96,18 @@ export function Nav() {
         <div className="ml-auto flex items-center gap-1">
           <span className="hidden sm:block"><ThemeButton /></span>
           {OUT && <span className="hidden lg:block"><Button href={REPO} kind="ghost" size="small">Source</Button></span>}
-          <Button href="/download/" kind="main" icon={Download} size="small" className="h-10! rounded-[13px]!">Get Dash</Button>
+          <Button href={OUT ? '/download/' : '/practice/'} kind="main" icon={OUT ? Download : MessagesSquare} size="small" className="h-10! rounded-[13px]!">{OUT ? 'Get Dash' : 'Practise now'}</Button>
           <IconButton icon={MenuIcon} label="Open the menu" size={44} className="md:hidden" onClick={() => setOpen(true)} aria-expanded={open} />
         </div>
       </div>
       <Sheet open={open} onOpen={setOpen} title="Menu" side="full">
         <nav aria-label="Pages" className="flex flex-1 flex-col">
-          {[{ title: 'What it does', href: '/features/' }, { title: 'Practice', href: '/practice/' }, { title: 'Privacy', href: '/privacy/' }, { title: 'Set up Dash', href: '/setup/' }, { title: 'Questions', href: '/questions/' }, { title: 'What’s new', href: '/whats-new/' }].map(({ title, href }, i) => (
+          {[{ title: 'What it does', href: '/features/' }, { title: 'Practice', href: '/practice/' }, { title: 'Privacy', href: '/privacy/' }, { title: 'Set up Dash', href: '/setup/' }, { title: 'Questions', href: '/questions/' }, { title: 'What’s new', href: '/whats-new/' }, { title: 'Get Dash', href: '/download/' }].map(({ title, href }, i) => (
             <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={path === href ? 'page' : undefined} className="appear flex items-center justify-between border-b border-line py-4 font-display text-[1.7rem] font-[600] tracking-[-0.03em] active:text-brand aria-[current]:text-brand" style={{ '--i': i + 1 } as React.CSSProperties}>{title}<ChevronRight size={22} className="text-faint" /></Link>
           ))}
           <div className="mt-auto grid gap-3 pt-10">
             <div className="flex items-center justify-between text-soft"><span>Colours</span><ThemeButton /></div>
-            <Button href="/download/" kind="main" size="large" icon={Download} onClick={() => setOpen(false)}>Get Dash</Button>
+            <Button href={OUT ? '/download/' : '/practice/'} kind="main" size="large" icon={OUT ? Download : MessagesSquare} onClick={() => setOpen(false)}>{OUT ? 'Get Dash' : 'Practise now'}</Button>
             {OUT ? <Button href={REPO} size="large">See the source</Button> : <NotOut className="justify-self-center" />}
           </div>
         </nav>

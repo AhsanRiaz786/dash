@@ -1,3 +1,5 @@
+import { OUT } from '@/lib/release'
+
 // The few facts and addresses the whole site shares.
 export const REPO = 'https://github.com/m-faizananwar/dash'
 export const AUTHOR = { name: 'Muhammad Faizan Anwar', url: 'https://github.com/m-faizananwar' }
@@ -27,6 +29,7 @@ export const NAV: { title: string; href: string; items?: NavItem[] }[] = [
   {
     title: 'Help', href: '/setup/',
     items: [
+      { href: '/download/', title: 'Get Dash', line: OUT ? 'For Windows and Mac.' : 'Not out yet. See how to be told.', icon: 'Download' },
       { href: '/setup/', title: 'Set up Dash', line: 'From download to first answer.', icon: 'ListChecks' },
       { href: '/questions/', title: 'Questions', line: 'Search, or ask a person.', icon: 'CircleHelp' },
       { href: '/whats-new/', title: 'What’s new', line: 'Every change, in plain words.', icon: 'Sparkle' },
