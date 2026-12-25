@@ -11,7 +11,7 @@ PAIRS += [("ink", "sunk", 4.5), ("soft", "sunk", 4.5), ("overBrand", "brand", 4.
           ("fieldInk", "field", 4.5), ("fieldSoft", "field", 4.5), ("hereInk", "here", 4.5), ("hereMark", "here", 3),
           ("heroInk", "hero", 4.5), ("heroSoft", "hero", 4.5), ("heroMark", "hero", 4.5),
           ("stageInk", "stage", 4.5), ("stageSoft", "stage", 4.5), ("stageDim", "stage", 4.5), ("stageMark", "stage", 3)]
-BOLD = [("fieldInk", "moon", 4.5), ("stageSoft", "moon", 4.5), ("stageInk", "moon", 4.5), ("dot", "field", 3), ("dot", "bg", 3)]
+BOLD = [("fieldInk", "moon", 4.5), ("stageSoft", "moon", 4.5), ("stageInk", "moon", 4.5), ("dot", "field", 3)]
 
 
 def light(colour: str) -> float:

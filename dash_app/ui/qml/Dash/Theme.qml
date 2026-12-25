@@ -11,7 +11,7 @@ QtObject {
     property var painter: null           // the window that spreads the new colour
     onWantedChanged: if (painter) painter(); else shown = wanted
     Component.onCompleted: shown = wanted
-    readonly property var looks: ({ light: day, dark: night, signature: signature })
+    readonly property var looks: ({ light: day, dark: night, signature: signature, cute: cute, festive: festive })
     readonly property Look c: looks[shown] ?? day
     readonly property bool dark: c.dark
     readonly property Look plain: dark ? night : day      // for the answer window, which stays quiet
@@ -26,7 +26,7 @@ QtObject {
     readonly property string display: "Roundo Variable"
     readonly property string text: "Inter Tight"
     readonly property string mono: "Geist Mono"
-    readonly property int radius: 14
+    readonly property int radius: c.plump ? 20 : 14
 
     readonly property Look day: Look {
         dark: false; bg: "#F3F3F4"; panel: "#FBFBFC"; raised: "#FFFFFF"; sunk: "#E8E8EB"; tray: "#EFEFF1"
@@ -51,5 +51,26 @@ QtObject {
         here: "#2B130A"; hereInk: "#FFF5EC"; hereMark: "#FF9A6B"; moon: "#FFEBDC"; dot: "#2B130A"
         glow: "#FFC7A6"; hero: "#2B130A"; heroLine: "#472617"; stage: "#FF6A2B"; stageInk: "#2B130A"
         stageSoft: "#3F1C0E"; stageDim: "#4A200B"; stageMark: "#2B130A"; stageLine: "#D9531B"
+    }
+    readonly property Look cute: Look {
+        dark: false; bold: true; plump: true; bg: "#FFF8F2"; panel: "#FFFEFC"; raised: "#FFFFFF"; sunk: "#FCE6DA"
+        tray: "#FFEEE4"; line: "#F6D8C8"; ink: "#3B1A12"; soft: "#6A4337"; faint: "#79513F"; brand: "#B5400E"
+        overBrand: "#FFFFFF"; tint: "#FFE0D0"; warm: "#FF8A5C"; warmInk: "#8A3414"; warmTint: "#FFE9DD"
+        cool: "#4B78B0"; good: "#1F7348"; bad: "#AE1F50"; badTint: "#FDE3EA"; topLight: "#FFFFFF"
+        shade: "#1F3B1A12"; field: "#FFC9AD"; fieldInk: "#3B1A12"; fieldSoft: "#5A2D20"; fieldLine: "#FFC9AD"
+        here: "#FFFFFF"; hereInk: "#3B1A12"; hereMark: "#B5400E"; moon: "#FFF1E6"; dot: "#B5400E"
+        glow: "#FFD9C4"; hero: "#4A2419"; heroInk: "#FFF3EA"; heroSoft: "#E3C9BD"; heroMark: "#FFB08A"; heroLine: "#6A3A2B"
+        stage: "#FFC9AD"; stageInk: "#3B1A12"; stageSoft: "#5A2D20"; stageDim: "#63362A"; stageMark: "#A03A0C"; stageLine: "#F4B394"
+    }
+    // Success is teal and trouble is amber here, so neither can be mistaken for the green and red around them.
+    readonly property Look festive: Look {
+        dark: false; bold: true; bg: "#FBF6EC"; panel: "#FFFEFB"; raised: "#FFFFFF"; sunk: "#EFE6D3"
+        tray: "#F4ECDC"; line: "#E2D6BE"; ink: "#17281F"; soft: "#45564B"; faint: "#566459"; brand: "#A3203C"
+        overBrand: "#FFF8EE"; tint: "#F7E6C4"; warm: "#E5AE43"; warmInk: "#74480A"; warmTint: "#FBEFD6"
+        cool: "#2C6390"; good: "#17657A"; bad: "#8A4300"; badTint: "#FBE3CC"; topLight: "#FFFFFF"
+        shade: "#1F17281F"; field: "#1D4A38"; fieldInk: "#FBF1E1"; fieldSoft: "#D9E4D8"; fieldLine: "#1D4A38"
+        here: "#FBF1E1"; hereInk: "#17281F"; hereMark: "#A3203C"; moon: "#A3203C"; dot: "#EDB84F"
+        glow: "#F3DDB0"; hero: "#12352A"; heroInk: "#FBF1E1"; heroSoft: "#BFD0C4"; heroMark: "#F2C465"; heroLine: "#2A5644"
+        stage: "#1D4A38"; stageInk: "#FBF1E1"; stageSoft: "#D9E4D8"; stageDim: "#B9CBBF"; stageMark: "#EDB84F"; stageLine: "#2F6350"
     }
 }

@@ -4,6 +4,6 @@ import QtQuick
 SpringAnimation {
     property bool lively: false
     spring: lively ? 5 : 4.6
-    damping: lively ? 0.27 : 0.43
+    damping: lively ? 0.27 : Theme.c.plump ? 0.34 : 0.43
     mass: lively ? 0.62 : 0.7
 }

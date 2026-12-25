@@ -4,6 +4,7 @@ import QtQuick
 QtObject {
     property bool dark: false
     property bool bold: false            // a theme with coloured fields and one large circle
+    property bool plump: false           // rounder, softer, and a button gives when it is pressed
     property color bg; property color panel; property color raised; property color sunk; property color tray; property color line
     property color ink; property color soft; property color faint
     property color brand; property color overBrand: "#FFFFFF"; property color tint

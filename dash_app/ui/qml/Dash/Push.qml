@@ -27,7 +27,12 @@ Item {
     implicitHeight: small ? 32 : 40
     opacity: enabled || off ? 1 : 0.6
     activeFocusOnTab: true
-    scale: down ? 0.965 : 1
+    readonly property int round: pal.plump ? height / 2 : 11
+    scale: down && !pal.plump ? 0.965 : 1
+    // A plump button is squeezed flat and springs back.
+    property real squeeze: down && pal.plump ? 1 : 0
+    Behavior on squeeze { enabled: Theme.motion; Spring { lively: true } }
+    transform: Scale { origin { x: root.width / 2; y: root.height / 2 } xScale: 1 + root.squeeze * 0.03; yScale: 1 - root.squeeze * 0.1 }
     Behavior on scale {
         enabled: Theme.motion
         NumberAnimation { duration: root.down ? 90 : 320; easing.type: root.down ? Easing.OutQuad : Easing.OutBack; easing.overshoot: 2.2 }
@@ -47,11 +52,11 @@ Item {
         if (keyDown && !event.isAutoRepeat) { keyDown = false; event.accepted = true; press() }
     }
 
-    FocusRing { target: root; radius: 11 }
+    FocusRing { target: root; radius: root.round }
     Rectangle {
         id: face
         anchors.fill: parent
-        radius: 11
+        radius: root.round
         color: root.off ? root.pal.sunk : root.fills[root.kind]
         border.width: root.kind === "plain" || root.off ? 1 : 0
         border.color: root.pal.line
@@ -64,7 +69,7 @@ Item {
         }
         Rectangle {
             visible: !root.off && (root.kind === "main" || root.kind === "warm" || root.kind === "plain")
-            x: 10; y: 1; width: parent.width - 20; height: 1
+            x: Math.max(10, root.round * 0.8); y: 1; width: parent.width - x * 2; height: 1
             color: root.kind === "plain" ? root.pal.topLight : "#FFFFFF"
             opacity: root.kind === "plain" ? 0.9 : 0.28
         }
