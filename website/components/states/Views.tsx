@@ -1,6 +1,7 @@
 'use client'
-import { AudioLines, Bell, Copy, FileText, History, MessagesSquare, Pencil, Settings, Trash2 } from '@/components/icons'
+import { AudioLines, Bell, Copy, FileText, History, MessagesSquare, Mic, Pencil, Search, Settings, Square, Trash2 } from '@/components/icons'
 import { useState } from 'react'
+import { Ball, Doing, Ring, VoiceLight, WorkLight, WORKS } from '@/components/product/Lights'
 import { Overlay } from '@/components/product/Overlay'
 import { Roll } from '@/components/Roll'
 import { Button } from '@/components/ui/Button'
@@ -39,6 +40,18 @@ export function Views() {
         <Row name="Charts" wide><div className="grid gap-6 md:grid-cols-2"><Bars label="Questions answered this week" data={ROUNDS} /><Line label="Words in each answer" points={ROUNDS.map(r => ({ ...r, value: r.value * 12 + 40 }))} /></div></Row>
         <Row name="Calendar" wide><div className="max-w-sm"><Calendar value={day} onPick={setDay} /></div></Row>
         <Row name="Rolling number"><span className="tnum font-display text-[2.6rem] font-[600] leading-none"><Roll value={count} /></span><Button onClick={() => setCount(count + 37)}>Add some</Button></Row>
+      </Group>
+      <Group id="lights" title="While Dash hears and works">
+        <Row name="A voice screen" wide><div className="deep grid grid-cols-2 gap-4 rounded-[20px] p-4 lg:grid-cols-4">{([['idle', 'At rest', 0], ['listening', 'Listening', 0], ['listening', 'Hearing a voice', undefined], ['processing', 'Working on it', 0]] as const).map(([state, name, level]) => <As key={name} state={name} className="justify-items-center"><Ring state={state} level={level} size={170} /></As>)}</div></Row>
+        <Row name="A voice is heard" wide><div className="flex flex-wrap items-center gap-5">
+          <div className="pane relative isolate h-[104px] w-[371px] max-w-full bg-panel"><VoiceLight on /><p className="absolute left-3.5 top-5 text-[14px] leading-4 text-soft">Tell me about a time you</p><span className="chip round absolute! bottom-[13px] right-[13px]"><Mic size={16} /></span></div>
+          <div className="pane relative isolate flex h-11 w-[149px] items-center rounded-full! bg-panel"><VoiceLight on pill corner={22} /><Mic size={16} className="ml-[13px]" /><span className="tnum ml-5 text-[13px] font-medium leading-4 text-soft">0:12</span><span className="chip absolute! right-[7px] top-[7px] h-[30px]! w-[30px] min-w-0! p-0!"><Square size={10} solid /></span></div>
+        </div></Row>
+        <Row name="Longer work" wide><div className="flex flex-wrap items-start gap-5">
+          <div className="pane relative isolate w-[371px] max-w-full bg-panel px-5 pb-5 pt-[18px]"><WorkLight on /><Doing busy work="solving" className="text-[13px] leading-4">Reading your answer</Doing><ul className="mt-6 grid gap-5">{['What worked', 'What to change', 'Try saying'].map(text => <li key={text} className="flex items-center gap-3 text-[14px] leading-4"><i aria-hidden className="mx-[5px] size-1.5 shrink-0 rounded-full bg-faint" />{text}</li>)}</ul></div>
+          <div className="pane relative isolate flex h-[42px] w-[366px] max-w-full items-center gap-2.5 bg-panel px-[13px] text-[15px] leading-[18px] text-soft"><WorkLight on along /><Search size={20} className="opacity-40" />Refund after three weeks</div>
+        </div></Row>
+        <Row name="Kinds of work" wide><div className="grid grid-cols-4 gap-4 lg:grid-cols-8">{WORKS.map(work => <As key={work} state={work} className="justify-items-center"><Ball work={work} size={64} /><Ball work={work} /></As>)}</div></Row>
       </Group>
       <Group id="app" title="App pieces">
         <Row name="Sidebar and tab bar" wide><div className="grid items-end gap-6 md:grid-cols-2"><Sidebar label="Pages" places={PLACES} value={place} onPick={setPlace} /><TabBar label="Pages on a phone" places={PLACES} value={place} onPick={setPlace} /></div></Row>
