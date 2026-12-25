@@ -5,7 +5,7 @@ import Dash
 // Press once. The line hears a question and opens into an answer.
 Story {
     id: s
-    one: "#28427C"; two: "#4A74BE"; three: "#B4D8FF"
+    one: "#2B140C"; two: "#8A3413"; three: "#FFB48A"
     path: [[0.05, 80, 282], [0.18, 274, 266], [0.34, 274, 266], [0.52, 430, 284]]
     presses: [[0.21, 0.26]]
     lines: [[0, "Press once to listen"], [0.29, "Someone asks a question"], [0.56, "Your answer opens"]]

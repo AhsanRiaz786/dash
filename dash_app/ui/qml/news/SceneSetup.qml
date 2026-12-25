@@ -7,10 +7,9 @@ Story {
     one: "#A63A0E"; two: "#EA5F22"; three: "#FFC9A8"
     path: [[0.05, 450, 282], [0.20, 160, 176], [0.30, 160, 176], [0.46, 372, 176], [0.62, 372, 176], [0.80, 440, 284]]
     presses: [[0.22, 0.27], [0.49, 0.54]]
-    lines: [[0, "Paste your key here"], [0.36, "Then press Test"], [0.60, "It works, and it's saved"]]
+    lines: [[0, "Paste your key here"], [0.36, "Then press Test and save"], [0.60, "It works, and it's saved"]]
     heat: ease(0.5, 0.6) * (1 - ease(0.76, 0.92))
     readonly property int dots: Math.round(ramp(0.25, 0.37) * 16)
-    Puff { x: 366; y: 50 + 50 * (1 - s.pop(0.58)); opacity: s.ease(0.57, 0.6); size: 88; looks: false; mode: "success" }
     Story.Slab {
         x: 50; y: 116; width: 420; height: 122; radius: 24
         Rectangle {
@@ -29,4 +28,5 @@ Story {
             Icon { anchors.centerIn: parent; name: "check"; size: 28; color: "#FFFFFF"; scale: s.pop(0.6) }
         }
     }
+    Puff { x: 366; y: 44 + 40 * (1 - s.pop(0.58)); opacity: s.ease(0.57, 0.6); size: 88; looks: false; rim: !Theme.c.bold; mode: "success" }
 }

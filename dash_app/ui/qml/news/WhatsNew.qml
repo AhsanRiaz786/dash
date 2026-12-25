@@ -5,9 +5,9 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneSetup.qml", title: "Set up by pressing buttons", text: "Paste your key and press Test. Dash keeps it in your computer's password store." },
+        { scene: "SceneSetup.qml", title: "Set up by pressing buttons", text: "Paste your key and press Test and save. It goes into your computer's password store." },
         { scene: "SceneListen.qml", title: "One press to listen", text: "Press Start listening, and answers open at the edge of your screen. In an interview, ask first." },
-        { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Questions about you are answered with your real experience." },
+        { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Only the parts that fit a question go to your AI account." },
         { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, press Record and answer. Dash tells you what worked and what to change." }]
     property int at: 0
     property real pos: 0                // where the row is, in cards

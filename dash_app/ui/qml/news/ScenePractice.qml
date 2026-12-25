@@ -11,7 +11,7 @@ Story {
     heat: ease(0.24, 0.36) * (1 - ease(0.54, 0.7))
     readonly property bool on: t >= 0.24 && t < 0.55
     readonly property int count: Math.floor(Math.max(0, Math.min(1, (t - 0.24) / 0.31)) * 24)
-    Puff { x: 372; y: 20 + 46 * (1 - s.pop(0.02)); size: 88; looks: false; mode: s.t < 0.24 ? "idle" : s.on ? "listening" : s.t < 0.62 ? "thinking" : "success" }
+    Puff { x: 372; y: 20 + 46 * (1 - s.pop(0.02)); size: 88; looks: false; rim: !Theme.c.bold; mode: s.t < 0.24 ? "idle" : s.on ? "listening" : s.t < 0.62 ? "thinking" : "success" }
     Story.Slab {
         x: 80; y: 86; width: 360; height: 104; radius: 26
         Row {

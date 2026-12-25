@@ -57,7 +57,6 @@ Item {
         anchors.fill: parent; visible: Theme.c.bold
         Rectangle { anchors.fill: parent; color: root.deep ? Theme.c.here : Theme.c.moon }
         Rectangle { x: parent.width - width * 0.72; y: parent.height - height * (0.42 + 0.08 * root.heat); width: parent.width * 0.618; height: width; radius: width / 2; color: root.deep ? Theme.c.moon : Theme.c.glow }
-        Rectangle { x: 60; y: 46; width: 20; height: 20; radius: 10; color: Theme.c.dot }
         Rectangle {
             // The wave that leaves the finger.
             readonly property real grown: root.last ? Math.min(1, (root.t - root.last[0]) * root.length / 1.1) : 0
