@@ -247,3 +247,36 @@ def test_a_lost_microphone_is_opened_again_or_explained(settings, monkeypatch, r
     if problems:
         assert "Desk microphone" in problems[0].message and problems[0].fix
     session.stop()
+
+
+def test_mac_capture_tries_again_and_leaves_nothing_running(monkeypatch):
+    from dash_app.system import mac_sound
+
+    monkeypatch.setattr(mac_sound, "capture_available", lambda: True)
+    monkeypatch.setattr(mac_sound.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(mac_sound, "_ATTEMPTS", 3)
+    capture, stop, builds = mac_sound.SystemAudioCapture(), threading.Event(), []
+    stop.wait = lambda _seconds=None: stop.is_set()
+
+    def build():
+        builds.append(1)
+        capture._started = len(builds) == 1
+        capture._last_block_ts = -100.0  # nothing has arrived for a long time
+        return capture._started
+
+    capture._build_and_start = build
+    capture._stop_event = stop
+    build()
+    capture._watchdog_loop()
+    assert capture.lost and len(builds) == 4  # the first start and three more attempts
+    capture._stream, capture._started = "stream", True
+    capture._ended("an older stream", mac_sound._STOPPED_BY_PERSON)
+    assert not capture.stopped_by_person
+    capture._ended("stream", mac_sound._STOPPED_BY_PERSON)
+    capture._watchdog_loop()
+    assert capture.stopped_by_person and len(builds) == 4
+
+
+def test_mac_shortcuts_leave_the_common_ones_alone():
+    taken = {"Cmd+Shift+G", "Cmd+Shift+H", "Cmd+Shift+/", "Ctrl+Cmd+F", "Ctrl+Cmd+Q", "Ctrl+Cmd+Space"}
+    assert not taken & {chord.replace("Ctrl+Alt", "Ctrl+Cmd") for chord, _env in spec.HOTKEYS.values()}

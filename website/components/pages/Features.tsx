@@ -10,8 +10,8 @@ import { useSystem } from '@/lib/platform'
 const PARTS: [string, LucideIcon, string][] = [['live', AudioLines, 'Hears the question'], ['anywhere', Crop, 'Reads what you point at'], ['documents', FileText, 'Knows your notes'], ['overlay', PanelTop, 'Stays out of your way'], ['shortcuts', Keyboard, 'Shortcuts']]
 
 const KEYS: [string, string, string][] = [
-  ['Start or stop listening', 'Ctrl Alt L', '⌘ ⇧ L'], ['Ask about the selected text', 'Ctrl Alt G', '⌘ ⇧ G'], ['Ask about a part of the screen', 'Ctrl Alt I', '⌘ ⇧ I'], ['Ask about the whole screen', 'Ctrl Alt 9', '⌘ ⇧ 9'],
-  ['Earlier answer', 'Ctrl Alt ←', '⌃ ⌘ ←'], ['Later answer', 'Ctrl Alt →', '⌃ ⌘ →'], ['Keep answers open', 'Ctrl Alt P', '⌃ ⌘ P'], ['Show or hide the answer window', 'Ctrl Alt H', '⌘ ⇧ H'], ['Start a new topic', 'Ctrl Alt X', '⌘ ⇧ X'], ['Show this list', 'Ctrl Alt /', '⌘ ⇧ /'],
+  ['Start or stop listening', 'Ctrl Alt L', '⌃ ⌘ L'], ['Ask about the selected text', 'Ctrl Alt G', '⌃ ⌘ G'], ['Ask about a part of the screen', 'Ctrl Alt I', '⌃ ⌘ I'], ['Ask about the whole screen', 'Ctrl Alt 9', '⌃ ⌘ 9'],
+  ['Earlier answer', 'Ctrl Alt ←', '⌃ ⌘ ←'], ['Later answer', 'Ctrl Alt →', '⌃ ⌘ →'], ['Keep answers open', 'Ctrl Alt P', '⌃ ⌘ P'], ['Show or hide the answer window', 'Ctrl Alt H', '⌃ ⌘ H'], ['Start a new topic', 'Ctrl Alt X', '⌃ ⌘ X'], ['Show this list', 'Ctrl Alt /', '⌃ ⌘ /'],
 ]
 
 const Top = ({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) => (

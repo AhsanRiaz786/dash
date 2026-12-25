@@ -10,9 +10,9 @@ with macOS 13 or newer before publishing.
    must appear in both lists. Open Dash again after the screen permission.
 3. Sound: choose Computer sound, press Check and play a video. The ring must bend with the voice.
    Choose Microphone, press Check and answer the system's question. The ring must bend again.
-4. Press ⌘⇧L in another app, play a question, and wait for the answer in the answer window.
-5. Select text in Safari and press ⌘⇧G. The answer must match, and the clipboard must be unchanged.
-6. Press ⌘⇧I and drag a box, then ⌘⇧9 for the whole screen, on each display you have.
+4. Press ⌃⌘L in another app, play a question, and wait for the answer in the answer window.
+5. Select text in Safari and press ⌃⌘G. The answer must match, and the clipboard must be unchanged.
+6. Press ⌃⌘I and drag a box, then ⌃⌘9 for the whole screen, on each display you have.
 7. Tap ⌘ twice. The last answer must come back. Type ⌘C, ⌘V quickly. It must not.
 8. Put another app in full screen. The answer window must stay above it without taking the keyboard.
 9. Settings, Answer window: turn "Show the answer window to others" off and on, and look at a screen recording.

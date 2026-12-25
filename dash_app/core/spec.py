@@ -12,7 +12,7 @@ from typing import Any, Optional, Tuple
 
 _MAC = sys.platform == "darwin"
 # Ctrl+Alt is free in most Windows apps; the Windows key is reserved by the system.
-_MOD = "Cmd+Shift" if _MAC else "Ctrl+Alt"
+_MOD = "Ctrl+Cmd" if _MAC else "Ctrl+Alt"  # the Mac already uses Shift and Command with most letters
 
 
 @dataclass(frozen=True)
@@ -125,9 +125,9 @@ HOTKEYS = {
     "text": (f"{_MOD}+G", "HOTKEY_TEXT"),
     "region": (f"{_MOD}+I", "HOTKEY_IMAGE"),
     "screen": (f"{_MOD}+9", "HOTKEY_SCREENSHOT"),
-    "back": ("Ctrl+Cmd+Left" if _MAC else f"{_MOD}+Left", "HOTKEY_BACK"),
-    "forward": ("Ctrl+Cmd+Right" if _MAC else f"{_MOD}+Right", "HOTKEY_FORWARD"),
-    "pin": ("Ctrl+Cmd+P" if _MAC else f"{_MOD}+P", "HOTKEY_PIN"),
+    "back": (f"{_MOD}+Left", "HOTKEY_BACK"),
+    "forward": (f"{_MOD}+Right", "HOTKEY_FORWARD"),
+    "pin": (f"{_MOD}+P", "HOTKEY_PIN"),
     "hide": (f"{_MOD}+H", "HOTKEY_HIDE"),
     "help": (f"{_MOD}+/", "HOTKEY_HELP"),
     "clear": (f"{_MOD}+X", "HOTKEY_CLEAR"),

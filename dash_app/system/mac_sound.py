@@ -195,11 +195,19 @@ def _make_classes():
         )
 
     class _SCKStreamDelegate(NSObject):
-        """Minimal SCStreamDelegate — logs if the stream stops on its own."""
+        """SCStreamDelegate — reports a stream that stops on its own."""
+
+        def initWithCallback_(self, on_stop):
+            self = objc.super(_SCKStreamDelegate, self).init()
+            if self is None:
+                return None
+            self._on_stop = on_stop
+            return self
 
         def stream_didStopWithError_(self, stream, error):
             try:
                 _log.warning(f"Stream stopped with error: {error}")
+                self._on_stop(stream, int(error.code()) if error is not None else 0)
             except Exception:  # noqa: BLE001
                 pass
 
@@ -217,9 +225,15 @@ _PERMISSION_HINT = (
 )
 
 
+_STOPPED_BY_PERSON = -3817  # SCStreamErrorUserStopped: "Stop Sharing" in the menu bar
+_ATTEMPTS = 6               # restarts in a row without any sound before giving up
+
+
 class SystemAudioCapture:
     """
     Feeds mono float32 samples and their rate to `on_block`.
+
+    `stopped_by_person` and `lost` say why nothing arrives any more.
     """
 
     def __init__(self) -> None:
@@ -235,7 +249,9 @@ class SystemAudioCapture:
         self._stop_event: Optional[threading.Event] = None
         self._stopping = False
         self._last_block_ts = 0.0
-        self._restart_lock = threading.Lock()
+        self._arrived = False          # a block came in since the last start
+        self.stopped_by_person = False
+        self.lost = False
 
     # -- shareable content (async → sync with a run-loop pump + timeout) -----
     def _get_first_display(self, timeout: float = 5.0):
@@ -293,6 +309,7 @@ class SystemAudioCapture:
         # Wrap on_block so every delivered buffer refreshes the liveness clock.
         def _tracked(samples, rate):
             self._last_block_ts = time.monotonic()
+            self._arrived = True
             on_block(samples, rate)
 
         self._on_block = _tracked
@@ -338,18 +355,19 @@ class SystemAudioCapture:
             config.setHeight_(2)
             config.setMinimumFrameInterval_(cm.CMTimeMake(1, 1))  # ~1 fps
 
-            self._delegate = DelegateCls.alloc().init()
-            self._stream = sck.SCStream.alloc().initWithFilter_configuration_delegate_(
+            self._delegate = DelegateCls.alloc().initWithCallback_(self._ended)
+            stream = sck.SCStream.alloc().initWithFilter_configuration_delegate_(
                 content_filter, config, self._delegate
             )
-            if self._stream is None:
+            if stream is None:
                 _log.warning("Failed to create SCStream.")
                 return False
+            self._stream = stream
 
             self._output = OutputCls.alloc().initWithBlockCallback_(self._on_block)
             self._queue = _make_dispatch_queue(b"dash.sck.audio")
 
-            ok, add_err = self._stream.addStreamOutput_type_sampleHandlerQueue_error_(
+            ok, add_err = stream.addStreamOutput_type_sampleHandlerQueue_error_(
                 self._output, sck.SCStreamOutputTypeAudio, self._queue, None
             )
             if not ok:
@@ -365,13 +383,18 @@ class SystemAudioCapture:
                     start_err["error"] = error
                 started.set()
 
-            self._stream.startCaptureWithCompletionHandler_(_start_handler)
+            stream.startCaptureWithCompletionHandler_(_start_handler)
             if not started.wait(timeout=10.0):
                 _log.warning("startCapture timed out.")
                 return False
             if start_err:
                 _log.warning(f"startCapture failed: {start_err['error']}")
                 _log.warning(_PERMISSION_HINT)
+                return False
+            if self._over():
+                # Somebody pressed Stop while this was starting, so nothing may stay behind.
+                stream.stopCaptureWithCompletionHandler_(lambda error: None)
+                self._teardown_stream()
                 return False
 
             self._started = True
@@ -386,34 +409,48 @@ class SystemAudioCapture:
     def _watchdog_loop(self) -> None:
         """
         SCK delivers audio buffers continuously (even during silence), so a gap
-        in delivery means the stream died. Restart it when that happens, until
-        the app is stopping.
+        in delivery means the stream died. Restart it when that happens, a little
+        later each time, until sound arrives, the app stops, or it is hopeless.
         """
-        stall = 3.0
-        while self._stop_event is not None and not self._stop_event.is_set() and not self._stopping:
-            self._stop_event.wait(1.0)
-            if self._stopping or (self._stop_event and self._stop_event.is_set()):
+        stall, tries = 3.0, 0
+        while not self._over():
+            self._stop_event.wait(min(1.0 + tries, 6.0))
+            if self._over() or self.stopped_by_person:
                 break
-            if not self._started:
+            if self._started and time.monotonic() - self._last_block_ts <= stall:
+                tries = 0 if self._arrived else tries
                 continue
-            if time.monotonic() - self._last_block_ts > stall:
-                _log.warning(f"No audio for {stall:.0f}s — stream died, restarting capture ...")
-                self._restart()
+            if tries >= _ATTEMPTS:
+                _log.warning("Giving up after %d restarts.", tries)
+                self.lost = True
+                break
+            tries += 1
+            _log.warning("The stream died, restarting capture (attempt %d) ...", tries)
+            self._restart()
+
+    def _over(self) -> bool:
+        return self._stopping or self._stop_event is None or self._stop_event.is_set()
+
+    def _ended(self, stream, code: int) -> None:
+        """The system ended the stream. Only the one in use counts."""
+        if stream != self._stream:
+            return
+        self._started = False
+        if code == _STOPPED_BY_PERSON:
+            self.stopped_by_person = True
 
     def _restart(self) -> None:
-        with self._restart_lock:
-            if self._stopping or (self._stop_event and self._stop_event.is_set()):
-                return
-            self._teardown_stream()
-            # Brief settle before rebuilding (window-server connection recovery).
-            time.sleep(0.4)
-            if self._stopping or (self._stop_event and self._stop_event.is_set()):
-                return
-            if self._build_and_start():
-                self._last_block_ts = time.monotonic()
-                _log.warning("Capture restarted")
-            else:
-                _log.warning("Restart attempt failed — watchdog will retry.")
+        self._teardown_stream()
+        # Brief settle before rebuilding (window-server connection recovery).
+        time.sleep(0.4)
+        if self._over():
+            return
+        self._arrived = False
+        if self._build_and_start():
+            self._last_block_ts = time.monotonic()
+            _log.warning("Capture restarted")
+        else:
+            _log.warning("Restart attempt failed — watchdog will retry.")
 
     def _teardown_stream(self) -> None:
         """Best-effort teardown of a (possibly already-dead) stream."""
