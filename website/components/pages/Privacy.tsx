@@ -1,12 +1,10 @@
 'use client'
 import { AppWindow, AudioLines, FileText, KeyRound, Laptop, MessageCircle, Mic, Scan, Send, Target, UserRound, type IconType } from '@/components/icons'
 import { useState } from 'react'
-import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Rise, Words } from '@/components/Rise'
 import { CopyButton, LinkPill } from '@/components/ui/Button'
 import { Segments, Toggle } from '@/components/ui/Choice'
 import { Tag } from '@/components/ui/Show'
-import { useSystem } from '@/lib/platform'
 import { OUT } from '@/lib/release'
 import { source } from '@/lib/site'
 
@@ -74,12 +72,12 @@ function Sent() {
 }
 
 function OnDisk() {
-  const mac = useSystem() === 'mac', folder = mac ? '~/Library/Application Support/Dash' : '%LOCALAPPDATA%\\Dash'
+  const folder = '%LOCALAPPDATA%\\Dash'
   const files: [string, string][] = [['dash.db', 'History and the index of your documents'], ['settings.json', 'Every setting, never a key'], ['my-questions.json', 'Practice questions you added'], ['documents', "Dash's copies of the files you added"], ['models', 'The speech files, about 240 MB'], ['logs', 'Technical messages, never a question or an answer']]
   return (
     <section className="band wrap">
-      <div className="flex flex-wrap items-end justify-between gap-6"><div><Words className="h-two">One folder holds it all.</Words><Rise className="lead mt-4 max-w-2xl">Delete it and Dash forgets everything. Remove your keys in Dash first, because those are kept by your system.</Rise></div><SystemSwitch /></div>
-      <Rise className="card mt-8 flex flex-wrap items-center justify-between gap-4 p-4 pl-6"><div><code className="break-all font-mono text-[0.95rem]">{folder}</code><p className="mt-0.5 text-[0.92rem] text-soft">{mac ? 'In Finder, press Go, then Go to Folder, and paste this.' : 'Paste this into the address bar at the top of a File Explorer window.'}</p></div><CopyButton text={folder} label="Copy the path" /></Rise>
+      <Words className="h-two">One folder holds it all.</Words><Rise className="lead mt-4 max-w-2xl">Delete it and Dash forgets everything. Remove your keys in Dash first, because Windows keeps those.</Rise>
+      <Rise className="card mt-8 flex flex-wrap items-center justify-between gap-4 p-4 pl-6"><div><code className="break-all font-mono text-[0.95rem]">{folder}</code><p className="mt-0.5 text-[0.92rem] text-soft">Paste this into the address bar at the top of a File Explorer window.</p></div><CopyButton text={folder} label="Copy the path" /></Rise>
       <Rise as="dl" className="mt-4 grid gap-x-12 md:grid-cols-2">{files.map(([name, what]) => <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-line py-3.5"><dt>{what}</dt><dd className="font-mono text-[0.86rem] text-faint">{name}</dd></div>)}</Rise>
     </section>
   )
@@ -101,7 +99,7 @@ export const Privacy = () => (
         </div>
         <div>
           <Words className="h-two">Others can see it when you share.</Words>
-          <Rise className="mt-8 flex gap-4 border-t border-line pt-5"><AppWindow size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-balance text-soft">Assume that others can see the answer window when you share or record your screen. A setting on the Mac keeps it out of some recordings, but not out of monitoring software. Dash does not hide from it.</p></Rise>
+          <Rise className="mt-8 flex gap-4 border-t border-line pt-5"><AppWindow size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-balance text-soft">Assume that others can see the answer window when you share or record your screen. Dash does not hide from monitoring software.</p></Rise>
           <Rise i={1} className="mt-6 flex gap-4 border-t border-line pt-5"><AudioLines size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-balance text-soft">Dash writes down questions other people ask. In some places everyone has to agree to that. Tell them, and check the law where you are.</p></Rise>
         </div>
       </div>

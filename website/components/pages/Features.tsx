@@ -2,16 +2,14 @@
 import { AudioLines, Crop, FileText, Keyboard, PanelTop, SlidersHorizontal, type IconType } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { Draw, Find, Playground, Sure } from '@/components/pages/Demos'
-import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Rise, Words } from '@/components/Rise'
 import { LinkPill } from '@/components/ui/Button'
-import { useSystem } from '@/lib/platform'
 
 const PARTS: [string, IconType, string][] = [['live', AudioLines, 'Hears the question'], ['anywhere', Crop, 'Reads what you point at'], ['documents', FileText, 'Knows your notes'], ['overlay', PanelTop, 'Stays out of your way'], ['shortcuts', Keyboard, 'Shortcuts']]
 
-const KEYS: [string, string, string][] = [
-  ['Start or stop listening', 'Ctrl Alt L', '⌃ ⌘ L'], ['Ask about the selected text', 'Ctrl Alt G', '⌃ ⌘ G'], ['Ask about a part of the screen', 'Ctrl Alt I', '⌃ ⌘ I'], ['Ask about the whole screen', 'Ctrl Alt 9', '⌃ ⌘ 9'],
-  ['Earlier answer', 'Ctrl Alt ←', '⌃ ⌘ ←'], ['Later answer', 'Ctrl Alt →', '⌃ ⌘ →'], ['Keep answers open', 'Ctrl Alt P', '⌃ ⌘ P'], ['Show or hide the answer window', 'Ctrl Alt H', '⌃ ⌘ H'], ['Start a new topic', 'Ctrl Alt X', '⌃ ⌘ X'], ['Show this list', 'Ctrl Alt /', '⌃ ⌘ /'],
+const KEYS: [string, string][] = [
+  ['Start or stop listening', 'Ctrl Alt L'], ['Ask about the selected text', 'Ctrl Alt G'], ['Ask about a part of the screen', 'Ctrl Alt I'], ['Ask about the whole screen', 'Ctrl Alt 9'],
+  ['Earlier answer', 'Ctrl Alt ←'], ['Later answer', 'Ctrl Alt →'], ['Keep answers open', 'Ctrl Alt P'], ['Show or hide the answer window', 'Ctrl Alt H'], ['Start a new topic', 'Ctrl Alt X'], ['Show this list', 'Ctrl Alt /'],
 ]
 
 const Top = ({ icon: Icon, title, children }: { icon: IconType; title: string; children: ReactNode }) => (
@@ -21,7 +19,6 @@ const Facts = ({ items, className = '' }: { items: [string, string][]; className
 
 /** What Dash does. Each part can be tried right here. */
 export function Features() {
-  const mac = useSystem() === 'mac'
   return (
     <>
       <div className="wrap appear flex flex-wrap gap-2 pb-4">{PARTS.map(([id, icon, label]) => <LinkPill key={id} icon={icon} href={`#${id}`}>{label}</LinkPill>)}</div>
@@ -55,12 +52,9 @@ export function Features() {
       </section>
       <section id="shortcuts">
         <div className="band wrap">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div><Words className="h-two">Ten shortcuts, all yours to change.</Words><Rise className="lead mt-4">They work in any app. Dash tells you when another program already uses one.</Rise></div>
-            <SystemSwitch />
-          </div>
+          <Words className="h-two">Ten shortcuts, all yours to change.</Words><Rise className="lead mt-4">They work in any app. Dash tells you when another program already uses one.</Rise>
           <Rise as="dl" className="mt-9 grid gap-x-12 md:grid-cols-2">
-            {KEYS.map(([name, windows, apple]) => <div key={name} className="flex items-center justify-between gap-4 border-t border-line py-3.5"><dt className="flex items-center gap-3"><Keyboard size={17} className="text-faint" />{name}</dt><dd className="flex shrink-0 gap-1">{(mac ? apple : windows).split(' ').map(key => <kbd key={key}>{key}</kbd>)}</dd></div>)}
+            {KEYS.map(([name, keys]) => <div key={name} className="flex items-center justify-between gap-4 border-t border-line py-3.5"><dt className="flex items-center gap-3"><Keyboard size={17} className="text-faint" />{name}</dt><dd className="flex shrink-0 gap-1">{keys.split(' ').map(key => <kbd key={key}>{key}</kbd>)}</dd></div>)}
           </Rise>
           <Rise className="mt-10 flex items-start gap-4 border-t border-line pt-8"><SlidersHorizontal size={20} className="mt-1 shrink-0 text-brand" /><p className="max-w-2xl text-soft"><strong className="font-[600] text-ink">Make it yours.</strong> Colours, corner, text size, answer length, models, how long Dash waits, what it remembers: each setting changes at once, and every group can be reset.</p></Rise>
         </div>

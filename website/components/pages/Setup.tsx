@@ -1,30 +1,23 @@
 'use client'
 import { Check, FileText, Headphones, KeyRound, Keyboard, PackageOpen, Play, type IconType } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
-import { SystemSwitch } from '@/components/pages/SystemSwitch'
+import { Warning } from '@/components/pages/Warning'
 import { Shot, type ShotName } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
 import { Button, LinkPill } from '@/components/ui/Button'
 import { Segments } from '@/components/ui/Choice'
 import { useWhere } from '@/lib/motion'
-import { useSystem } from '@/lib/platform'
 import { PROVIDERS } from '@/lib/site'
 
 const Steps = ({ items }: { items: string[] }) => <ol className="mt-5 grid gap-3">{items.map((text, i) => <li key={text} className="appear flex gap-3.5" style={{ '--i': i } as React.CSSProperties}><span className="tnum mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-tint text-[0.82rem] font-[650] text-warm-ink">{i + 1}</span><span>{text}</span></li>)}</ol>
 
-function Open() {
-  const system = useSystem()
-  return (
-    <>
-      <p className="text-balance text-soft">Your computer asks you once, because Dash has no paid certificate yet. It asks this about every new app without one. It does not mean that something is wrong.</p>
-      <div className="mt-5"><SystemSwitch /></div>
-      <Steps key={system} items={system === 'windows'
-        ? ['Double-click the file you downloaded.', 'A blue window says “Windows protected your PC”. Press More info.', 'Press Run anyway, then Install. Dash needs no administrator.']
-        : ['Open the file you downloaded and drag Dash to Applications.', 'Open Dash. macOS says it cannot check it. Press Done.', 'Open System Settings, Privacy & Security, scroll down and press Open Anyway.']} />
-      <p className="mt-5 text-[0.95rem] text-soft">Only do this for a file from <a className="link" href="/download/">our download page</a>.</p>
-    </>
-  )
-}
+const Open = () => (
+  <>
+    <p className="mb-7 max-w-xl text-balance text-soft">Windows asks you once, because Dash has no paid certificate yet. It asks this about every new app without one. It does not mean that something is wrong.</p>
+    <Warning />
+    <p className="mt-6 text-[0.95rem] text-soft">No file yet? It is on <a className="link" href="/download/">our download page</a>.</p>
+  </>
+)
 
 const KEYS: Record<string, string[]> = {
   Groq: ['Open the Groq key page and sign in. It is free.', 'Press Create API Key, give it any name, and copy the key.', 'Paste it into Dash and press Test and save.'],
@@ -44,20 +37,12 @@ function Key({ who, setWho }: { who: string; setWho: (who: string) => void }) {
   )
 }
 
-const Sound = () => {
-  const mac = useSystem() === 'mac'
-  return (
-    <>
-      <Steps items={['Choose Computer sound for calls and videos, or Microphone for people in the room.', 'Press Check and play something. The line moves when Dash hears it.']} />
-      {mac && <p className="mt-5 rounded-[14px] border border-line bg-panel px-4 py-3 text-[0.95rem] text-soft"><strong className="font-[600] text-ink">On a Mac,</strong> allow Screen and system audio when macOS asks, then open Dash once more. Apple requires that for any app that hears the computer.</p>}
-    </>
-  )
-}
+const Sound = <Steps items={['Choose Computer sound for calls and videos, or Microphone for people in the room.', 'Press Check and play something. The line moves when Dash hears it.']} />
 
 const PARTS: { id: string; icon: IconType; title: string; body: ReactNode; shot?: ShotName; alt?: string }[] = [
   { id: 'open', icon: PackageOpen, title: 'Open the installer', body: <Open /> },
   { id: 'key', icon: KeyRound, title: 'Choose who answers', body: null, shot: 'step-key', alt: 'The step in Dash where a key is pasted and tested' },
-  { id: 'sound', icon: Headphones, title: 'Choose what it hears', body: <Sound />, shot: 'step-sound', alt: 'The step in Dash that checks the sound' },
+  { id: 'sound', icon: Headphones, title: 'Choose what it hears', body: Sound, shot: 'step-sound', alt: 'The step in Dash that checks the sound' },
   { id: 'notes', icon: FileText, title: 'Tell it about you', body: <Steps items={['Drop in your résumé or notes. PDF, Word, text and code all work.', 'Write a line about yourself and what you are preparing for.', 'Or skip this. You can add them later under Documents.']} />, shot: 'step-notes', alt: 'The step in Dash where notes are added' },
   { id: 'controls', icon: Keyboard, title: 'Learn three shortcuts', body: <Steps items={['Read where answers appear: a small window at the edge of your screen.', 'Try the three shortcuts: listen, ask about selected text, and hide.', 'If one is taken by another app, click it and press new keys.']} />, shot: 'step-controls', alt: 'The step in Dash that shows where answers appear' },
   { id: 'try', icon: Play, title: 'Ask your first question', body: <Steps items={['Press one of the example questions. The answer opens at the edge of your screen.', 'Press Open Dash, then Start listening.', 'Play a video with a question in it. Dash answers when the question ends.']} />, shot: 'step-try', alt: 'The last step in Dash with a first answer' },
@@ -78,7 +63,7 @@ export function Setup() {
           <section key={id} id={id} className="border-t border-line py-12 first:border-0 first:pt-0 sm:py-16">
             <Rise className="flex items-center gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-brand/14 text-brand"><Icon size={23} /></span><span className="text-[0.95rem] text-faint">{i ? `Step ${i} of ${PARTS.length - 1} in the app` : 'Before the first step'}</span></Rise>
             <div className={`mt-5 grid gap-10 ${shot ? 'md:grid-cols-[1fr_1fr]' : ''}`}>
-              <div className="max-w-xl"><Words className="h-two">{title}</Words><div className="mt-4">{id === 'key' ? <Key who={who} setWho={setWho} /> : body}</div></div>
+              <div className={shot ? 'max-w-xl' : 'max-w-4xl'}><Words className="h-two">{title}</Words><div className="mt-4">{id === 'key' ? <Key who={who} setWho={setWho} /> : body}</div></div>
               {shot && <Rise i={2} className="max-w-[460px]"><Shot close key={who} name={id === 'key' ? PICTURES[who] : shot} alt={alt!} className={id === 'key' ? 'appear' : ''} /></Rise>}
             </div>
           </section>
