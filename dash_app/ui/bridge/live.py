@@ -14,22 +14,23 @@ from dash_app.engine.answers import stays_here
 from dash_app.engine.providers import NAMES
 from dash_app.engine.session import Session
 from dash_app.ui.bridge.base import Bridge, problem
+from dash_app.ui.prose import safe
 
 _CODE = re.compile(r"```([\w+#.-]*)\n?(.*?)(?:```|\Z)", re.DOTALL)
 
 
 def pieces(text: str) -> List[dict]:
-    """Split an answer into prose and code, including a code block still being written."""
+    """Split an answer into prose, which is safe to draw, and code, also while it is still being written."""
     out, end = [], 0
     for match in _CODE.finditer(text):
         before = text[end:match.start()].strip()
         if before:
-            out.append({"code": False, "text": before, "language": ""})
+            out.append({"code": False, "text": safe(before), "language": ""})
         out.append({"code": True, "text": match.group(2).rstrip(), "language": match.group(1)})
         end = match.end()
     after = text[end:].strip()
     if after:
-        out.append({"code": False, "text": after, "language": ""})
+        out.append({"code": False, "text": safe(after), "language": ""})
     return out
 
 
