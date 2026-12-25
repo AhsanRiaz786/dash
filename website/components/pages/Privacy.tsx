@@ -101,8 +101,8 @@ export const Privacy = () => (
         </div>
         <div>
           <Words className="h-two">Others can see it when you share.</Words>
-          <Rise className="mt-8 flex gap-4 border-t border-line pt-5"><AppWindow size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-soft">Assume that others can see the answer window when you share or record your screen. A setting on the Mac keeps it out of some recordings, but not out of monitoring software. Dash does not hide from it.</p></Rise>
-          <Rise i={1} className="mt-6 flex gap-4 border-t border-line pt-5"><AudioLines size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-soft">Dash writes down questions other people ask. In some places everyone has to agree to that. Tell them, and check the law where you are.</p></Rise>
+          <Rise className="mt-8 flex gap-4 border-t border-line pt-5"><AppWindow size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-balance text-soft">Assume that others can see the answer window when you share or record your screen. A setting on the Mac keeps it out of some recordings, but not out of monitoring software. Dash does not hide from it.</p></Rise>
+          <Rise i={1} className="mt-6 flex gap-4 border-t border-line pt-5"><AudioLines size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-balance text-soft">Dash writes down questions other people ask. In some places everyone has to agree to that. Tell them, and check the law where you are.</p></Rise>
         </div>
       </div>
     </section>

@@ -91,7 +91,8 @@
   body { font-family: var(--font-sans); font-size: 17px; line-height: 1.55; overflow-x: clip; }
   h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.028em; line-height: 1.04; text-wrap: balance; }
   h3, h4 { letter-spacing: -0.015em; line-height: 1.2; }
-  p, li, dd { text-wrap: pretty; }
+  p, li { text-wrap: pretty; }
+  dd, .lead { text-wrap: balance; }
   button, summary, [role='tab'], [role='menuitem'], label { cursor: pointer; }
   button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
   ::selection { background: var(--warm); color: #260e03; }
