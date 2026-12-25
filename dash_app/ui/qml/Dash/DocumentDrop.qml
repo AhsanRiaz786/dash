@@ -16,25 +16,36 @@ Item {
         scale: drop.containsDrag ? 1.01 : 1
         Behavior on scale { NumberAnimation { duration: Theme.ms(220); easing.type: Easing.OutBack } }
     }
-    Column {
+    Row {
         anchors.centerIn: parent
-        spacing: 13
-        visible: !Docs.busy
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; text: drop.containsDrag ? "Let go to add" : "Drop your résumé or notes here"; kind: "strong"; wrapMode: Text.NoWrap }
-        Push { anchors.horizontalCenter: parent.horizontalCenter; text: "Choose files"; icon: "upload"; onClicked: files.open() }
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; text: "PDF, Word, text and code"; kind: "small"; wrapMode: Text.NoWrap }
-    }
-    Column {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 60, 340)
-        spacing: 12
-        visible: Docs.busy !== ""
-        Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Reading " + Docs.busy; kind: "strong"; elide: Text.ElideMiddle; maximumLineCount: 1 }
-        Progress { width: parent.width; value: Docs.progress; unknown: Docs.progress < 0.03 }
+        spacing: 22
+        Puff { id: puff; size: 88; anchors.verticalCenter: parent.verticalCenter; mode: Docs.busy ? "thinking" : drop.containsDrag ? "listening" : "idle" }
         Item {
-            width: parent.width; height: 32
-            Txt { anchors.verticalCenter: parent.verticalCenter; width: parent.width - halt.width - 10; text: "The file stays on this computer."; kind: "small" }
-            Push { id: halt; anchors.right: parent.right; small: true; text: "Stop"; icon: "square"; onClicked: Docs.cancel() }
+            width: Docs.busy ? Math.min(root.width - puff.width - 82, 340) : ask.width; height: 112
+            anchors.verticalCenter: parent.verticalCenter
+            Column {
+                id: ask
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 11
+                opacity: Docs.busy ? 0 : 1; visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
+                Txt { text: drop.containsDrag ? "Let go to add" : "Drop your résumé or notes here"; kind: "strong"; wrapMode: Text.NoWrap }
+                Push { text: "Choose files"; icon: "upload"; onClicked: files.open() }
+                Txt { text: "PDF, Word, text and code"; kind: "small"; wrapMode: Text.NoWrap }
+            }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width; spacing: 11
+                opacity: Docs.busy ? 1 : 0; visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
+                Txt { width: parent.width; text: "Reading " + Docs.busy; kind: "strong"; elide: Text.ElideMiddle; maximumLineCount: 1 }
+                Progress { width: parent.width; value: Docs.progress; unknown: Docs.progress < 0.03 }
+                Item {
+                    width: parent.width; height: 32
+                    Txt { anchors.verticalCenter: parent.verticalCenter; width: parent.width - halt.width - 10; text: "The file stays on this computer."; kind: "small" }
+                    Push { id: halt; anchors.right: parent.right; small: true; text: "Stop"; icon: "square"; onClicked: Docs.cancel() }
+                }
+            }
         }
     }
 }
