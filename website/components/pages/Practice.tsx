@@ -100,7 +100,7 @@ export function Practice({ bank }: { bank: Bank }) {
             <Rise as="ol" className="mt-6 grid gap-2.5 text-soft">{['Paste the job description', 'Answer 3, 5 or 8 questions out loud', 'Read what worked and what to change'].map(text => <li key={text} className="flex gap-3"><ChevronRight size={19} className="mt-1 shrink-0 text-warm" />{text}</li>)}</Rise>
             <Rise><Plan /></Rise>
           </div>
-          <Rise i={2}><Shot name="mock-dark" alt="A mock interview in Dash, second question of five" /></Rise>
+          <Rise i={2}><Shot name="mock" alt="A mock interview in Dash, second question of five" /></Rise>
         </div>
       </section>
       <Bank_ bank={bank} />

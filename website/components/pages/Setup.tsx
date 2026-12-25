@@ -2,7 +2,7 @@
 import { Check, FileText, Headphones, KeyRound, PackageOpen, Play, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { SystemSwitch } from '@/components/pages/SystemSwitch'
-import { Shot } from '@/components/product/Shot'
+import { Shot, type ShotName } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
 import { Button, LinkPill } from '@/components/ui/Button'
 import { Segments } from '@/components/ui/Choice'
@@ -52,7 +52,7 @@ const Sound = () => {
   )
 }
 
-const PARTS: { id: string; icon: LucideIcon; title: string; body: ReactNode; shot?: string; alt?: string }[] = [
+const PARTS: { id: string; icon: LucideIcon; title: string; body: ReactNode; shot?: ShotName; alt?: string }[] = [
   { id: 'open', icon: PackageOpen, title: 'Open the installer', body: <Open /> },
   { id: 'key', icon: KeyRound, title: 'Choose who answers', body: <Key />, shot: 'step-key', alt: 'The step in Dash where a key is pasted and tested' },
   { id: 'sound', icon: Headphones, title: 'Check the sound', body: <Sound />, shot: 'step-sound', alt: 'The step in Dash that checks the sound' },
@@ -87,7 +87,7 @@ export function Setup() {
             <Rise className="flex items-center gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-brand/14 text-brand"><Icon size={23} /></span><span className="text-[0.95rem] text-faint">Step {i + 1} of {PARTS.length}</span></Rise>
             <div className={`mt-5 grid gap-10 ${shot ? 'xl:grid-cols-[1fr_1.1fr]' : ''}`}>
               <div className="max-w-xl"><Words className="h-two">{title}</Words><div className="mt-4">{body}</div></div>
-              {shot && <Rise i={2}><Shot name={shot} alt={alt!} close /></Rise>}
+              {shot && <Rise i={2}><Shot name={shot} alt={alt!} /></Rise>}
             </div>
           </section>
         ))}
