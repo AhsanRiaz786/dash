@@ -50,7 +50,7 @@ export function TryIt() {
             <Toggle label="Use my notes" on={notes && !!one.without} disabled={!one.without} onSet={use => { setNotes(use); turn.again(text(one, style, use)); look() }} />
           </label>
         </div>
-        <div ref={stage} className="deep relative isolate flex min-h-[600px] scroll-mt-24 flex-col justify-between gap-6 p-4 sm:p-7">
+        <div ref={stage} className="deep stage relative isolate flex min-h-[600px] scroll-mt-24 flex-col justify-between gap-6 p-4 sm:p-7">
           <CallWindow talking={turn.phase === 'hearing'} />
           <Overlay phase={turn.phase} ask={one.ask} heard={turn.heard} answer={text()} shown={turn.shown} from={notes ? one.notes : undefined} className="ml-auto w-full max-w-[470px]" />
           <div className="flex items-center justify-between gap-4 max-sm:justify-end">

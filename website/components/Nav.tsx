@@ -40,11 +40,14 @@ function useOverDark(path: string) {
       watch?.disconnect()
       under.clear()
       watch = new IntersectionObserver(all => { all.forEach(one => one.isIntersecting ? under.add(one.target) : under.delete(one.target)); setDark(under.size > 0) }, { rootMargin: `-46px 0px ${48 - innerHeight}px 0px` })
-      document.querySelectorAll('main .deep, footer.deep').forEach(part => { if (part.getBoundingClientRect().width > innerWidth * 0.86) watch!.observe(part) })
+      document.querySelectorAll('main .deep, footer.deep').forEach(part => { if (part.getBoundingClientRect().width > innerWidth * 0.86 && getComputedStyle(part).colorScheme === 'dark') watch!.observe(part) })
     }
     start()
     addEventListener('resize', start)
-    return () => { watch?.disconnect(); removeEventListener('resize', start) }
+    // A theme can turn a dark part light.
+    const themed = new MutationObserver(start)
+    themed.observe(document.documentElement, { attributeFilter: ['data-theme'] })
+    return () => { watch?.disconnect(); themed.disconnect(); removeEventListener('resize', start) }
   }, [path])
   return dark
 }
@@ -115,7 +118,7 @@ export function Nav() {
         <div className="ml-auto flex items-center gap-1">
           <span className="needs-js hidden sm:block"><ThemeMenu /></span>
           {OUT && <span className="hidden lg:block"><Button href={REPO} kind="ghost" size="small">Source</Button></span>}
-          <Button href={goal} onClick={begin} kind={path === '/' ? 'plain' : 'main'} icon={OUT ? Download : MessagesSquare} size="small" className="h-10! rounded-[13px]!">{OUT ? 'Get Dash' : 'Practise now'}</Button>
+          <Button href={goal} onClick={begin} kind={path === '/' ? 'plain' : 'main'} icon={OUT ? Download : MessagesSquare} size="small" className="h-10! px-5!">{OUT ? 'Get Dash' : 'Practise now'}</Button>
           <IconButton icon={MenuIcon} label="Open the menu" size={44} className="needs-js md:hidden" onClick={() => setOpen(true)} aria-expanded={open} />
         </div>
       </div>

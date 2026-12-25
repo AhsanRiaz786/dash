@@ -32,7 +32,7 @@ export function Segments({ options, value, onPick, label, panel, fold, size = 'n
         const chosen = id === value
         return (
           <button key={id} ref={keep(id)} type="button" role={panel ? 'tab' : 'radio'} {...(panel ? { 'aria-selected': chosen, 'aria-controls': panel } : { 'aria-checked': chosen })} tabIndex={chosen ? 0 : -1} onClick={() => onPick(id)}
-            className={`group relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] font-[550] transition-colors duration-200 max-sm:flex-1 max-sm:justify-center max-sm:px-2 ${size === 'small' ? 'h-8 px-3 text-[0.86rem]' : 'h-10 px-4 text-[0.94rem]'} ${chosen ? 'text-ink' : 'text-soft hover:text-ink'}`}>
+            className={`tap group relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] font-[550] transition-colors duration-200 max-sm:flex-1 max-sm:justify-center max-sm:px-2 ${size === 'small' ? 'h-8 px-3 text-[0.86rem]' : 'h-10 px-4 text-[0.94rem]'} ${chosen ? 'text-ink' : 'text-soft hover:text-ink'}`}>
             {chosen && <motion.span layoutId={group} transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[10px] border border-line bg-raised shadow-[inset_0_1px_0_var(--gleam),0_1px_3px_rgb(26_22_19/0.1)]" />}
             {Icon && <Icon size={16} className={`transition-transform duration-200 group-active:scale-90 max-[440px]:hidden ${chosen ? 'text-brand' : ''}`} />}
             <span className="transition-transform duration-200 group-active:scale-[0.96]">{label}</span>
@@ -45,16 +45,18 @@ export function Segments({ options, value, onPick, label, panel, fold, size = 'n
 
 export function Toggle({ on, onSet, label, disabled }: { on: boolean; onSet: (on: boolean) => void; label: string; disabled?: boolean }) {
   return (
-    <Switch.Root checked={on} onCheckedChange={onSet} disabled={disabled} aria-label={label} className="group relative h-[28px] w-[48px] shrink-0 rounded-full border border-line bg-sunk transition-colors duration-200 disabled:opacity-45 data-[state=checked]:border-transparent data-[state=checked]:bg-brand">
+    <Switch.Root checked={on} onCheckedChange={onSet} disabled={disabled} aria-label={label} className="tap group relative h-[28px] w-[48px] shrink-0 rounded-full border border-line bg-sunk transition-colors duration-200 disabled:opacity-45 data-[state=checked]:border-transparent data-[state=checked]:bg-brand">
       <Switch.Thumb className="block size-[20px] translate-x-[3px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-[transform,scale,width] duration-300 ease-spring group-active:w-[24px] data-[state=checked]:translate-x-[23px] group-active:data-[state=checked]:translate-x-[19px]" />
     </Switch.Root>
   )
 }
 
 export function Slide({ value, onValue, low = 0, high = 100, step = 1, unit = '', label, disabled }: { value: number; onValue: (value: number) => void; low?: number; high?: number; step?: number; unit?: string; label: string; disabled?: boolean }) {
+  // A share is drawn from 0 to 100, so the handle stands where the number says.
+  const share = unit === '%'
   return (
     <div className={`flex w-full items-center gap-4 ${disabled ? 'opacity-45' : ''}`}>
-      <Slider.Root value={[value]} onValueChange={([to]) => onValue(to)} min={low} max={high} step={step} disabled={disabled} className="relative flex h-6 flex-1 touch-none items-center">
+      <Slider.Root value={[value]} onValueChange={([to]) => onValue(Math.max(low, to))} min={share ? 0 : low} max={share ? 100 : high} step={step} disabled={disabled} className="relative flex h-6 flex-1 touch-none items-center">
         <Slider.Track className="relative h-1.5 flex-1 rounded-full bg-line"><Slider.Range className="absolute h-full rounded-full bg-brand" /></Slider.Track>
         <Slider.Thumb aria-label={label} className="block size-5 rounded-full border-2 border-brand bg-raised shadow-[0_1px_4px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-spring hover:scale-115 active:scale-95" />
       </Slider.Root>

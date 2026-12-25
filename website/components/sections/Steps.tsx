@@ -8,7 +8,7 @@ import { GLIDE, hold, useMedia, useStill } from '@/lib/motion'
 
 const STEPS: { id: string; title: string; text: string; shot: ShotName; alt: string }[] = [
   { id: 'answers', title: 'Choose who answers', text: 'Dash uses the AI of Groq, Google or another company. It shows you how to get a key, and tests it.', shot: 'step-key', alt: 'Choosing a provider and testing a key' },
-  { id: 'sound', title: 'Choose what it hears', text: 'The sound of your computer, or a microphone. A line of light moves when it works.', shot: 'step-sound', alt: 'Choosing computer sound and checking it' },
+  { id: 'sound', title: 'Choose what it hears', text: 'The sound of your computer, or a microphone. A ring of light moves when it works.', shot: 'step-sound', alt: 'Choosing computer sound and checking it' },
   { id: 'about', title: 'Tell it about you', text: 'Your résumé, notes or a job description. The files stay on your computer.', shot: 'step-notes', alt: 'Adding a résumé and a few lines about yourself' },
   { id: 'controls', title: 'Learn three shortcuts', text: 'Listen, ask, hide. They work in any app, and you can change each one.', shot: 'step-controls', alt: 'Where answers appear, and three shortcuts to know' },
   { id: 'try', title: 'Try your first question', text: 'Ask one before you finish, so you know that everything works.', shot: 'step-try', alt: 'The first answer at the end of setup' },

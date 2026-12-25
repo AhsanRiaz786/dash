@@ -27,7 +27,7 @@ export function Field({ label, note, error, good, icon: Icon, after, className =
   return (
     <Frame {...{ id, label, note, error, good }}>
       <div className={`flex h-11 items-center gap-2.5 px-3.5 ${BOX} ${edge(error, good)} ${rest.disabled ? 'opacity-50' : ''} ${className}`}>
-        {Icon && <Icon size={17} className="shrink-0 text-faint" />}
+        {Icon && <Icon size={Icon === Search ? 20 : 17} className={`shrink-0 ${Icon === Search ? 'opacity-40' : 'text-faint'}`} />}
         <input {...rest} ref={ref} id={id} aria-invalid={!!error} aria-describedby={error || good || note ? `${id}-note` : undefined} className="h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[0.98rem] placeholder:text-faint" />
         {after}
       </div>
@@ -40,7 +40,7 @@ export function Area({ label, note, error, good, ...rest }: More & ComponentProp
   return (
     <Frame {...{ id, label, note, error, good }}>
       <textarea rows={3} {...rest} id={id} aria-invalid={!!error} aria-describedby={error || good || note ? `${id}-note` : undefined}
-        className={`field-sizing-content block max-h-64 min-h-24 w-full resize-none px-3.5 py-3 text-base outline-none sm:text-[0.98rem] placeholder:text-faint disabled:opacity-50 ${BOX} ${edge(error, good)}`} />
+        className={`field-sizing-content block max-h-64 min-h-24 w-full resize-none rounded-[20px]! px-4 pb-3.5 pt-[15px] text-base outline-none sm:text-[0.98rem] placeholder:text-faint disabled:opacity-50 ${BOX} ${edge(error, good)}`} />
     </Frame>
   )
 }
@@ -49,10 +49,10 @@ export function SearchBox({ value, onValue, placeholder = 'Search', label, count
   const box = useRef<HTMLInputElement>(null)
   return (
     <div role="search">
-      <Field ref={box} type="text" enterKeyHint="search" aria-label={label} icon={Search} placeholder={placeholder} value={value} onChange={event => onValue(event.target.value)} onKeyDown={event => event.key === 'Escape' && onValue('')}
+      <Field ref={box} type="text" className="h-[42px]! rounded-[20px]! px-[13px]!" enterKeyHint="search" aria-label={label} icon={Search} placeholder={placeholder} value={value} onChange={event => onValue(event.target.value)} onKeyDown={event => event.key === 'Escape' && onValue('')}
         after={<>
           {count && value && <span className="tnum shrink-0 text-[0.86rem] text-faint" aria-live="polite">{count}</span>}
-          {value && <button type="button" aria-label="Clear the search" onClick={() => { onValue(''); box.current?.focus() }} className="appear grid size-7 place-items-center rounded-lg text-faint transition active:scale-90 hover:bg-ink/[0.07] hover:text-ink"><X size={15} /></button>}
+          {value && <button type="button" aria-label="Clear the search" onClick={() => { onValue(''); box.current?.focus() }} className="appear grid size-7 place-items-center rounded-full text-faint transition active:scale-90 hover:bg-ink/[0.07] hover:text-ink"><X size={15} /></button>}
         </>} />
     </div>
   )
