@@ -55,10 +55,10 @@ Flickable {
     NumberAnimation { id: glide; target: root; property: "contentY"; duration: Theme.ms(260); easing.type: Easing.OutCubic }
     Repeater {
         // What runs under an edge fades instead of being cut.
+        parent: root
         model: 2
         Rectangle {
             required property int index
-            parent: root
             width: root.width - 14; height: 18; y: index ? root.height - height : 0
             opacity: !root.crisp && (index ? root.end - root.contentY : root.contentY) > 2 ? 1 : 0
             visible: opacity > 0
