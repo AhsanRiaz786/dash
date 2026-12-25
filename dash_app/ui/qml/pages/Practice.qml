@@ -15,7 +15,14 @@ Scroll {
     property int size: 5
     property int spent: 0
     function clock(seconds) { return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") }
+    readonly property int given: Coach.mock_answers.filter(one => one.status !== "skipped").length
+    function quit() {
+        if (!given) { Coach.leave_mock(); return }
+        const window = page.Window.window
+        window.ask("Leave this interview?", Prefs.v.history_save ? "Feedback on your " + (given === 1 ? "answer" : given + " answers") + " stays in History." : "History is off, so the feedback goes too.", "Leave", () => { Coach.leave_mock(); window.say(Prefs.v.history_save ? "Interview ended. Your feedback is in History." : "Interview ended", "check") }, "x")
+    }
     function hand_in() { page.spent = 0; Coach.submit(say.text) }
+    function keep() { gone.head = topic.text; gone.line = ask.text }
     Timer { interval: 1000; repeat: true; running: Coach.mock && !page.over; onRunningChanged: page.spent = 0; onTriggered: page.spent++ }
     Component.onDestruction: Coach.drop()
 
@@ -32,7 +39,8 @@ Scroll {
             anchors { right: parent.right; top: parent.top; topMargin: 3 }
             spacing: 9
             Push { visible: !Coach.mock; text: "Mock interview"; icon: "users"; onClicked: { page.adding = false; page.asking = !page.asking } }
-            Push { visible: Coach.mock && !page.over; text: "Leave"; icon: "x"; kind: "ghost"; onClicked: Coach.leave_mock() }
+            Push { visible: Coach.mock && !page.over; text: "Leave"; icon: "x"; kind: "ghost"; onClicked: page.quit() }
+            Push { visible: page.over; text: "Back to practice"; next: true; onClicked: Coach.leave_mock() }
         }
     }
     Fold { width: parent.width; open: page.asking && !Coach.mock
@@ -77,35 +85,69 @@ Scroll {
         Repeater { model: 2; Rectangle { required property int index; x: 14 * (2 - index); width: parent.width - x * 2; height: 40; y: card.height - 40 + 7 * (2 - index); radius: Theme.radius + 4; color: Theme.c.panel; border { width: 1; color: Theme.c.line } } }
         Rectangle {
             id: card
-            width: parent.width; height: Math.max(118, inside.implicitHeight + 58)
+            // Room for two lines, so the page below stays where it is from question to question.
+            width: parent.width; height: Math.max(148, inside.implicitHeight + 58)
             radius: 20; color: Theme.day.deep; border { width: 1; color: Theme.night.line }
-            transform: [Translate { id: slide }, Rotation { id: tilt; origin.x: card.width / 2; origin.y: card.height * 2 }]
+            transform: Translate { id: slide }
             Column {
                 id: inside
                 x: 28; y: 28; width: parent.width - 56; spacing: 12
-                CoachFace {
-                    parent: card
-                    anchors { right: parent.right; top: parent.top; margins: 24 }
-                    size: 58; level: Coach.level
-                    mode: ({ recording: "listening", writing: "working", thinking: "working", feedback: "pleased" })[Coach.phase] ?? "idle"
-                }
-                Txt { text: Coach.question.topic === "Yours" ? "Your question" : Coach.question.topic; kind: "label"; color: "#FF8A57" }
+                transform: Translate { id: lines }
+                Txt { id: topic; text: Coach.question.topic === "Yours" ? "Your question" : Coach.question.topic; kind: "label"; color: "#FF8A57" }
                 Txt { id: ask; width: parent.width - 84; text: Coach.question.text; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
             }
-            Connections { target: ask; function onTextChanged() { if (Theme.motion) deal.restart() } }
+        }
+        Rectangle {
+            // The question that was just answered slides off the pile. The next one lies under it.
+            id: gone
+            property string head: ""
+            property string line: ""
+            visible: deal.running
+            width: parent.width; height: card.height; radius: 20
+            color: Theme.day.deep; border { width: 1; color: Theme.night.line }
+            transform: [Translate { id: away }, Rotation { id: tilt; origin.x: 0; origin.y: gone.height * 2 }]
+            Column {
+                id: old
+                x: 28; y: 28; width: parent.width - 56; spacing: 12
+                Txt { text: gone.head; kind: "label"; color: "#FF8A57" }
+                Txt { width: parent.width - 84; text: gone.line; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
+            }
+            Connections { target: ask; function onTextChanged() { if (Theme.motion && gone.line) { deal.stop(); deal.start() } else page.keep() } }
+            Component.onCompleted: page.keep()
             SequentialAnimation {
                 id: deal
-                ScriptAction { script: { slide.y = 16; tilt.angle = 1.6; card.opacity = 0.2 } }
                 ParallelAnimation {
-                    NumberAnimation { target: slide; property: "y"; to: 0; duration: 380; easing.type: Easing.OutBack }
-                    NumberAnimation { target: tilt; property: "angle"; to: 0; duration: 380; easing.type: Easing.OutBack }
-                    NumberAnimation { target: card; property: "opacity"; to: 1; duration: 200 }
+                    NumberAnimation { target: away; property: "x"; from: 0; to: -90; duration: 300; easing.type: Easing.InQuad }
+                    NumberAnimation { target: tilt; property: "angle"; from: 0; to: -4; duration: 300; easing.type: Easing.InQuad }
+                    NumberAnimation { target: gone; property: "opacity"; from: 1; to: 0; duration: 300; easing.type: Easing.InQuad }
+                    // One question at a time is readable: the old words go before the new ones come.
+                    NumberAnimation { target: old; property: "opacity"; from: 1; to: 0; duration: 110 }
+                    SequentialAnimation {
+                        PropertyAction { target: inside; property: "opacity"; value: 0 }
+                        PropertyAction { target: lines; property: "y"; value: 9 }
+                        PauseAnimation { duration: 130 }
+                        ParallelAnimation {
+                            NumberAnimation { target: inside; property: "opacity"; to: 1; duration: 200; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: lines; property: "y"; to: 0; duration: 320; easing.type: Easing.OutCubic }
+                        }
+                    }
+                    SequentialAnimation {
+                        PropertyAction { target: slide; property: "y"; value: 7 }
+                        PauseAnimation { duration: 90 }
+                        NumberAnimation { target: slide; property: "y"; to: 0; duration: 330; easing.type: Easing.OutBack }
+                    }
                 }
+                ScriptAction { script: page.keep() }
             }
+        }
+        CoachFace {
+            anchors { right: parent.right; top: parent.top; margins: 24 }
+            size: 58; level: Coach.level
+            mode: ({ recording: "listening", writing: "working", thinking: "working", feedback: "pleased" })[Coach.phase] ?? "idle"
         }
     }
     Item { width: 1; height: 2 }
-    Notice { width: parent.width; problem: Coach.problem; action: Coach.problem?.kind === "no_key" || Coach.problem?.kind === "bad_key" ? "Check the key" : Coach.problem?.kind === "no_models" ? (Models.busy ? "" : "Download") : ["limit", "server", "timeout"].includes(Coach.problem?.kind) ? "Switch provider" : ""; onActed: if (Coach.problem.kind === "no_models") { Models.start(); Window.window.open("settings.listening") } else Window.window.open("settings.accounts") }
+    Notice { width: parent.width; warm: Coach.problem?.kind === "no_models"; problem: Coach.problem?.kind === "no_models" && Models.busy ? { title: "Recording works when the download ends", fix: Models.detail + ". You can type your answer meanwhile.", kind: "wait" } : Coach.problem?.kind === "no_models" && Models.ready ? null : Coach.problem; action: Coach.problem?.kind === "no_key" ? "Add a key" : Coach.problem?.kind === "bad_key" ? "Check the key" : Coach.problem?.kind === "no_models" ? (Models.busy ? "" : "Download") : ["limit", "server", "timeout"].includes(Coach.problem?.kind) ? "Switch provider" : ""; onActed: if (Coach.problem.kind === "no_models") Models.start(); else Window.window.open("settings.accounts") }
     Item {
         width: parent.width
         height: Coach.phase === "recording" ? 118 : say.height
@@ -135,6 +177,7 @@ Scroll {
         spacing: 9
         Push { text: Coach.phase === "recording" ? "Stop and write it down" : Coach.phase === "writing" ? "Writing it down" : say.text ? "Record more" : "Record"; icon: Coach.phase === "recording" ? "square" : "mic"; kind: Coach.phase === "recording" ? "warm" : say.text ? "plain" : "main"; busy: Coach.phase === "writing"; enabled: Coach.phase !== "thinking"; onClicked: Coach.record() }
         Push { visible: Coach.phase !== "recording"; text: Coach.phase === "thinking" ? "Reading your answer" : !Coach.mock ? "Get feedback" : Coach.mock_answers.length + 1 < Coach.mock_size ? "Next question" : "Finish"; icon: Coach.mock ? "" : "check"; next: Coach.mock; kind: say.text ? "main" : "plain"; enabled: say.text.trim() !== "" && Coach.phase !== "writing"; busy: Coach.phase === "thinking"; onClicked: page.hand_in() }
+        Push { visible: Coach.mock && Coach.phase !== "recording" && !say.text.trim(); text: "Skip this one"; kind: "ghost"; next: true; enabled: !page.working; onClicked: { page.spent = 0; Coach.skip() } }
         Push { visible: !Coach.mock; text: "Another question"; kind: "ghost"; next: true; enabled: !page.working; onClicked: Coach.next() }
     }
     Summary { visible: page.over; width: parent.width }
@@ -142,6 +185,12 @@ Scroll {
         id: result
         visible: page.judged
         width: parent.width; spacing: 12
+        Column {
+            width: parent.width; spacing: 3; bottomPadding: 4
+            Txt { text: "You said"; kind: "label"; color: Theme.c.faint }
+            Txt { id: mine; property bool all: false; width: parent.width; text: Coach.answer; color: Theme.c.soft; maximumLineCount: all ? 1000 : 3; elide: Text.ElideRight }
+            Push { visible: mine.truncated || mine.all; x: -12; small: true; kind: "ghost"; text: mine.all ? "Show less" : "Show all of it"; icon: mine.all ? "chevron-up" : "chevron-down"; onClicked: mine.all = !mine.all }
+        }
         Repeater {
             model: [["worked", "What worked", "check", "brand"], ["improve", "What to change", "pencil", "warm"], ["try", "Try saying", "message-circle", "brand"]]
             Rise {

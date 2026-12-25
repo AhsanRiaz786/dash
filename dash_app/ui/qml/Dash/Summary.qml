@@ -5,17 +5,20 @@ Column {
     id: root
     readonly property var all: Coach.mock_answers
     readonly property int waiting: all.filter(one => one.status === "reading").length
-    readonly property int average: all.length ? Math.round(all.reduce((sum, one) => sum + one.seconds, 0) / all.length) : 0
+    readonly property var given: all.filter(one => one.status !== "skipped")
+    readonly property int average: given.length ? Math.round(given.reduce((sum, one) => sum + one.seconds, 0) / given.length) : 0
+    readonly property int missed: all.length - given.length
     spacing: 12
     Rectangle {
         width: parent.width; height: 112; radius: 20
         color: Theme.day.deep; border { width: 1; color: Theme.night.line }
         CoachFace { id: face; anchors { left: parent.left; leftMargin: 26; verticalCenter: parent.verticalCenter } size: 62; mode: root.waiting ? "working" : "pleased" }
+        Push { id: more; pal: Theme.night; anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } text: "Another round"; icon: "rotate-ccw"; onClicked: Coach.start_mock(Coach.mock_size) }
         Column {
-            anchors { left: face.right; leftMargin: 20; right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
+            anchors { left: face.right; leftMargin: 20; right: more.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
             spacing: 4
             Txt { text: root.waiting ? "Reading your answers" : "That's the interview done"; kind: "title"; color: "#F5F2F0" }
-            Status { pal: Theme.night; busy: root.waiting > 0; color: "#BDB3AC"; text: root.waiting ? root.waiting + " of " + root.all.length + " still to read" : root.all.length + " answers, about " + root.average + " seconds each" }
+            Status { pal: Theme.night; busy: root.waiting > 0; color: "#BDB3AC"; text: root.waiting ? root.waiting + " of " + root.given.length + " still to read" : !root.given.length ? "You skipped every question this time." : root.given.length + (root.given.length === 1 ? " answer, " : " answers, about ") + root.average + " seconds" + (root.given.length === 1 ? "" : " each") + (root.missed ? ", " + root.missed + " skipped" : "") }
         }
     }
     Repeater {
@@ -28,7 +31,7 @@ Column {
             Column {
                 width: parent.width; spacing: 10
                 Txt { width: parent.width; text: one.entry.question ?? ""; kind: "heading" }
-                Txt { width: parent.width; text: one.entry.answer ?? ""; color: Theme.c.soft; maximumLineCount: 3; elide: Text.ElideRight }
+                Txt { width: parent.width; text: one.entry.status === "skipped" ? "Skipped" : one.entry.answer ?? ""; color: one.entry.status === "skipped" ? Theme.c.faint : Theme.c.soft; maximumLineCount: 3; elide: Text.ElideRight }
                 Row { visible: one.entry.status === "reading"; spacing: 10; Orb { mode: "thinking"; side: 20; ink: Theme.c.brand } Status { busy: true; text: "Reading this answer" } }
                 Repeater {
                     model: one.entry.status === "done" ? [["worked", "check", "What worked"], ["improve", "pencil", "What to change"], ["try", "message-circle", "Try saying"]].filter(p => one.entry[p[0]]) : []
@@ -44,10 +47,5 @@ Column {
                 Notice { width: parent.width; problem: one.entry.status === "failed" ? one.entry.problem : null; action: "Try again"; onActed: Coach.read_again(one.index) }
             }
         }
-    }
-    Row {
-        spacing: 9
-        Push { text: "Another round"; kind: "main"; icon: "rotate-ccw"; onClicked: Coach.start_mock(Coach.mock_size) }
-        Push { text: "Back to practice"; next: true; onClicked: Coach.leave_mock() }
     }
 }

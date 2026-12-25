@@ -10,7 +10,7 @@ import pytest
 from PySide6.QtCore import QMetaObject, QObject, QUrl, qInstallMessageHandler
 from PySide6.QtWidgets import QApplication
 
-from dash_app.core import keys
+from dash_app.core import keys, paths
 from dash_app.engine import providers
 
 PAGES = ("session", "practice", "history", "documents", "settings")
@@ -238,9 +238,12 @@ def test_deleted_history_is_not_sent_again_and_one_answer_can_come_back(open_das
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
     dash.live.ask("What is a hash table?")
     assert spin(app, lambda: len(dash.past.items) == 1)
-    dash.past.remove(dash.past.items[0]["id"])
+    ident = dash.past.items[0]["id"]
+    dash.past.remove(ident)
     assert dash.past.items == [] and len(dash.session.memory) == 0
-    dash.past.undo()
+    dash.past.undo(ident + 1)  # another answer's button changes nothing
+    assert dash.past.items == []
+    dash.past.undo(ident)
     assert len(dash.past.items) == 1
     dash.past.clear()
     assert dash.past.items == []
@@ -282,3 +285,41 @@ def test_the_answer_window_stays_on_a_screen_and_explains_itself_once(open_dash,
     assert fade >= 4000 and dash.settings.get("overlay.told") is False
     dash.overlay.setProperty("open", False)
     assert spin(app, lambda: not dash.overlay.property("open"))
+
+
+def test_a_short_follow_up_keeps_its_question_in_the_history(open_dash, app):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.live.ask("What is a hash table?")
+    assert spin(app, lambda: dash.live.turn and dash.live.turn["status"] == "done")
+    for count, words in ((2, "Make it shorter"), (3, "Give an example")):
+        dash.live.ask(words)
+        assert spin(app, lambda n=count: dash.live.turn["id"] == n and dash.live.turn["status"] == "done")
+        assert dash.past.items[0]["question"] == f"{words}: What is a hash table?"
+        assert dash.live.turn["question"] == words
+
+
+def test_a_question_can_be_skipped_in_a_mock_interview(open_dash, app):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.coach.start_mock(2)
+    dash.coach.skip()
+    assert dash.coach.mock and [one["status"] for one in dash.coach.mock_answers] == ["skipped"]
+    dash.coach.submit("I listened first and then changed the plan.")
+    assert dash.coach.phase == "summary"
+    assert spin(app, lambda: dash.coach.mock_answers[1]["status"] == "done")
+    assert len(dash.past.items) == 1  # nothing was sent or saved for the skipped one
+
+
+def test_everything_about_a_person_can_go(open_dash, app):
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop", "profile.about": "A cook."})
+    dash.coach.add_own("What makes a good soup?")
+    dash.session.history.add("typed", "A very private question", "Yes.", "groq", 1.0)
+    (paths.data_dir() / "dash-damaged-20260101-000000.db").write_text("old")
+    dash.window.setProperty("page", "settings")
+    dash.window.setProperty("section", "privacy")
+    for step in (dash.past.clear, dash.docs.clear, dash.coach.forget, dash.desk.drop_damaged):
+        step()
+    assert dash.coach.own == [] and not paths.own_questions_file().exists()
+    assert not list(paths.data_dir().glob("*-damaged-*"))
+    assert b"very private" not in paths.database_file().read_bytes()

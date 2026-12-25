@@ -130,6 +130,15 @@ class Coach(Bridge):
             self._topic = ""
         self.changed.emit()
 
+    @Slot()
+    def forget(self) -> None:
+        """Delete the person's own questions and what is on the page."""
+        self._own.clear()
+        self._deck.shuffle()
+        if self._topic == practice.OWN:
+            self._topic = ""
+        self.leave_mock()
+
     @Slot(str)
     def make_own(self, goal: str) -> None:
         """Turn a job description or a topic into questions."""
@@ -178,11 +187,7 @@ class Coach(Bridge):
                  "try": "", "problem": None}
         self._mock = [*self._mock, entry]
         self._ask_for_feedback(entry)
-        if len(self._mock) >= self._mock_size:
-            self._round += 1
-            self._set("summary")
-        else:
-            self.next()
+        self._go_on()
 
     def _ask_for_feedback(self, entry: Dict[str, Any]) -> None:
         def ended(answer: Any) -> None:
@@ -196,6 +201,21 @@ class Coach(Bridge):
 
         entry["status"] = "reading"
         self._feedback_for(entry["question"], entry["answer"], lambda _text: None, ended, failed)
+
+    @Slot()
+    def skip(self) -> None:
+        """Go on without an answer. Nothing is sent."""
+        if self._mock_size:
+            self._mock = [*self._mock, {"question": self._question.text, "answer": "",
+                                        "status": "skipped", "seconds": 0, "problem": None}]
+            self._go_on()
+
+    def _go_on(self) -> None:
+        if len(self._mock) >= self._mock_size:
+            self._round += 1
+            self._set("summary")
+        else:
+            self.next()
 
     @Slot(int)
     def read_again(self, index: int) -> None:
@@ -252,7 +272,7 @@ class Coach(Bridge):
             return
         if not all(model.ready for model in needed(self._session.settings.get("audio.model"))):
             self._set("ready", {"title": "Recording needs the speech files first.",
-                                "fix": "They are one download. You can type your answer meanwhile.",
+                                "fix": "One download, once. You can type your answer meanwhile.",
                                 "kind": "no_models"})
             return
         try:
