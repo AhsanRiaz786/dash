@@ -50,6 +50,10 @@ ANSWERS = {
         "    for i, n in enumerate(numbers):\n        if target - n in seen:\n"
         "            return [seen[target - n], i]\n        seen[n] = i\n```\n\n"
         "**Cost:** linear time and linear space. **Mention:** repeated numbers, and no match."),
+    r"proud|busy|deliver": (
+        "Last spring I moved our shop's orders online. The queue at the counter was the real problem, "
+        "so I started with collection orders only and trained two people each week. After a month the "
+        "queue was gone at lunch, and the team asked to add deliveries. I'm proud that they run it now."),
 }
 DEFAULT = (
     "Start with the short answer, then give one reason and one example. That shape works for "
@@ -58,6 +62,17 @@ FEEDBACK = (
     "WORKED: You gave the direct answer first and backed it with a real example.\n"
     "IMPROVE: Say what the approach costs, so they know you have weighed it.\n"
     "TRY: It's usually constant time, but if the table gets crowded it slows down, so I'd grow it early.")
+PEOPLE_FEEDBACK = (
+    "WORKED: You named the change you made and the size of the team.\n"
+    "IMPROVE: Say what got better for customers, so the result is as clear as the work.\n"
+    "TRY: Before, people waited at the counter. After we moved orders online, lunch had no queue at all.")
+PEOPLE_QUESTIONS = """\
+Tell me about a time you turned an unhappy customer around. | The problem, what you did, the result
+How do you plan the week when two people call in sick? | Priorities, fair swaps, asking early
+What would you change in your first month here? | Listen first, one small win, a reason
+How do you tell someone their work is not good enough? | In private, one example, a next step
+Which numbers do you look at every morning? | Two or three, and what you do with them
+How do you keep a team of six motivated in a quiet season? | Real tasks, training, honest news"""
 QUESTIONS = """\
 How would you keep a booking service fast when many teams use it at once? | Limits, caching, measuring first
 Tell me about a time you changed a design after hearing from users. | What changed, why, the result
@@ -73,9 +88,9 @@ FAULTS = {"mock-bad-key": (401, "Invalid API Key"), "mock-limit-key": (429, "Rat
 
 def pick(question: str, system: str) -> str:
     if "WORKED:" in system:
-        return FEEDBACK
+        return PEOPLE_FEEDBACK if re.search(r"team|shop|customer", question, re.IGNORECASE) else FEEDBACK
     if "one question per line" in system:
-        return QUESTIONS
+        return PEOPLE_QUESTIONS if re.search(r"shop|manager", question, re.IGNORECASE) else QUESTIONS
     for pattern, answer in ANSWERS.items():
         if re.search(pattern, question, re.IGNORECASE):
             return answer
