@@ -9,7 +9,7 @@ Scroll {
     FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: page.found = Accounts.preview_env(selectedFile) }
     Group {
         title: "Appearance"; icon: "sun"
-        SettingRow { title: "Theme"; note: "The answer window has its own."; Segments { small: true; name: "Theme"; options: [{ id: "system", label: "System" }, { id: "light", label: "Light", icon: "sun" }, { id: "dark", label: "Dark", icon: "moon" }]; value: Prefs.v.app_theme; onPicked: id => Prefs.set("app.theme", id) } }
+        SettingRow { below: true; title: "Theme"; note: "The answer window has its own."; ThemePicker { width: parent.width } }
         SettingRow { last: true; title: "Less movement"; note: "Everything appears in place, without animation."; Flip { name: "Less movement"; on: Prefs.v.app_reduce_motion; onToggled: v => Prefs.set("app.reduce_motion", v) } }
     }
     Group {

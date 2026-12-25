@@ -30,14 +30,23 @@ Item {
 
     Rectangle {
         id: aside
-        width: root.slim ? 200 : 300; height: parent.height
-        color: Theme.day.deep
-        Row { x: 26; y: 26; spacing: 10; Mark { size: 40 } Txt { text: "Dash"; kind: "title"; font.pixelSize: 24; color: "#F5F2F0"; anchors.verticalCenter: parent.verticalCenter } }
+        width: root.slim ? 200 : Theme.c.bold ? Math.round(root.width * 0.382) : 300; height: parent.height
+        color: Theme.c.stage
+        Item {
+            // The sun stands in the corner and rises a little with every step.
+            anchors.fill: parent; clip: true; visible: Theme.c.bold
+            Rectangle {
+                width: root.width * 0.618; height: width; radius: width / 2; color: Theme.c.moon
+                x: -width / 2; y: aside.height - height / 2 + (2 - root.step) * 14
+                Behavior on y { enabled: Theme.motion; Spring {} }
+            }
+        }
+        Row { x: 26; y: 26; spacing: 10; Mark { size: 40 } Txt { text: "Dash"; kind: "title"; font.pixelSize: 24; color: Theme.c.stageInk; anchors.verticalCenter: parent.verticalCenter } }
         Item {
             x: 30; y: 112; width: parent.width - 60; height: root.steps.length * 40
             Rectangle {
                 // One dash slides down as you go.
-                x: 0; y: root.step * 40 + 10; width: 3; height: 20; radius: 1.5; color: "#FF6A2B"
+                x: 0; y: root.step * 40 + 10; width: 3; height: 20; radius: 1.5; color: Theme.c.stageMark
                 Behavior on y { enabled: Theme.motion; Spring {} }
             }
             Repeater {
@@ -52,11 +61,11 @@ Item {
                     Accessible.role: Accessible.Button
                     Accessible.name: "Step " + (index + 1) + ", " + modelData + (later ? ", left for later" : done ? ", done" : index === root.step ? ", current" : "")
                     Keys.onReturnPressed: if (done) root.go(index)
-                    FocusRing { target: stop; radius: 9; pal: Theme.night }
-                    Txt { x: 17; anchors.verticalCenter: parent.verticalCenter; text: stop.modelData; kind: "strong"; font.weight: Font.Medium; color: stop.index === root.step ? "#F5F2F0" : stop.done ? "#BDB3AC" : "#8C807A"; Behavior on color { ColorAnimation { duration: Theme.ms(220) } } }
+                    FocusRing { target: stop; radius: 9; pal: Theme.c.bold ? Theme.c : Theme.night }
+                    Txt { x: 17; anchors.verticalCenter: parent.verticalCenter; text: stop.modelData; kind: "strong"; font.weight: Font.Medium; color: stop.index === root.step ? Theme.c.stageInk : stop.done ? Theme.c.stageSoft : Theme.c.stageDim; Behavior on color { ColorAnimation { duration: Theme.ms(220) } } }
                     readonly property bool later: done && (index === 1 && !Accounts.ready || index === 3 && Docs.items.length + Docs.waiting.length === 0 && !Prefs.v.profile_about)
-                    Txt { visible: stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } text: "Later"; kind: "label"; color: "#8C807A"; wrapMode: Text.NoWrap }
-                    Icon { visible: stop.done && !stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; color: "#FF8A57" }
+                    Txt { visible: stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } text: "Later"; kind: "label"; color: Theme.c.stageDim; wrapMode: Text.NoWrap }
+                    Icon { visible: stop.done && !stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; color: Theme.c.stageMark }
                     MouseArea { anchors.fill: parent; enabled: stop.done; cursorShape: Qt.PointingHandCursor; onClicked: root.go(stop.index) }
                 }
             }
@@ -69,7 +78,8 @@ Item {
             property string moment: ""      // a short reaction before it settles again
             visible: room > 84; looks: false
             size: Math.min(root.slim ? 132 : 176, room)
-            x: (parent.width - width) / 2 - size * 0.05; y: 356 + (room - size) / 2
+            x: Theme.c.bold ? parent.width * (root.slim ? 0.46 : 0.36) - width / 2 : (parent.width - width) / 2 - size * 0.05
+            y: Theme.c.bold ? files.y - height - 12 : 356 + (room - size) / 2
             level: Sound.level
             mode: moment || (root.step === 1 ? (Accounts.testing ? "thinking" : "idle") : root.step === 2 ? (Sound.on ? "listening" : "idle")
                 : root.step === 3 ? (Docs.busy ? "thinking" : "idle") : root.step === 5 ? (Live.turn?.status === "writing" ? "answering" : waiting ? "thinking" : "idle") : "idle")
@@ -86,13 +96,20 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 30 }
             spacing: 9
             visible: root.step > 0
-            Txt { width: parent.width; kind: "label"; color: "#BDB3AC"; text: Models.ready ? "Speech files are ready" : Models.busy ? "Getting speech files" : "Speech files stopped" }
-            Progress { visible: !Models.ready; width: parent.width; value: Models.progress; ink: "#FF6A2B"; track: Theme.night.line }
-            Txt { visible: !Models.ready; width: parent.width; kind: "small"; color: "#A59A93"; font.features: { "tnum": 1 } text: Models.busy ? Models.detail + ". You can carry on." : Models.problem?.title ?? "" }
-            Push { visible: !Models.ready && !Models.busy; small: true; pal: Theme.night; text: "Try again"; icon: "refresh-cw"; onClicked: Models.start() }
+            Txt { width: parent.width; kind: "label"; color: Theme.c.stageSoft; text: Models.ready ? "Speech files are ready" : Models.busy ? "Getting speech files" : "Speech files stopped" }
+            Progress { visible: !Models.ready; width: parent.width; value: Models.progress; ink: Theme.c.stageMark; track: Theme.c.stageLine }
+            Txt { visible: !Models.ready; width: parent.width; kind: "small"; color: Theme.c.stageSoft; font.features: { "tnum": 1 } text: Models.busy ? Models.detail + ". You can carry on." : Models.problem?.title ?? "" }
+            Push { visible: !Models.ready && !Models.busy; small: true; pal: Theme.c.bold ? Theme.c : Theme.night; text: "Try again"; icon: "refresh-cw"; onClicked: Models.start() }
         }
     }
-    Push { z: 5; anchors { right: parent.right; top: parent.top; margins: 16 } small: true; kind: "ghost"; text: "Report a problem"; icon: "bug"; onClicked: Window.window.feedback("problem") }
+    Rectangle {
+        // The small circle travels along the split with the steps.
+        z: 6; visible: Theme.c.bold
+        x: aside.width - width / 2; y: 112 + root.step * 40 + 20 - height / 2
+        width: 26; height: 26; radius: 13; color: Theme.c.dot
+        Behavior on y { enabled: Theme.motion; Spring {} }
+    }
+    Push { z: 5; visible: root.step > 0; anchors { right: parent.right; top: parent.top; margins: 16 } small: true; kind: "ghost"; text: "Report a problem"; icon: "bug"; onClicked: Window.window.feedback("problem") }
     Item {
         id: right
         anchors { left: aside.right; right: parent.right; top: parent.top; bottom: foot.top }
@@ -106,6 +123,7 @@ Item {
         anchors { left: aside.right; right: parent.right; bottom: parent.bottom }
         height: 78
         Rectangle { width: parent.width; height: 1; color: Theme.c.line }
+        Push { visible: root.step === 0; x: 23; anchors.verticalCenter: parent.verticalCenter; kind: "ghost"; text: "Report a problem"; icon: "bug"; onClicked: Window.window.feedback("problem") }
         Push { visible: root.step > 0; x: 23; anchors.verticalCenter: parent.verticalCenter; text: "Back"; kind: "ghost"; icon: "chevron-left"; onClicked: root.go(root.step - 1) }
         Row {
             anchors { right: parent.right; rightMargin: 40; verticalCenter: parent.verticalCenter }
@@ -137,7 +155,7 @@ Item {
             Rectangle {
                 clip: true
                 width: parent.width; height: root.short_ ? 72 : root.height < 800 ? 132 : 164; radius: 20
-                color: Theme.day.deep; border { width: 1; color: Theme.night.line }
+                color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
                 VoiceRing {
                     id: line
                     anchors.fill: parent; radius: root.short_ ? 17 : root.height < 800 ? 38 : 48
@@ -148,7 +166,7 @@ Item {
                     Timer { interval: 70; repeat: true; running: Theme.motion && line.beat < 76; onTriggered: line.beat++ }
                 }
             }
-            Head { title: "Say it better, with a little help"; note: "Dash hears a question, looks in your notes, and shows an answer to put in your own words." }
+            Head { title: "Say it better, with a little help"; note: "Dash hears the question, checks your notes and shows an answer to say your way." }
             Column {
                 width: parent.width; spacing: 2
                 Repeater {
