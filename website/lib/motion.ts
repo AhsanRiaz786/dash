@@ -31,8 +31,9 @@ export function whileScrolling(element: Element, tell: (box: DOMRect) => void) {
 
 /** Tells once, when the element first comes into view. */
 export function onceSeen(element: Element, tell: () => void, margin = '0px 0px -9% 0px') {
-  const seen = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return
+  // Several reports can come at once, and a jump can pass the element without ever showing it.
+  const seen = new IntersectionObserver(reports => {
+    if (!reports.some(report => report.isIntersecting || report.boundingClientRect.bottom < 0)) return
     seen.disconnect()
     tell()
   }, { rootMargin: margin })
