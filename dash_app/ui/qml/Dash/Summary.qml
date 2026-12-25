@@ -31,14 +31,14 @@ Column {
                 Txt { width: parent.width; text: one.entry.answer ?? ""; color: Theme.c.soft; maximumLineCount: 3; elide: Text.ElideRight }
                 Row { visible: one.entry.status === "reading"; spacing: 10; Orb { mode: "thinking"; side: 20; ink: Theme.c.brand } Status { busy: true; text: "Reading this answer" } }
                 Repeater {
-                    model: one.entry.status === "done" ? [["worked", "check", "Worked"], ["improve", "pencil", "Change"], ["try", "message-circle", "Say"]].filter(p => one.entry[p[0]]) : []
+                    model: one.entry.status === "done" ? [["worked", "check", "What worked"], ["improve", "pencil", "What to change"], ["try", "message-circle", "Try saying"]].filter(p => one.entry[p[0]]) : []
                     Row {
                         id: part
                         required property var modelData
                         width: one.width - 40; spacing: 11
                         Icon { y: 2; name: part.modelData[1]; size: 15; color: part.modelData[0] === "improve" ? Theme.c.warmInk : Theme.c.brand }
-                        Txt { text: part.modelData[2]; width: 52; kind: "label"; y: 1; color: Theme.c.soft }
-                        Txt { width: part.width - 89; text: one.entry[part.modelData[0]]; font.italic: part.modelData[0] === "try" }
+                        Txt { text: part.modelData[2]; width: 100; kind: "label"; y: 1; color: Theme.c.soft }
+                        Txt { width: part.width - 137; text: one.entry[part.modelData[0]]; font.italic: part.modelData[0] === "try" }
                     }
                 }
                 Notice { width: parent.width; problem: one.entry.status === "failed" ? one.entry.problem : null; action: "Try again"; onActed: Coach.read_again(one.index) }
