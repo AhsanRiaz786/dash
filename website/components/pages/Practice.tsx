@@ -7,7 +7,7 @@ import { Button, LinkPill } from '@/components/ui/Button'
 import { Segments } from '@/components/ui/Choice'
 import { DatePicker, TimePicker } from '@/components/ui/Dates'
 import { Area, SearchBox } from '@/components/ui/Field'
-import { say } from '@/components/ui/Over'
+import { saveEvent } from '@/lib/calendar'
 import { OUT } from '@/lib/release'
 import { SITE } from '@/lib/site'
 
@@ -69,16 +69,9 @@ function Plan() {
   const [day, setDay] = useState<Date>(), [time, setTime] = useState('18:00'), [size, setSize] = useState('5'), [missing, setMissing] = useState(false)
   const save = () => {
     if (!day) return setMissing(true)
-    const [hour, minute] = time.split(':').map(Number), from = new Date(day), stamp = (d: Date) => `${d.getFullYear()}${[d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('')}T${[d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join('')}00`
+    const [hour, minute] = time.split(':').map(Number), from = new Date(day)
     from.setHours(hour, minute)
-    const to = new Date(from.getTime() + Number(size) * 4 * 60_000)
-    const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dash//Mock interview//EN', 'BEGIN:VEVENT', `UID:${stamp(from)}-mock@dash`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(from)}`, `DTEND:${stamp(to)}`, `SUMMARY:Mock interview, ${size} questions`, `DESCRIPTION:${OUT ? 'Open Dash, choose Practice, then Mock interview.' : `Answer ${size} questions out loud at ${SITE}/practice/`}`, 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Mock interview in 15 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }))
-    link.download = 'mock-interview.ics'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-    say('Saved. Open the file to add it to your calendar.', 'good')
+    saveEvent({ file: 'mock-interview', title: `Mock interview, ${size} questions`, about: OUT ? 'Open Dash, choose Practice, then Mock interview.' : `Answer ${size} questions out loud at ${SITE}/practice/`, from, minutes: Number(size) * 4 })
   }
   return (
     <div className="card mt-9 p-6">

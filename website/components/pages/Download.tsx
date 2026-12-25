@@ -1,14 +1,15 @@
 'use client'
-import { Bell, Check, Download as Down, Hammer, Hourglass, ShieldAlert } from 'lucide-react'
+import { Bell, CalendarPlus, Check, Download as Down, Hammer, Hourglass, ShieldAlert } from 'lucide-react'
 import { siApple } from 'simple-icons'
 import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Rise, Words } from '@/components/Rise'
 import { Button, CopyButton, LinkPill } from '@/components/ui/Button'
 import { Tag } from '@/components/ui/Show'
+import { saveEvent } from '@/lib/calendar'
 import { useMedia } from '@/lib/motion'
 import { useSystem } from '@/lib/platform'
 import { fileUrl, OUT, RELEASE, type Platform } from '@/lib/release'
-import { REPO } from '@/lib/site'
+import { REPO, SITE } from '@/lib/site'
 
 const System = ({ id }: { id: Platform }) => <svg viewBox="0 0 24 24" width={22} height={22} fill="currentColor" aria-hidden><path d={id === 'windows' ? 'M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z' : siApple.path} /></svg>
 
@@ -34,15 +35,24 @@ const STEPS: Record<'windows' | 'mac', [string, string][]> = {
   mac: [['Get the code', `git clone ${REPO}\ncd dash`], ['Install what it needs', 'python3.12 -m venv .venv\n.venv/bin/pip install -r requirements.txt'], ['Open Dash', '.venv/bin/python -m dash_app']],
 }
 
+function remind() {
+  const day = new Date()
+  day.setDate(day.getDate() + 14); day.setHours(10, 0)
+  saveEvent({ file: 'look-at-dash', title: 'See if Dash is out', about: `${SITE}/download/`, from: day, minutes: 15 })
+}
+
 export function Download() {
   const system = useSystem(), phone = useMedia('(max-width: 639px) and (pointer: coarse)'), ids = Object.keys(RELEASE.files) as Platform[]
   return (
     <>
       <section className="wrap pb-[clamp(76px,10vw,148px)]">
         {!OUT && (
-          <Rise className="mb-5 grid items-center gap-x-12 gap-y-6 rounded-[20px] border border-warm/40 bg-tint px-6 py-6 text-warm-ink sm:px-8 lg:grid-cols-[1.2fr_1fr]">
+          <Rise className="mb-5 grid items-center gap-x-12 gap-y-6 rounded-[20px] border border-warm/40 bg-tint px-6 py-6 text-warm-ink sm:px-8 lg:grid-cols-[1.1fr_1fr]">
             <div><p className="font-display text-[1.45rem] font-[600] leading-tight tracking-[-0.02em]">Not out yet.</p><p className="mt-1.5">The Windows version is built and tested. The Mac version waits for a test on a real Mac. Until then, practise all 64 questions here.</p><p className="mt-4"><Button href="/practice/" kind="main" next>Practise a question now</Button></p></div>
-            <div className="border-warm/30 max-lg:border-t max-lg:pt-5 lg:border-l lg:pl-10"><p className="font-[650]">Be told when it is out</p><p className="mt-1.5">Open the page on GitHub, press Watch, then Custom, then Releases. GitHub then tells you about each version. It needs a free account there.</p><p className="mt-4"><Button href={REPO} icon={Bell}>Open the page to watch</Button></p></div>
+            <div className="grid gap-5 border-warm/30 max-lg:border-t max-lg:pt-5 lg:border-l lg:pl-10">
+              <div><p className="font-[650]">Be told by GitHub</p><p className="mt-1">With a free GitHub account: open the page, press Watch at the top, choose Custom, and tick Releases.</p><p className="mt-3"><Button size="small" href={REPO} icon={Bell}>Open the page to watch</Button></p></div>
+              <div><p className="font-[650]">Or remind yourself</p><p className="mt-1">No account needed. Your calendar tells you to look here again in two weeks.</p><p className="mt-3"><Button size="small" icon={CalendarPlus} onClick={remind}>Add a reminder</Button></p></div>
+            </div>
           </Rise>
         )}
         <div className="grid gap-4 lg:grid-cols-3">{ids.map((id, i) => <Rise key={id} i={i}><One id={id} mine={id === (system === 'mac' ? 'mac-arm' : 'windows')} /></Rise>)}</div>
