@@ -215,6 +215,8 @@
 [data-theme='signature'] .on-field { --brand: var(--on-field); --over: #fff5ec; }
 [data-theme='cute'] .on-field { --brand: #a03a0c; }
 [data-theme='festive'] .on-field { --brand: #f2c465; --over: #17281f; --raised: #2b5f4a; --line: #3f7561; --gleam: rgb(255 255 255 / 0.1); }
+/* One small gold light is enough: the button. */
+[data-theme='festive'] .on-field :is(.h-hero .text-brand, li svg, p > svg.text-brand) { color: var(--on-field); }
 .scene { display: none; }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .page-top { margin-bottom: clamp(26px, 3.4vw, 48px); }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .bar { background: var(--panel); }
@@ -235,8 +237,11 @@
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .scene-end { background: var(--night); }
 .scene-end .sun { width: 61.8vw; left: -30.9vw; bottom: -30.9vw; background: var(--field); }
 .scene-end .spot { right: 12vw; top: 24%; background: var(--moon); }
+/* On a phone the sun and the dot keep clear of the words above them. */
+@media (max-width: 639px) { .scene-top .sun { width: 210px; right: -84px; bottom: -152px; } .scene-top .spot { right: 152px; bottom: 20px; } }
 .scene-puff { display: none; }
 [data-theme='cute'] .scene-puff { display: block; position: absolute; right: clamp(8px, 7vw, 110px); bottom: 8px; width: clamp(92px, 12vw, 172px); height: auto; aspect-ratio: 1; }
+@media (max-width: 639px) { [data-theme='cute'] .scene-puff { display: none; } }
 /* A plump button is squeezed flat and springs back. */
 [data-theme='cute'] .press { border-radius: 999px !important; transition-timing-function: var(--ease-spring); transition-duration: 0.42s; }
 [data-theme='cute'] .press:active { scale: 1.03 0.9; transition-duration: 0.09s; }

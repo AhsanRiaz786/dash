@@ -1,5 +1,5 @@
 'use client'
-import { BellRing, Download, MessagesSquare, Search } from '@/components/icons'
+import { BellRing, ChevronRight, Download, MessagesSquare, Search } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { OUT } from '@/lib/release'
 
@@ -13,6 +13,6 @@ export const Second = () => OUT
 export const SearchQuestions = () => <Button href="/questions/" icon={Search}>Search the questions</Button>
 
 /** Says plainly that the app cannot be downloaded yet. */
-export const NotOut = ({ className = '' }: { className?: string }) => OUT ? null : (
-  <p className={`inline-flex items-center gap-2.5 rounded-full border border-warm/40 bg-tint py-1.5 pl-3 pr-4 text-[0.9rem] text-warm-ink ${className}`}><span aria-hidden className="h-0.5 w-3.5 shrink-0 rounded-full bg-warm" /><span>Not out yet. You can practise here today.</span></p>
+export const NotOut = ({ className = '', link }: { className?: string; link?: boolean }) => OUT ? null : (
+  <p className={`inline-flex items-center gap-2.5 rounded-full border border-warm/40 bg-tint py-1.5 pl-3 pr-4 text-[0.9rem] text-warm-ink ${className}`}><span aria-hidden className="h-0.5 w-3.5 shrink-0 rounded-full bg-warm" /><span>Not out yet. You can practise here today.</span>{link && <ChevronRight size={15} className="-mr-1 shrink-0" />}</p>
 )

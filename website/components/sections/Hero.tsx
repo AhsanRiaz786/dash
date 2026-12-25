@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, Handshake, Laptop, Play, RotateCcw, Scale, Volume2 } from '@/components/icons'
+import { AudioLines, Handshake, Laptop, MessageCircle, RotateCcw, Scale, Volume2 } from '@/components/icons'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Main, NotOut } from '@/components/Get'
@@ -19,7 +19,7 @@ const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': 
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 const LIGHT: Record<Phase, LightMode> = { listening: 'listening', hearing: 'hearing', thinking: 'working', answering: 'rest', done: 'rest' }
 const MOOD: Record<Phase, Mood> = { listening: 'listening', hearing: 'hearing', thinking: 'thinking', answering: 'answering', done: 'success' }
-const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Speech stays on your computer'], [Laptop, 'For Windows 10 and 11']] as const
+const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Sound stays here, only words go to the AI'], [Laptop, 'For Windows 10 and 11']] as const
 
 export function Hero() {
   const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), stage = useRef<HTMLDivElement>(null), answer = useRef<HTMLDivElement>(null)
@@ -37,7 +37,7 @@ export function Hero() {
     <Parallax className="relative isolate overflow-clip pb-6 pt-[100px] sm:pt-[104px]">
       <Scene at="first" />
       <div className="on-field wrap grid justify-items-center text-center">
-        {!OUT && <Link href="/download/" className="appear mb-4 rounded-full transition-transform active:scale-[0.98]"><NotOut /></Link>}
+        {!OUT && <Link href="/practice/" className="appear mb-4 rounded-full transition-transform active:scale-[0.98]"><NotOut link /></Link>}
         <h1 className="h-hero">
           <span className="line-in"><span>Hear the question.</span></span>
           <span className="line-in"><span style={at(1)} className="text-brand">See the answer.</span></span>
@@ -45,12 +45,12 @@ export function Hero() {
         <p className="lead appear mt-4 max-w-[45rem]" style={at(4)}>Dash listens to your computer, spots the question, and shows an answer built on your own notes. Use it to practise, to study, and in meetings where help is allowed.</p>
         <div className="appear mt-6 flex flex-wrap justify-center gap-3" style={at(6)}>
           <Main />
-          <Button href="#try" size="large" icon={Play}>Ask it something</Button>
+          <Button href="#try" size="large" icon={MessageCircle}>Ask it something</Button>
         </div>
         <ul className="appear mt-5 flex flex-col gap-x-7 gap-y-1.5 text-left text-[0.92rem] text-soft sm:flex-row sm:flex-wrap sm:justify-center" style={at(8)}>
           {PROOF.map(([Icon, text]) => <li key={text} className="flex items-center gap-2"><Icon size={16} className="shrink-0 text-brand" />{text}</li>)}
         </ul>
-        <p className="appear mt-3.5 inline-flex items-center gap-2 rounded-xl border border-warm/40 bg-tint px-3.5 py-1.5 text-[0.92rem] text-warm-ink" style={at(9)}><Handshake size={16} className="shrink-0" />In a real interview? Only if they agree.</p>
+        <p className="appear mt-3.5 flex items-center gap-2 text-[0.98rem] font-semibold text-ink" style={at(9)}><Handshake size={17} className="shrink-0 text-brand" />In a real interview? Only if they agree.</p>
       </div>
 
       <div ref={stage} className="appear mx-auto mt-7 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
