@@ -32,7 +32,7 @@ Item {
         id: aside
         width: root.slim ? 200 : 300; height: parent.height
         color: Theme.day.deep
-        Mark { x: 30; y: 30; size: 34; ink: "#F5F2F0" }
+        Row { x: 26; y: 26; spacing: 10; Mark { size: 40 } Txt { text: "Dash"; kind: "title"; font.pixelSize: 24; color: "#F5F2F0"; anchors.verticalCenter: parent.verticalCenter } }
         Item {
             x: 30; y: 112; width: parent.width - 60; height: root.steps.length * 40
             Rectangle {

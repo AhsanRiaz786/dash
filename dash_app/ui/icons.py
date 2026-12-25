@@ -49,14 +49,14 @@ class IconProvider(QQuickImageProvider):
 
 
 class PuffProvider(QQuickImageProvider):
-    """The pieces of the puff, like image://puff/heart."""
+    """The pieces of the puff, like image://puff/heart, and the whole of it as image://puff/mark."""
 
     def __init__(self) -> None:
         super().__init__(QQuickImageProvider.ImageType.Image)
 
     def requestImage(self, name: str, _size: QSize, wanted: QSize) -> QImage:
         side = wanted.width() if wanted.width() > 0 else 256
-        return draw(puff.layer(name), QSize(side, side))
+        return logo(side) if name == "mark" else draw(puff.layer(name), QSize(side, side))
 
 
 class ShotProvider(QQuickImageProvider):
@@ -70,15 +70,25 @@ class ShotProvider(QQuickImageProvider):
         return self.image
 
 
-def logo(size: int, ink: str, bar: str, plate: str = "") -> QImage:
-    """The mark: a dash that opens into a voice and closes again."""
-    parts = [(0.6, 4.6, 3.0), (6.5, 3.0, 9.0), (10.5, 3.0, 17.0), (14.5, 3.0, 9.0),
-             (18.8, 4.6, 3.0)]
-    shapes = "".join(
-        f'<rect x="{x}" y="{12 - tall / 2:.2f}" width="{wide}" height="{tall}" rx="1.5" '
-        f'fill="{bar if number == 2 else ink}"/>' for number, (x, wide, tall) in enumerate(parts))
-    if plate:
-        shapes = (f'<rect width="24" height="24" rx="5.6" fill="{plate}"/>'
-                  f'<g transform="translate(12 12) scale(.74) translate(-12 -12)">{shapes}</g>')
-    return draw(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{shapes}</svg>',
-                QSize(size, size))
+def logo(size: int, down: str = puff.HOT, heart: str = puff.CREAM, plate: str = "") -> QImage:
+    """The mark: Dash's puff, by itself or on a rounded plate."""
+    if not plate:
+        return draw(puff.mark(size, down=down, heart=heart), QSize(size, size))
+    image = draw(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+                 f'<rect width="24" height="24" rx="5.6" fill="{plate}"/></svg>', QSize(size, size))
+    inner = round(size * 0.84)
+    painter = QPainter(image)
+    painter.drawImage((size - inner) // 2, (size - inner) // 2, logo(inner, down, heart))
+    painter.end()
+    return image
+
+
+def outline(size: int) -> QImage:
+    """The mark in one colour, with the eyes cut out. The menu bar of a Mac colours it."""
+    image = draw(puff.mark(20, down="#000000", heart="#000000", eyes="#000000"), QSize(size, size))
+    painter = QPainter(image)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
+    painter.drawImage(0, 0, draw(puff.mark(20, down="none", heart="none", eyes="#000000"),
+                                 QSize(size, size)))
+    painter.end()
+    return image

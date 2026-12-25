@@ -93,12 +93,12 @@ def _face(wide: float, tall: float, apart: float, shine: float, smile: Tuple[flo
 def mark(side: int, down: str = HOT, eyes: str = INK, heart: str = CREAM) -> str:
     """The whole puff at rest. Small ones have fewer pieces and a bigger face."""
     if side <= 20:
-        body = _wisp((110, 124, 62), (48, 98), (12, 122, 14)) + _fluff(156, 126, 88, 40, 8, 0.2)
-        pupils = "".join(f'<rect x="{x}" y="96" width="33" height="54" rx="16.5" fill="{eyes}"/>'
-                         for x in (116, 181))
-        return board(_shape(body, down) + _shape(_ball(165, 124, 75), heart) + pupils)
+        body = _wisp((100, 126, 62), (44, 100), (14, 124, 14)) + _fluff(144, 128, 88, 40, 8, 0.2)
+        pupils = "".join(f'<rect x="{x}" y="98" width="33" height="54" rx="16.5" fill="{eyes}"/>'
+                         for x in (104, 169))
+        return board(_shape(body, down) + _shape(_ball(153, 126, 75), heart) + pupils)
     trail = _shape(SHAPES["middle"][0] + SHAPES["sides"][0], down) + _shape(SHAPES["outer"][0], down)
     if side <= 40:
         return board(trail + _shape(SHAPES["plain"][0], heart) + _face(13.5, 18, 28, 4.3, (13, 20, 15, 7.5)))
-    return board(trail + _shape(*SHAPES["inner"]) + _shape(*SHAPES["heart"])
+    return board(trail + _shape(SHAPES["inner"][0], PEACH if down == HOT else "#CFC7C1") + _shape(*SHAPES["heart"])
                  + _face(11.6, 15.4, 26, 3.5, (11, 18, 13, 5)))

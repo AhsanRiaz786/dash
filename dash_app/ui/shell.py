@@ -230,17 +230,19 @@ class Shell(QObject):
     # -- tray ------------------------------------------------------------------
 
     def _tray(self) -> None:
-        def image(ink: str, bar: str, plate: str = "") -> QIcon:
-            return QIcon(QPixmap.fromImage(icons.logo(64, ink, bar, plate)))
+        def image(*looks: str) -> QIcon:
+            icon = QIcon()  # each size has its own drawing, so small ones stay clear
+            for side in (16, 20, 24, 32, 40, 48, 64, 128):
+                icon.addPixmap(QPixmap.fromImage(icons.logo(side, *looks)))
+            return icon
 
-        self.app.setWindowIcon(image("#F5F2F0", "#FF6A2B", "#17120F"))
+        # The puff is grey at rest. Orange means listening.
+        self.app.setWindowIcon(image())
+        self._images = {"off": image("#8F857E", "#F7F3F0"), "on": image()}
         if desktop.MAC:
-            # The menu bar draws a plain shape in its own colour. Orange means listening.
-            self._images = {"off": image("#000000", "#000000"), "on": image("#FF6A2B", "#FF6A2B")}
+            # The menu bar draws a plain shape in its own colour.
+            self._images["off"] = QIcon(QPixmap.fromImage(icons.outline(64)))
             self._images["off"].setIsMask(True)
-        else:
-            self._images = {"off": image("#F5F2F0", "#F5F2F0", "#17120F"),
-                            "on": image("#F5F2F0", "#FF6A2B", "#17120F")}
         self.tray = QSystemTrayIcon(self._images["off"], self)
         menu = self._menu = QMenu()
         self._listen = QAction("Start listening", menu, triggered=self.live.toggle)

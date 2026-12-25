@@ -18,9 +18,9 @@ Rectangle {
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.line }
 
     Row {
-        x: root.narrow ? 20 : 22; y: 24
-        spacing: 11
-        Mark { size: 28 }
+        x: root.narrow ? 16 : 17; y: 20
+        spacing: 9
+        Mark { size: 36 }
         Txt { visible: !root.narrow; text: "Dash"; kind: "title"; font.pixelSize: 22; anchors.verticalCenter: parent.verticalCenter }
     }
     Item {

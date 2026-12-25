@@ -14,16 +14,16 @@ from PySide6.QtGui import QGuiApplication, QImage, QPainter
 
 from dash_app.ui.icons import logo
 
-INK, BAR, PLATE = "#F5F2F0", "#FF6A2B", "#17120F"
+PLATE = "#17120F"
 
 
-def png(side: int, inset: float = 0.0) -> bytes:
-    """One picture. macOS icons keep some air around the plate."""
+def png(side: int, inset: float = 0.0, plate: str = "") -> bytes:
+    """One picture. macOS icons stand on a plate with some air around it."""
     inner = round(side * (1 - 2 * inset))
     image = QImage(side, side, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(0)
     painter = QPainter(image)
-    painter.drawImage((side - inner) // 2, (side - inner) // 2, logo(inner, INK, BAR, PLATE))
+    painter.drawImage((side - inner) // 2, (side - inner) // 2, logo(inner, plate=plate))
     painter.end()
     data = QByteArray()
     buffer = QBuffer(data)
@@ -46,7 +46,7 @@ def icns(target: Path) -> None:
              b"ic14": 512, b"ic09": 512, b"ic10": 1024}
     body = b""
     for kind, side in kinds.items():
-        data = png(side, 0.09)
+        data = png(side, 0.09, PLATE)
         body += kind + struct.pack(">I", len(data) + 8) + data
     target.write_bytes(b"icns" + struct.pack(">I", len(body) + 8) + body)
 
