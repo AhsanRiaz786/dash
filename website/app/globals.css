@@ -26,6 +26,12 @@
   --gleam: rgb(255 255 255 / 0.9);
   --low: 0 1px 1px rgb(26 22 19 / 0.03), 0 6px 18px -10px rgb(26 22 19 / 0.14);
   --glow: rgb(255 106 43 / 0.13);
+  --ring: rgb(0 0 0 / 0.08);
+  --halo: rgb(0 0 0 / 0.015);
+  --chip: rgb(0 0 0 / 0.04);
+  --chip-lit: rgb(0 0 0 / 0.06);
+  --chip-line: rgb(0 0 0 / 0.03);
+  --chip-top: rgb(255 255 255 / 0.6);
 }
 /* The night set. Dark sections use it on every page; the whole site does when asked to. */
 .deep,
@@ -51,6 +57,12 @@
   --gleam: rgb(255 255 255 / 0.07);
   --low: 0 1px 1px rgb(0 0 0 / 0.2), 0 8px 22px -12px rgb(0 0 0 / 0.6);
   --glow: rgb(255 138 87 / 0.13);
+  --ring: rgb(44 47 54 / 0.52);
+  --halo: rgb(255 255 255 / 0.02);
+  --chip: rgb(255 255 255 / 0.06);
+  --chip-lit: rgb(255 255 255 / 0.08);
+  --chip-line: rgb(255 255 255 / 0.04);
+  --chip-top: rgb(255 255 255 / 0.04);
 }
 .deep { --bg: #17120f; background: var(--bg); color: var(--ink); }
 [data-theme='dark'] { --field: var(--panel); }
@@ -132,7 +144,7 @@
   --over: #fff8ee;
   --tint: #f7e6c4;
   --warm: #e5ae43;
-  --warm-ink: #74480a;
+  --warm-ink: #1d4a38;
   --cool: #2c6390;
   --good: #17657a;
   --bad: #8a4300;
@@ -331,6 +343,18 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
     .lit:hover::before { opacity: 1; }
     .lit:hover::after { opacity: 0.55; }
   }
+  /* What Dash itself shows: its container, and the round buttons and chips on it. */
+  .pane { border-radius: 20px; box-shadow: inset 0 0 0 1px var(--ring), inset 0 0 50px 0 var(--halo), var(--under, 0 0 #0000); }
+  .answer-window { --under: 0 30px 70px -30px rgb(0 0 0 / 0.8); }
+  .under { position: absolute; inset: 0; z-index: -1; display: grid; border-radius: inherit; pointer-events: none; }
+  .chip { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; height: 36px; min-width: 36px; padding: 0 16px; border-radius: 36px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--chip-line), inset 0 1px 0 0 var(--chip-top); font-size: 14px; line-height: 14px; font-weight: 500; white-space: nowrap; user-select: none; transition: background-color 0.15s, color 0.15s, scale 0.15s; }
+  .chip:hover { background: var(--chip-lit); }
+  .chip:active { scale: 0.96; }
+  .chip:focus-visible, .press:focus-visible { outline-offset: 2px; border-radius: 48px; }
+  .chip.round { width: 36px; padding: 0; }
+  .chip.chosen { background: var(--brand); color: var(--over); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28); }
+  /* A finger gets more room than the eye sees. */
+  @media (pointer: coarse) { .chip::before, .press::before { content: ''; position: absolute; inset: -4px 0; } .tap::before { content: ''; position: absolute; inset: -8px 0; } }
   .link { color: var(--brand); font-weight: 550; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand) 35%, transparent); text-underline-offset: 4px; transition: text-decoration-color 0.2s; }
   .link:hover { text-decoration-color: var(--brand); }
   kbd { font-family: var(--font-sans); font-size: 0.76rem; font-weight: 600; line-height: 1; min-width: 26px; padding: 6px 8px; text-align: center; display: inline-block; border-radius: 8px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--raised); color: var(--ink); }
@@ -356,13 +380,15 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
 @keyframes line-in { from { transform: translateY(72%); } }
 @keyframes appear { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes words { to { background-position: 0% 0; } }
 @keyframes dots { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
 @keyframes pop { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
 @keyframes pop-out { to { opacity: 0; transform: scale(0.97); } }
 .appear { animation: appear 0.5s var(--ease-settle) backwards; animation-delay: calc(var(--i, 0) * 34ms); }
 .pop { transform-origin: var(--radix-popper-transform-origin, 50% 0); animation: pop 0.26s var(--ease-settle) both; }
 .pop[data-state='closed'] { animation: pop-out 0.12s ease-in both; }
-.shimmer { background: linear-gradient(100deg, var(--soft) 35%, var(--ink) 50%, var(--soft) 65%) 0 0 / 200% 100%; background-clip: text; color: transparent; animation: shimmer 1.6s linear infinite; }
+.shimmer { position: relative; }
+.shimmer::before { content: attr(data-text); content: attr(data-text) / ''; position: absolute; inset: 0; overflow: hidden; text-overflow: ellipsis; color: transparent; background: linear-gradient(90deg, transparent 40%, var(--ink) 50%, transparent 60%) 100% 0 / 400% 100% no-repeat; background-clip: text; animation: words 2s linear infinite; }
 .bone { border-radius: 8px; background: linear-gradient(100deg, var(--sunk) 30%, var(--line) 50%, var(--sunk) 70%) 0 0 / 200% 100%; animation: shimmer 1.5s linear infinite; }
 
 /* Layers at different depths. The script only sets the three numbers. */
@@ -370,9 +396,11 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+  /* A light that would travel stands still halfway instead. */
+  .under *, .under *::before, .under *::after { animation-duration: 4s !important; animation-delay: -2s !important; animation-play-state: paused !important; }
   [data-rise] { opacity: 1 !important; transform: none !important; filter: none !important; }
   .puff[data-mood='thinking'] circle { opacity: 1; }
-  .shimmer { color: var(--soft); background: none; }
+  .shimmer::before { content: none; }
 }
 
 /* Headings that come up word by word. */
