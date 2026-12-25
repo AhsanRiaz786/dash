@@ -3,6 +3,12 @@ import Dash
 
 Scroll {
     id: page
+    crisp: true
+    // Two ways to begin: the four topics for any job, and more for programmers.
+    readonly property var general: Coach.topics.slice(0, 4)
+    readonly property var technical: Coach.topics.slice(4)
+    property bool deeper: Coach.topic === "" || technical.includes(Coach.topic)
+    readonly property bool choosing: asking && !Coach.mock
     readonly property bool working: Coach.phase === "writing" || Coach.phase === "thinking"
     readonly property bool judged: Coach.phase === "feedback" || (Coach.phase === "thinking" && !!Coach.feedback.worked)
     // The bridge keeps the draft, so it survives a look at another page.
@@ -32,7 +38,7 @@ Scroll {
             id: heads
             width: parent.width - side.width - 20; spacing: 5
             Txt { text: Coach.mock ? "Mock interview" : "Practice"; kind: "display"; font.pixelSize: 30 }
-            Txt { width: parent.width; color: Theme.c.soft; text: page.over ? "Here is what the coach thought of each answer." : Coach.mock ? "Answer each question. The feedback waits until the end." : "Answer out loud or in writing. Dash tells you what worked and what to change." }
+            Txt { width: parent.width; color: Theme.c.soft; text: page.over ? "What worked in each answer, and what to change." : Coach.mock ? "Answer each question. The feedback waits until the end." : "Answer out loud or in writing, and see what to change." }
         }
         Row {
             id: side
@@ -51,7 +57,7 @@ Scroll {
             Column {
                 anchors { left: parent.left; right: many.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
                 Txt { text: "How many questions?"; kind: "strong" }
-                Txt { width: parent.width; text: Coach.topic ? "From " + (Coach.topic === "Yours" ? "your own questions" : Coach.topic) + "." : "A mix of everything."; kind: "small" }
+                Txt { width: parent.width; text: (Coach.topic === "Yours" ? "From your own questions." : Coach.topic ? "From the topic " + Coach.topic + "." : "A mix of all topics.") + " Pick another one below."; kind: "small" }
             }
             Segments { id: many; anchors { right: begin.left; rightMargin: 12; verticalCenter: parent.verticalCenter } name: "How many questions"; value: String(page.size); options: ["3", "5", "8"].map(n => ({ id: n, label: n })); onPicked: id => page.size = Number(id) }
             Push { id: begin; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Begin"; kind: "main"; next: true; onClicked: { page.asking = false; Coach.start_mock(page.size) } }
@@ -61,10 +67,11 @@ Scroll {
         visible: !Coach.mock
         width: parent.width; spacing: 7
         Repeater {
-            model: ["", ...Coach.topics, ...(Coach.own.length ? ["Yours"] : [])]
-            Pill { required property string modelData; text: modelData === "Yours" ? "Your questions" : modelData || "Everything"; chosen: Coach.topic === modelData; enabled: !page.working; onClicked: Coach.pick(modelData) }
+            model: [...page.general, ...(Coach.own.length ? ["Yours"] : []), ...(page.deeper ? [...page.technical, ""] : [])]
+            Pill { required property string modelData; text: modelData === "Yours" ? "Your questions" : modelData || "All topics"; chosen: Coach.topic === modelData; enabled: !page.working; onClicked: Coach.pick(modelData) }
         }
-        Pill { text: page.adding ? "Close" : "Add your own"; icon: page.adding ? "x" : "plus"; onClicked: { page.asking = false; page.adding = !page.adding } }
+        Pill { visible: !page.deeper; text: "Programming topics"; icon: "code"; onClicked: page.deeper = true }
+        Pill { text: "Add your own"; icon: "plus"; chosen: page.adding; onClicked: { page.asking = false; page.adding = !page.adding } }
     }
     Fold { width: parent.width; open: page.adding && !Coach.mock; OwnQuestions { width: parent.width; onAdded: page.adding = false } }
     Row {
@@ -76,10 +83,11 @@ Scroll {
             Rectangle { required property int index; readonly property int now: Coach.mock_answers.length; width: index === now ? 44 : 22; height: 5; radius: 2.5; anchors.verticalCenter: parent.verticalCenter; color: index < now ? Theme.c.brand : index === now ? Theme.c.warm : Theme.c.line; Behavior on width { enabled: Theme.motion; SpringAnimation { spring: 4; damping: 0.4 } } }
         }
         Item { width: 6; height: 1 }
-        Txt { kind: "label"; color: Theme.c.soft; font.features: { "tnum": 1 } text: "Question " + Math.min(Coach.mock_size, Coach.mock_answers.length + 1) + " of " + Coach.mock_size + ",  " + page.clock(page.spent) }
+        Txt { kind: "label"; color: Theme.c.soft; font.features: { "tnum": 1 } text: "Question " + Math.min(Coach.mock_size, Coach.mock_answers.length + 1) + " of " + Coach.mock_size }
+        Txt { kind: "label"; color: Theme.c.faint; font.features: { "tnum": 1 } text: page.clock(page.spent) }
     }
     Item {
-        visible: !page.over
+        visible: !page.over && !page.choosing
         width: parent.width; height: card.height
         // The cards that come next, just visible underneath.
         Repeater { model: 2; Rectangle { required property int index; x: 14 * (2 - index); width: parent.width - x * 2; height: 40; y: card.height - 40 + 7 * (2 - index); radius: Theme.radius + 4; color: Theme.c.panel; border { width: 1; color: Theme.c.line } } }
@@ -143,7 +151,7 @@ Scroll {
         CoachFace {
             anchors { right: parent.right; top: parent.top; margins: 24 }
             size: 58; level: Coach.level
-            mode: ({ recording: "listening", writing: "working", thinking: "working", feedback: "pleased" })[Coach.phase] ?? "idle"
+            mode: ({ recording: "listening", writing: "working", thinking: "working", feedback: "idle" })[Coach.phase] ?? "idle"
         }
     }
     Item { width: 1; height: 2 }
@@ -151,7 +159,7 @@ Scroll {
     Item {
         width: parent.width
         height: Coach.phase === "recording" ? 118 : say.height
-        visible: !page.judged && !page.over
+        visible: !page.judged && !page.over && !page.choosing
         Area {
             id: say
             width: parent.width; visible: Coach.phase !== "recording"; enabled: !page.working
@@ -173,7 +181,7 @@ Scroll {
         }
     }
     Row {
-        visible: !page.judged && !page.over
+        visible: !page.judged && !page.over && !page.choosing
         spacing: 9
         Push { text: Coach.phase === "recording" ? "Stop and write it down" : Coach.phase === "writing" ? "Writing it down" : say.text ? "Record more" : "Record"; icon: Coach.phase === "recording" ? "square" : "mic"; kind: Coach.phase === "recording" ? "warm" : say.text ? "plain" : "main"; busy: Coach.phase === "writing"; enabled: Coach.phase !== "thinking"; onClicked: Coach.record() }
         Push { visible: Coach.phase !== "recording"; text: Coach.phase === "thinking" ? "Reading your answer" : !Coach.mock ? "Get feedback" : Coach.mock_answers.length + 1 < Coach.mock_size ? "Next question" : "Finish"; icon: Coach.mock ? "" : "check"; next: Coach.mock; kind: say.text ? "main" : "plain"; enabled: say.text.trim() !== "" && Coach.phase !== "writing"; busy: Coach.phase === "thinking"; onClicked: page.hand_in() }
@@ -183,7 +191,7 @@ Scroll {
     Summary { visible: page.over; width: parent.width }
     Column {
         id: result
-        visible: page.judged
+        visible: page.judged && !page.choosing
         width: parent.width; spacing: 12
         Column {
             width: parent.width; spacing: 3; bottomPadding: 4
@@ -215,7 +223,12 @@ Scroll {
             width: parent.width; order: 6; shown: Coach.phase === "feedback"; visible: shown
             Column {
                 width: parent.width; spacing: 12
-                Txt { visible: !!Coach.question.cover; width: parent.width; kind: "small"; text: "A strong answer covers: " + (Coach.question.cover ?? "") }
+                Column {
+                    visible: !!Coach.question.cover
+                    width: parent.width; spacing: 3
+                    Txt { text: "A strong answer covers"; kind: "label"; color: Theme.c.faint }
+                    Txt { width: parent.width; text: Coach.question.cover ?? ""; color: Theme.c.soft }
+                }
                 Row {
                     spacing: 9
                     Push { text: "Next question"; kind: "main"; next: true; onClicked: Coach.next() }

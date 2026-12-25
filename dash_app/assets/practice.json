@@ -2,35 +2,35 @@
   "About you": [
     {
       "ask": "Tell me about yourself.",
-      "cover": "Who you are now, what you enjoy building, and what you want next."
+      "cover": "Who you are now, what you enjoy building, and what you want next"
     },
     {
       "ask": "Why do you want to work here?",
-      "cover": "Something specific about the team or product, tied to what you do well."
+      "cover": "Something specific about the team or product, tied to what you do well"
     },
     {
       "ask": "What is your biggest weakness?",
-      "cover": "A real one, and what you do about it."
+      "cover": "A real weakness, and what you do about it"
     },
     {
       "ask": "Tell me about a project you are proud of.",
-      "cover": "What it does, your part in it, and one hard decision."
+      "cover": "What it does, your part in it, and one hard decision"
     },
     {
       "ask": "Tell me about a time you disagreed with a teammate.",
-      "cover": "The situation, how you listened, and how it ended."
+      "cover": "The situation, how you listened, and how it ended"
     },
     {
       "ask": "Tell me about a time you missed a deadline.",
-      "cover": "What happened, how you told people, and what changed afterwards."
+      "cover": "What happened, how you told people, and what changed afterwards"
     },
     {
       "ask": "How do you decide what to work on first?",
-      "cover": "How you weigh impact, urgency and effort, with an example."
+      "cover": "How you weigh impact, urgency and effort, with an example"
     },
     {
       "ask": "Where do you want to be in three years?",
-      "cover": "The skills and responsibility you want, not only a title."
+      "cover": "The skills and responsibility you want, not only a title"
     }
   ],
   "Situations": [
@@ -138,137 +138,137 @@
   "Data structures": [
     {
       "ask": "What is a hash table, and what happens when two keys collide?",
-      "cover": "Hashing to a bucket, chaining or open addressing, average and worst cost."
+      "cover": "Hashing to a bucket, chaining or open addressing, average and worst cost"
     },
     {
       "ask": "When would you choose a linked list over an array?",
-      "cover": "Cheap inserts at a known node against slow access and poor cache use."
+      "cover": "Cheap inserts at a known node against slow access and poor cache use"
     },
     {
       "ask": "How does a binary search tree stay fast?",
-      "cover": "Ordering, height, and why balance matters."
+      "cover": "Ordering, height, and why balance matters"
     },
     {
       "ask": "What is a heap used for?",
-      "cover": "Priority queues, top-k problems and the cost of push and pop."
+      "cover": "Priority queues, top-k problems and the cost of push and pop"
     },
     {
       "ask": "Explain how a trie works.",
-      "cover": "Characters along a path, prefix search and memory cost."
+      "cover": "Characters along a path, prefix search and memory cost"
     },
     {
       "ask": "How would you find the first repeated item in a list?",
-      "cover": "A set, one pass, and the space it costs."
+      "cover": "A set, one pass, and the space it costs"
     },
     {
       "ask": "What is the difference between a stack and a queue?",
-      "cover": "Order of removal, with a real use for each."
+      "cover": "Order of removal, with a real use for each"
     },
     {
       "ask": "How would you detect a cycle in a linked list?",
-      "cover": "Two speeds, why they meet, and constant space."
+      "cover": "Two speeds, why they meet, and constant space"
     }
   ],
   "Web and frontend": [
     {
       "ask": "What is a closure in JavaScript?",
-      "cover": "A function that keeps access to the variables around it, with a use."
+      "cover": "A function that keeps access to the variables around it, with a use"
     },
     {
       "ask": "What causes a React component to render again?",
-      "cover": "State, props, parent renders and context."
+      "cover": "State, props, parent renders and context"
     },
     {
       "ask": "How does the browser event loop work?",
-      "cover": "The call stack, tasks, microtasks and why long work blocks the page."
+      "cover": "The call stack, tasks, microtasks and why long work blocks the page"
     },
     {
       "ask": "How would you make a slow page load faster?",
-      "cover": "Measure first, then images, script size, caching and server time."
+      "cover": "Measure first, then images, script size, caching and server time"
     },
     {
       "ask": "What is the difference between server and client rendering?",
-      "cover": "Where the markup is made, first load, search and interactivity."
+      "cover": "Where the markup is made, first load, search and interactivity"
     },
     {
       "ask": "How do you make a form accessible?",
-      "cover": "Labels, keyboard, clear errors and focus."
+      "cover": "Labels, keyboard, clear errors and focus"
     },
     {
       "ask": "Explain cross-origin requests and when they fail.",
-      "cover": "Origins, the preflight check and the headers the server sends."
+      "cover": "Origins, the preflight check and the headers the server sends"
     },
     {
       "ask": "When would you use memoisation in React?",
-      "cover": "When a render is measurably slow, and the cost of using it everywhere."
+      "cover": "When a render is measurably slow, and the cost of using it everywhere"
     }
   ],
   "Backend and data": [
     {
       "ask": "What does a database index do, and what does it cost?",
-      "cover": "Faster reads, slower writes, more storage, and column order."
+      "cover": "Faster reads, slower writes, more storage, and column order"
     },
     {
       "ask": "Explain the difference between TCP and UDP.",
-      "cover": "Ordering and delivery against low delay, with a use for each."
+      "cover": "Ordering and delivery against low delay, with a use for each"
     },
     {
       "ask": "What does it mean for a request to be idempotent?",
-      "cover": "Repeating it changes nothing more, and why retries need that."
+      "cover": "Repeating it changes nothing more, and why retries need that"
     },
     {
       "ask": "How would you find and fix a slow query?",
-      "cover": "The query plan, missing indexes and repeated queries."
+      "cover": "The query plan, missing indexes and repeated queries"
     },
     {
       "ask": "What are database transactions for?",
-      "cover": "All or nothing, isolation, and an example such as a transfer."
+      "cover": "All or nothing, isolation, and an example such as a transfer"
     },
     {
       "ask": "When would you add a cache?",
-      "cover": "Repeated slow reads, how it expires and what stale data costs."
+      "cover": "Repeated slow reads, how it expires and what stale data costs"
     },
     {
       "ask": "How do you store passwords safely?",
-      "cover": "A slow salted hash, never plain or reversible."
+      "cover": "A slow salted hash, never plain or reversible"
     },
     {
       "ask": "What is a message queue good for?",
-      "cover": "Moving slow work out of the request, retries and spikes."
+      "cover": "Moving slow work out of the request, retries and spikes"
     }
   ],
   "System design": [
     {
       "ask": "How would you design a link shortener?",
-      "cover": "Making keys, reads far above writes, caching and redirects."
+      "cover": "Making keys, reads far above writes, caching and redirects"
     },
     {
       "ask": "How would you design a chat app?",
-      "cover": "Live connections, ordering, storage and people who are offline."
+      "cover": "Live connections, ordering, storage and people who are offline"
     },
     {
       "ask": "How would you design a rate limiter?",
-      "cover": "A token bucket or window, shared state and what callers see."
+      "cover": "A token bucket or window, shared state and what callers see"
     },
     {
       "ask": "How would you send a million emails overnight?",
-      "cover": "Queues, batches, provider limits and safe retries."
+      "cover": "Queues, batches, provider limits and safe retries"
     },
     {
       "ask": "How would you move a large database without stopping the app?",
-      "cover": "Copy, write to both, compare, then switch."
+      "cover": "Copy, write to both, compare, then switch"
     },
     {
       "ask": "What would you check first when a service is down?",
-      "cover": "What changed, how wide it is, and undoing before fixing."
+      "cover": "What changed, how wide it is, and undoing before fixing"
     },
     {
       "ask": "How would you design file uploads for large videos?",
-      "cover": "Direct uploads, resuming, processing afterwards and storage cost."
+      "cover": "Direct uploads, resuming, processing afterwards and storage cost"
     },
     {
       "ask": "How do you split a large app into services?",
-      "cover": "Clear ownership and boundaries, and why not to do it too early."
+      "cover": "Clear ownership and boundaries, and why not to do it too early"
     }
   ]
 }

@@ -17,7 +17,7 @@ Column {
         Column {
             anchors { left: face.right; leftMargin: 20; right: more.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
             spacing: 4
-            Txt { text: root.waiting ? "Reading your answers" : "That's the interview done"; kind: "title"; color: "#F5F2F0" }
+            Txt { text: root.waiting ? "Reading your answers" : "Your notes are ready"; kind: "title"; color: "#F5F2F0" }
             Status { pal: Theme.night; busy: root.waiting > 0; color: "#BDB3AC"; text: root.waiting ? root.waiting + " of " + root.given.length + " still to read" : !root.given.length ? "You skipped every question this time." : root.given.length + (root.given.length === 1 ? " answer, " : " answers, about ") + root.average + " seconds" + (root.given.length === 1 ? "" : " each") + (root.missed ? ", " + root.missed + " skipped" : "") }
         }
     }
@@ -39,9 +39,9 @@ Column {
                         id: part
                         required property var modelData
                         width: one.width - 40; spacing: 11
-                        Icon { y: 2; name: part.modelData[1]; size: 15; color: part.modelData[0] === "improve" ? Theme.c.warmInk : Theme.c.brand }
-                        Txt { text: part.modelData[2]; width: 100; kind: "label"; y: 1; color: Theme.c.soft }
-                        Txt { width: part.width - 137; text: one.entry[part.modelData[0]]; font.italic: part.modelData[0] === "try" }
+                        Icon { y: 4; name: part.modelData[1]; size: 15; color: part.modelData[0] === "improve" ? Theme.c.warmInk : Theme.c.brand }
+                        Txt { text: part.modelData[2]; width: 100; kind: "label"; anchors.baseline: advice.baseline; color: Theme.c.soft }
+                        Txt { id: advice; width: part.width - 137; text: one.entry[part.modelData[0]]; font.italic: part.modelData[0] === "try" }
                     }
                 }
                 Notice { width: parent.width; problem: one.entry.status === "failed" ? one.entry.problem : null; action: "Try again"; onActed: Coach.read_again(one.index) }

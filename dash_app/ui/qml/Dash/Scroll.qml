@@ -8,6 +8,7 @@ Flickable {
     property real lead: 30
     property real most: 760
     property alias spacing: column.spacing
+    property bool crisp: false         // no fades at the edges, for pages with a dark card
     property Item following: null      // kept in view while it grows, until the person scrolls
     readonly property real end: Math.max(0, contentHeight - height)
 
@@ -56,7 +57,7 @@ Flickable {
             required property int index
             parent: root
             width: root.width - 14; height: 18; y: index ? root.height - height : 0
-            opacity: (index ? root.end - root.contentY : root.contentY) > 2 ? 1 : 0
+            opacity: !root.crisp && (index ? root.end - root.contentY : root.contentY) > 2 ? 1 : 0
             visible: opacity > 0
             rotation: index ? 180 : 0
             gradient: Gradient { GradientStop { position: 0; color: Theme.c.bg } GradientStop { position: 1; color: Qt.alpha(Theme.c.bg, 0) } }

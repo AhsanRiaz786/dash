@@ -67,7 +67,7 @@ Item {
                 height: (open ? 3 + 15 * Math.min(1, root.level * [0.5, 0, 0.85, 0, 1.1, 0, 0.8, 0, 0.45][index]) : 3) * root.u
                 radius: 1.5 * root.u
                 x: (28 + (turn ? 12.6 * Math.sin(bend) : (index - 4) * 2.3)) * root.u - width / 2
-                y: (39 + (turn ? 1 - 12.6 * (1 - Math.cos(bend)) : 0)) * root.u - height / 2
+                y: (39 + (root.mode === "pleased" ? 1 - 12.6 * (1 - Math.cos(bend)) : 0)) * root.u - height / 2
                 rotation: -turn
                 antialiasing: true
                 color: "#FF6A2B"
