@@ -9,7 +9,7 @@ Scroll {
     FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: page.found = Accounts.preview_env(selectedFile) }
     Group {
         title: "Appearance"; icon: "sun"
-        SettingRow { title: "Theme"; note: "The overlay has its own."; Segments { small: true; name: "Theme"; options: [{ id: "system", label: "System" }, { id: "light", label: "Light", icon: "sun" }, { id: "dark", label: "Dark", icon: "moon" }]; value: Prefs.v.app_theme; onPicked: id => Prefs.set("app.theme", id) } }
+        SettingRow { title: "Theme"; note: "The answer window has its own."; Segments { small: true; name: "Theme"; options: [{ id: "system", label: "System" }, { id: "light", label: "Light", icon: "sun" }, { id: "dark", label: "Dark", icon: "moon" }]; value: Prefs.v.app_theme; onPicked: id => Prefs.set("app.theme", id) } }
         SettingRow { last: true; title: "Less movement"; note: "Everything appears in place, without animation."; Flip { name: "Less movement"; on: Prefs.v.app_reduce_motion; onToggled: v => Prefs.set("app.reduce_motion", v) } }
     }
     Group {
@@ -22,12 +22,12 @@ Scroll {
         title: "Move or start over"; icon: "folder"
         SettingRow {
             title: "Bring settings from an older Dash"
-            note: !page.found ? "Reads the .env file you choose. The file is not changed." : !page.found.ok ? "Dash could not read that file." :
+            note: !page.found ? "Choose the settings file from the version that ran in a terminal, usually named .env. It is only read." : !page.found.ok ? "Dash could not read that file." :
                   "Found " + page.found.keys + (page.found.keys === 1 ? " key" : " keys") + " and " + page.found.settings + (page.found.settings === 1 ? " setting." : " settings.") + (page.found.notes.length ? "\n" + page.found.notes.join("\n") : "")
             Row { spacing: 8; Push { small: true; text: page.found?.ok ? "Another file" : "Choose the file"; icon: "folder"; onClicked: env.open() } Push { visible: page.found?.ok ?? false; small: true; kind: "main"; text: "Bring them in"; icon: "check"; onClicked: { Accounts.apply_env(); page.found = null; Window.window.say("Your settings are in", "check") } } }
         }
         SettingRow { title: "Run the welcome again"; note: "Your settings stay as they are."; Push { small: true; text: "Start"; next: true; onClicked: { Prefs.set("app.welcome_step", 0); Prefs.set("app.welcomed", false) } } }
-        SettingRow { last: true; title: "Reset every setting"; note: "Keys, documents, history and About you stay."; Push { small: true; kind: "bad"; text: "Reset"; icon: "rotate-ccw"; onClicked: Window.window.ask("Reset every setting?", "Shortcuts, overlay, sound and answers go back to how they came.", "Reset", () => { Prefs.reset(""); Desk.claim(); Window.window.say("Settings are back to how they came", "check") }) } }
+        SettingRow { last: true; title: "Reset every setting"; note: "Keys, documents, history and About you stay."; Push { small: true; kind: "bad"; text: "Reset"; icon: "rotate-ccw"; onClicked: Window.window.ask("Reset every setting?", "Shortcuts, the answer window, sound and answers go back to how they came.", "Reset", () => { Prefs.reset(""); Desk.claim(); Window.window.say("Settings are back to how they came", "check") }, "rotate-ccw") } }
     }
     Group {
         title: "About"; icon: "info"

@@ -6,12 +6,12 @@ Scroll {
     Column {
         width: parent.width; spacing: 10
         Row { spacing: 9; Chip { name: "message-circle"; width: 22; height: 22; radius: 7 } Txt { text: "Style"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
-        Row {
+        Cards {
             id: styles
-            width: parent.width; spacing: 12
+            width: parent.width; columns: 3
             Repeater {
                 model: [["spoken", "Spoken", "Sentences you can say as they are."], ["points", "Key points", "Short lines to glance at."], ["detailed", "Detailed", "Reasons, trade-offs and an example."]]
-                ChoiceCard { required property var modelData; width: (styles.width - 24) / 3; height: 92; title: modelData[1]; note: modelData[2]; chosen: Prefs.v.answer_style === modelData[0]; onPicked: Prefs.set("answer.style", modelData[0]) }
+                ChoiceCard { required property var modelData; width: styles.share; height: styles.tallest; title: modelData[1]; note: modelData[2]; chosen: Prefs.v.answer_style === modelData[0]; onPicked: Prefs.set("answer.style", modelData[0]) }
             }
         }
         Rectangle {
@@ -21,18 +21,22 @@ Scroll {
             Column {
                 id: sample
                 x: 20; y: 18; width: parent.width - 40; spacing: 5
-                Txt { text: "What is a hash table?"; kind: "small"; color: "#9C9089" }
+                Txt { text: "Why do we have leap years?"; kind: "small"; color: "#9C9089" }
                 Answer {
                     width: parent.width; pal: Theme.night
                     readonly property var examples: ({
-                        spoken: { short: "It turns a key into a position, so finding a value takes about the same short time however much you store.", medium: "It turns a key into a position, so finding a value takes about the same short time however much you store. When two keys land in the same place, it keeps both in a small list there.", long: "It turns a key into a position, so finding a value takes about the same short time however much you store. When two keys land in the same place, it keeps both in a small list there. I used one to spot duplicate bookings while they came in, instead of comparing every pair." },
-                        points: { short: "- Key becomes a position\n- Constant-time lookups on average", medium: "- Key becomes a position\n- Constant-time lookups on average\n- Collisions: keep a list, or try the next slot", long: "- Key becomes a position\n- Constant-time lookups on average\n- Collisions: keep a list, or try the next slot\n- Grow it before it gets crowded\n- Example: spotting duplicate bookings" },
-                        detailed: { short: "**What it is:** a key is turned into a position in an array.\n\n**Cost:** constant on average, linear at worst.", medium: "**What it is:** a key is turned into a position in an array.\n\n**Cost:** constant on average, linear at worst.\n\n**Trade-off:** fast lookups, but no order and some spare memory.", long: "**What it is:** a key is turned into a position in an array.\n\n**Cost:** constant on average, linear at worst.\n\n**Trade-off:** fast lookups, but no order and some spare memory.\n\n**Example:** checking each new booking against the ones already seen." } })
-                    pieces: [{ code: false, text: examples[Prefs.v.answer_style][Prefs.v.answer_length] }]
+                        spoken: ["The Earth needs about six hours more than 365 days to go round the sun, so every fourth year gets one more day.", "Without that day the calendar would slip by about a month every hundred years, and the seasons would drift.", "I like to picture a clock that loses a little time each day until somebody sets it right again."],
+                        points: ["- A year is 365 days and about 6 hours\n- Four of those make one extra day", "- Without it, the seasons drift", "- Century years skip it, unless 400 divides them\n- Example: 2000 was one, 1900 was not"],
+                        detailed: ["**Why:** a year lasts about 365.24 days, and a calendar can only count whole ones.\n\n**How:** every fourth year gets one more day in February.", "**The catch:** that is slightly too much, so most century years skip it.", "**Example:** 2000 had the extra day because 400 divides it. 1900 did not."] })
+                    pieces: [{ code: false, text: examples[Prefs.v.answer_style].slice(0, ["short", "medium", "long"].indexOf(Prefs.v.answer_length) + 1).join(({ spoken: " ", points: "\n", detailed: "\n\n" })[Prefs.v.answer_style]) }]
                 }
             }
         }
-        Row { spacing: 12; Txt { text: "Length"; kind: "strong"; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter } Segments { small: true; name: "Length"; options: [{ id: "short", label: "Short" }, { id: "medium", label: "Medium" }, { id: "long", label: "Long" }]; value: Prefs.v.answer_length; onPicked: id => Prefs.set("answer.length", id) } }
+        Item {
+            width: parent.width; height: size.height
+            Txt { text: "How long"; kind: "strong"; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            Segments { id: size; anchors.right: parent.right; small: true; name: "How long"; options: [{ id: "short", label: "Short" }, { id: "medium", label: "Medium" }, { id: "long", label: "Long" }]; value: Prefs.v.answer_length; onPicked: id => Prefs.set("answer.length", id) }
+        }
     }
     Group {
         title: "When to answer"; icon: "ear"
@@ -43,7 +47,7 @@ Scroll {
     Group {
         title: "Fine tuning"; icon: "sliders-horizontal"
         SettingRow { title: "Creativity"; note: "Low stays close to the facts. Some models ignore this."; Slide { name: "Creativity"; low: 0; high: 1; step: 0.05; value: Prefs.v.answer_creativity; onMoved: v => Prefs.set("answer.creativity", v) } }
-        SettingRow { title: "Longest answer"; note: "In tokens. 1,000 is about 750 words."; Slide { name: "Longest answer"; low: 128; high: 8192; step: 128; value: Prefs.v.answer_max_tokens; onMoved: v => Prefs.set("answer.max_tokens", v) } }
+        SettingRow { title: "Longest answer"; note: "Dash stops here even if there is more to say."; Slide { name: "Longest answer, in words"; low: 100; high: 6000; step: 100; value: Math.round(Prefs.v.answer_max_tokens * 0.0075) * 100; onMoved: v => Prefs.set("answer.max_tokens", Math.min(8192, Math.round(v / 0.75))) } }
         SettingRow { last: true; title: "Give up after"; note: "Then Dash tries the next provider."; Slide { name: "Give up after"; low: 5; high: 180; step: 5; unit: " s"; value: Prefs.v.answer_timeout; onMoved: v => Prefs.set("answer.timeout", v) } }
     }
 }

@@ -13,12 +13,12 @@ Scroll {
         width: parent.width; spacing: 12
         Row { spacing: 9; Chip { name: "gauge"; width: 22; height: 22; radius: 7 } Txt { text: "Turning speech into text"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
         Txt { width: parent.width; kind: "small"; text: "This happens on your computer. Sound is never sent anywhere and never saved. English only for now." }
-        Row {
+        Cards {
             id: three
-            width: parent.width; spacing: 12
+            width: parent.width; columns: 3
             Repeater {
                 model: Models.speech
-                ChoiceCard { required property var modelData; width: (three.width - 24) / 3; height: 128; title: modelData.label; note: modelData.detail + "\n" + (modelData.ready ? "On this computer" : modelData.size); enabled: !Models.busy; chosen: Prefs.v.audio_model === modelData.id; onPicked: Prefs.set("audio.model", modelData.id) }
+                ChoiceCard { required property var modelData; width: three.share; height: three.tallest; title: modelData.label; note: modelData.detail + "\n" + (modelData.ready ? "On this computer" : modelData.size); enabled: !Models.busy; chosen: Prefs.v.audio_model === modelData.id; onPicked: Prefs.set("audio.model", modelData.id) }
             }
         }
         Panel {
