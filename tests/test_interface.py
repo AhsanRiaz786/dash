@@ -274,6 +274,14 @@ def test_other_keys_do_not_count_when_ollama_is_chosen(open_dash):
     assert dash.keys.ready
 
 
+def test_an_answer_from_ollama_needs_no_separate_check(open_dash, app):
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop", "provider": "ollama"})
+    assert not dash.keys.ready
+    dash.live.ask("What is a hash table?")
+    assert spin(app, lambda: (dash.live.turn or {}).get("status") == "done")
+    assert dash.live.turn["provider"] == "Ollama" and dash.keys.ready
+
+
 def test_the_answer_window_stays_on_a_screen_and_explains_itself_once(open_dash, app):
     keys.put("groq", "mock-good-key")
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop", "overlay.seconds": 4,

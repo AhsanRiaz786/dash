@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Dict, Optional
 
-KEY_STORE = "your Keychain"
+KEY_STORE = "the Keychain of your Mac"
 TRAY_PLACE = "in the menu bar"
 MICROPHONE_FIX = "Open System Settings, Privacy & Security, Microphone and turn Dash on."
 

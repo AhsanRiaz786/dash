@@ -44,10 +44,10 @@ Panel {
             Tag { id: state; anchors { right: parent.right; top: parent.top; topMargin: 2 } visible: root.hint !== "" || root.good; tone: "brand"; text: root.local ? "Running" : root.good ? "Works" : "Saved" }
         }
         Column {
-            visible: root.steps && root.lacks && !root.open
+            visible: root.steps && (root.local ? !Accounts.ready : root.lacks) && !root.open
             width: parent.width; spacing: 9
             Repeater {
-                model: ["Open " + root.maker + "'s key page and sign in. It is free.", "Press Create API Key, give it any name, then copy the long code."]
+                model: root.local ? ["Install Ollama from its website, then open it.", "Download a model in it, such as Llama 3.2.", "Come back and check the connection."] : ["Open " + root.maker + "'s key page and sign in. It is free.", "Press Create API Key, give it any name, then copy the long code."]
                 Item {
                     id: one
                     required property string modelData
@@ -55,7 +55,7 @@ Panel {
                     width: parent.width; height: Math.max(26, told.height, go.visible ? go.height : 0)
                     Rectangle { id: dot; width: 22; height: 22; radius: 11; color: Theme.c.tint; anchors.verticalCenter: parent.verticalCenter; Txt { anchors.centerIn: parent; text: one.index + 1; kind: "label"; font.pixelSize: 12; color: Theme.c.dark ? Theme.c.brand : "#8F2E06"; wrapMode: Text.NoWrap } }
                     Txt { id: told; anchors { left: dot.right; leftMargin: 11; right: go.visible ? go.left : parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: one.modelData }
-                    Push { id: go; visible: one.index === 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter } small: true; text: "Open the page"; icon: "external-link"; onClicked: Desk.open(root.which.split("_")[0]) }
+                    Push { id: go; visible: one.index === 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter } small: true; text: root.local ? "Get Ollama" : "Open the page"; icon: "external-link"; onClicked: Desk.open(root.which.split("_")[0]) }
                 }
             }
         }
@@ -102,12 +102,12 @@ Panel {
         Row {
             visible: root.local
             spacing: 9
-            Push { text: "Check the connection"; icon: "plug"; busy: root.busy; onClicked: Accounts.check("ollama", "") }
+            Push { text: "Check the connection"; icon: "plug"; kind: root.steps && !Accounts.ready ? "main" : "plain"; busy: root.busy; onClicked: Accounts.check("ollama", "") }
         }
         Notice { width: parent.width; problem: root.trouble && (root.local || (root.hint !== "" && !root.editing)) ? root.trouble : null }
         Push {
             x: -12
-            visible: root.local || (!root.steps && root.hint === "" && root.which !== "groq_backup" && !root.open)
+            visible: !root.steps && (root.local || root.hint === "" && root.which !== "groq_backup" && !root.open)
             small: true; kind: "ghost"; next: true; text: root.local ? "Get Ollama, it is free" : "Create a free key"
             onClicked: Desk.open(root.which.split("_")[0])
         }

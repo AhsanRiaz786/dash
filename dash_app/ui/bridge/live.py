@@ -119,6 +119,8 @@ class Live(Bridge):
 
     def _on_answered(self, value: dict) -> None:
         answer = value["answer"]
+        if answer.provider == "ollama":  # it answered, so there is nothing left to check
+            self._session.settings.set("ollama.works", True)
         self._turn(value["id"]).update(text=answer.text, status="done", provider=NAMES[answer.provider],
                                        seconds=round(answer.seconds, 1), fell_back=NAMES.get(answer.fell_back, ""),
                                        unsaved=not value.get("kept", True), cut=answer.cut)

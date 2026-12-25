@@ -7,7 +7,7 @@ import sys
 import time
 from typing import Dict, Optional
 
-KEY_STORE = "Windows Credential Manager"
+KEY_STORE = "the password store of Windows"
 TRAY_PLACE = "next to the clock"
 MICROPHONE_FIX = "Open Windows Settings, Privacy, Microphone and allow desktop apps."
 

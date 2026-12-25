@@ -66,7 +66,7 @@ Item {
             spacing: 9
             visible: root.step > 0
             Txt { width: parent.width; kind: "label"; color: "#BDB3AC"; text: Models.ready ? "Speech files are ready" : Models.busy ? "Getting speech files" : "Speech files stopped" }
-            Progress { visible: !Models.ready; width: parent.width; value: Models.progress; ink: "#FF6A2B" }
+            Progress { visible: !Models.ready; width: parent.width; value: Models.progress; ink: "#FF6A2B"; track: Theme.night.line }
             Txt { visible: !Models.ready; width: parent.width; kind: "small"; color: "#A59A93"; font.features: { "tnum": 1 } text: Models.busy ? Models.detail + ". You can carry on." : Models.problem?.title ?? "" }
             Push { visible: !Models.ready && !Models.busy; small: true; pal: Theme.night; text: "Try again"; icon: "refresh-cw"; onClicked: Models.start() }
         }
@@ -126,7 +126,7 @@ Item {
                 color: Theme.day.deep; border { width: 1; color: Theme.night.line }
                 VoiceRing {
                     id: line
-                    anchors.fill: parent; radius: root.short_ ? 22 : root.height < 800 ? 40 : 48
+                    anchors.fill: parent; radius: root.short_ ? 17 : root.height < 800 ? 38 : 48
                     // Plays once: the line opens, hears a voice, and settles.
                     property int beat: 0
                     mode: beat < 8 || beat > 74 ? "idle" : beat < 20 || beat > 58 ? "listening" : "hearing"
@@ -138,7 +138,7 @@ Item {
             Column {
                 width: parent.width; spacing: 2
                 Repeater {
-                    model: [["messages-square", "Practise", "Answer real interview questions and hear what to improve."], ["users", "Meetings and classes", "Keep up when a term or a question catches you out."], ["laptop", "Mock interviews", "Dash asks, you answer, and feedback comes at the end."]]
+                    model: [["messages-square", "Practise", "Answer real interview questions and see what to improve."], ["users", "Meetings and classes", "Keep up when a term or a question catches you out."], ["laptop", "Mock interviews", "Dash asks, you answer, and feedback comes at the end."]]
                     Rise {
                         id: use
                         required property var modelData
@@ -181,7 +181,7 @@ Item {
                 onTroubled: choose.reveal(card)
                 onPassed: { root.lead(); choose.glideTo(0); Window.window.say(which === "ollama" ? "Ollama is running" : "The key works and is saved", "check") }
             }
-            Txt { visible: !Accounts.ready; width: parent.width; kind: "small"; text: "No key yet? Choose Do this later. Dash opens, but it cannot answer until you add one." }
+            Txt { visible: !Accounts.ready; width: parent.width; kind: "small"; text: Prefs.v.provider === "ollama" ? "Not there yet? Choose Do this later. Dash opens, but it cannot answer until Ollama runs." : "No key yet? Choose Do this later. Dash opens, but it cannot answer until you add one." }
             Row { visible: Prefs.v.provider !== "ollama"; spacing: 9; Icon { name: "lock"; size: 15; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter } Txt { kind: "small"; text: "Kept in " + Desk.key_store + " and sent only to that provider."; anchors.verticalCenter: parent.verticalCenter } }
         }
     }
@@ -201,7 +201,7 @@ Item {
             side: 40; lead: root.short_ ? 32 : 46; most: 600
             Head { title: "Help Dash sound like you"; note: "Add your résumé or notes and answers use your own experience. You can skip this." }
             Item { width: 1; height: 2 }
-            DocumentDrop { width: parent.width; height: 150 }
+            DocumentDrop { width: parent.width; height: 146 }
             FileNotes { width: parent.width }
             Flow {
                 width: parent.width; spacing: 8; visible: Docs.items.length > 0
