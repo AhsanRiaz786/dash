@@ -4,7 +4,7 @@ export type Ask = { id: string; topic: string; ask: string; notes?: string; answ
 
 /** The one the first screen plays. */
 export const HERO: Ask = {
-    id: 'project', topic: 'About you', ask: 'Tell me about a project you are proud of.', notes: 'Résumé: shop orders moved online',
+    id: 'project', topic: 'About you', ask: 'Tell me about a project you are proud of.', notes: 'Looked up in Résumé 2026.pdf',
     answers: {
       spoken: "Last spring I moved our shop's orders online. The queue at the counter was the real problem, so I started with collection orders only and trained two people each week. After a month the queue was gone at lunch, and the team asked to add deliveries. I'm proud that they run it now.",
       points: "- **What:** our shop's orders, moved online\n- **Problem:** a long queue at the counter\n- **What I did:** collection first, two people trained each week\n- **What came of it:** no queue at lunch after a month",
@@ -19,7 +19,7 @@ export const HERO: Ask = {
 
 export const ASKS: Ask[] = [
   {
-    id: 'guest', topic: 'Any job', ask: 'How do you deal with an upset customer?', notes: 'Notes: refund rules, busy days',
+    id: 'guest', topic: 'Any job', ask: 'How do you deal with an upset customer?', notes: 'Looked up in Refund rules.docx',
     answers: {
       spoken: "I let them finish first, then I say what I heard so they know I listened. Last May a customer's order was given to someone else. I packed it again within five minutes and called her that evening. She still orders every week.",
       points: "- **Let them finish**, then repeat what you heard\n- **Example:** an order that was given to someone else\n- **What I did:** packed it again in five minutes, and called that evening\n- **What came of it:** she still orders every week",
@@ -32,7 +32,7 @@ export const ASKS: Ask[] = [
     },
   },
   {
-    id: 'release', topic: 'Meetings', ask: 'Why did the release move to Thursday?', notes: 'Notes: Monday planning',
+    id: 'release', topic: 'Meetings', ask: 'Why did the release move to Thursday?', notes: 'Looked up in Monday planning.md',
     answers: {
       spoken: "The payment provider changes its sandbox on Wednesday, and we didn't want to ship the day before that. Moving to Thursday gives us one full day of tests against the new version. Nothing else in the plan has changed.",
       points: '- Payment sandbox **changes on Wednesday**\n- Thursday gives **one full day** of tests\n- The rest of the plan is **unchanged**',
