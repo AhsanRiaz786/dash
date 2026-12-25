@@ -10,7 +10,7 @@ from PySide6.QtCore import Property, Signal, Slot
 from dash_app.engine import practice, prompts, sources
 from dash_app.engine.catalog import needed
 from dash_app.engine.errors import AnswerError
-from dash_app.engine.recorder import Recorder
+from dash_app.engine.recorder import LONGEST_MINUTES, Recorder
 from dash_app.engine.session import Session
 from dash_app.ui.bridge.base import Bridge, problem
 
@@ -250,6 +250,15 @@ class Coach(Bridge):
     def _heard(self, level: float) -> None:
         self._level = _smooth(self._level, level)
         self.level_changed.emit()
+        if self._recorder.full and self._phase == "recording":
+            self._write_down({"title": f"Dash records {LONGEST_MINUTES} minutes at a time.",
+                              "fix": "Everything you said is written down. Press Record more to go on.",
+                              "kind": "info"})
+
+    @Slot(result=int)
+    def spent(self) -> int:
+        """Seconds since this question was asked."""
+        return round(time.monotonic() - self._dealt)
 
     @Slot(str)
     def draft(self, text: str) -> None:
@@ -263,6 +272,12 @@ class Coach(Bridge):
         if self._phase == "recording":
             self.run(self._recorder.stop)
             self._set("ready")
+
+    @Slot()
+    def finish(self) -> None:
+        """The window closed: let go of the microphone and keep what was said."""
+        if self._phase == "recording":
+            self._write_down()
 
     @Slot()
     def record(self) -> None:
@@ -283,7 +298,7 @@ class Coach(Bridge):
             return
         self._set("recording")
 
-    def _write_down(self) -> None:
+    def _write_down(self, note: Any = None) -> None:
         current = self._round
         self._set("writing")
 
@@ -299,7 +314,7 @@ class Coach(Bridge):
         def wrote(text: str) -> None:
             if current == self._round:
                 self._answer = f"{self._answer} {text}".strip()
-                self._set("ready")
+                self._set("ready", note)
 
         self.run(work, wrote, lambda error: self._set("ready", problem(error)))
 

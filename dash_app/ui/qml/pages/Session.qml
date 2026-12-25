@@ -5,10 +5,11 @@ Scroll {
     id: page
     readonly property var turn: Live.turn
     readonly property var headline: ({ off: Models.ready ? "Ready when you are" : Models.busy ? "Almost ready" : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
-    readonly property string under: Live.heard || (Live.on ? (Live.source ? "Sound from " + Live.source : "Loading the speech files")
+    readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : (Live.source ? "Sound from " + Live.source : "Loading the speech files")
         : Models.busy && !Models.ready ? "Listening starts when the download ends: " + Models.detail + ". You can type a question now."
         : !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
         : Prefs.v.audio_source === "system" ? "Dash hears what this computer plays." : "Dash will listen to your microphone.")
+    readonly property bool hushed: Window.window?.answers.dismissed ?? false
     readonly property bool small: height < 640
     readonly property bool taken: Desk.failed.includes("listen")
     readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
@@ -61,7 +62,7 @@ Scroll {
                     anchors.right: parent.right
                     pal: Theme.night; kind: Live.on ? "plain" : "warm"
                     text: Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Downloading" : "Download"; icon: Live.on ? "square" : Models.ready ? "play" : "download"
-                    busy: Live.state === "starting" || Models.busy && !Models.ready
+                    busy: Live.state === "starting" || !Live.on && Models.busy && !Models.ready
                     onClicked: if (Live.on || Models.ready) Live.toggle(); else Models.start()
                 }
                 Chord { visible: !page.talking && Models.ready && !page.taken; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.night }
@@ -83,6 +84,11 @@ Scroll {
     Notice {
         width: parent.width; warm: true; closable: true; onClosed: Desk.forgive()
         problem: Desk.damaged.length ? { title: "Dash could not read its " + Desk.damaged.join(" and "), fix: "It started with new ones. The old file is kept in the data folder.", kind: "document" } : null
+        action: "Open the folder"; onActed: Desk.open("data")
+    }
+    Notice {
+        width: parent.width; warm: true
+        problem: Desk.read_only ? { title: "Dash can't save anything right now", fix: "Its history file is read-only, or another program is using it. Nothing is lost. Close that program and open Dash again.", kind: "document" } : null
         action: "Open the folder"; onActed: Desk.open("data")
     }
     Notice { width: parent.width; problem: page.way; closable: true; onClosed: Live.dismiss(); action: "Check the sound"; onActed: Window.window.open("settings.listening") }
@@ -126,7 +132,7 @@ Scroll {
                 width: parent.width; spacing: 7
                 Repeater {
                     model: page.turn?.status === "done" ? ["Make it shorter", "Explain it simply", "Give an example"] : []
-                    Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.ask(modelData) }
+                    Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.refine(modelData) }
                 }
                 Pill { text: "New topic"; icon: "plus"; onClicked: { Live.clear(); type.input.forceActiveFocus(); Window.window.say(Words.fresh, "check") } }
             }

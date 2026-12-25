@@ -103,7 +103,7 @@ Rectangle {
             width: parent.width
             text: Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Getting speech files" : "Get speech files"
             icon: root.sign
-            busy: Live.state === "starting" || Models.busy && !Models.ready
+            busy: Live.state === "starting" || !Live.on && Models.busy && !Models.ready
             onClicked: root.press()
         }
         IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: Live.on ? "Stop listening" : Models.ready ? "Start listening" : "Get speech files"; on: Live.on; onClicked: root.press() }

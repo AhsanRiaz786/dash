@@ -22,10 +22,10 @@ Window {
     readonly property string status: turn?.status ?? ""
     readonly property bool pinned: Prefs.v.overlay_pinned
     readonly property bool wanted: sampling || !dismissed && (open || Live.on || message !== "")
-    readonly property int stay: Math.max(Prefs.v.overlay_seconds * 1000, Math.min(120000, (turn?.text ?? "").length * 60))
+    readonly property int stay: Math.max(Prefs.v.overlay_seconds * 1000, Math.min(120000, (turn?.text ?? "").length * 45))
     Binding { target: root; property: "spread"; value: root.open || root.sampling; when: root.wanted; delayed: true; restoreMode: Binding.RestoreNone }
 
-    function sample() { if (Live.on || open) return; sampling = true; example.restart() }
+    function sample() { if (open) return; sampling = true; example.restart() }
     function put_away() { sampling = false }
     Timer { id: example; interval: 6000; onTriggered: root.sampling = false }
 
@@ -44,7 +44,8 @@ Window {
     onPinnedChanged: hold()
     Connections {
         target: Live
-        function onAsked() { root.reveal() }
+        // Hidden with the shortcut means hidden: only something the person asks for brings it back.
+        function onAsked() { root.sampling = false; if (!root.dismissed || Live.turn?.source !== "voice") root.reveal() }
         function onAnswered() { root.hold() }
         function onTurn_changed() { if (!Live.count) root.open = false }
     }
@@ -215,6 +216,7 @@ Window {
                     spacing: 10
                     Answer { width: parent.width; pieces: root.sampling ? [{ code: false, text: "A year is about six hours longer than 365 days. Every fourth year gets one more day, so the seasons stay in the same months." }] : Live.pieces; pal: root.pal; size: Prefs.v.overlay_text_size }
                     Txt { visible: !!root.turn?.fell_back; width: parent.width; pal: root.pal; kind: "small"; text: (root.turn?.fell_back ?? "") + " did not answer, so Dash asked the next one." }
+                    Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
                     Column {
                         visible: root.status === "failed"
                         width: parent.width
@@ -227,7 +229,7 @@ Window {
                             id: ways
                             readonly property string trouble: root.turn?.problem?.kind ?? ""
                             readonly property bool locked: ["bad_key", "no_key", "no_model"].includes(trouble)
-                            Push { visible: !ways.locked && root.turn?.source !== "screen"; pal: root.pal; small: true; text: "Ask again"; icon: "refresh-cw"; onClicked: Live.again() }
+                            Push { visible: !ways.locked; pal: root.pal; small: true; text: "Ask again"; icon: "refresh-cw"; onClicked: Live.again() }
                             Push { visible: ways.trouble !== "offline"; pal: root.pal; small: true; kind: ways.locked ? "plain" : "ghost"; text: ({ bad_key: "Check the key", no_key: "Add a key", no_model: "Choose a model" })[ways.trouble] ?? "Switch provider"; next: true; onClicked: Desk.wanted("settings.accounts") }
                         }
                     }

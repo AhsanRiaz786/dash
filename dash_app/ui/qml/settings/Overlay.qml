@@ -2,14 +2,16 @@ import QtQuick
 import Dash
 
 Scroll {
+    id: root
+    function show() { Window.window.answers.sample() }
     lead: 16; spacing: 26
     // Every change shows at once on the real window, with an example in it.
-    Connections { target: Prefs; function onChanged(key) { if (key.startsWith("overlay.") && key !== "overlay.told") Window.window.answers.sample() } }
+    Connections { target: Prefs; function onChanged(key) { if (key.startsWith("overlay.") && key !== "overlay.told") root.show() } }
     Component.onDestruction: Window.window?.answers.put_away()
     Item {
         width: parent.width; height: Math.max(more.height, hello.implicitHeight)
         Txt { id: hello; anchors.verticalCenter: parent.verticalCenter; width: parent.width - more.width - 24; color: Theme.c.soft; text: "The small window at the edge of your screen where answers appear, above your other apps. It shows an example while you change it." }
-        Push { id: more; anchors { right: parent.right; verticalCenter: parent.verticalCenter } small: true; text: "Show an example"; icon: "eye"; onClicked: Window.window.answers.sample() }
+        Push { id: more; anchors { right: parent.right; verticalCenter: parent.verticalCenter } small: true; text: "Show an example"; icon: "eye"; onClicked: root.show() }
     }
     Group {
         title: "Look"; icon: "panel-top"
@@ -27,7 +29,7 @@ Scroll {
     Group {
         title: "Behaviour"; icon: "clock"
         SettingRow { title: "Keep answers open"; note: "Until you close them."; Flip { name: "Keep answers open"; on: Prefs.v.overlay_pinned; onToggled: v => Prefs.set("overlay.pinned", v) } }
-        SettingRow { title: "Close an answer after"; note: "Long answers stay longer, so you can finish reading."; enabled: !Prefs.v.overlay_pinned; Slide { name: "Close an answer after"; low: 4; high: 120; unit: " s"; value: Prefs.v.overlay_seconds; onMoved: v => Prefs.set("overlay.seconds", v) } }
+        SettingRow { title: "Keep an answer for at least"; note: "Longer answers stay until you had time to read them."; enabled: !Prefs.v.overlay_pinned; Slide { name: "Keep an answer for at least"; low: 4; high: 120; unit: " s"; value: Prefs.v.overlay_seconds; onMoved: v => Prefs.set("overlay.seconds", v) } }
         SettingRow { last: true; title: "Answers you can go back to"; Slide { name: "Answers you can go back to"; low: 1; high: 40; value: Prefs.v.overlay_cards; onMoved: v => Prefs.set("overlay.cards", v) } }
     }
     CaptureChoice { width: parent.width }

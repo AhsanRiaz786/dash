@@ -323,3 +323,60 @@ def test_everything_about_a_person_can_go(open_dash, app):
     assert dash.coach.own == [] and not paths.own_questions_file().exists()
     assert not list(paths.data_dir().glob("*-damaged-*"))
     assert b"very private" not in paths.database_file().read_bytes()
+
+
+def test_hidden_answers_stay_hidden_until_the_person_asks(open_dash, app):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    done = lambda number: spin(app, lambda: dash.live.turn and dash.live.turn["id"] == number
+                               and dash.live.turn["status"] == "done")
+    dash.live.ask("What is a hash table?")
+    assert done(1) and dash.overlay.property("open")
+    dash._pressed("hide")
+    assert not dash.overlay.property("wanted")
+    dash.session.ask("What is a queue?")  # heard, not asked for
+    assert done(2) and not dash.overlay.property("wanted")
+    dash.live.ask("What is a stack?")
+    assert done(3) and dash.overlay.property("wanted")
+
+
+def test_a_deleted_answer_is_not_carried_along(open_dash, app):
+    import mock_provider
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop", "memory.turns": 0})
+    done = lambda number: spin(app, lambda: dash.live.turn and dash.live.turn["id"] == number
+                               and dash.live.turn["status"] == "done")
+    dash.live.ask("What is a hash table?")
+    assert done(1)
+    dash.live.ask("And a queue?")
+    assert done(2) and len(mock_provider.Handler.requests[-1]["body"]["messages"]) == 2
+    dash.live.refine("Make it shorter")
+    assert done(3) and len(mock_provider.Handler.requests[-1]["body"]["messages"]) == 4
+    dash.past.remove(dash.past.items[0]["id"])
+    assert dash.live.count == 2 and dash.live.turn["question"] == "And a queue?"
+    assert dash.past.clear() and dash.live.count == 0
+
+
+def test_the_microphone_closes_with_the_window(open_dash, app, monkeypatch):
+    from dash_app.ui.bridge import coach as module
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+
+    class Quiet:
+        label, stopped = "Mic", 0
+
+        def start(self, _on_block):
+            pass
+
+        def stop(self):
+            Quiet.stopped += 1
+
+    monkeypatch.setattr(module, "needed", lambda _model: ())
+    monkeypatch.setattr(module.sources, "create", lambda *_: Quiet())
+    dash.show()
+    dash.coach.record()
+    dash.sound.start()
+    assert dash.coach.phase == "recording" and dash.sound.on
+    assert "microphone" in dash.tray.toolTip()
+    dash.window.hide()
+    assert spin(app, lambda: Quiet.stopped == 2) and not dash.sound.on
+    assert spin(app, lambda: dash.coach.phase == "ready") and "not listening" in dash.tray.toolTip()

@@ -23,7 +23,7 @@ Scroll {
     }
     function hand_in() { page.spent = 0; Coach.submit(say.text) }
     function keep() { gone.head = topic.text; gone.line = ask.text }
-    Timer { interval: 1000; repeat: true; running: Coach.mock && !page.over; onRunningChanged: page.spent = 0; onTriggered: page.spent++ }
+    Timer { interval: 1000; repeat: true; running: Coach.mock && !page.over; onRunningChanged: page.spent = Coach.spent(); onTriggered: page.spent = Coach.spent() }
     Component.onDestruction: Coach.drop()
 
     Item {
@@ -62,7 +62,7 @@ Scroll {
         width: parent.width; spacing: 7
         Repeater {
             model: ["", ...Coach.topics, ...(Coach.own.length ? ["Yours"] : [])]
-            Pill { required property string modelData; text: modelData === "Yours" ? "Your questions" : modelData || "Everything"; chosen: Coach.topic === modelData; onClicked: Coach.pick(modelData) }
+            Pill { required property string modelData; text: modelData === "Yours" ? "Your questions" : modelData || "Everything"; chosen: Coach.topic === modelData; enabled: !page.working; onClicked: Coach.pick(modelData) }
         }
         Pill { text: page.adding ? "Close" : "Add your own"; icon: page.adding ? "x" : "plus"; onClicked: { page.asking = false; page.adding = !page.adding } }
     }

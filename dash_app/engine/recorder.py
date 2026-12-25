@@ -10,7 +10,7 @@ import numpy as np
 from dash_app.engine.sound import RATE, loudness
 from dash_app.engine.sources import Source
 
-_LONGEST_SECONDS = 180
+LONGEST_MINUTES = 10
 
 
 class Recorder:
@@ -18,6 +18,7 @@ class Recorder:
         self._source: "Source | None" = None
         self._blocks: List[np.ndarray] = []
         self._lock = threading.Lock()
+        self.full = False  # the longest recording is reached and nothing more is kept
 
     @property
     def on(self) -> bool:
@@ -26,12 +27,13 @@ class Recorder:
     def start(self, source: Source, on_level: Callable[[float], None], keep: bool = True) -> str:
         """Returns the name of the device. With `keep` off it only measures the level."""
         self.stop()
-        count = 0
+        count, self.full = 0, False
 
         def received(block: np.ndarray) -> None:
             nonlocal count
             count += 1
-            if keep and count * len(block) < _LONGEST_SECONDS * RATE:
+            self.full = keep and count * len(block) >= LONGEST_MINUTES * 60 * RATE
+            if keep and not self.full:
                 with self._lock:
                     self._blocks.append(block)
             on_level(loudness(block))

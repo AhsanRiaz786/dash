@@ -12,7 +12,7 @@ from PySide6.QtGui import (QAction, QCursor, QFontDatabase, QIcon, QKeySequence,
                            QWindow)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtWidgets import QApplication, QMenu, QMenuBar, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QMenu, QMenuBar, QMessageBox, QSystemTrayIcon
 
 import dash_app
 from dash_app.core import keys, log, paths
@@ -43,6 +43,7 @@ class Shell(QObject):
         super().__init__()
         self.app = app
         self.settings = Settings()
+        self._new_model = False
         embedder = Embedder()
         self.library, self.history = Library(embedder), History()
         self.session = Session(self.settings, self.library, self.history, embedder, self._heard)
@@ -87,7 +88,14 @@ class Shell(QObject):
         self.live.problem_changed.connect(self._explain)
         self.live.asked.connect(self.past.refresh)
         self.live.answered.connect(self.past.refresh)
-        self.live.state_changed.connect(self._update_tray)
+        self.past.removed.connect(self.live.forget)
+        self.past.cleared.connect(self.live.clear)
+        self.past.failed.connect(lambda text: self.desk.notice.emit(text, "triangle-alert"))
+        for bridge, told in ((self.live, self.live.state_changed), (self.coach, self.coach.changed),
+                             (self.sound, self.sound.changed), (self.models, self.models.finished)):
+            told.connect(self._update_tray)
+        self.models.finished.connect(self._use_new_files)
+        self.window.visibleChanged.connect(self._put_away)
         self.models.finished.connect(self.models.refresh)
         self.prefs.changed.connect(self._changed)
         self.app.aboutToQuit.connect(self._quitting)
@@ -100,6 +108,8 @@ class Shell(QObject):
             desktop.prepare_overlay(int(self.overlay.winId()), self.settings.get(key))
         elif key == "audio.model":
             self.models.refresh()
+            self._new_model = self.live.on
+            self._use_new_files()
         elif key in ("audio.source", "audio.device"):
             self.live.dismiss()  # what went wrong was about the device before
             if self.live.on:
@@ -109,6 +119,19 @@ class Shell(QObject):
                                        self.settings.get("memory.images"))
         elif key in ("provider", "other.model", "ollama.works"):
             self.keys.changed.emit()
+
+    def _use_new_files(self) -> None:
+        """Another speech model was chosen while listening. It takes over once it is here."""
+        if self._new_model and self.models.ready:
+            self._new_model = False
+            if self.live.on:
+                self.live.restart()
+
+    def _put_away(self, visible: bool) -> None:
+        """No microphone stays open behind a closed window, except for listening itself."""
+        if not visible:
+            self.sound.stop()
+            self.coach.finish()
 
     def _explain(self) -> None:
         """Listening did not start: say so wherever the person is."""
@@ -204,9 +227,10 @@ class Shell(QObject):
             self._bar.addMenu("Dash").addAction(settings)
 
     def _update_tray(self) -> None:
-        on = self.live.on
-        self.tray.setIcon(self._images["on" if on else "off"])
-        self.tray.setToolTip("Dash is listening" if on else "Dash is not listening")
+        on, recording = self.live.on, self.coach.phase == "recording" or self.sound.on
+        self.tray.setIcon(self._images["on" if on or recording else "off"])
+        self.tray.setToolTip("Dash is listening" if on else "Dash is using the microphone"
+                             if recording else "Dash is not listening")
         self._listen.setText("Stop listening" if on else "Start listening")
 
     def show(self, page: str = "") -> None:
@@ -224,17 +248,20 @@ class Shell(QObject):
         """Take the interface down first; it still points at everything else."""
         shiboken6.delete(self.window)
         shiboken6.delete(self.engine)
+        self.library.close()
+        self.history.close()
 
     def _quitting(self) -> None:
         self.desk.stop()
         self.models.cancel()
         self.sound.stop()
+        self.coach.drop()
         self.session.stop()
         self.tray.hide()
 
 
-def _only_one(name: str) -> "QLockFile | None":
-    """The lock that lets this copy run, or None after bringing the running Dash forward."""
+def _only_one(name: str, word: bytes) -> "QLockFile | None":
+    """The lock that lets this copy run, or None after passing `word` on to the running Dash."""
     lock = QLockFile(str(paths.data_dir() / "running.lock"))
     lock.setStaleLockTime(0)  # only the end of the other Dash frees it, not time
     if lock.tryLock(0):
@@ -243,7 +270,7 @@ def _only_one(name: str) -> "QLockFile | None":
         socket = QLocalSocket()
         socket.connectToServer(name)
         if socket.waitForConnected(300):
-            socket.write(b"show")
+            socket.write(word)
             socket.waitForBytesWritten(300)
             break
         QThread.msleep(150)
@@ -260,6 +287,15 @@ def make_app() -> QApplication:
     return app
 
 
+def _sorry(error: Exception) -> int:
+    """The last resort: say in plain words that Dash cannot start."""
+    _log.error("Dash could not start", exc_info=error)
+    QMessageBox.critical(None, "Dash", "Dash could not start.\n\nRestart your computer and try again. "
+                         "If it keeps happening, send the newest file from this folder to the people "
+                         f"who make Dash:\n{paths.logs_dir()}")
+    return 1
+
+
 def main() -> int:
     log.setup().info("Dash %s starting", dash_app.__version__)
     qInstallMessageHandler(lambda _kind, _where, text: _log.warning("Qt: %s", text))
@@ -267,7 +303,11 @@ def main() -> int:
     desktop.prepare_app()
     app = make_app()
     channel = "dash-" + "".join(c if c.isalnum() else "-" for c in str(paths.data_dir()))[-80:]
-    lock = _only_one(channel)
+    leaving = "--quit" in sys.argv  # the installer asks a running Dash to close
+    lock = _only_one(channel, b"quit" if leaving else b"show")
+    if leaving:
+        lock = lock or QLockFile(str(paths.data_dir() / "running.lock"))
+        return 0 if lock.isLocked() or lock.tryLock(9000) else 1
     if lock is None:
         return 0
     QLocalServer.removeServer(channel)
@@ -275,12 +315,21 @@ def main() -> int:
     server.listen(channel)  # before the slow part, so a second click finds this copy
     hidden = "--hidden" in sys.argv
     wait = None if hidden else opening.card(app)
-    shell = Shell(app, hidden=hidden)
-    if wait:
-        wait.close()
-    server.newConnection.connect(lambda: shell.show())
-    if server.hasPendingConnections():
-        shell.show()
+    try:
+        shell = Shell(app, hidden=hidden)
+    except Exception as error:
+        return _sorry(error)
+    finally:
+        if wait:
+            wait.close()
+
+    def called() -> None:
+        while caller := server.nextPendingConnection():
+            caller.waitForReadyRead(300)
+            shell.quit() if bytes(caller.readAll().data()) == b"quit" else shell.show()
+
+    server.newConnection.connect(called)
+    called()
     code = app.exec()
     shell.close()
     lock.unlock()
