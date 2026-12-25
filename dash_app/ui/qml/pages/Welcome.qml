@@ -30,7 +30,7 @@ Item {
 
     Rectangle {
         id: aside
-        width: root.slim ? 200 : Theme.c.bold ? Math.round(root.width * 0.382) : 300; height: parent.height
+        width: root.slim ? 200 : Theme.c.bold ? Math.round(Math.min(root.width * 0.382, root.width - 680)) : 300; height: parent.height
         color: Theme.c.stage
         Item {
             // The sun stands in the corner.
