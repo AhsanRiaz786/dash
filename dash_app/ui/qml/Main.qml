@@ -22,7 +22,7 @@ Window {
     }
     property alias answers: overlay
     property real inset: 0               // the panel beside the page, so messages sit in the middle of the page
-    function say(text, icon, action, then) { toasts.say(text, icon, action, then) }
+    function say(text, icon, action, then, topic) { toasts.say(text, icon, action, then, topic) }
     function hush() { toasts.clear() }
     // Not while something else asks for attention: a call, an answer, a dialog or the release cards.
     readonly property bool calm: !Live.on && !confirm.opened && !news.active && !(overlay.wanted && (overlay.open || overlay.sampling))
@@ -107,6 +107,17 @@ Window {
         target: Desk
         function onNotice(text, icon) { if (root.active) root.say(text, icon); else overlay.tell(text, icon) }
         function onPicking(box) { region.show(box) }
+    }
+    Connections {
+        // One message for everything deleted in a row, and one press that brings it all back.
+        id: lost
+        property var ids: []
+        target: Past
+        function onRemoved(id) {
+            ids = toasts.has("deleted") ? [...ids, id] : [id]
+            const all = ids
+            root.say(all.length === 1 ? "Answer deleted" : all.length + " answers deleted", "trash-2", "Undo", () => all.forEach(one => Past.undo(one)), "deleted")
+        }
     }
     readonly property string look: Theme.c.bg + " " + Theme.c.field + " " + Theme.c.ink
     onLookChanged: tint()

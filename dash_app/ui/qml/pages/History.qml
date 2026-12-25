@@ -7,12 +7,19 @@ Item {
     property string source: ""
     property bool saved: false
     property int open: -1
-    property int going: -1            // the answer that is folding away
+    property var going: []            // answers that are folding away
+    property var asked: []            // and those that Dash was already told to delete
     function look() { Past.filter(find.text, source, saved) }
     function stay(work) { const y = list.contentY; work(); Qt.callLater(() => { list.forceLayout(); list.contentY = Math.max(0, Math.min(y, list.contentHeight - list.height + list.bottomMargin)) }) }
-    function remove(id) { finish(); going = id; leave.restart(); Window.window.say("Answer deleted", "trash-2", "Undo", () => Past.undo(id)) }
-    function finish() { if (going === -1) return; leave.stop(); const id = going; stay(() => { Past.remove(id); going = -1 }) }
-    Component.onDestruction: if (going !== -1) Past.remove(going)
+    function remove(id) { if (!going.includes(id)) { going = [...going, id]; leave.restart() } }
+    function finish() { const now = going.filter(id => !asked.includes(id)); asked = [...asked, ...now]; for (const id of now) Past.remove(id) }
+    function settle(ids) { stay(() => {}); Qt.callLater(() => { going = going.filter(id => !ids.includes(id)); asked = asked.filter(id => !ids.includes(id)) }) }
+    Connections {
+        target: Past
+        function onRemoved(id) { page.settle([id]) }
+        function onFailed() { page.settle(page.asked) }
+    }
+    Component.onDestruction: finish()
     Timer { id: leave; interval: Theme.ms(260) + 10; onTriggered: page.finish() }
     onSourceChanged: look()
     onSavedChanged: look()
@@ -59,7 +66,7 @@ Item {
             required property int index
             readonly property bool wide: page.open === modelData.id
             readonly property bool first: index === 0 || Past.items[index - 1]?.day !== modelData.day
-            readonly property bool leaving: page.going === modelData.id
+            readonly property bool leaving: page.going.includes(modelData.id)
             property bool shut: Theme.motion && Past.back === modelData.id      // it was just put back, so it unfolds
             Component.onCompleted: if (shut) { Past.settled(); shut = false }
             width: list.width
@@ -113,7 +120,7 @@ Item {
         }
     }
     Empty {
-        readonly property bool none: Past.items.length === 0 || Past.items.length === 1 && page.going !== -1
+        readonly property bool none: Past.items.every(one => page.going.includes(one.id))
         opacity: none ? 1 : 0; visible: opacity > 0; enabled: none
         Behavior on opacity { NumberAnimation { duration: Theme.ms(240) } }
         anchors.centerIn: parent; width: parent.width - 80

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import time
+import unicodedata
 from pathlib import Path
 from typing import Callable, List
 
@@ -39,9 +40,16 @@ def drop_damaged(folder: Path, what: str = "") -> None:
     damaged.clear()
 
 
+def fold(text: str) -> str:
+    """Small letters without accents, so that "elan" finds "Élan"."""
+    return "".join(one for one in unicodedata.normalize("NFKD", text or "").casefold()
+                   if not unicodedata.combining(one))
+
+
 def _open(file: "Path | str", schema: str) -> sqlite3.Connection:
     database = sqlite3.connect(file, check_same_thread=False, timeout=1)
     database.text_factory = lambda raw: raw.decode("utf-8", "replace")  # a damaged letter is no reason to stop
+    database.create_function("fold", 1, fold, deterministic=True)
     try:
         database.execute("PRAGMA foreign_keys=ON")
         database.execute("PRAGMA secure_delete=ON")  # what is deleted is also wiped from the file

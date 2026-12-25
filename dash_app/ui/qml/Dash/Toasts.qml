@@ -5,10 +5,15 @@ Column {
     id: root
     spacing: 8
     property var jobs: ({})             // what the button of a message does
-    function say(text, icon, action, then) {
-        for (let i = list.count - 1; i >= 0; i--) if (list.get(i).words === text) list.remove(i)    // said again, not twice
+    function has(topic) { for (let i = 0; i < list.count; i++) if (list.get(i).topic === topic) return true; return false }
+    function say(text, icon, action, then, topic) {
         jobs[++count] = then
-        list.append({ words: text, icon: icon || "check", action: action || "", key: count })
+        for (let i = list.count - 1; i >= 0; i--) {
+            const one = list.get(i)
+            if (topic && one.topic === topic) { list.set(i, { words: text, key: count }); return }      // the same message counts on
+            if (one.words === text) list.remove(i)    // said again, not twice
+        }
+        list.append({ words: text, icon: icon || "check", action: action || "", key: count, topic: topic || "" })
         if (list.count > 3) list.remove(0)
     }
     function clear() { list.clear() }
@@ -23,6 +28,7 @@ Column {
             required property string icon
             required property string action
             required property int key
+            onKeyChanged: over.restart()
             anchors.horizontalCenter: parent.horizontalCenter
             width: line.implicitWidth + (action ? 25 : 34); height: 42
             opacity: 0
@@ -33,7 +39,7 @@ Column {
             Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
             Behavior on scale { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutBack } }
             function leave() { for (let i = 0; i < list.count; i++) if (list.get(i).key === key) { list.remove(i); return } }
-            Timer { interval: hover.hovered ? 60000 : toast.action ? 7000 : 3600; running: true; onTriggered: { toast.opacity = 0; gone.start() } }
+            Timer { id: over; interval: hover.hovered ? 60000 : toast.action ? 7000 : 3600; running: true; onTriggered: { toast.opacity = 0; gone.start() } }
             Timer { id: gone; interval: Theme.ms(180) + 1; onTriggered: toast.leave() }
             HoverHandler { id: hover }
             TapHandler { onTapped: toast.leave() }

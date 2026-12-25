@@ -337,7 +337,7 @@ class Past(Bridge):
     """History, newest first."""
 
     changed = Signal()
-    removed = Signal(str)  # the text of an answer that was deleted
+    removed = Signal(int, str)  # an answer that was deleted, with its text
     cleared = Signal()
     failed = Signal(str)
 
@@ -347,6 +347,7 @@ class Past(Bridge):
         self._words, self._source, self._saved, self._limit = "", "", False, PAGE
         self._gone: Dict[int, Any] = {}  # deleted a moment ago, by number
         self._owed: List[Any] = []       # to be put back as soon as the file is free
+        self._paying = threading.Lock()
         self._restored = 0
         self._found: List[Any] = []
         self._old = True     # something changed since `_found` was read
@@ -354,17 +355,19 @@ class Past(Bridge):
         self._retry = QTimer(self, singleShot=True, interval=3000)
         self._retry.timeout.connect(self._again)
         self._later = QTimer(self, singleShot=True, interval=3000)
-        self._later.timeout.connect(lambda: self.pay() or self._later.start())
-        self.changed.connect(self._outdated)
+        self._later.timeout.connect(self._pay_later)
 
-    def _outdated(self) -> None:
+    @Slot()
+    def refresh(self) -> None:
+        """Read the file again. What is on the page asks at the moment of the signal, so this comes first."""
         self._old = self._old or not self._stuck
+        self.changed.emit()
 
     def _again(self) -> None:
         """Look in the background until the file is free."""
         def free(_rows: Any) -> None:
             self._stuck = False
-            self.changed.emit()
+            self.refresh()
 
         self.run(lambda: self._history.find(limit=1), free, lambda _error: self._retry.start())
 
@@ -400,7 +403,9 @@ class Past(Bridge):
         out = []
         for e in self._find()[:self._limit]:
             when = time.localtime(e.asked)
-            day = "Today" if time.strftime("%Y%j", when) == today else time.strftime("%d %B", when)
+            written = time.strftime("%Y%j", when)
+            day = "Today" if written == today else time.strftime(
+                "%d %B" if written[:4] == today[:4] else "%d %B %Y", when)
             out.append({"id": e.id, "question": e.question, "answer": e.answer, "source": e.source,
                         "provider": NAMES.get(e.provider, e.provider), "saved": e.saved, "day": day,
                         "time": time.strftime("%H:%M", when), "seconds": round(e.seconds, 1)})
@@ -418,41 +423,40 @@ class Past(Bridge):
     @Slot()
     def show_more(self) -> None:
         self._limit += PAGE
-        self.changed.emit()
+        self.refresh()
 
     @Slot(str, str, bool)
     def filter(self, words: str, source: str, saved: bool) -> None:
         self._words, self._source, self._saved, self._limit = words, source, saved, PAGE
-        self.changed.emit()
+        self.refresh()
 
-    @Slot()
-    def refresh(self) -> None:
-        self.changed.emit()
+    def _refused(self, error: Exception) -> None:
+        _log.warning("The history could not be changed: %s", error)
+        self.failed.emit("Dash could not change its history file")
+        self.refresh()
 
-    def _change(self, work: Callable[[], Any]) -> Any:
-        """Do something to the file. None and a message when it cannot be written."""
-        try:
-            return work()
-        except (sqlite3.Error, OSError) as error:
-            _log.warning("The history could not be changed: %s", error)
-            self.failed.emit("Dash could not change its history file")
-            return None
-        finally:
-            self.changed.emit()
+    def _change(self, work: Callable[[], Any], then: Callable[[Any], None] = lambda _value: None) -> None:
+        """Do something to the file on another thread, because it may be busy for a while."""
+        def ended(value: Any) -> None:
+            then(value)
+            self.refresh()
+
+        self.run(work, ended, self._refused)
 
     @Slot(int, bool)
     def save(self, ident: int, saved: bool) -> None:
         self._change(lambda: self._history.set_saved(ident, saved))
 
-    @Slot(int, result=bool)
-    def remove(self, ident: int) -> bool:
+    @Slot(int)
+    def remove(self, ident: int) -> None:
         """Gone from the history, the answer window, and what later questions carry along."""
-        entry = self._change(lambda: self._history.remove(ident))
-        if entry:
-            self._gone[ident] = entry
-            self._memory.forget(entry.answer)
-            self.removed.emit(entry.answer)
-        return entry is not None
+        def ended(entry: Any) -> None:
+            if entry:
+                self._gone[ident] = entry
+                self._memory.forget(entry.answer)
+                self.removed.emit(ident, entry.answer)
+
+        self._change(lambda: self._history.remove(ident), ended)
 
     @Slot(int)
     def undo(self, ident: int) -> None:
@@ -461,34 +465,43 @@ class Past(Bridge):
         if entry:
             self._restored = ident
             self._owed.append(entry)
-            if not self.pay():
-                self.failed.emit("The history file is busy. Your answer comes back when it is free.")
-                self._later.start()
+            self.run(self.pay, self._paid)
+
+    def _paid(self, done: bool) -> None:
+        self.refresh()
+        if not done:
+            self.failed.emit("The history file is busy. Your answer comes back when it is free.")
+            self._later.start()
+
+    def _pay_later(self) -> None:
+        self.run(self.pay, lambda done: self.refresh() if done else self._later.start())
 
     def pay(self) -> bool:
         """Put back what is owed. False while the file is still busy."""
-        try:
-            while self._owed:
-                self._history.restore(self._owed[0])
-                self._owed.pop(0)
-        except (sqlite3.Error, OSError) as error:
-            _log.warning("An answer could not be put back yet: %s", error)
-            return False
-        self.changed.emit()
+        with self._paying:
+            try:
+                while self._owed:
+                    self._history.restore(self._owed[0])
+                    self._owed.pop(0)
+            except (sqlite3.Error, OSError) as error:
+                _log.warning("An answer could not be put back yet: %s", error)
+                return False
         return True
 
     @Slot(result=bool)
     def clear(self) -> bool:
         """Everything, also in a damaged file that was set aside."""
-        def work() -> bool:
-            self._history.clear()
-            store.drop_damaged(paths.data_dir(), paths.database_file().stem)
-            return True
-
         self._memory.clear()
         self._gone.clear()
         self._owed.clear()
-        done = bool(self._change(work))
+        done = False
+        try:
+            self._history.clear()
+            store.drop_damaged(paths.data_dir(), paths.database_file().stem)
+            done = True
+        except (sqlite3.Error, OSError) as error:
+            self._refused(error)
+        self.refresh()
         self.cleared.emit()
         return done
 

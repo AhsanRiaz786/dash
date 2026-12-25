@@ -320,11 +320,12 @@ def test_deleted_history_is_not_sent_again_and_one_answer_can_come_back(open_das
     assert spin(app, lambda: len(dash.past.items) == 1)
     ident = dash.past.items[0]["id"]
     dash.past.remove(ident)
+    assert spin(app, lambda: ident in dash.past._gone)
     assert dash.past.items == [] and len(dash.session.memory) == 0
     dash.past.undo(ident + 1)  # another answer's button changes nothing
     assert dash.past.items == []
     dash.past.undo(ident)
-    assert len(dash.past.items) == 1
+    assert spin(app, lambda: len(dash.past.items) == 1)
     dash.past.clear()
     assert dash.past.items == []
 
@@ -518,7 +519,7 @@ def test_a_deleted_answer_is_not_carried_along(open_dash, app):
     dash.live.refine("Make it shorter")
     assert done(3) and len(mock_provider.Handler.requests[-1]["body"]["messages"]) == 4
     dash.past.remove(dash.past.items[0]["id"])
-    assert dash.live.count == 2 and dash.live.turn["question"] == "And a queue?"
+    assert spin(app, lambda: dash.live.count == 2) and dash.live.turn["question"] == "And a queue?"
     assert dash.past.clear() and dash.live.count == 0
 
 

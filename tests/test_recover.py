@@ -37,12 +37,13 @@ def test_undo_waits_for_a_busy_history(open_dash, app):  # noqa: F811
     dash = open_dash(READY)
     ident = dash.history.add("typed", "Kept", "Yes.", "groq", 1.0)
     dash.past.remove(ident)
+    assert spin(app, lambda: ident in dash.past._gone)
     holder = sqlite3.connect(paths.database_file())
     holder.execute("BEGIN EXCLUSIVE")
     problems = []
     dash.past.failed.connect(problems.append)
     dash.past.undo(ident)
-    assert len(problems) == 1
+    assert spin(app, lambda: len(problems) == 1)
     holder.close()
     assert spin(app, lambda: [one["question"] for one in dash.past.items] == ["Kept"], 12)
 

@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS answers(
   provider TEXT, seconds REAL, saved INTEGER DEFAULT 0, own INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS answers_asked ON answers(asked);
 """
+_WORDS = 200  # more of them than this find the same, and the database has a limit
 _COLUMNS = "id, asked, source, question, answer, provider, seconds, saved, own"
 
 
@@ -90,10 +91,9 @@ class History:
              limit: int = 200) -> List[Entry]:
         """Newest first, optionally filtered."""
         where, values = ["1=1"], []
-        for word in words.split():
-            escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            where.append("(question LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\')")
-            values += [f"%{escaped}%"] * 2
+        for word in list(dict.fromkeys(store.fold(words).split()))[:_WORDS]:
+            where.append("(instr(fold(question), ?) OR instr(fold(answer), ?))")
+            values += [word] * 2
         if source:
             # Typed and selected text are one group to the person looking for them.
             group = ["text", "typed"] if source == "text" else [source]

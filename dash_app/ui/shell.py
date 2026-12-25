@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -101,8 +102,9 @@ class Shell(QObject):
             return self.coach.mend()
 
         def done(well: bool) -> None:
-            for bridge in (self.docs, self.past, self.desk):
-                bridge.changed.emit()
+            self.docs.changed.emit()
+            self.desk.changed.emit()
+            self.past.refresh()
             self.coach.mended()
             if was:
                 self.desk.notice.emit("Dash can save again. Nothing was lost.", "check")
@@ -122,7 +124,7 @@ class Shell(QObject):
         self.live.problem_changed.connect(self._explain)
         self.live.asked.connect(self.past.refresh)
         self.live.answered.connect(self.past.refresh)
-        self.past.removed.connect(self.live.forget)
+        self.past.removed.connect(lambda _id, answer: self.live.forget(answer))
         self.past.cleared.connect(self.live.clear)
         self.settings.on_unsaved = lambda: self.desk.later(lambda _v: self.desk.notice.emit(
             "Dash could not save this setting. It holds until you close Dash.", "triangle-alert"))
@@ -381,7 +383,8 @@ def _open(app: QApplication, hidden: bool) -> Shell:
 
 def main() -> int:
     log.setup().info("Dash %s starting", dash_app.__version__)
-    qInstallMessageHandler(lambda _kind, _where, text: _log.warning("Qt: %s", text))
+    # An address may hold private words, so none of them is written down.
+    qInstallMessageHandler(lambda _kind, _where, text: _log.warning("Qt: %s", re.sub(r"(?:https?:)?//(?!/)\S+", "(address)", text)))
     keys.use_native_store()
     desktop.prepare_app()
     app = make_app()
