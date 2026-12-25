@@ -24,13 +24,13 @@ class MacHotkeys:
         self._double_tap = 0.0
         self._last_command = 0.0
         self._stop = threading.Event()
-        self._ready = threading.Event()
-        self._works = False
+        self._working = threading.Event()
         self._tap = None
         threading.Thread(target=self._run, name="hotkeys", daemon=True).start()
 
     def set(self, chords: Dict[str, Chord], double_tap: float) -> List[str]:
         import Quartz
+        from ApplicationServices import AXIsProcessTrusted
 
         flags = {"Cmd": Quartz.kCGEventFlagMaskCommand, "Shift": Quartz.kCGEventFlagMaskShift,
                  "Alt": Quartz.kCGEventFlagMaskAlternate, "Ctrl": Quartz.kCGEventFlagMaskControl}
@@ -38,8 +38,9 @@ class MacHotkeys:
             (MAC_CODES[chord.key], sum(flags[m] for m in chord.modifiers)): name
             for name, chord in chords.items()}
         self._double_tap = double_tap
-        self._ready.wait(2)
-        return [] if self._works else list(chords)
+        # Right after the permission is given, the tap needs a moment to start.
+        self._working.wait(2.5 if AXIsProcessTrusted() else 0)
+        return [] if self._working.is_set() else list(chords)
 
     def stop(self) -> None:
         self._stop.set()
@@ -49,18 +50,21 @@ class MacHotkeys:
 
         mask = (Quartz.CGEventMaskBit(Quartz.kCGEventKeyDown)
                 | Quartz.CGEventMaskBit(Quartz.kCGEventFlagsChanged))
-        self._tap = Quartz.CGEventTapCreate(
-            Quartz.kCGSessionEventTap, Quartz.kCGHeadInsertEventTap,
-            Quartz.kCGEventTapOptionDefault, mask, self._received, None)
-        self._works = self._tap is not None
-        self._ready.set()
+        while not self._stop.is_set():
+            self._tap = Quartz.CGEventTapCreate(
+                Quartz.kCGSessionEventTap, Quartz.kCGHeadInsertEventTap,
+                Quartz.kCGEventTapOptionDefault, mask, self._received, None)
+            if self._tap is not None:
+                break
+            # No permission yet. It can be given while Dash runs, so look again.
+            self._stop.wait(1.0)
         if self._tap is None:
-            _log.warning("Shortcuts need the Accessibility permission")
             return
         source = Quartz.CFMachPortCreateRunLoopSource(None, self._tap, 0)
         loop = Quartz.CFRunLoopGetCurrent()
         Quartz.CFRunLoopAddSource(loop, source, Quartz.kCFRunLoopDefaultMode)
         Quartz.CGEventTapEnable(self._tap, True)
+        self._working.set()
         while not self._stop.is_set():
             Quartz.CFRunLoopRunInMode(Quartz.kCFRunLoopDefaultMode, 0.25, False)
         Quartz.CGEventTapEnable(self._tap, False)

@@ -1,98 +1,59 @@
-"""Small questions for the operating system: motion, theme, permissions, windows."""
+"""The computer Dash runs on.
+
+`windows.py` and `mac.py` hold the same functions; this file picks one, and makes sure a
+question the system does not answer never stops Dash.
+"""
 
 from __future__ import annotations
 
-import ctypes
-import subprocess
 import sys
-from typing import Dict
+from typing import Dict, Optional
 
 from dash_app.core import log
 
-_log = log.get("desktop")
 MAC, WINDOWS = sys.platform == "darwin", sys.platform == "win32"
 
+if MAC:
+    from dash_app.system import mac as here
+else:
+    from dash_app.system import windows as here
 
-def reduce_motion() -> bool:
-    """The person asked the system for less animation."""
-    try:
-        if WINDOWS:
-            on = ctypes.c_int(1)
-            ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(on), 0)
-            return not on.value
-        if MAC:
-            from AppKit import NSWorkspace
-            return bool(NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceMotion())
-    except Exception:
-        _log.warning("Could not read the motion setting")
-    return False
+_log = log.get("desktop")
+KEY_STORE, TRAY_PLACE, MICROPHONE_FIX = here.KEY_STORE, here.TRAY_PLACE, here.MICROPHONE_FIX
 
 
-def clipboard_number() -> int:
-    """Changes every time anything is copied."""
-    if WINDOWS:
-        return ctypes.windll.user32.GetClipboardSequenceNumber()
-    if MAC:
-        from AppKit import NSPasteboard
-        return int(NSPasteboard.generalPasteboard().changeCount())
-    return 0
+def _careful(function, instead):
+    def run(*values):
+        try:
+            return function(*values)
+        except Exception:
+            _log.exception("%s did not work", function.__name__)
+            return instead
+    return run
 
 
-def tint_title_bar(window_id: int, background: str, text: str) -> None:
-    """Windows 11 paints the title bar in the window's own colour."""
-    if not WINDOWS:
-        return
-
-    def number(colour: str) -> ctypes.c_int:
-        red, green, blue = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
-        return ctypes.c_int(blue << 16 | green << 8 | red)
-
-    dark = ctypes.c_int(int(background[1:3], 16) < 0x80)
-    for attribute, value in ((20, dark), (35, number(background)), (34, number(background)),
-                             (36, number(text))):
-        ctypes.windll.dwmapi.DwmSetWindowAttribute(
-            ctypes.c_void_p(window_id), attribute, ctypes.byref(value), 4)
+prepare_app = _careful(here.prepare_app, None)
+reduce_motion = _careful(here.reduce_motion, False)
+clipboard_number = _careful(here.clipboard_number, 0)
+press_copy = _careful(here.press_copy, None)
+tint_title_bar = _careful(here.tint_title_bar, None)
+ask_permission = _careful(here.ask_permission, None)
+prepare_overlay = _careful(here.prepare_overlay, None)
+_starts_at_sign_in = _careful(here.starts_at_sign_in, None)
+_permissions = _careful(here.permissions, None)
 
 
 def permissions() -> Dict[str, bool]:
-    """macOS only: which permissions Dash has. Empty elsewhere."""
-    if not MAC:
-        return {}
-    try:
-        import Quartz
-        from ApplicationServices import AXIsProcessTrusted
-        return {"screen": bool(Quartz.CGPreflightScreenCaptureAccess()),
-                "accessibility": bool(AXIsProcessTrusted())}
-    except Exception:
-        _log.warning("Could not read the permissions")
-        return {"screen": False, "accessibility": False}
+    """What the person still has to allow. Empty when the system asks for nothing."""
+    found = _permissions()
+    return {"screen": False, "accessibility": False, "microphone": True} if found is None else found
 
 
-def ask_permission(name: str) -> None:
-    """macOS only: show the system's own question, then the right settings page."""
-    if not MAC:
-        return
-    if name == "screen":
-        import Quartz
-        Quartz.CGRequestScreenCaptureAccess()
-    page = {"screen": "Privacy_ScreenCapture", "accessibility": "Privacy_Accessibility",
-            "microphone": "Privacy_Microphone"}[name]
-    subprocess.run(["open", f"x-apple.systempreferences:com.apple.preference.security?{page}"],
-                   check=False)
+def starts_at_sign_in() -> Optional[bool]:
+    return _starts_at_sign_in()
 
 
-def prepare_overlay(view_id: int, in_capture: bool) -> None:
-    """macOS only: keep the overlay above full-screen apps and set capture visibility."""
-    if not MAC:
-        return
-    import objc
-    from AppKit import (NSStatusWindowLevel, NSWindowCollectionBehaviorCanJoinAllSpaces,
-                        NSWindowCollectionBehaviorFullScreenAuxiliary, NSWindowSharingNone,
-                        NSWindowSharingReadOnly)
-
-    window = objc.objc_object(c_void_p=view_id).window()
-    window.setLevel_(NSStatusWindowLevel)
-    window.setCollectionBehavior_(NSWindowCollectionBehaviorCanJoinAllSpaces
-                                  | NSWindowCollectionBehaviorFullScreenAuxiliary)
-    window.setHidesOnDeactivate_(False)
-    window.setSharingType_(NSWindowSharingReadOnly if in_capture else NSWindowSharingNone)
+def start_at_sign_in(wanted: bool) -> Optional[bool]:
+    """Turn it on or off and return what the system says afterwards."""
+    _careful(here.start_at_sign_in, None)(wanted)
+    return starts_at_sign_in()

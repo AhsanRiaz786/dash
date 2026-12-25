@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 import threading
 from typing import Callable, List, Optional
 
@@ -10,6 +9,7 @@ import numpy as np
 
 from dash_app.core import log
 from dash_app.engine.sound import Converter
+from dash_app.system import desktop
 
 _log = log.get("audio")
 OnBlock = Callable[[np.ndarray], None]
@@ -76,6 +76,10 @@ class Microphone(Source):
     def start(self, on_block: OnBlock) -> None:
         import sounddevice
 
+        # A Mac hands out silence instead of an error when the microphone is not allowed.
+        if not desktop.permissions().get("microphone", True):
+            raise AudioError("Dash is not allowed to use the microphone.", desktop.MICROPHONE_FIX,
+                             "permission")
         try:
             device = self._device()
             info = sounddevice.query_devices(device, "input")
@@ -96,21 +100,13 @@ class Microphone(Source):
             raise
         except Exception as error:
             _log.warning("Microphone failed: %s", error)
-            raise AudioError("Dash can't use the microphone.", _microphone_fix()) from error
+            raise AudioError("Dash can't use the microphone.", desktop.MICROPHONE_FIX) from error
 
     def stop(self) -> None:
         stream, self._stream = self._stream, None
         if stream is not None:
             stream.stop()
             stream.close()
-
-
-def _microphone_fix() -> str:
-    if sys.platform == "win32":
-        return "Open Windows Settings, Privacy, Microphone and allow desktop apps."
-    if sys.platform == "darwin":
-        return "Open System Settings, Privacy & Security, Microphone and turn Dash on."
-    return "Check that a microphone is connected."
 
 
 class WindowsSystemSound(Source):
@@ -221,4 +217,4 @@ def create(source: str, device: str) -> Source:
         return Microphone()
     if source == "device":
         return Microphone(device)
-    return MacSystemSound() if sys.platform == "darwin" else WindowsSystemSound()
+    return MacSystemSound() if desktop.MAC else WindowsSystemSound()
