@@ -254,7 +254,8 @@ def test_a_mock_interview_from_a_job_description(open_dash, app):
         coach.submit(f"My answer number {number}")
     assert coach.phase == "summary" and len(set(asked)) == 3
     assert spin(app, lambda: all(a["status"] == "done" for a in coach.mock_answers))
-    assert coach.mock_answers[0]["improve"] and len(dash.history.find(source="practice")) == 3
+    assert coach.mock_answers[0]["improve"]
+    assert spin(app, lambda: len(dash.history.find(source="practice")) == 3)     # saved off this thread
     coach.leave_mock()
     assert coach.phase == "ready" and not coach.mock
 
@@ -489,6 +490,7 @@ def test_a_copied_picture_survives_the_selected_text_shortcut(open_dash, app, mo
     clipboard.setText("The selected words")
     assert spin(app, lambda: heard == ["The selected words"])
     assert clipboard.image().size() == picture.size()
+    clipboard.clear()  # the pretend screen of the tests cannot end with something of ours on it
 
 
 def test_hidden_answers_stay_hidden_until_the_person_asks(open_dash, app):

@@ -348,11 +348,11 @@ def test_a_lost_microphone_is_opened_again_or_explained(settings, monkeypatch, r
 
 
 def test_the_sound_check_notices_a_lost_microphone(settings, monkeypatch):
-    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtWidgets import QApplication
     from dash_app.engine import recorder
     from dash_app.ui.bridge.coach import SoundCheck
 
-    app = QCoreApplication.instance() or QCoreApplication([])
+    app = QApplication.instance() or QApplication([])
     monkeypatch.setattr(sources, "create", lambda *_: Pulled(False))
     clock = [0.0]
     monkeypatch.setattr(recorder.time, "monotonic", lambda: clock[0])
@@ -370,10 +370,10 @@ def test_the_sound_check_notices_a_lost_microphone(settings, monkeypatch):
 
 
 def test_the_sound_check_says_when_it_hears_nothing(settings, monkeypatch):
-    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtWidgets import QApplication
     from dash_app.ui.bridge import coach
 
-    QCoreApplication.instance() or QCoreApplication([])
+    QApplication.instance() or QApplication([])
     monkeypatch.setattr(sources, "create", lambda *_: Pulled(False))
     check = coach.SoundCheck(settings)
     check.start()

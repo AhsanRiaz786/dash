@@ -27,7 +27,7 @@ def ratio(a: str, b: str) -> float:
 
 def looks() -> dict:
     """The colours of each theme, with the ones that follow from others filled in."""
-    follow = dict(re.findall(r'property color (\w+): ("#\w+"|\w+)', (QML / "Look.qml").read_text(encoding="utf-8")))
+    follow = dict(re.findall(r'property color (\w+): ("#\w+"|\w+)(?=;| *$| *//)', (QML / "Look.qml").read_text(encoding="utf-8"), re.M))
     found = {}
     for name, body in re.findall(r"readonly property Look (\w+): Look \{(.*?)\n    \}", (QML / "Theme.qml").read_text(encoding="utf-8"), re.S):
         given = {**follow, **dict(re.findall(r'(\w+): ("#\w+")', body))}
