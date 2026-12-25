@@ -30,6 +30,8 @@ class Coach(Bridge):
     level_changed = Signal()
     kept = Signal()          # an answer went into the history
     unsaved = Signal(str)    # or could not, in words to show
+    told = Signal(str)       # something good happened out of sight, in words to show
+    left = Signal()          # a question was left with an answer in its box
 
     def __init__(self, session: Session) -> None:
         super().__init__()
@@ -43,6 +45,7 @@ class Coach(Bridge):
         self._mock: List[Dict[str, Any]] = []
         self._ahead: List[practice.Question] = []  # the rest of a mock interview
         self._mock_size, self._dealt = 0, time.monotonic()
+        self._records: Dict[int, Dict[str, Any]] = {}  # where its answers stand in the history
         self._recorder, self._line = Recorder(), threading.Lock()
         self._opened = 0  # how often a microphone was asked for
         self._phase = "ready"
@@ -55,6 +58,10 @@ class Coach(Bridge):
         self._level = 0.0
         self._round = 0
         self._done = 0
+        self._drafts: Dict[str, str] = {}   # answers that were typed and not handed in, by their question
+        self._before: Any = None            # the last question that was left like that
+        self._saving = threading.Lock()
+        self._record: Dict[str, Any] = {}   # where this answer stands in the history
         self.make_microphone = lambda: sources.create(
             "device" if session.settings.get("audio.source") == "device" else "mic",
             session.settings.get("audio.device"))
@@ -165,12 +172,14 @@ class Coach(Bridge):
     def forget(self) -> bool:
         """Delete the person's own questions and what is on the page. False when the file stays."""
         self._forgotten += 1
+        self._answer, self._drafts, self._before = "", {}, None
         self._making = False
         gone = self._own.clear()
         self._deck.shuffle()
         if self._topic == practice.OWN:
             self._topic = ""
         self.leave_mock()
+        self._drafts, self._before = {}, None
         return gone
 
     @Slot(str)
@@ -196,12 +205,24 @@ class Coach(Bridge):
             self._making = False
             self._own.add(found)
             self._changed_own()
-            self.pick(practice.OWN)
+            if idle():
+                self.pick(practice.OWN)
+            else:  # nobody loses the question in front of them
+                self.told.emit("Your new questions are ready under Your questions")
 
         def failed(error: Exception) -> None:
-            if forgotten == self._forgotten:
-                self._making = False
+            if forgotten != self._forgotten:
+                return
+            self._making = False
+            if idle():
                 self._set("ready", problem(error))
+            else:
+                self.changed.emit()
+                self.unsaved.emit("No questions were written. Try again when you are done here.")
+
+        def idle() -> bool:
+            return not self._mock_size and self._phase in ("ready", "feedback") and not (
+                self._phase == "ready" and self._answer.strip())
 
         self.run(work, made, failed)
 
@@ -210,30 +231,31 @@ class Coach(Bridge):
     @Slot(int)
     def start_mock(self, size: int) -> None:
         self._ahead = self._deck.deal(self._topic, max(1, size))
-        self._mock, self._mock_size = [], len(self._ahead)
+        self._mock, self._mock_size, self._records = [], len(self._ahead), {}
         self.next()
 
     @Slot()
     def leave_mock(self) -> None:
-        self._mock, self._mock_size, self._ahead = [], 0, []
+        self._mock, self._mock_size, self._ahead, self._records = [], 0, [], {}
         self.next()
 
     def _hand_in(self) -> None:
         """Ask for feedback in the background and carry on with the next question."""
         entry = {"question": self._question.text, "answer": self._answer, "status": "reading",
                  "seconds": round(time.monotonic() - self._dealt), "worked": "", "improve": "",
-                 "try": "", "problem": None}
+                 "try": "", "problem": None, "kept": False}
         self._mock = [*self._mock, entry]
-        self._ask_for_feedback(entry)
+        record = self._records[len(self._mock) - 1] = {}
+        self._keep(record, entry["question"], entry["answer"], entry=entry)
+        self._ask_for_feedback(entry, record)
         self._go_on()
 
-    def _ask_for_feedback(self, entry: Dict[str, Any]) -> None:
-        wiped = self._session.history.wiped
-
+    def _ask_for_feedback(self, entry: Dict[str, Any], record: Dict[str, Any]) -> None:
         def ended(answer: Any) -> None:
             entry.update(practice.feedback(answer.text), status="done")
+            self._done += 1
             self.changed.emit()
-            self._save(entry["question"], entry["answer"], answer, wiped)
+            self._keep(record, entry["question"], entry["answer"], answer, entry)
 
         def failed(error: Exception) -> None:
             entry.update(status="failed", problem=problem(error))
@@ -247,7 +269,7 @@ class Coach(Bridge):
         """Go on without an answer. Nothing is sent."""
         if self._mock_size:
             self._mock = [*self._mock, {"question": self._question.text, "answer": "",
-                                        "status": "skipped", "seconds": 0, "problem": None}]
+                                        "status": "skipped", "seconds": 0, "problem": None, "kept": False}]
             self._go_on()
 
     def _go_on(self) -> None:
@@ -259,7 +281,7 @@ class Coach(Bridge):
 
     @Slot(int)
     def read_again(self, index: int) -> None:
-        self._ask_for_feedback(self._mock[index])
+        self._ask_for_feedback(self._mock[index], self._records.setdefault(index, {}))
         self.changed.emit()
 
     # -- one question at a time ---------------------------------------------------------
@@ -273,18 +295,34 @@ class Coach(Bridge):
 
     @Slot()
     def next(self) -> None:
+        self._show(self._ahead.pop(0) if self._ahead else self._deck.next(self._topic))
+
+    def _show(self, question: practice.Question) -> None:
+        unsent = self._answer if self._phase == "ready" and self._answer.strip() else ""
+        if unsent and question != self._question:
+            self._drafts[self._question.text] = unsent
+            self._before = (self._topic, self._question)
         self._round += 1
         if self._recorder.on:
             self.run(self._recorder.stop)
-        self._question = self._ahead.pop(0) if self._ahead else self._deck.next(self._topic)
-        self._answer, self._feedback = "", {}
-        self._dealt = time.monotonic()
+        self._question = question
+        self._answer, self._feedback = self._drafts.pop(question.text, ""), {}
+        self._dealt, self._record = time.monotonic(), {}
         self._set("ready")
+        if unsent and not self._mock_size:
+            self.left.emit()
+
+    @Slot()
+    def back(self) -> None:
+        """To the question that was left with an answer in its box."""
+        if self._before and not self._mock_size:
+            (_topic, question), self._before = self._before, None
+            self._show(question)
 
     @Slot()
     def again(self) -> None:
         self._round += 1
-        self._answer, self._feedback = "", {}
+        self._answer, self._feedback, self._record = "", {}, {}
         self._set("ready")
 
     def _listen_for_it(self) -> None:
@@ -396,8 +434,8 @@ class Coach(Bridge):
         if self._mock_size:
             self._hand_in()
             return
-        current, question, said = self._round, self._question, self._answer
-        wiped = self._session.history.wiped
+        current, question, said, record = self._round, self._question, self._answer, self._record
+        self._keep(record, question.text, said)
         self._set("thinking")
 
         def show(text: str) -> None:
@@ -406,11 +444,12 @@ class Coach(Bridge):
                 self.changed.emit()
 
         def ended(answer: Any) -> None:
+            self._keep(record, question.text, said, answer)
             if current != self._round:
                 return
+            self._done += 1
             show(answer.text)
             self._set("feedback")
-            self._save(question.text, said, answer, wiped)
 
         self._feedback_for(
             question.text, self._answer, show, ended,
@@ -423,19 +462,41 @@ class Coach(Bridge):
             prompts.practice(question, answer, goal), "practice",
             lambda text: self.later(show, text)), ended, failed)
 
-    def _save(self, question: str, said: str, answer: Any, wiped: int) -> None:
-        """Off this thread, because the file may be busy. The feedback shows either way."""
-        self._done += 1
+    def _keep(self, record: Dict[str, Any], question: str, said: str, answer: Any = None,
+              entry: Any = None) -> None:
+        """Into the history: what was said at once, and the feedback as soon as it is there.
+
+        Off this thread, because the file may be busy. The page shows both either way."""
         if not self._session.settings.get("history.save"):
             return
+        wiped = record.setdefault("wiped", self._session.history.wiped)
+        text = f"**You said**\n\n{said}"
+        if answer:
+            text += f"\n\n**Feedback**\n\n{answer.text}"
+        by, seconds = (answer.provider, answer.seconds) if answer else ("", 0.0)
+
+        def work() -> None:
+            with self._saving:  # the feedback may be faster than a busy file
+                if record.get("done") and not answer:
+                    return
+                if record.get("id"):
+                    self._session.history.complete(record["id"], record["text"], text, by, seconds)
+                else:
+                    record["id"] = self._session.history.add("practice", question, text, by, seconds, wiped)
+                record.update(text=text, done=bool(answer))
+
+        def saved(_value: Any) -> None:
+            if entry is not None:
+                entry["kept"] = True
+                self.changed.emit()
+            self.kept.emit()
 
         def failed(error: Exception) -> None:
             _log.warning("Practice could not be saved: %s", error)
-            self.unsaved.emit("This feedback could not be saved in History")
+            if answer or entry is not None:
+                self.unsaved.emit("This answer could not be saved in History")
 
-        self.run(lambda: self._session.history.add(
-            "practice", question, f"**You said**\n\n{said}\n\n**Feedback**\n\n{answer.text}",
-            answer.provider, answer.seconds, wiped), lambda _n: self.kept.emit(), failed)
+        self.run(work, saved, failed)
 
 
 SILENT_FOR = 7      # seconds before the sound check says that it heard nothing

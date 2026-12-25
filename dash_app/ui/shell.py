@@ -130,6 +130,8 @@ class Shell(QObject):
             "Dash could not save this setting. It holds until you close Dash.", "triangle-alert"))
         self.coach.kept.connect(self.past.refresh)
         self.coach.unsaved.connect(lambda text: self.desk.notice.emit(text, "triangle-alert"))
+        self.coach.told.connect(lambda text: self.desk.notice.emit(text, "check"))
+        self.docs.told.connect(lambda text: self.desk.notice.emit(text, "check"))
         self.past.failed.connect(lambda text: self.desk.notice.emit(text, "triangle-alert"))
         for bridge, told in ((self.live, self.live.state_changed), (self.coach, self.coach.changed),
                              (self.sound, self.sound.changed), (self.models, self.models.finished)):

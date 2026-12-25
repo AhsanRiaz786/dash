@@ -24,11 +24,21 @@ Scroll {
     property int spent: 0
     function clock(seconds) { return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") }
     readonly property int given: Coach.mock_answers.filter(one => one.status !== "skipped").length
+    readonly property int lost: Coach.mock_answers.filter(one => one.status !== "skipped" && !one.kept).length
     function quit() {
         if (!given) { Coach.leave_mock(); return }
         const window = page.Window.window
-        window.ask("Leave this interview?", Prefs.v.history_save ? "Feedback on your " + (given === 1 ? "answer" : given + " answers") + " stays in History." : "History is off, so the feedback goes too.", "Leave", () => { Coach.leave_mock(); window.say(Prefs.v.history_save ? "Interview ended. Your feedback is in History." : "Interview ended", "check") }, "x")
+        window.ask("Leave this interview?", page.why, "Leave", () => { const all = !page.lost; Coach.leave_mock(); window.say(all ? "Interview ended. Your answers are in History." : "Interview ended", "check") }, "x")
     }
+    // Everything is in History already, or the person is asked first.
+    function leave_results() {
+        if (!lost) { Coach.leave_mock(); return }
+        page.Window.window.ask("Leave these results?", page.why, "Leave", () => Coach.leave_mock(), "x")
+    }
+    readonly property string why: lost === 0 ? "Your " + (given === 1 ? "answer stays" : given + " answers stay") + " in History, with the feedback that has arrived." :
+        !Prefs.v.history_save ? "History is off, so your " + (given === 1 ? "answer and its" : given + " answers and their") + " feedback are gone when you leave." :
+        "Dash could not save " + (lost === 1 ? "one of your answers" : lost + " of your answers") + ". What is not in History is gone when you leave."
+    Connections { target: Coach; function onLeft() { page.Window.window.say("Your answer is kept with its question", "pencil", "Go back", () => Coach.back(), "draft") } }
     function hand_in() { page.spent = 0; Coach.submit(say.text) }
     function keep() { gone.head = topic.text; gone.line = ask.text }
     Timer { interval: 1000; repeat: true; running: Coach.mock && !page.over; onRunningChanged: page.spent = Coach.spent(); onTriggered: page.spent = Coach.spent() }
@@ -51,7 +61,7 @@ Scroll {
             spacing: 9
             Push { visible: !Coach.mock; text: "Mock interview"; icon: "users"; onClicked: { page.adding = false; page.asking = !page.asking } }
             Push { visible: Coach.mock && !page.over; text: "Leave"; icon: "x"; kind: "ghost"; onClicked: page.quit() }
-            Push { visible: page.over; text: "Back to practice"; next: true; onClicked: Coach.leave_mock() }
+            Push { visible: page.over; text: "Back to practice"; next: true; onClicked: page.leave_results() }
         }
     }
     Fold { width: parent.width; open: page.asking && !Coach.mock
