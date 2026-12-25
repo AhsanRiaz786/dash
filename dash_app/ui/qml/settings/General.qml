@@ -22,7 +22,7 @@ Scroll {
         title: "Move or start over"; icon: "folder"
         SettingRow {
             title: "Bring settings from an older Dash"
-            note: !page.found ? "Choose the settings file from the version that ran in a terminal, usually named .env. It is only read." : !page.found.ok ? "Dash could not read that file." :
+            note: !page.found ? "Only if you used Dash before it was an app. Choose its old settings file. Dash reads it and leaves it as it is." : !page.found.ok ? "Dash could not read that file." :
                   "Found " + page.found.keys + (page.found.keys === 1 ? " key" : " keys") + " and " + page.found.settings + (page.found.settings === 1 ? " setting." : " settings.") + (page.found.notes.length ? "\n" + page.found.notes.join("\n") : "")
             Row { spacing: 8; Push { small: true; text: page.found?.ok ? "Another file" : "Choose the file"; icon: "folder"; onClicked: env.open() } Push { visible: page.found?.ok ?? false; small: true; kind: "main"; text: "Bring them in"; icon: "check"; onClicked: { Accounts.apply_env(); page.found = null; Window.window.say("Your settings are in", "check") } } }
         }

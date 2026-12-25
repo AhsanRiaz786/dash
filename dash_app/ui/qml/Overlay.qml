@@ -130,6 +130,10 @@ Window {
             onActiveTranslationChanged: if (active) root.held = Qt.point(root.held.x + centroid.scenePosition.x - centroid.scenePressPosition.x, root.held.y + centroid.scenePosition.y - centroid.scenePressPosition.y)
         }
 
+        Item {
+            // The pill widens a moment after its words change. What does not fit yet waits inside it.
+            anchors { fill: parent; rightMargin: 13 }
+            clip: true
         Row {
             id: pill
             x: 15; height: 44
@@ -151,6 +155,7 @@ Window {
                 pal: root.pal; kind: "strong"; font.weight: Font.Medium; font.pixelSize: 13
             }
             Push { visible: Live.waiting && !root.message; small: true; kind: "warm"; text: "Ask"; next: true; pal: root.pal; height: 28; anchors.verticalCenter: parent.verticalCenter; onClicked: Live.ask_waiting() }
+        }
         }
 
         Item {

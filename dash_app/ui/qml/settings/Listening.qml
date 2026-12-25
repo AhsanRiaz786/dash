@@ -30,7 +30,7 @@ Scroll {
     }
     Group {
         title: "Fine tuning"; icon: "sliders-horizontal"
-        SettingRow { title: "Sensitivity"; note: "Raise it for quiet voices, lower it in a noisy room."; Slide { name: "Sensitivity"; value: Prefs.v.audio_sensitivity; onMoved: v => Prefs.set("audio.sensitivity", v) } }
+        SettingRow { title: "Sensitivity"; note: "Raise it for quiet voices, lower it in a noisy room."; Slide { name: "Sensitivity"; unit: "%"; value: Prefs.v.audio_sensitivity; onMoved: v => Prefs.set("audio.sensitivity", v) } }
         SettingRow { last: true; title: "Ignore unclear speech"; note: "Higher drops more of what Dash is unsure it heard."; Slide { name: "Ignore unclear speech"; value: Prefs.v.audio_filter; onMoved: v => Prefs.set("audio.filter", v) } }
     }
 }
