@@ -9,6 +9,7 @@ import { REPO } from '@/lib/site'
 import type { Question } from '@/lib/questions'
 
 const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, '')
+const slug = (text: string) => text.toLowerCase().replaceAll(' ', '-')
 
 function One({ ask, answer, links, open, onTurn }: Question & { open: boolean; onTurn: () => void }) {
   const id = useId()
@@ -25,19 +26,23 @@ function One({ ask, answer, links, open, onTurn }: Question & { open: boolean; o
 /** Searches every question, even the ones that are not listed at first. */
 export function Ask({ all, first }: { all: Question[]; first?: string[] }) {
   const [words, setWords] = useState(''), [open, setOpen] = useState(first?.[0] ?? all[0].ask), terms = plain(words).split(' ').filter(Boolean)
-  const found = terms.length ? all.filter(q => terms.every(term => plain(`${q.ask} ${q.answer}`).includes(term))) : first ? all.filter(q => first.includes(q.ask)) : all
+  const found = terms.length ? all.filter(q => terms.every(term => plain(`${q.ask} ${q.answer} ${q.keys ?? ''}`).includes(term))) : first ? all.filter(q => first.includes(q.ask)) : all
   const groups = first || terms.length ? [''] : [...new Set(all.map(q => q.group))]
+  const side = !first && !terms.length
   return (
-    <div>
-      <Rise><SearchBox label="Search the questions" placeholder="Search, for example: price, Zoom, Mac" value={words} onValue={setWords} count={`${found.length} found`} /></Rise>
+    <div className={first ? '' : 'grid gap-x-16 gap-y-8 lg:grid-cols-[210px_minmax(0,820px)]'}>
+      {!first && <nav aria-label="Groups" className="top-[112px] hidden self-start lg:sticky lg:block"><ul className={`grid gap-0.5 transition-opacity duration-200 ${side ? '' : 'opacity-40'}`}>{[...new Set(all.map(q => q.group))].map(group => <li key={group}><a href={`#${slug(group)}`} className="flex min-h-10 items-center rounded-lg text-soft transition-[color,transform] duration-300 ease-spring hover:translate-x-1 hover:text-ink">{group}</a></li>)}</ul></nav>}
+      <div>
+      <Rise><SearchBox label="Search the questions" placeholder="Search, for example: price, CV, Zoom" value={words} onValue={setWords} count={`${found.length} found`} /></Rise>
       {groups.map(group => (
-        <div key={group} className="mt-8 first-of-type:mt-6">
+        <div key={group} id={group ? slug(group) : undefined} className="mt-8 first-of-type:mt-6">
           {group && <h2 className="text-[1.5rem] tracking-[-0.025em]">{group}</h2>}
           <ul>{found.filter(q => !group || q.group === group).map(q => <One key={q.ask} {...q} open={open === q.ask} onTurn={() => setOpen(open === q.ask ? '' : q.ask)} />)}</ul>
         </div>
       ))}
       {!found.length && <Empty icon={SearchX} title={`Nothing about “${words}”`} note="Ask it on GitHub and a person will answer."><Button size="small" href={`${REPO}/issues/new?title=${encodeURIComponent(words)}`}>Ask this question</Button></Empty>}
       <Rise className="mt-8 flex flex-wrap items-center gap-4"><Button href={`${REPO}/issues`} icon={MessageCircleQuestionMark}>Ask a person</Button><span className="text-[0.94rem] text-soft">Opens on GitHub. You need a free account to write there.</span></Rise>
+      </div>
     </div>
   )
 }
