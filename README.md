@@ -19,14 +19,16 @@ listening to or recording a conversation.**
 
 ## Install
 
-There is no published release yet. Until then, run it from source or build the installer.
+Dash runs on Windows 10 and 11. There is no published release yet. Until then, run it from
+source or build the installer.
 
-Dash is not signed with a paid certificate, so Windows and macOS show a warning the first
-time an installer from this project is opened.
+The installer is not signed with a paid certificate, so Windows says “Windows protected your
+PC” the first time. Press **More info**, then **Run anyway**. Do that only for a file from this
+project's own releases.
 
 ## Run from source
 
-Python 3.12 on Windows 10 or 11, or macOS 13 or newer:
+Python 3.12 on Windows 10 or 11:
 
 ```bash
 pip install -r requirements.txt
@@ -34,8 +36,8 @@ python -m dash_app
 ```
 
 The welcome screen asks for a key from Groq or Google Gemini, or uses Ollama on your own
-computer. Keys are kept in Windows Credential Manager or the macOS Keychain. Speech and
-search files (239 MB) are downloaded once.
+computer. Keys are kept in Windows Credential Manager. Speech and search files (239 MB)
+are downloaded once.
 
 If you used the terminal version, choose your old `.env` file under Settings, General. It is
 only read when you pick it.
@@ -56,8 +58,8 @@ pip install -r requirements-dev.txt
 python packaging/build.py
 ```
 
-Windows also needs [Inno Setup 7](https://jrsoftware.org/isinfo.php). The result lands in
-`packaging/output`. The macOS build is written but has not been run on a Mac yet.
+This also needs [Inno Setup 7](https://jrsoftware.org/isinfo.php). The result lands in
+`packaging/output`.
 
 ## Website
 

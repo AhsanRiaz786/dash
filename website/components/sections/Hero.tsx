@@ -18,7 +18,7 @@ const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': 
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 const LIGHT: Record<Phase, LightMode> = { listening: 'listening', hearing: 'hearing', thinking: 'working', answering: 'rest', done: 'rest' }
 const MOOD: Record<Phase, Mood> = { listening: 'listening', hearing: 'hearing', thinking: 'thinking', answering: 'answering', done: 'success' }
-const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Speech stays on your computer'], [Laptop, OUT ? 'Windows and macOS' : 'Windows first, then Mac']] as const
+const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Speech stays on your computer'], [Laptop, 'For Windows 10 and 11']] as const
 
 export function Hero() {
   const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), stage = useRef<HTMLDivElement>(null), answer = useRef<HTMLDivElement>(null)

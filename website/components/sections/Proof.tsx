@@ -13,7 +13,7 @@ import { AUTHOR, REPO, source } from '@/lib/site'
 
 const CLAIMS: { icon: IconType; title: string; text: string; check: string }[] = [
   { icon: Cpu, title: 'Speech becomes text here', text: 'Your sound never goes over the internet.', check: 'Switch off your internet and let Dash listen. The words still appear, because your own computer writes them down.' },
-  { icon: KeyRound, title: 'Your computer keeps your keys', text: 'They are locked away with your other passwords.', check: 'Open Credential Manager on Windows, or Keychain Access on a Mac, and look for Dash. Your key is there, and in no file of ours.' },
+  { icon: KeyRound, title: 'Your computer keeps your keys', text: 'They are locked away with your other passwords.', check: 'Open Credential Manager in Windows and look for Dash. Your key is there, and in no file of ours.' },
   { icon: MessageCircle, title: 'Dash tells the AI not to invent', text: 'It sends rules with every question. Still, check every answer.', check: 'Ask about a job you never had. The rule in the last line says what Dash asks of the AI every time.' },
   { icon: Download, title: 'One download, from one place', text: 'After that, Dash talks only to the AI you chose.', check: 'The speech files come from this one address, once. Settings, Privacy in the app lists what goes where.' },
 ]
