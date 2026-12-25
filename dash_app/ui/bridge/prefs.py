@@ -8,10 +8,13 @@ from typing import Any, Dict
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from PySide6.QtQml import QQmlPropertyMap
 
-from dash_app.core import envimport, keys, spec
+from dash_app.core import envimport, keys, log, spec
 from dash_app.core.settings import Settings
 from dash_app.engine import providers
+from dash_app.engine.answers import stays_here
 from dash_app.ui.bridge.base import Bridge, problem
+
+_log = log.get("prefs")
 
 
 class Prefs(QObject):
@@ -89,23 +92,38 @@ class Keys(Bridge):
     def ready(self) -> bool:
         """True when Dash has a way to answer."""
         first = self._settings.get("provider")
-        if first == "ollama":  # questions stay on this computer, so other keys do not count
+        if first == "ollama":
             return bool(self._settings.get("ollama.works"))
+        if self.private:  # other keys do not count, because their owners are never asked
+            return bool(self._settings.get("other.model"))
         return first == "other" and bool(self._settings.get("other.model")) \
             or any(self._hints.get(name) for name in ("groq", "groq_backup", "gemini"))
+
+    @Property(bool, notify=changed)
+    def private(self) -> bool:
+        """Questions stay on a computer of the person's own."""
+        return stays_here(self._settings)
+
+    @Property("QVariant", notify=changed)
+    def reserves(self) -> list:
+        """The companies that get the question when the first choice fails."""
+        first = self._settings.get("provider")
+        if self.private or not self._settings.get("provider.fallback"):
+            return []
+        return [{"groq": "Groq", "gemini": "Google", "other": "the provider you added"}[name]
+                for name in ("groq", "gemini", "other") if name != first and self._hints.get(name)]
 
     @Slot(str, str)
     def check(self, name: str, value: str) -> None:
         """Ask the provider which models this key can use, then save it if it works."""
         value = value.strip()
         provider = name.split("_")[0]
-        if name in keys.NAMES and not value:
-            value = keys.get(name)
         self._testing = name
         self.changed.emit()
 
         def work() -> list:
-            found = providers.models(provider, self._settings.get(f"{provider}.url"), value)
+            key = value or (keys.get(name) if name in keys.NAMES else "")
+            found = providers.models(provider, self._settings.get(f"{provider}.url"), key)
             if name in keys.NAMES and value:
                 keys.put(name, value)
             return found
@@ -131,16 +149,21 @@ class Keys(Bridge):
 
         self.run(work, worked, failed)
 
-    @Slot(str)
-    def remove(self, name: str) -> None:
-        keys.remove(name)
-        self._refresh()
-
-    @Slot()
-    def forget_all(self) -> None:
-        for name in keys.NAMES:
+    @Slot(str, result=bool)
+    def remove(self, name: str) -> bool:
+        """False when the computer refused, so that nobody believes the key is gone."""
+        try:
             keys.remove(name)
-        self._refresh()
+            return True
+        except keys.KeyStoreError as error:
+            _log.warning("A key could not be removed: %s", error)
+            return False
+        finally:
+            self._refresh()
+
+    @Slot(result=bool)
+    def forget_all(self) -> bool:
+        return all([self.remove(name) for name in keys.NAMES])
 
     @Slot(QUrl, result="QVariant")
     def preview_env(self, url: QUrl) -> dict:

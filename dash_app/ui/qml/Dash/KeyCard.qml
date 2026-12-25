@@ -77,7 +77,7 @@ Panel {
             }
             Push { id: check; height: 42; text: "Test"; icon: root.good ? "check" : "plug"; busy: root.busy; onClicked: { root.trouble = null; Accounts.check(root.which, "") } }
             Push { id: swap; height: 42; text: "Change"; icon: "pencil"; onClicked: { root.editing = true; key.input.forceActiveFocus() } }
-            IconPush { id: bin; size: 42; icon: "trash-2"; hint: "Remove this key"; onClicked: { root.good = false; Accounts.remove(root.which); Window.window.say("Key removed", "check") } }
+            IconPush { id: bin; size: 42; icon: "trash-2"; hint: "Remove this key"; onClicked: { root.good = false; if (Accounts.remove(root.which)) Window.window.say("Key removed", "check"); else Window.window.say("Your computer did not let Dash remove the key", "triangle-alert") } }
         }
         Row {
             visible: !root.local && (root.hint === "" || root.editing)

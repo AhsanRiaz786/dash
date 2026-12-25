@@ -14,7 +14,7 @@ Scroll {
     Group {
         title: "Who answers"; icon: "zap"
         SettingRow { title: "First choice"; note: ({ groq: "Fastest. Good for live conversation.", gemini: "Strong with pictures and long questions.", ollama: "Runs on this computer. Nothing leaves it.", other: "Your own choice, set up below." })[Prefs.v.provider]; Segments { small: true; name: "First choice"; options: [{ id: "groq", label: "Groq" }, { id: "gemini", label: "Gemini" }, { id: "ollama", label: "Ollama" }, { id: "other", label: "Other" }]; value: Prefs.v.provider; onPicked: id => Prefs.set("provider", id) } }
-        SettingRow { last: true; enabled: Prefs.v.provider !== "ollama"; title: "Try the next one if it fails"; note: enabled ? "Uses any other key you have saved." : "Off for Ollama, so nothing leaves this computer."; Flip { name: "Try the next one if it fails"; on: Prefs.v.provider_fallback; onToggled: v => Prefs.set("provider.fallback", v) } }
+        SettingRow { last: true; enabled: !Accounts.private; title: "Try the next one if it fails"; note: enabled ? "Uses any other key you have saved." : Prefs.v.provider === "ollama" ? "Off for Ollama, so nothing leaves this computer." : "Off, because your own server keeps questions at home."; Flip { name: "Try the next one if it fails"; on: Prefs.v.provider_fallback; onToggled: v => Prefs.set("provider.fallback", v) } }
     }
     Column {
         width: parent.width; spacing: 12

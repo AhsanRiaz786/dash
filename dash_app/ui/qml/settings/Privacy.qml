@@ -2,13 +2,15 @@ import QtQuick
 import Dash
 
 Scroll {
+    id: page
     lead: 16; spacing: 26
+    readonly property string failed: "Not everything could be deleted. Close other programs and try again."
     Group {
         title: "What goes where"; icon: "shield"
         Repeater {
             readonly property string whom: Prefs.v.provider === "ollama" ? "" : Prefs.v.provider === "other" ? "the provider you added" : Words.makers[Prefs.v.provider] + ", the company you chose"
             model: [["ear", "Sound", "Stays on this computer. Turned into text here, then thrown away."],
-                ["message-circle", "Questions", whom ? "Sent to " + whom + ", with a few earlier answers so follow-ups make sense. Selected text too." : "Stay on this computer. Ollama answers them here."],
+                ["message-circle", "Questions", whom ? "Sent to " + whom + ", with a few earlier answers so follow-ups make sense. Selected text too." + (Accounts.reserves.length ? " If that fails, " + Accounts.reserves.join(" or ") + " gets it. You can switch that off under Keys." : "") : "Stay on this computer. Ollama answers them here."],
                 ["messages-square", "Practice", whom ? "The text of your answer is sent for feedback. The sound stays here." : "Stays on this computer, feedback included."],
                 ["file-text", "Documents", whom ? "The files stay here. Parts that match a question are sent with it." : "The files stay here, and so does what Dash reads in them."],
                 ["user-round", "About you", whom ? "Sent with questions about you. What you are preparing for goes with every question." : "Stays on this computer."],
@@ -36,8 +38,8 @@ Scroll {
         title: "Your data"; icon: "hard-drive"
         SettingRow { title: "Open the data folder"; note: "Settings, history, documents and speech files."; Push { small: true; text: "Open"; icon: "folder"; onClicked: Desk.open("data") } }
         SettingRow { title: "Delete history"; Push { small: true; kind: "bad"; text: "Delete"; icon: "trash-2"; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }) } }
-        SettingRow { title: "Delete documents"; note: "Only Dash's copies. Your own files stay."; Push { small: true; kind: "bad"; text: "Delete"; icon: "trash-2"; onClicked: Window.window.ask("Delete Dash's copies of your documents?", "Your own files are not touched. You can add them again later.", "Delete copies", () => { Docs.clear(); Window.window.say("Documents deleted from Dash", "check") }) } }
-        SettingRow { title: "Remove keys"; Push { small: true; kind: "bad"; text: "Remove"; icon: "trash-2"; onClicked: Window.window.ask("Remove all keys?", "Dash cannot answer until you add one again.", "Remove keys", () => { Accounts.forget_all(); Window.window.say("Keys removed", "check") }) } }
-        SettingRow { last: true; title: "Delete everything about me"; note: "History, documents, About you, your own questions and your keys. Settings stay."; Push { small: true; kind: "bad"; text: "Delete all"; icon: "trash-2"; onClicked: Window.window.ask("Delete everything about you?", "History, Dash's copies of your documents, what you wrote about yourself, your own practice questions and your keys. This cannot be undone.", "Delete everything", () => { Past.clear(); Live.clear(); Docs.clear(); Coach.forget(); Prefs.set("profile.about", ""); Prefs.set("profile.goal", ""); Accounts.forget_all(); Desk.drop_damaged(); Window.window.say("Everything about you is deleted", "check") }) } }
+        SettingRow { title: "Delete documents"; note: "Only Dash's copies. Your own files stay."; Push { small: true; kind: "bad"; text: "Delete"; icon: "trash-2"; onClicked: Window.window.ask("Delete Dash's copies of your documents?", "Your own files are not touched. You can add them again later.", "Delete copies", () => { if (Docs.clear()) Window.window.say("Documents deleted from Dash", "check"); else Window.window.say(page.failed, "triangle-alert") }) } }
+        SettingRow { title: "Remove keys"; Push { small: true; kind: "bad"; text: "Remove"; icon: "trash-2"; onClicked: Window.window.ask("Remove all keys?", "Dash cannot answer until you add one again.", "Remove keys", () => { if (Accounts.forget_all()) Window.window.say("Keys removed", "check"); else Window.window.say("Your computer did not let Dash remove every key", "triangle-alert") }) } }
+        SettingRow { last: true; title: "Delete everything about me"; note: "History, documents, About you, your own questions and your keys. Settings stay."; Push { small: true; kind: "bad"; text: "Delete all"; icon: "trash-2"; onClicked: Window.window.ask("Delete everything about you?", "History, Dash's copies of your documents, what you wrote about yourself, your own practice questions and your keys. This cannot be undone.", "Delete everything", () => { Coach.forget(); Live.clear(); Prefs.set("profile.about", ""); Prefs.set("profile.goal", ""); const all = [Past.clear(), Docs.clear(), Accounts.forget_all()]; Desk.drop_damaged(); if (all.every(Boolean)) Window.window.say("Everything about you is deleted", "check"); else Window.window.say(page.failed, "triangle-alert") }) } }
     }
 }

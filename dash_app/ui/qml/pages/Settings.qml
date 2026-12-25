@@ -19,6 +19,6 @@ Item {
     Swap {
         id: view
         anchors { left: parent.left; right: parent.right; top: tabs_.bottom; bottom: parent.bottom; topMargin: 10 }
-        source: Qt.resolvedUrl("../settings/" + page.section.replace(/^./, c => c.toUpperCase()) + ".qml")
+        source: Qt.resolvedUrl("../settings/" + (page.section === "accounts" ? "ProviderKeys" : page.section.replace(/^./, c => c.toUpperCase())) + ".qml")
     }
 }
