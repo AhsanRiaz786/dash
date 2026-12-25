@@ -14,7 +14,7 @@ const PARTS = [
 
 function Part({ i, at, still, dim, ...part }: (typeof PARTS)[number] & { i: number; at: MotionValue<number>; still: boolean; dim: number }) {
   // Where only one fits, each is gone before the next arrives.
-  const from = i / 3, last = dim ? 0.32 : 0.27, lit = useTransform(at, now => { const off = Math.max(i ? from - now : 0, i < 2 ? now - from - last : 0); return 1 - (1 - dim) * Math.max(0, Math.min(1, off / 0.06)) }), fill = useTransform(at, [from, Math.min(1, from + 0.33)], [0, 1]), Icon = part.icon
+  const from = i / 3, last = dim ? 0.32 : 0.24, span = dim ? 0.06 : 0.04, lit = useTransform(at, now => { const off = Math.max(i ? from - now : 0, i < 2 ? now - from - last : 0); return 1 - (1 - dim) * Math.max(0, Math.min(1, off / span)) }), fill = useTransform(at, [from, Math.min(1, from + 0.33)], [0, 1]), Icon = part.icon
   return (
     <motion.li style={{ opacity: still ? 1 : lit }} className="relative pt-4">
       <span className="absolute inset-x-0 top-0 h-0.5 overflow-hidden rounded-full bg-line"><motion.span style={{ scaleX: still ? 1 : fill }} className="block h-full origin-left bg-warm" /></span>

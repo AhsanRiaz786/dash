@@ -18,7 +18,7 @@ function One({ ask, answer, links, open, onTurn }: Question & { open: boolean; o
     <li className="border-b border-line">
       <h3 className="font-sans text-[1.08rem] font-[600] tracking-normal"><button type="button" aria-expanded={open} aria-controls={id} onClick={event => { hold(event.currentTarget); onTurn() }} className="group flex w-full items-center justify-between gap-5 rounded-lg py-5 text-left transition-colors hover:text-brand">{ask}<Plus size={20} className={`shrink-0 text-faint transition-transform duration-300 ease-spring group-hover:text-brand ${open ? 'rotate-45' : ''}`} /></button></h3>
       <div id={id} inert={!open} className="grid transition-[grid-template-rows,opacity] duration-300 ease-settle" data-fold style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0 }}>
-        <div className="overflow-hidden"><p className="max-w-[44rem] text-soft">{answer}</p>{links && <p className="mt-3 flex gap-2">{links.map(link => <LinkPill key={link.href} href={link.href}>{link.label}</LinkPill>)}</p>}<div className="h-6" /></div>
+        <div className="overflow-hidden"><p className="max-w-[44rem] text-balance text-soft">{answer}</p>{links && <p className="mt-3 flex gap-2">{links.map(link => <LinkPill key={link.href} href={link.href}>{link.label}</LinkPill>)}</p>}<div className="h-6" /></div>
       </div>
     </li>
   )

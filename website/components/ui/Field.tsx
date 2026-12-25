@@ -28,7 +28,7 @@ export function Field({ label, note, error, good, icon: Icon, after, className =
     <Frame {...{ id, label, note, error, good }}>
       <div className={`flex h-11 items-center gap-2.5 px-3.5 ${BOX} ${edge(error, good)} ${rest.disabled ? 'opacity-50' : ''} ${className}`}>
         {Icon && <Icon size={17} className="shrink-0 text-faint" />}
-        <input {...rest} ref={ref} id={id} aria-invalid={!!error} aria-describedby={error || good || note ? `${id}-note` : undefined} className="h-full min-w-0 flex-1 bg-transparent text-[0.98rem] outline-none placeholder:text-faint" />
+        <input {...rest} ref={ref} id={id} aria-invalid={!!error} aria-describedby={error || good || note ? `${id}-note` : undefined} className="h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[0.98rem] placeholder:text-faint" />
         {after}
       </div>
     </Frame>
@@ -40,7 +40,7 @@ export function Area({ label, note, error, good, ...rest }: More & ComponentProp
   return (
     <Frame {...{ id, label, note, error, good }}>
       <textarea rows={3} {...rest} id={id} aria-invalid={!!error} aria-describedby={error || good || note ? `${id}-note` : undefined}
-        className={`field-sizing-content block max-h-64 min-h-24 w-full resize-none px-3.5 py-3 text-[0.98rem] outline-none placeholder:text-faint disabled:opacity-50 ${BOX} ${edge(error, good)}`} />
+        className={`field-sizing-content block max-h-64 min-h-24 w-full resize-none px-3.5 py-3 text-base outline-none sm:text-[0.98rem] placeholder:text-faint disabled:opacity-50 ${BOX} ${edge(error, good)}`} />
     </Frame>
   )
 }

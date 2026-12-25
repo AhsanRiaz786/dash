@@ -22,7 +22,7 @@ export function Promise_() {
   return (
     <section className="border-y border-line bg-sunk/60">
       <div className="band wrap">
-        <p ref={ref} className="max-w-[60rem] font-display text-[clamp(1.9rem,1.1rem+3.4vw,4.1rem)] font-[600] leading-[1.08] tracking-[-0.035em]">
+        <p ref={ref} className="max-w-[60rem] text-balance font-display text-[clamp(1.9rem,1.1rem+3.4vw,4.1rem)] font-[600] leading-[1.08] tracking-[-0.035em]">
           {words.map((word, i) => <span key={i} style={{ opacity: `clamp(0.4, calc(var(--lit, 1) * ${words.length + 3} - ${i}), 1)` } as CSSProperties}>{word} </span>)}
         </p>
         <ul className="mt-16 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:mt-24 lg:grid-cols-4">

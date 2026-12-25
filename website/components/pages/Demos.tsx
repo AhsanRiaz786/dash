@@ -29,7 +29,7 @@ export function Sure() {
           )
         })}
       </ul>
-      <p className="mt-3 border-t border-line pt-4 text-[0.9rem] text-soft">Results from the detector in the app. It can be wrong, so you can always press the shortcut to ask.</p>
+      <p className="mt-3 text-balance border-t border-line pt-4 text-[0.9rem] text-soft">Results from the detector in the app. It can be wrong, so you can always press the shortcut to ask.</p>
     </div>
   )
 }
@@ -123,7 +123,7 @@ export function Playground() {
       <div className="grid gap-x-10 gap-y-5 bg-panel p-5 sm:p-7 lg:grid-cols-3">
         {([['Text size', size, setSize, 13, 20, ''], ['Solidity', solid, setSolid, 60, 100, '%'], ['Width', wide, setWide, 300, 560, '']] as const).map(([label, value, set, low, high, unit]) => <div key={label}><p className="text-[0.94rem] text-soft">{label}</p><Slide label={label} value={value} onValue={set} low={low} high={high} unit={unit} /></div>)}
         <div><p className="mb-2 text-[0.94rem] text-soft">Style</p><Segments size="small" label="Answer style" value={style} onPick={to => setStyle(to as keyof typeof STYLES)} options={[{ id: 'spoken', label: 'To say out loud' }, { id: 'points', label: 'Key points' }]} /></div>
-        <div className="lg:col-span-2"><p className="mb-2 text-[0.94rem] text-soft">Corner</p><Segments size="small" label="Corner" value={corner} onPick={setCorner} options={['top left', 'top right', 'bottom left', 'bottom right'].map(id => ({ id, label: id.replace('top', 'Top').replace('bottom', 'Low') }))} /></div>
+        <div className="lg:col-span-2"><p className="mb-2 text-[0.94rem] text-soft">Corner</p><Segments fold size="small" label="Corner" value={corner} onPick={setCorner} options={['top left', 'top right', 'bottom left', 'bottom right'].map(id => ({ id, label: id.replace('top', 'Top').replace('bottom', 'Low') }))} /></div>
       </div>
     </div>
   )
