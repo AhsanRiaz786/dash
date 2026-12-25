@@ -6,6 +6,7 @@ Column {
     spacing: 8
     property var jobs: ({})             // what the button of a message does
     function say(text, icon, action, then) {
+        for (let i = list.count - 1; i >= 0; i--) if (list.get(i).words === text) list.remove(i)    // said again, not twice
         jobs[++count] = then
         list.append({ words: text, icon: icon || "check", action: action || "", key: count })
         if (list.count > 3) list.remove(0)

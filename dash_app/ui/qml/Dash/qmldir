@@ -17,6 +17,7 @@ CornerPicker 1.0 CornerPicker.qml
 DocumentDrop 1.0 DocumentDrop.qml
 Empty 1.0 Empty.qml
 Exchange 1.0 Exchange.qml
+Feedback 1.0 Feedback.qml
 Field 1.0 Field.qml
 FileNotes 1.0 FileNotes.qml
 FirstTime 1.0 FirstTime.qml

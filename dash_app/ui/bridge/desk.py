@@ -11,7 +11,7 @@ from PySide6.QtCore import (Property, QMimeData, QObject, QPoint, QRect, Qt, QTi
 from PySide6.QtGui import QAccessible, QCursor, QDesktopServices, QGuiApplication, QKeySequence, QRegion
 
 import dash_app
-from dash_app.core import log, paths, spec, store
+from dash_app.core import feedback, log, paths, spec, store
 from dash_app.engine import sources
 from dash_app.system import chords, desktop
 from dash_app.system.hotkeys import Hotkeys
@@ -28,7 +28,6 @@ LINKS = {
     "gemini": "https://aistudio.google.com/apikey",
     "ollama": "https://ollama.com/download",
     "source": "https://github.com/m-faizananwar/dash",
-    "issues": "https://github.com/m-faizananwar/dash/issues",
     "licences": "https://github.com/m-faizananwar/dash/blob/main/packaging/notices.py",
 }
 
@@ -181,6 +180,10 @@ class Desk(Bridge):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.licences_file())))
         elif name in LINKS:
             QDesktopServices.openUrl(QUrl(LINKS[name]))
+
+    @Slot(str, str)
+    def feedback(self, kind: str, screen: str) -> None:
+        QDesktopServices.openUrl(QUrl(feedback.address(kind, screen)))
 
     @Slot(str)
     def copy(self, text: str) -> None:

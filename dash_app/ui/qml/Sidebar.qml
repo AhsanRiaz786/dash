@@ -86,7 +86,15 @@ Rectangle {
             }
         }
     }
+    Feedback {
+        // Sits on the floor of the bar, or on the listening button when that is there.
+        x: 14; width: parent.width - 28
+        y: parent.height - height - 14 - (floor.away ? 0 : floor.height + 10)
+        Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 4.4; damping: 0.42; mass: 0.7 } }
+        narrow: root.narrow; shown: root.Window.window?.calm ?? true
+    }
     Column {
+        id: floor
         // The Live page has its own large button while it is in view, and Practice records by itself.
         readonly property bool away: root.page === "session" && !(Live.on && root.Window.window?.adrift) || root.page === "practice" && !Live.on
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }

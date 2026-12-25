@@ -1,6 +1,7 @@
 """The whole interface, loaded without a screen."""
 
 import os
+import re
 import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -11,8 +12,10 @@ from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtCore import QMetaObject, QObject, QUrl, qInstallMessageHandler
 from PySide6.QtWidgets import QApplication
 
-from dash_app.core import keys, paths
+import dash_app
+from dash_app.core import feedback, keys, paths
 from dash_app.engine import providers
+from dash_app.ui.shell import call
 
 PAGES = ("session", "practice", "history", "documents", "settings")
 SECTIONS = ("general", "answers", "accounts", "listening", "overlay", "shortcuts", "privacy")
@@ -542,3 +545,25 @@ def test_the_microphone_closes_with_the_window(open_dash, app, monkeypatch):
     dash.window.hide()
     assert spin(app, lambda: Quiet.stopped == 2) and not dash.sound.on
     assert spin(app, lambda: dash.coach.phase == "ready") and "not listening" in dash.tray.toolTip()
+
+
+def test_feedback_opens_a_page_that_learns_only_the_version_and_the_screen(open_dash, app, monkeypatch):
+    opened = []
+    monkeypatch.setattr("dash_app.ui.bridge.desk.QDesktopServices.openUrl", lambda url: opened.append(url.toString()))
+    shell = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    shell.window.setProperty("page", "settings")
+    shell.window.setProperty("section", "accounts")
+    call(shell.window, "feedback", "review")
+    assert opened == ["https://lab.m-faizananwar.com/feedback?product=dash&kind=review"
+                      f"&version={dash_app.__version__}&page=settings/accounts&lang=en"]
+    said = feedback.address("anything", "a <b> & 'c'?x=1 " * 9)
+    assert "kind=problem" in said and re.search(r"&page=(?:[a-z0-9]|%20){1,40}&lang=en$", said)
+
+
+def test_the_feedback_button_leaves_during_a_call(open_dash, app):
+    shell = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    assert spin(app, lambda: shell.window.property("calm"))
+    for state, calm in (("listening", False), ("off", True)):
+        shell.session.state = state
+        shell.live.receive("state", state)
+        assert spin(app, lambda: shell.window.property("calm") is calm)

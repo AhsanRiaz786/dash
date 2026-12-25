@@ -23,6 +23,10 @@ Window {
     property real inset: 0               // the panel beside the page, so messages sit in the middle of the page
     function say(text, icon, action, then) { toasts.say(text, icon, action, then) }
     function hush() { toasts.clear() }
+    // Not while something else asks for attention: a call, an answer, a dialog or the release cards.
+    readonly property bool calm: !Live.on && !confirm.opened && !news.active && !(overlay.wanted && (overlay.open || overlay.sampling))
+    readonly property string spot: welcome ? "setup/" + (hello.item?.spot ?? "") : page === "session" ? "live" : page === "settings" ? "settings/" + section : page
+    function feedback(kind) { Desk.feedback(kind, spot); say("The feedback page opens in your browser", "external-link") }
     function ask(title, note, action, then, icon) { confirm.ask(title, note, action, then, icon) }
 
     width: 1060
@@ -71,6 +75,7 @@ Window {
             source: Qt.resolvedUrl("pages/" + ({ session: "Session", practice: "Practice", history: "History", documents: "Documents", settings: "Settings" })[root.page] + ".qml")
         }
         Loader {
+            id: news
             // Release cards, only for people who used an earlier version.
             anchors.fill: parent
             z: 50
