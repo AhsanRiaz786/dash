@@ -56,6 +56,7 @@ class History:
         self._file = file or paths.database_file()
         self._db = _complete(store.open_database(self._file, _SCHEMA))
         self.wiped = 0  # how often everything was deleted
+        self._last = 0  # the newest number given out, so that none is used twice
 
     def close(self) -> None:
         with self._lock:
@@ -82,10 +83,21 @@ class History:
         with self._lock, self._db:
             if wiped is not None and wiped != self.wiped:
                 return 0
-            return int(self._db.execute(
-                "INSERT INTO answers(asked, source, question, answer, provider, seconds, own) "
-                "VALUES(?,?,?,?,?,?,?)",
-                (time.time(), source, question, answer, provider, seconds, int(own))).lastrowid)
+            self._last = self._next()
+            self._db.execute(
+                "INSERT INTO answers(id, asked, source, question, answer, provider, seconds, own) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (self._last, time.time(), source, question, answer, provider, seconds, int(own)))
+            return self._last
+
+    def _next(self) -> int:
+        return max(self._last, self._db.execute("SELECT max(id) FROM answers").fetchone()[0] or 0) + 1
+
+    def complete(self, ident: int, before: str, answer: str, provider: str, seconds: float) -> None:
+        """Put the finished text in place of `before`. An answer that was deleted since stays away."""
+        with self._lock, self._db:
+            self._db.execute("UPDATE answers SET answer=?, provider=?, seconds=? WHERE id=? AND answer=?",
+                             (answer, provider, seconds, ident, before))
 
     def find(self, words: str = "", source: str = "", saved: bool = False,
              limit: int = 200) -> List[Entry]:
@@ -104,7 +116,7 @@ class History:
         with self._lock:
             rows = self._db.execute(
                 f"SELECT {_COLUMNS} FROM answers WHERE {' AND '.join(where)} "
-                "ORDER BY id DESC LIMIT ?", (*values, limit)).fetchall()
+                "ORDER BY asked DESC, id DESC LIMIT ?", (*values, limit)).fetchall()
         return [Entry.of(row) for row in rows]
 
     def set_saved(self, ident: int, saved: bool) -> None:
@@ -120,8 +132,11 @@ class History:
 
     def restore(self, entry: Entry) -> None:
         with self._lock, self._db:
-            self._db.execute(f"INSERT OR IGNORE INTO answers({_COLUMNS}) VALUES(?,?,?,?,?,?,?,?,?)", (
-                entry.id, entry.asked, entry.source, entry.question, entry.answer, entry.provider,
+            there = self._db.execute("SELECT asked FROM answers WHERE id=?", (entry.id,)).fetchone()
+            if there and there[0] == entry.asked:
+                return
+            self._db.execute(f"INSERT INTO answers({_COLUMNS}) VALUES(?,?,?,?,?,?,?,?,?)", (
+                self._next() if there else entry.id, entry.asked, entry.source, entry.question, entry.answer, entry.provider,
                 entry.seconds, int(entry.saved), int(entry.own)))
 
     def clear(self) -> None:

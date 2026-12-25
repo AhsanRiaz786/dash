@@ -235,13 +235,13 @@ class Session:
             self.ask(text, personal=kind == PERSONAL)
 
     def ask(self, text: str, personal: Optional[bool] = None, source: str = "voice",
-            after: Optional[Tuple[str, str]] = None, about: str = "", stayed: bool = False) -> None:
+            after: Optional[Tuple[str, str]] = None, about: str = "", stayed: bool = False,
+            title: str = "") -> None:
         """Answer in the background. `after` is the question and answer this one follows up on.
 
-        `about` is the question that began it, so a short follow-up still makes sense in the history.
+        `about` is the question that began it, and `title` what the history calls this one.
         `stayed` means that no company has seen `after`, so none may get it now.
         """
-        title = f"{text.rstrip('?.! ')}: {about}" if about and len(text.split()) <= 4 else text
         told: Dict[str, Any] = {}
         self._run(source, text, lambda own: self._question(text, personal, after, stayed, own, told),
                   title=title, about=about, told=told)
@@ -259,9 +259,13 @@ class Session:
             picture=(mime, data))
 
     def _about_the_person(self, text: str) -> bool:
-        sorter = self._sorter()
-        return sorter.classify(text[:600])[0] == PERSONAL if sorter \
-            else bool(_ABOUT_YOU.search(text[:600]))
+        try:
+            sorter = self._sorter()
+            if sorter:
+                return sorter.classify(text[:600])[0] == PERSONAL
+        except Exception as error:  # a damaged file on this computer is no reason not to answer
+            _log.warning("The question could not be sorted: %s", type(error).__name__)
+        return bool(_ABOUT_YOU.search(text[:600]))
 
     def _question(self, text: str, personal: Optional[bool],
                   after: Optional[Tuple[str, str]] = None, stayed: bool = False,
@@ -281,14 +285,23 @@ class Session:
                 passages = [passage for passage, _name in found]
                 if told is not None:
                     told["used"] = list(dict.fromkeys(name for _passage, name in found))
-            except sqlite3.Error as error:  # busy or damaged: an answer without them beats none
-                _log.warning("The documents could not be searched: %s", error)
+            except Exception as error:  # busy or damaged: an answer without them beats none
+                _log.warning("The documents could not be searched: %s", type(error).__name__)
+                if told is not None:
+                    told["unread"] = bool(self._documents())
         if told is not None:
-            told["stranger"] = bool(personal and not passages and not get("profile.about").strip())
+            told["stranger"] = bool(personal and not passages and not told.get("unread")
+                                    and not get("profile.about").strip())
         return prompts.question(
             text, personal=personal, passages=passages, about=get("profile.about"),
             goal=get("profile.goal"), history=self.memory.messages(last=after, own=own),
             style=get("answer.style"), length=get("answer.length"))
+
+    def _documents(self) -> bool:
+        try:
+            return bool(self.library.list())
+        except sqlite3.Error:
+            return True  # they cannot even be counted
 
     def cancel_answer(self, number: Optional[int] = None) -> None:
         """Stop one answer, or all of them. The interface hears at once, whatever the network does."""
@@ -349,12 +362,13 @@ class Session:
             self.memory.add_image(*picture, answer.text, answer.own)
         else:
             self.memory.add(question, answer.text, answer.own)
-        kept = True
-        if self.settings.get("history.save"):
+        kept = wanted = self.settings.get("history.save")
+        if wanted:
             try:
                 self.history.add(source, title, answer.text, answer.provider, answer.seconds,
                                  wiped, answer.own)
             except (sqlite3.Error, OSError) as error:  # a full disk must not cost the answer
                 _log.warning("An answer could not be saved: %s", error)
                 kept = False
-        self._emit("answered", {"id": number, "answer": answer, "kept": kept, **told})
+        self._emit("answered", {"id": number, "answer": answer, "kept": kept,
+                                "lost": wanted and not kept, **told})

@@ -59,6 +59,7 @@ Column {
             action: "Add it"; onActed: root.about()
         }
         Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
+        Txt { visible: !!root.turn?.unread; width: parent.width; pal: root.pal; kind: "small"; text: Words.unread }
         Row {
             visible: root.tools && root.status === "done"
             x: -8; spacing: 2

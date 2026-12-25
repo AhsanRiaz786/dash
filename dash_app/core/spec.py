@@ -163,4 +163,6 @@ BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 # Who gets the questions stays as well, so that nobody else ever sees them by surprise.
 KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "memory.since",
                  "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
-                 "ollama.works", "other.url", "other.model", "other.key_for")
+                 "ollama.works", "other.url", "other.model", "other.key_for",
+                 # Nor does Dash keep or send more than it was allowed to.
+                 "documents.use", "history.save", *(one.key for one in _PRIVACY if one.key.startswith("memory.")))

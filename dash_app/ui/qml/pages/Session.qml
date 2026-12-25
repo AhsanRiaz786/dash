@@ -128,6 +128,8 @@ Scroll {
             width: parent.width
             placeholder: page.turn ? "Ask a follow-up question" : "Or type a question"
             working: page.busy
+            Component.onCompleted: text = Live.draft
+            onTextChanged: Live.write(text)
             onSent: page.send()
             onStopped: Live.cancel()
         }

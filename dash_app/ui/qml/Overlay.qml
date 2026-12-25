@@ -227,6 +227,7 @@ Window {
                     Source { visible: !root.sampling && root.status === "done" && file !== ""; file: root.turn?.notes ?? ""; widest: parent.width; pal: root.pal; ink: root.thin ? root.pal.ink : root.pal.soft }
                     Txt { visible: !!root.turn?.fell_back; width: parent.width; pal: root.pal; kind: "small"; text: (root.turn?.fell_back ?? "") + " did not answer, so Dash asked the next one." }
                     Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
+                    Txt { visible: !!root.turn?.unread; width: parent.width; pal: root.pal; kind: "small"; text: Words.unread }
                     Column {
                         visible: root.status === "failed"
                         width: parent.width

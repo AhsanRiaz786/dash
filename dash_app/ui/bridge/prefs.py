@@ -75,6 +75,7 @@ class Keys(Bridge):
         self._hints: Dict[str, str] = {}
         self._models: Dict[str, list] = {}
         self._testing = ""
+        self._asked: Dict[str, int] = {}  # how often each key was checked
         self._line, self._removed = threading.Lock(), 0  # how often a key was removed
         self._preview = None
         self._refresh()
@@ -146,6 +147,7 @@ class Keys(Bridge):
         value = value.strip()
         provider = name.split("_")[0]
         self._testing = name
+        self._asked[name] = turn = self._asked.get(name, 0) + 1  # a newer check of the same key counts instead
         self.changed.emit()
         removed, address = self._removed, self._settings.get(f"{provider}.url")
 
@@ -154,11 +156,13 @@ class Keys(Bridge):
             found = providers.models(provider, address, key)
             if name in keys.NAMES and value:
                 with self._line:
-                    if removed == self._removed:  # otherwise it has to stay away
+                    if removed == self._removed and turn == self._asked[name]:  # otherwise it has to stay away
                         keys.put(name, value)
             return found
 
         def worked(found: list) -> None:
+            if turn != self._asked[name]:
+                return
             self._testing = ""
             if removed != self._removed:
                 self._refresh()
@@ -176,6 +180,8 @@ class Keys(Bridge):
             self.tested.emit(name, True, {"models": found})
 
         def failed(error: Exception) -> None:
+            if turn != self._asked[name]:
+                return
             self._testing = ""
             if provider == "ollama":
                 self._settings.set("ollama.works", False)

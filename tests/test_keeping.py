@@ -55,3 +55,47 @@ def test_deleting_from_a_busy_file_does_not_hold_up_the_window(open_dash, app): 
     assert spin(app, lambda: said_so)
     holder.close()
     assert spin(app, lambda: [one["question"] for one in dash.past.items] == ["Kept"], 12)
+
+
+def test_reset_keeps_what_may_be_kept_and_sent(open_dash, app):  # noqa: F811
+    chosen = {"history.save": False, "documents.use": False, "memory.resume": False, "memory.turns": 0}
+    dash = open_dash({**READY, **chosen})
+    dash.settings.reset()
+    assert {key: dash.settings.get(key) for key in chosen} == chosen
+
+
+def test_a_typed_question_stands_in_the_history_as_it_was_typed(open_dash, app):  # noqa: F811
+    keys.put("groq", "mock-good-key")
+    dash = open_dash(READY)
+
+    def ask(work):
+        before = dash.live.count
+        work()
+        assert spin(app, lambda: dash.live.count > before and dash.live.turn["status"] == "done")
+
+    dash.settings.set("history.save", False)
+    ask(lambda: dash.live.ask("What is a private matter?"))
+    dash.settings.set("history.save", True)
+    ask(lambda: dash.live.refine("Make it shorter"))
+    ask(lambda: dash.live.ask("What is TCP?"))
+    ask(lambda: dash.live.refine("Give an example"))
+    titles = [entry.question for entry in dash.history.find()]
+    assert titles[2:] == ["Make it shorter"] and titles[1] == "What is TCP?"
+    assert titles[0].startswith("Give an example: ")
+
+
+def test_a_question_that_was_not_sent_waits_in_its_box(open_dash, app):  # noqa: F811
+    dash = open_dash(READY)
+    dash.live.write("Half a questi")
+    assert dash.live.draft == "Half a questi"
+
+
+def test_a_deleted_answer_never_gives_its_number_away(private_home):
+    from dash_app.engine.history import History
+    history = History()
+    first = history.add("typed", "One", "1", "groq", 1.0)
+    gone = history.remove(first)
+    second = history.add("typed", "Two", "2", "groq", 1.0)
+    history.restore(gone)
+    history.restore(gone)
+    assert second != first and [one.question for one in history.find()] == ["Two", "One"]

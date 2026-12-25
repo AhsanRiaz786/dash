@@ -382,7 +382,7 @@ def test_a_short_follow_up_keeps_its_question_in_the_history(open_dash, app):
     dash.live.ask("What is a hash table?")
     assert spin(app, lambda: dash.live.turn and dash.live.turn["status"] == "done")
     for count, words in ((2, "Make it shorter"), (3, "Give an example")):
-        dash.live.ask(words)
+        dash.live.refine(words)
         assert spin(app, lambda n=count: dash.live.turn["id"] == n and dash.live.turn["status"] == "done")
         assert dash.past.items[0]["question"] == f"{words}: What is a hash table?"
         assert dash.live.turn["question"] == words

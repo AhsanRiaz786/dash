@@ -57,6 +57,7 @@ class Live(Bridge):
         self._level, self._source, self._heard, self._waiting = 0.0, "", "", ""
         self._problem: Any = None
         self._silent = False
+        self._draft = ""  # what is in the box and not asked yet
         self._pictures: dict = {}  # the last few, so that one can be asked about again
         self._draw = QTimer(self, interval=40, singleShot=True)
         self._draw.timeout.connect(self.turn_changed)
@@ -108,7 +109,7 @@ class Live(Bridge):
 
     def _on_asked(self, turn: dict) -> None:
         turn.update(text="", status="thinking", provider="", seconds=0.0, fell_back="", cut=False,
-                    problem=None, notes="", stranger=False, started=time.monotonic())
+                    problem=None, notes="", stranger=False, unread=False, kept=False, started=time.monotonic())
         limit = self._session.settings.get("overlay.cards")
         self._turns = [*self._turns, turn][-limit:]
         self._index = len(self._turns) - 1
@@ -131,7 +132,8 @@ class Live(Bridge):
             self._session.settings.set("ollama.works", True)
         self._turn(value["id"]).update(text=answer.text, status="done", provider=NAMES[answer.provider],
                                        seconds=round(answer.seconds, 1), fell_back=NAMES.get(answer.fell_back, ""),
-                                       unsaved=not value.get("kept", True), cut=answer.cut,
+                                       unsaved=value.get("lost", False), kept=value.get("kept", True),
+                                       unread=value.get("unread", False), cut=answer.cut,
                                        own=answer.own, notes=_names(value.get("used", [])),
                                        stranger=value.get("stranger", False))
         self.turn_changed.emit()
@@ -216,6 +218,15 @@ class Live(Bridge):
         """Listen again with changed settings."""
         self.run(self._session.stop, lambda _v: self._session.start())
 
+    @Property(str, constant=True)
+    def draft(self) -> str:
+        """Read once by the page, each time it opens."""
+        return self._draft
+
+    @Slot(str)
+    def write(self, text: str) -> None:
+        self._draft = text
+
     @Slot(str)
     def ask(self, text: str) -> None:
         """A typed question. It follows up on the answer that is showing, unless nothing is remembered."""
@@ -227,16 +238,18 @@ class Live(Bridge):
     @Slot(str)
     def refine(self, text: str) -> None:
         """One of the ready-made follow-ups, which make no sense without the answer."""
-        self._follow(text, True)
+        turn = self.turn or {}
+        # In the history it needs the question it belongs to, unless that one was not to be kept.
+        self._follow(text, True, f"{text}: {turn.get('about') or turn.get('question')}" if turn.get("kept") else "")
 
-    def _follow(self, text: str, along: bool) -> None:
+    def _follow(self, text: str, along: bool, title: str = "") -> None:
         turn = self.turn
         after = (turn["question"], turn["text"]) if along and turn and turn["status"] == "done" \
             and turn["source"] != "screen" else None
         if text.strip():
             self._session.ask(text.strip(), source="typed", after=after,
                               about=(turn.get("about") or turn["question"]) if after else "",
-                              stayed=bool(after and turn.get("own")))
+                              stayed=bool(after and turn.get("own")), title=title)
 
     @Slot()
     def ask_waiting(self) -> None:
