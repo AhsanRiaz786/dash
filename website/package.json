@@ -8,6 +8,7 @@
     "dev": "next dev -p 3300",
     "prebuild": "npm run licences",
     "build": "next build",
+    "postbuild": "node scripts/flatten.mjs",
     "start": "serve out -l 3300",
     "check": "tsc --noEmit"
   },
