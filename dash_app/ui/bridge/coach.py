@@ -78,6 +78,23 @@ class Coach(Bridge):
         return [{"text": q.text, "cover": q.listen_for} for q in self._own.questions]
 
     @Property(bool, notify=changed)
+    def own_busy(self) -> bool:
+        """Another program keeps Dash from reading the person's questions."""
+        return self._own.unread
+
+    def broken(self) -> bool:
+        """The own questions are not read, or not saved."""
+        return self._own.unread or self._own.unsaved
+
+    def mend(self) -> bool:
+        """Try the file of the own questions again."""
+        return self._own.mend()
+
+    def mended(self) -> None:
+        self._deck.shuffle()
+        self.changed.emit()
+
+    @Property(bool, notify=changed)
     def making(self) -> bool:
         return self._making
 
@@ -134,7 +151,7 @@ class Coach(Bridge):
     def _changed_own(self) -> None:
         self._deck.shuffle()
         if self._own.unsaved:
-            self.unsaved.emit("Your questions could not be saved. They stay until you close Dash.")
+            self.unsaved.emit("Your questions can't be saved right now. Dash keeps trying until you close it.")
         self.changed.emit()
 
     @Slot(int)

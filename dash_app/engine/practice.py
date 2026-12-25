@@ -41,27 +41,53 @@ def read_questions(text: str) -> List[Question]:
     return found
 
 
+def _together(first: List[Question], more: List[Question]) -> List[Question]:
+    """Both lists without repeats, as many as Dash keeps."""
+    known = {q.text.casefold(): q for q in first}
+    for question in more:
+        known.setdefault(question.text.casefold(), question)
+    return list(known.values())[:MOST]
+
+
 class Own:
     """The person's own questions, kept in a small file next to the settings."""
 
     def __init__(self) -> None:
         self.questions: List[Question] = []
         self.unsaved = False  # True while the file does not have the newest questions
+        self.unread = False   # True while another program keeps Dash from reading the file
+        self._read()
+
+    def _read(self) -> None:
+        file = paths.own_questions_file()
         try:
-            saved = json.loads(paths.own_questions_file().read_text(encoding="utf-8"))
-            self.questions = [Question(OWN, str(q["ask"]), str(q["cover"])) for q in saved]
-        except OSError:
-            pass
+            saved = json.loads(file.read_text(encoding="utf-8"))
+            found = [Question(OWN, str(q["ask"]), str(q["cover"])) for q in saved]
+        except FileNotFoundError:
+            found = []
+        except OSError as error:
+            _log.warning("The own questions could not be read: %s", error)
+            self.unread = True
+            return
         except (ValueError, KeyError, TypeError):
-            store.set_aside(paths.own_questions_file(), "own questions")
+            store.set_aside(file, "own questions")
+            found = []
+        self.unread = False
+        self.questions = _together(found, self.questions)
+
+    def mend(self) -> bool:
+        """Try again what failed: read the file, then save what is new. True when all is well."""
+        if self.unread:
+            self._read()
+        if self.unsaved and not self.unread:
+            self._keep(self.questions)
+        return not self.unread and not self.unsaved
 
     def add(self, more: List[Question]) -> int:
         """Returns how many were new and fitted in."""
+        self.mend()
         before = len(self.questions)
-        known = {q.text.casefold(): q for q in self.questions}
-        for question in more:
-            known.setdefault(question.text.casefold(), question)
-        self._keep(list(known.values())[:MOST])
+        self._keep(_together(self.questions, more))
         return len(self.questions) - before
 
     def remove(self, index: int) -> None:
@@ -69,7 +95,7 @@ class Own:
 
     def clear(self) -> bool:
         """False when the file is still there."""
-        self.questions, self.unsaved = [], False
+        self.questions, self.unsaved, self.unread = [], False, False
         file = paths.own_questions_file()
         try:
             file.with_suffix(".part").unlink(missing_ok=True)
@@ -81,6 +107,9 @@ class Own:
 
     def _keep(self, questions: List[Question]) -> None:
         self.questions = questions
+        if self.unread:  # the file has questions that Dash does not know yet
+            self.unsaved = True
+            return
         file = paths.own_questions_file()
         part = file.with_suffix(".part")
         try:
