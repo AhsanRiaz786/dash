@@ -22,7 +22,7 @@ const DETAILS: [string, string[]][] = [
 
 /** What setting up looked like before. The values are made up. */
 const Terminal = () => (
-  <div className="flex h-full flex-col justify-center bg-[#100d0b] p-[6%] font-mono text-[clamp(0.68rem,1.2vw,0.92rem)] leading-[2] text-[#c2b8b1]">
+  <div className="flex h-full flex-col justify-center bg-[#100d0b] py-[6%] pl-[6%] pr-[23%] font-mono text-[clamp(0.68rem,1.2vw,0.92rem)] leading-[2] text-[#c2b8b1]">
     {['$ git clone https://github.com/m-faizananwar/dash.git', '$ cd dash', '$ pip install -r requirements.txt', '$ cp .env.example .env', '$ nano .env', '  GROQ_API_KEY=', '  LLM_MODEL=llama-3.3-70b-versatile', '  MIN_CLASSIFIER_CONFIDENCE=65', '$ python pipeline.py'].map(line => <p key={line} className="truncate"><span className="text-[#ff8a57]">{line.startsWith('$') ? '$' : ' '}</span>{line.slice(1)}</p>)}
   </div>
 )
@@ -36,8 +36,8 @@ export const News = () => (
         ))}
       </ul>
       <div className="mt-[clamp(64px,8vw,112px)] grid items-center gap-x-16 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
-        <div><Words className="h-two">Nine lines, or one button.</Words><Rise className="lead mt-4">The first Dash was set up by typing commands. Drag the handle to compare the two.</Rise></div>
-        <Rise><Compare label="Compare the old setup with the new one" names={['Before', 'Now']} before={<Terminal />} after={<Shot name="step-key" alt="Pasting a key in the welcome of Dash" className="h-full rounded-none border-0 shadow-none" />} /></Rise>
+        <div><Words className="h-two">Nine lines, or three steps.</Words><Rise className="lead mt-4">The first Dash was set up by typing commands. Drag the handle to compare the two.</Rise></div>
+        <Rise><Compare start={80} label="Compare the old setup with the new one" names={['Before', 'Now']} before={<Terminal />} after={<Shot name="step-key" alt="Pasting a key in the welcome of Dash" className="h-full rounded-none border-0 shadow-none" />} /></Rise>
       </div>
     </section>
     <section className="border-y border-line bg-sunk/60">

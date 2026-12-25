@@ -19,7 +19,7 @@ const Top = ({ icon: Icon, title, children }: { icon: LucideIcon; title: string;
 )
 const Facts = ({ items, className = '' }: { items: [string, string][]; className?: string }) => <dl className={`grid gap-x-10 gap-y-5 ${className}`}>{items.map(([name, about], i) => <Rise key={name} i={i} className="border-t border-line pt-4"><dt className="font-[600]">{name}</dt><dd className="mt-0.5 text-[0.96rem] text-soft">{about}</dd></Rise>)}</dl>
 
-/** Four things Dash does. Each one can be tried right here. */
+/** What Dash does. Each part can be tried right here. */
 export function Features() {
   const mac = useSystem() === 'mac'
   return (

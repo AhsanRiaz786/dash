@@ -42,7 +42,7 @@ function remind() {
 }
 
 export function Download() {
-  const system = useSystem(), phone = useMedia('(max-width: 639px) and (pointer: coarse)'), ids = Object.keys(RELEASE.files) as Platform[]
+  const system = useSystem(), phone = useMedia('(hover: none) and (pointer: coarse)'), ids = Object.keys(RELEASE.files) as Platform[]
   return (
     <>
       <section className="wrap pb-[clamp(76px,10vw,148px)]">
@@ -55,9 +55,9 @@ export function Download() {
             </div>
           </Rise>
         )}
-        <div className="grid gap-4 lg:grid-cols-3">{ids.map((id, i) => <Rise key={id} i={i}><One id={id} mine={id === (system === 'mac' ? 'mac-arm' : 'windows')} /></Rise>)}</div>
+        <div className="grid gap-4 lg:grid-cols-3">{ids.map((id, i) => <Rise key={id} i={i}><One id={id} mine={!phone && id === (system === 'mac' ? 'mac-arm' : 'windows')} /></Rise>)}</div>
         <Rise className="mt-5 grid gap-x-4 gap-y-2 text-[0.95rem] text-soft md:grid-cols-3"><p>Free space: about 700 MB, with the speech files.</p><p>Memory: 8 GB is comfortable. No graphics card needed.</p><p>Which Mac? Open the Apple menu, then About This Mac.</p></Rise>
-        {phone && <Rise className="card mt-5 px-6 py-5 text-soft"><strong className="font-[600] text-ink">You are on a phone.</strong> Dash runs on computers, so open this page on yours.</Rise>}
+        {phone && <Rise className="card mt-5 px-6 py-5 text-soft"><strong className="font-[600] text-ink">You are on a phone or tablet.</strong> Dash runs on computers, so open this page on yours.</Rise>}
       </section>
       <section className="deep">
         <div className="band wrap grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">

@@ -34,8 +34,8 @@ export function Stars({ value, onRate, label }: { value: number; onRate?: (value
 }
 
 /** Drag, or use the arrow keys, to compare two states of one thing. */
-export function Compare({ before, after, label, names = ['Before', 'After'] }: { before: ReactNode; after: ReactNode; label: string; names?: [string, string] }) {
-  const [at, setAt] = useState(50)
+export function Compare({ before, after, label, names = ['Before', 'After'], start = 50 }: { before: ReactNode; after: ReactNode; label: string; names?: [string, string]; start?: number }) {
+  const [at, setAt] = useState(start)
   const Name = ({ side }: { side: 0 | 1 }) => <span className={`transition-colors duration-200 ${(side ? at < 50 : at >= 50) ? 'font-[600] text-ink' : 'text-faint'}`}>{names[side]}</span>
   return (
     <div>
