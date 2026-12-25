@@ -43,7 +43,7 @@ Column {
                     : root.system ? "Play any video or song. Nothing is recorded." : "Say a few words. Nothing is recorded."
             }
         }
-        Push { id: go; pal: Theme.night; kind: root.big && !Sound.on && !Sound.heard ? "warm" : "plain"; anchors { right: parent.right; rightMargin: root.big ? 24 : 18; bottom: parent.bottom; bottomMargin: root.big ? 22 : (parent.height - height) / 2 } text: Sound.on ? "Stop" : Sound.heard ? "Check again" : "Check the sound"; icon: Sound.on ? "square" : Sound.heard ? "refresh-cw" : "ear"; onClicked: Sound.on ? Sound.stop() : Sound.start() }
+        Push { id: go; pal: Theme.deep; kind: root.big && !Sound.on && !Sound.heard ? "warm" : "plain"; anchors { right: parent.right; rightMargin: root.big ? 24 : 18; bottom: parent.bottom; bottomMargin: root.big ? 22 : (parent.height - height) / 2 } text: Sound.on ? "Stop" : Sound.heard ? "Check again" : "Check the sound"; icon: Sound.on ? "square" : Sound.heard ? "refresh-cw" : "ear"; onClicked: Sound.on ? Sound.stop() : Sound.start() }
     }
     Notice { width: parent.width; problem: Sound.problem }
 }

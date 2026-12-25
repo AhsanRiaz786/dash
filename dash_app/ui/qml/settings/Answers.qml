@@ -23,7 +23,7 @@ Scroll {
                 x: 20; y: 18; width: parent.width - 40; spacing: 5
                 Txt { text: "Why do we have leap years?"; kind: "small"; color: Theme.c.heroSoft }
                 Answer {
-                    width: parent.width; pal: Theme.night
+                    width: parent.width; pal: Theme.deep
                     readonly property var examples: ({
                         spoken: ["The Earth needs about six hours more than 365 days to go round the sun, so every fourth year gets one more day.", "Without that day the calendar would slip by about a month every hundred years, and the seasons would drift.", "I like to picture a clock that loses a little time each day until somebody sets it right again."],
                         points: ["- A year is 365 days and about 6 hours\n- Four of those make one extra day", "- Without it, the seasons drift", "- Century years skip it, unless 400 divides them\n- Example: 2000 was one, 1900 was not"],

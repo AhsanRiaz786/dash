@@ -20,12 +20,12 @@ Column {
         width: parent.width; height: 112; radius: 20
         color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
         Puff { id: face; anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter } size: 78; mode: root.waiting || !root.visible ? "thinking" : root.given.length ? "success" : "idle" }
-        Push { id: more; pal: Theme.night; anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } text: "Another round"; icon: "rotate-ccw"; onClicked: Coach.start_mock(Coach.mock_size) }
+        Push { id: more; pal: Theme.deep; anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } text: "Another round"; icon: "rotate-ccw"; onClicked: Coach.start_mock(Coach.mock_size) }
         Column {
             anchors { left: face.right; leftMargin: 20; right: more.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
             spacing: 4
             Txt { text: root.waiting ? "Reading your answers" : "Your notes are ready"; kind: "title"; color: Theme.c.heroInk }
-            Status { pal: Theme.night; busy: root.waiting > 0; color: Theme.c.heroSoft; text: root.waiting ? (root.given.length - root.waiting) + " of " + root.given.length + " read" : !root.given.length ? "You skipped every question this time." : root.given.length + (root.given.length === 1 ? " answer, " : " answers, about ") + root.average + " seconds" + (root.given.length === 1 ? "" : " each") + (root.missed ? ", " + root.missed + " skipped" : "") }
+            Status { pal: Theme.deep; busy: root.waiting > 0; color: Theme.c.heroSoft; text: root.waiting ? (root.given.length - root.waiting) + " of " + root.given.length + " read" : !root.given.length ? "You skipped every question this time." : root.given.length + (root.given.length === 1 ? " answer, " : " answers, about ") + root.average + " seconds" + (root.given.length === 1 ? "" : " each") + (root.missed ? ", " + root.missed + " skipped" : "") }
         }
     }
     Repeater {

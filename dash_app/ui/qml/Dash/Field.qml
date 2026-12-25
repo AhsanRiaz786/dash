@@ -27,7 +27,7 @@ Item {
         width: parent.width; height: 42; radius: 11
         color: Theme.c.raised
         border.width: input.activeFocus || root.error ? 2 : 1
-        border.color: root.error ? Theme.c.bad : input.activeFocus ? Theme.c.brand : hover.hovered ? Theme.c.faint : Theme.c.line
+        border.color: root.error ? Theme.c.bad : input.activeFocus ? Theme.c.brand : hover.hovered ? Theme.c.faint : Theme.rim
         Behavior on border.color { ColorAnimation { duration: Theme.ms(140) } }
         HoverHandler { id: hover; cursorShape: Qt.IBeamCursor }
         TapHandler { onTapped: input.forceActiveFocus() }

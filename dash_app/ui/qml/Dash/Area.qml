@@ -16,7 +16,7 @@ Rectangle {
     radius: 12
     color: Theme.c.raised
     border.width: input.activeFocus ? 2 : 1
-    border.color: input.activeFocus ? Theme.c.brand : Theme.c.line
+    border.color: input.activeFocus ? Theme.c.brand : Theme.rim
     opacity: enabled ? 1 : 0.6
     Behavior on implicitHeight { NumberAnimation { duration: Theme.ms(160); easing.type: Easing.OutCubic } }
     Flickable {
