@@ -45,7 +45,7 @@ Item {
             width: root.width * (wide ? part : 1); height: root.height * (wide ? 1 : part)
             x: wide && side > 0 ? root.width - width : 0; y: !wide && side > 0 ? root.height - height : 0
             function arrive() { open.start() }
-            NumberAnimation { id: open; target: one; property: "part"; from: 0; to: 1; duration: 440; easing { type: Easing.BezierSpline; bezierCurve: [0.3, 0.9, 0.25, 1, 1, 1] } onFinished: if (one.front) root.tidy() }
+            NumberAnimation { id: open; target: one; property: "part"; from: 0; to: 1; duration: 380; easing { type: Easing.BezierSpline; bezierCurve: [0.3, 0.9, 0.25, 1, 1, 1] } onFinished: if (one.front) root.tidy() }
             Rectangle { anchors.fill: parent; color: Theme.c.bg; visible: one.part < 1 || sheets.children.length > 1 }
             Loader {
                 width: root.width; height: root.height

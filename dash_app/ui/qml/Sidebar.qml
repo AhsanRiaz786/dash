@@ -34,14 +34,6 @@ Rectangle {
             Behavior on y { enabled: Theme.motion; Spring {} }
             Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
         }
-        Rectangle {
-            id: plate
-            y: Math.max(0, root.at) * 42; width: parent.width; height: 40; radius: 11
-            color: Theme.c.here
-            border { width: Theme.c.bold ? 0 : 1; color: Theme.c.line }
-            Behavior on y { enabled: Theme.motion; Spring {} }
-            Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: Theme.c.topLight; visible: !Theme.c.bold }
-        }
         Repeater {
             id: rows
             model: root.places
@@ -50,7 +42,8 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool here: index === root.at
-                readonly property bool under: Math.abs(plate.y - y) < 21      // the highlight is behind these words now
+                readonly property alias pressed: press.pressed
+                readonly property alias lively: press.containsMouse
                 y: index * 42; width: list.width; height: 40
                 activeFocusOnTab: true
                 Accessible.role: Accessible.PageTab
@@ -62,20 +55,7 @@ Rectangle {
                 Keys.onDownPressed: rows.itemAt((index + 1) % rows.count).forceActiveFocus()
                 Keys.onUpPressed: rows.itemAt((index + rows.count - 1) % rows.count).forceActiveFocus()
                 FocusRing { target: row; radius: 13 }
-                Row {
-                    x: root.narrow ? 13 : 12
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 11
-                    scale: press.pressed ? 0.96 : 1
-                    transformOrigin: Item.Left
-                    Behavior on scale { NumberAnimation { duration: Theme.ms(130) } }
-                    LiveIcon {
-                        name: row.modelData.icon; size: 19; chosen: row.here; lively: press.containsMouse
-                        color: row.under ? Theme.c.hereMark : Theme.c.fieldSoft
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Txt { visible: !root.narrow; text: row.modelData.label; kind: "strong"; font.weight: Font.Medium; color: row.under ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
-                }
+                Words { place: row.modelData; pressed: row.pressed; lively: row.lively }
                 MouseArea {
                     id: press
                     anchors.fill: parent
@@ -88,6 +68,50 @@ Rectangle {
                 Hint { text: root.narrow ? row.modelData.label : ""; shown: press.containsMouse; x: row.width + 8; y: 4 }
             }
         }
+        Rectangle {
+            // The page you are on. The words are drawn a second time in here, in its own colours,
+            // so they change exactly where its edge passes.
+            id: plate
+            y: Math.max(0, root.at) * 42; width: parent.width; height: 40; radius: 11
+            color: Theme.c.here
+            border { width: Theme.c.bold ? 0 : 1; color: Theme.c.line }
+            Behavior on y { enabled: Theme.motion; Spring {} }
+            Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: Theme.c.topLight; visible: !Theme.c.bold }
+            Item {
+                anchors.fill: parent; clip: true
+                Accessible.ignored: true
+                Repeater {
+                    model: root.places
+                    Item {
+                        id: twin
+                        required property var modelData
+                        required property int index
+                        readonly property Item row: rows.count > index ? rows.itemAt(index) : null
+                        y: index * 42 - plate.y; width: list.width; height: 40
+                        Words { place: twin.modelData; over: true; pressed: twin.row?.pressed ?? false; lively: twin.row?.lively ?? false }
+                    }
+                }
+            }
+        }
+    }
+    component Words: Row {
+        id: words
+        property var place
+        property bool over: false      // on the highlight
+        property bool pressed: false
+        property bool lively: false
+        x: root.narrow ? 13 : 12
+        anchors.verticalCenter: parent?.verticalCenter
+        spacing: 11
+        scale: pressed ? 0.96 : 1
+        transformOrigin: Item.Left
+        Behavior on scale { NumberAnimation { duration: Theme.ms(130) } }
+        LiveIcon {
+            name: words.place.icon; size: 19; chosen: words.over; lively: words.lively
+            color: words.over ? Theme.c.hereMark : Theme.c.fieldSoft
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Txt { visible: !root.narrow; text: words.place.label; kind: "strong"; font.weight: Font.Medium; color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
     }
     Feedback {
         // Sits on the floor of the bar, or on the listening button when that is there.
