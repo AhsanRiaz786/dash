@@ -70,12 +70,13 @@ class Library:
         if kind not in KINDS:
             raise ValueError(f"Unknown document kind: {kind}")
         cleared = self._cleared
-        text = documents.read_text(source)
+        text = documents.read_text(source, lambda part: on_progress(part * 0.5))
         ident = hashlib.sha256(source.read_bytes()).hexdigest()[:20]
         kept = paths.documents_dir() / f"{ident}{source.suffix.lower()}"
         mark, new = (cleared, self._removed.get(ident, 0)), not kept.exists()
         try:
-            return self._index(ident, source.name, kind, text, on_progress, mark,
+            return self._index(ident, source.name, kind, text,
+                               lambda part: on_progress(0.5 + part * 0.5), mark,
                                lambda: shutil.copyfile(source, kept) if new else None)
         except BaseException:  # stopped, deleted or failed: no copy may stay behind
             if new:

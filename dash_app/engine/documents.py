@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import zipfile
 from pathlib import Path
-from typing import List
+from typing import Callable, List
 from xml.etree import ElementTree
 
 from dash_app.engine.errors import AnswerError
@@ -40,13 +40,15 @@ def check(path: Path) -> None:
         raise DocumentError("This file is empty.")
 
 
-def read_text(path: Path) -> str:
-    """All the text in a file, or a DocumentError that says what to do."""
+def read_text(path: Path, on_progress: Callable[[float], None] = lambda part: None) -> str:
+    """All the text in a file, or a DocumentError that says what to do.
+
+    `on_progress` is called between pages and may raise to stop."""
     check(path)
     kind = path.suffix.lower()
     try:
         if kind == ".pdf":
-            text = _read_pdf(path)
+            text = _read_pdf(path, on_progress)
         elif kind == ".docx":
             text = _read_docx(path)
         else:
@@ -64,13 +66,17 @@ def read_text(path: Path) -> str:
     return text
 
 
-def _read_pdf(path: Path) -> str:
+def _read_pdf(path: Path, on_progress: Callable[[float], None]) -> str:
     from pypdf import PdfReader
 
     reader = PdfReader(str(path))
     if reader.is_encrypted and not reader.decrypt(""):
         raise DocumentError("This PDF has a password. Save a copy without one.")
-    return "\n\n".join(page.extract_text() or "" for page in reader.pages)
+    count, pages = len(reader.pages), []
+    for number, page in enumerate(reader.pages):
+        on_progress(number / count)
+        pages.append(page.extract_text() or "")
+    return "\n\n".join(pages)
 
 
 def _read_docx(path: Path) -> str:
@@ -79,19 +85,48 @@ def _read_docx(path: Path) -> str:
         if info.file_size > MAX_BYTES * 4:
             raise DocumentError("This Word file is too large to read.")
         root = ElementTree.fromstring(archive.read(info))
-    lines = ("".join(node.text or "" for node in paragraph.iter(f"{_WORD_NS}t"))
-             for paragraph in root.iter(f"{_WORD_NS}p"))
-    return "\n".join(lines)
+    out: List[str] = []
+    _walk_word(root, out)
+    return "".join(out)
+
+
+_MARKS = {f"{_WORD_NS}tab": "\t", f"{_WORD_NS}br": "\n", f"{_WORD_NS}cr": "\n"}
+# Tab stops and other formatting, and the copy of a text box that Word keeps for old versions.
+_SKIP = {f"{_WORD_NS}pPr", f"{_WORD_NS}rPr",
+         "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"}
+
+
+def _walk_word(node: ElementTree.Element, out: List[str]) -> None:
+    for child in node:
+        if child.tag == f"{_WORD_NS}t":
+            out.append(child.text or "")
+        elif child.tag in _MARKS:
+            out.append(_MARKS[child.tag])
+        elif child.tag not in _SKIP:
+            _walk_word(child, out)
+            if child.tag == f"{_WORD_NS}p":
+                out.append("\n")
 
 
 def _read_plain(path: Path) -> str:
     data = path.read_bytes()
-    for encoding in ("utf-8-sig", "cp1252"):
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        encodings = ("utf-16",)
+    else:
+        encodings = ("utf-8-sig", "cp1252")
+    text = ""
+    for encoding in encodings:
         try:
-            return data.decode(encoding)
+            text = data.decode(encoding)
+            break
         except UnicodeDecodeError:
             continue
-    return data.decode("utf-8", errors="replace")
+    text = text or data.decode("utf-8", errors="replace")
+    odd = sum(1 for letter in text[:20_000] if letter == "\ufffd" or
+              (not letter.isprintable() and not letter.isspace()))
+    if odd > len(text[:20_000]) * 0.02:
+        raise DocumentError("This file holds no readable text.")
+    return text
 
 
 def split(text: str) -> List[str]:

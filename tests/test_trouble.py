@@ -166,3 +166,31 @@ def test_a_server_of_ones_own_never_hands_questions_on(settings, address, privat
     settings.update({"provider": "other", "other.url": address, "other.model": "m"})
     assert answers.stays_here(settings) is private
     assert answers.Answerer(settings)._order() == (["other"] if private else ["other", "groq"])
+
+
+# -- documents --------------------------------------------------------------------------
+
+
+def test_word_tabs_breaks_and_text_boxes(tmp_path):
+    w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    mc = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"'
+    box = "<w:txbxContent><w:p><w:r><w:t>Languages: English</w:t></w:r></w:p></w:txbxContent>"
+    body = ("<w:p><w:pPr><w:tabs><w:tab/></w:tabs></w:pPr><w:r><w:t>Shop Manager</w:t><w:tab/>"
+            "<w:t>2019 to 2023</w:t><w:br/><w:t>Led a team</w:t></w:r></w:p>"
+            f"<w:p><w:r><mc:AlternateContent><mc:Choice>{box}</mc:Choice><mc:Fallback>{box}"
+            "</mc:Fallback></mc:AlternateContent></w:r></w:p>")
+    file = tmp_path / "cv.docx"
+    with zipfile.ZipFile(file, "w") as archive:
+        archive.writestr("word/document.xml", f"<w:document {w} {mc}><w:body>{body}</w:body></w:document>")
+    text = documents.read_text(file)
+    assert "Shop Manager 2019 to 2023\nLed a team" in text and text.count("Languages") == 1
+
+
+def test_a_file_without_readable_text_is_refused(tmp_path):
+    noise = tmp_path / "noise.txt"
+    noise.write_bytes(bytes(np.random.default_rng(1).integers(0, 256, 5000, np.uint8)))
+    with pytest.raises(documents.DocumentError):
+        documents.read_text(noise)
+    wide = tmp_path / "notepad.txt"
+    wide.write_text("A café that opened in spring, and its résumé.", encoding="utf-16")
+    assert "café" in documents.read_text(wide)
