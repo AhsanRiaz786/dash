@@ -9,7 +9,7 @@ Item {
     onKeptChanged: picked = kept
     // The frame glides first and the colours follow, so the change starts from a finished choice.
     function choose(id) { picked = id; soon.restart() }
-    Timer { id: soon; interval: Theme.ms(190); onTriggered: Prefs.set("app.theme", root.picked) }
+    Timer { id: soon; interval: Theme.ms(230); onTriggered: Prefs.set("app.theme", root.picked) }
     Component.onDestruction: if (picked !== kept) Prefs.set("app.theme", picked)
     readonly property int at: options.findIndex(o => o.id === picked)
     readonly property int columns: width > 690 ? options.length : 3
@@ -18,6 +18,7 @@ Item {
     implicitHeight: Math.ceil(options.length / columns) * (tall + 40) - 10
     Rectangle {
         id: frame
+        z: 1
         readonly property int place: Math.max(0, root.at)
         x: (place % root.columns) * (root.cell + 12) - 4; y: Math.floor(place / root.columns) * (root.tall + 40) - 4
         width: root.cell + 8; height: root.tall + 8; radius: 15
