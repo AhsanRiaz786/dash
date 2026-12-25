@@ -1,11 +1,12 @@
 'use client'
 import { Check, FileText, Headphones, KeyRound, Keyboard, PackageOpen, Play, type LucideIcon } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Shot, type ShotName } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
 import { Button, LinkPill } from '@/components/ui/Button'
 import { Segments } from '@/components/ui/Choice'
+import { useWhere } from '@/lib/motion'
 import { useSystem } from '@/lib/platform'
 import { PROVIDERS } from '@/lib/site'
 
@@ -30,8 +31,9 @@ const KEYS: Record<string, string[]> = {
   'Google Gemini': ['Open the Gemini key page and sign in with a Google account.', 'Press Create API key and copy it.', 'Choose Gemini in Dash, paste the key, and press Test and save.'],
   Ollama: ['Install Ollama from its website and open it.', 'Open the Ollama app and download a model, such as Llama 3.2.', 'Choose Ollama in Dash and press Check the connection.'],
 }
-function Key() {
-  const [who, setWho] = useState('Groq'), provider = PROVIDERS.find(p => p.name === who)!
+const PICTURES: Record<string, ShotName> = { Groq: 'step-key', 'Google Gemini': 'step-gemini', Ollama: 'step-ollama' }
+function Key({ who, setWho }: { who: string; setWho: (who: string) => void }) {
+  const provider = PROVIDERS.find(p => p.name === who)!
   return (
     <>
       <p className="text-soft">A provider is the company whose AI writes your answers. A key is a password that lets Dash use your account there. There is no Dash account.</p>
@@ -54,26 +56,15 @@ const Sound = () => {
 
 const PARTS: { id: string; icon: LucideIcon; title: string; body: ReactNode; shot?: ShotName; alt?: string }[] = [
   { id: 'open', icon: PackageOpen, title: 'Open the installer', body: <Open /> },
-  { id: 'key', icon: KeyRound, title: 'Choose who answers', body: <Key />, shot: 'step-key', alt: 'The step in Dash where a key is pasted and tested' },
+  { id: 'key', icon: KeyRound, title: 'Choose who answers', body: null, shot: 'step-key', alt: 'The step in Dash where a key is pasted and tested' },
   { id: 'sound', icon: Headphones, title: 'Choose what it hears', body: <Sound />, shot: 'step-sound', alt: 'The step in Dash that checks the sound' },
   { id: 'notes', icon: FileText, title: 'Tell it about you', body: <Steps items={['Drop in your résumé, slides or notes. PDF, Word, text and code all work.', 'Write a line about yourself and what you are preparing for.', 'Or skip this. You can add them later under Documents.']} />, shot: 'step-notes', alt: 'The step in Dash where notes are added' },
   { id: 'controls', icon: Keyboard, title: 'Learn three shortcuts', body: <Steps items={['Read where answers appear: a small window at the edge of your screen.', 'Try the three shortcuts: listen, ask about selected text, and hide.', 'If one is taken by another app, click it and press new keys.']} />, shot: 'step-controls', alt: 'The step in Dash that shows where answers appear' },
   { id: 'try', icon: Play, title: 'Ask your first question', body: <Steps items={['Press one of the example questions. The answer opens at the edge of your screen.', 'Press Open Dash, then Start listening.', 'Play a video with a question in it. Dash answers when the question ends.']} />, shot: 'step-try', alt: 'The last step in Dash with a first answer' },
 ]
 
-/** Which part is on screen, for the list on the side. */
-function useWhere() {
-  const [at, setAt] = useState('open')
-  useEffect(() => {
-    const seen = new IntersectionObserver(all => all.forEach(one => one.isIntersecting && setAt(one.target.id)), { rootMargin: '-30% 0px -60% 0px' })
-    PARTS.forEach(({ id }) => { const part = document.getElementById(id); if (part) seen.observe(part) })
-    return () => seen.disconnect()
-  }, [])
-  return at
-}
-
 export function Setup() {
-  const at = useWhere(), number = PARTS.findIndex(part => part.id === at)
+  const [who, setWho] = useState('Groq'), at = useWhere(PARTS.map(part => part.id)), number = PARTS.findIndex(part => part.id === at)
   return (
     <section className="wrap grid gap-x-16 pb-[clamp(76px,10vw,148px)] lg:grid-cols-[250px_1fr]">
       <nav aria-label="Steps" className="sticky top-[112px] hidden self-start lg:block">
@@ -87,8 +78,8 @@ export function Setup() {
           <section key={id} id={id} className="border-t border-line py-12 first:border-0 first:pt-0 sm:py-16">
             <Rise className="flex items-center gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-brand/14 text-brand"><Icon size={23} /></span><span className="text-[0.95rem] text-faint">{i ? `Step ${i} of ${PARTS.length - 1} in the app` : 'Before the first step'}</span></Rise>
             <div className={`mt-5 grid gap-10 ${shot ? 'md:grid-cols-[1fr_1fr]' : ''}`}>
-              <div className="max-w-xl"><Words className="h-two">{title}</Words><div className="mt-4">{body}</div></div>
-              {shot && <Rise i={2} className="max-w-[460px]"><Shot close name={shot} alt={alt!} /></Rise>}
+              <div className="max-w-xl"><Words className="h-two">{title}</Words><div className="mt-4">{id === 'key' ? <Key who={who} setWho={setWho} /> : body}</div></div>
+              {shot && <Rise i={2} className="max-w-[460px]"><Shot close key={who} name={id === 'key' ? PICTURES[who] : shot} alt={alt!} className={id === 'key' ? 'appear' : ''} /></Rise>}
             </div>
           </section>
         ))}
