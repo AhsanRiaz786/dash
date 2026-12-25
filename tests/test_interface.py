@@ -134,6 +134,29 @@ def test_a_question_is_answered_and_kept(open_dash, app):
     assert spin(app, lambda: len(dash.past.items) > 0)
 
 
+def test_a_screen_reader_can_read_the_page_and_the_answer(open_dash, app):
+    from PySide6.QtGui import QAccessible
+
+    def heard(item, control=None):
+        for number in range(item.childCount()):
+            child = item.child(number)
+            name, role = child.text(QAccessible.Text.Name), child.role()
+            assert not control or name != control, f"{name} is read twice"
+            yield role, name
+            yield from heard(child, name if role in (QAccessible.Role.Button, QAccessible.Role.RadioButton) else None)
+
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.live.ask("What is recursion?")
+    assert spin(app, lambda: (dash.live.turn or {}).get("status") == "done")
+    spin(app, lambda: False, 0.3)
+    page = list(heard(QAccessible.queryAccessibleInterface(dash.window)))
+    texts = [name for role, name in page if role == QAccessible.Role.StaticText]
+    answer = re.sub(r"\*\*|`|\\(?=\[|\])", "", dash.live.pieces[0]["text"])
+    assert answer in texts and "What is recursion?" in texts, texts
+    assert any(role == QAccessible.Role.Heading for role, _name in page)
+
+
 def test_no_connection_leaves_a_way_to_ask_again(open_dash, app):
     keys.put("groq", "mock-good-key")
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop",

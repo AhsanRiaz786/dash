@@ -31,8 +31,8 @@ Rectangle {
         id: words
         anchors { left: mark.right; leftMargin: 11; right: more.visible ? more.left : button.visible ? button.left : close.visible ? close.left : parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
         spacing: 1
-        Txt { width: parent.width; text: root.problem?.title ?? ""; kind: "strong" }
-        Txt { width: parent.width; text: root.problem?.fix ?? ""; kind: "small"; color: Theme.c.soft; visible: text !== "" }
+        Txt { width: parent.width; text: root.problem?.title ?? ""; kind: "strong"; Accessible.ignored: true }
+        Txt { width: parent.width; text: root.problem?.fix ?? ""; kind: "small"; color: Theme.c.soft; visible: text !== ""; Accessible.ignored: true }
         Txt {
             // Opens the feedback page, which is told nothing about what went wrong.
             id: tell

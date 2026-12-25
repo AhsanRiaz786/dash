@@ -39,7 +39,8 @@ Panel {
             id: head
             width: parent.width; height: Math.max(26, words.height)
             activeFocusOnTab: root.bare
-            Accessible.role: root.bare ? Accessible.Button : Accessible.StaticText
+            Accessible.role: Accessible.Button
+            Accessible.ignored: !root.bare
             Accessible.name: root.title + (root.bare ? (root.wide ? ", open" : ", closed") : "")
             Accessible.onPressAction: if (root.bare) root.turned()
             Keys.onReturnPressed: if (root.bare) root.turned()

@@ -61,9 +61,9 @@ Item {
                     Accessible.name: "Step " + (index + 1) + ", " + modelData + (later ? ", left for later" : done ? ", done" : index === root.step ? ", current" : "")
                     Keys.onReturnPressed: if (done) root.go(index)
                     FocusRing { target: stop; radius: 9; pal: Theme.c.bold ? Theme.c : Theme.night }
-                    Txt { x: 17; anchors.verticalCenter: parent.verticalCenter; text: stop.modelData; kind: "strong"; font.weight: Font.Medium; color: stop.index === root.step ? Theme.c.stageInk : stop.done ? Theme.c.stageSoft : Theme.c.stageDim; Behavior on color { ColorAnimation { duration: Theme.ms(220) } } }
+                    Txt { x: 17; anchors.verticalCenter: parent.verticalCenter; Accessible.ignored: true; text: stop.modelData; kind: "strong"; font.weight: Font.Medium; color: stop.index === root.step ? Theme.c.stageInk : stop.done ? Theme.c.stageSoft : Theme.c.stageDim; Behavior on color { ColorAnimation { duration: Theme.ms(220) } } }
                     readonly property bool later: done && (index === 1 && !Accounts.ready || index === 3 && Docs.items.length + Docs.waiting.length === 0 && !Prefs.v.profile_about)
-                    Txt { visible: stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } text: "Later"; kind: "label"; color: Theme.c.stageDim; wrapMode: Text.NoWrap }
+                    Txt { visible: stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } Accessible.ignored: true; text: "Later"; kind: "label"; color: Theme.c.stageDim; wrapMode: Text.NoWrap }
                     Icon { visible: stop.done && !stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; color: Theme.c.stageMark }
                     MouseArea { anchors.fill: parent; enabled: stop.done; cursorShape: Qt.PointingHandCursor; onClicked: root.go(stop.index) }
                 }

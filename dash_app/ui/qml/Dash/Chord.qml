@@ -18,7 +18,7 @@ Row {
             color: root.pal.raised
             border { width: 1; color: root.struck ? root.pal.bad : root.pal.line }
             Rectangle { x: 1; width: parent.width - 2; height: 2; radius: 1; y: parent.height - 3; color: root.pal.line; opacity: 0.7 }
-            Txt { id: word; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: parent.modelData; kind: "label"; font.pixelSize: 12; color: root.pal.ink; wrapMode: Text.NoWrap }
+            Txt { id: word; Accessible.ignored: true; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: parent.modelData; kind: "label"; font.pixelSize: 12; color: root.pal.ink; wrapMode: Text.NoWrap }
         }
     }
 }

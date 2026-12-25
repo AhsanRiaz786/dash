@@ -19,6 +19,8 @@ Column {
             Text {
                 id: prose
                 visible: !piece.part.code
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text.replace(/\*\*|__|`|^#+ |\\(?=[^\w\s])/gm, "")
                 width: parent.width
                 text: piece.part.code ? "" : piece.part.text
                 textFormat: Text.MarkdownText
@@ -45,6 +47,8 @@ Column {
                     boundsBehavior: Flickable.StopAtBounds
                     Text {
                         id: code
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
                         text: piece.part.code ? piece.part.text : ""
                         textFormat: Text.PlainText
                         color: "#EFE8E3"

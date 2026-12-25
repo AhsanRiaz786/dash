@@ -10,6 +10,11 @@ Text {
         label: [13, Font.Medium, 1.25], mono: [12, Font.Normal, 1.5]
     })
     readonly property bool headline: kind === "display" || kind === "title"
+    // Screen readers read it, unless the control it stands in says it already.
+    readonly property bool said: { for (let item = parent; item; item = item.parent) if (item.activeFocusOnTab) return true; return false }
+    Accessible.role: headline || kind === "heading" ? Accessible.Heading : Accessible.StaticText
+    Accessible.name: text
+    Accessible.ignored: said || text === ""
 
     color: kind === "small" ? pal.faint : pal.ink
     font.family: headline ? Theme.display : kind === "mono" ? Theme.mono : Theme.text

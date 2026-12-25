@@ -51,7 +51,7 @@ Item {
             font.family: root.mono || root.secret ? Theme.mono : Theme.text
             font.pixelSize: root.mono || root.secret ? 13 : 14
             Accessible.name: root.label || root.placeholder
-            Accessible.description: root.error
+            Accessible.description: root.error || (root.secret ? root.placeholder : "")     // Windows keeps the name of a hidden field to itself
             onAccepted: root.accepted()
             onTextEdited: root.edited()
             Txt {
