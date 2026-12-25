@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 import pytest
 from PySide6.QtQml import QQmlEngine, QQmlExpression
-from PySide6.QtCore import QMetaObject, QObject, QUrl, qInstallMessageHandler
+from PySide6.QtCore import QMetaObject, QObject, QPointF, QUrl, qInstallMessageHandler
 from PySide6.QtWidgets import QApplication
 
 import dash_app
@@ -260,6 +260,36 @@ def test_practice_gives_feedback(open_dash, app):
     assert spin(app, lambda: dash.coach.phase == "feedback"), dash.coach.phase
     assert all(dash.coach.feedback.values())
     assert providers  # the mock speaks the same protocol as the real providers
+
+
+def test_nothing_jumps_when_a_voice_is_heard_or_a_recording_starts(open_dash, app):
+    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "desktop"})
+
+    def place(*words):
+        """How far down the page the first of these texts stands."""
+        found = [item for kind in ("Txt_", "Push_") for item in shown(dash, kind) if item.property("text") in words and item.isVisible()]
+        return round(found[0].mapToScene(QPointF(0, 0)).y()) if found else None
+
+    dash.session.state = "listening"
+    dash.live._on_state("listening")
+    spin(app, lambda: False, 0.6)
+    before = place("Listening")
+    dash.session.state = "hearing"
+    dash.live._on_state("hearing")
+    dash.live._on_heard("So tell me")
+    spin(app, lambda: False, 0.6)
+    assert before is not None and place("Hearing a voice") == before
+    dash.session.state = "off"
+    dash.live._on_state("off")
+
+    dash.window.setProperty("page", "practice")
+    assert spin(app, lambda: place("Record"))
+    spin(app, lambda: False, 0.6)
+    before = place("Record")
+    dash.coach._set("recording")
+    spin(app, lambda: False, 0.6)
+    assert place("Stop and write it down") == before
+    dash.coach._set("idle")
 
 
 def test_a_mock_interview_from_a_job_description(open_dash, app):

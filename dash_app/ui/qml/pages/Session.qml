@@ -31,7 +31,7 @@ Scroll {
             color: Theme.c.hero
             border { width: 1; color: Theme.c.heroLine }
             clip: true
-            TopLight { light: Theme.deep.topLight; corner: 20 }
+            TopLight { light: Theme.c.plump ? Qt.alpha(Theme.deep.topLight, 0.45) : Theme.deep.topLight; corner: 20 }
             property real shift: page.talking ? 1 : 0      // 0 is the large stage, 1 the slim bar
             Behavior on shift { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
             VoiceRing {
@@ -66,6 +66,9 @@ Scroll {
                     width: parent.width; maximumLineCount: 2; elide: Text.ElideRight
                     color: Theme.c.heroSoft
                     text: page.under
+                    // Room for two lines, so the heading keeps its place when the words change.
+                    height: implicitHeight + Math.max(0, line.height * lineHeight * 2 - implicitHeight) * (1 - hero.shift)
+                    FontMetrics { id: line; font.family: Theme.text; font.pixelSize: 14 }
                 }
             }
             Column {
@@ -165,7 +168,8 @@ Scroll {
             Txt { text: "From any app"; kind: "heading" }
             Row {
                 id: three
-                property real tallest: 0     // all three as tall as the wordiest
+                // All three as tall as the wordiest.
+                readonly property real tallest: { let most = 0; for (const card of children) most = Math.max(most, card.needs ?? 0); return most }
                 width: parent.width; spacing: 12
                 Repeater {
                     model: [["mouse-pointer-2", "Selected text", "Ask about words you select.", "text"], ["crop", "Part of the screen", "Draw a box around a question.", "region"], ["panel-top", "The answer window", "Show or hide your answers.", "hide"]]
@@ -174,6 +178,7 @@ Scroll {
                         required property var modelData
                         readonly property string task: modelData[3]
                         readonly property bool taken: Desk.failed.includes(task)
+                        readonly property real needs: words.height + 78
                         width: (three.width - 24) / 3; pad: 18; implicitHeight: Math.max(page.small ? 150 : 172, three.tallest)
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Button
@@ -189,8 +194,8 @@ Scroll {
                         FocusRing { parent: way; target: way; radius: Theme.radius + 3 }
                         MouseArea { id: press; parent: way; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: way.go() }
                         Column {
+                            id: words
                             width: parent.width; spacing: 9
-                            onHeightChanged: three.tallest = Math.max(three.tallest, height + 78)
                             Chip { name: way.modelData[0] }
                             Txt { text: way.modelData[1]; kind: "strong" }
                             Txt { width: parent.width; text: way.taken ? "Another app has these keys. Press to change." : way.modelData[2]; kind: "small"; color: way.taken ? Theme.c.bad : Theme.c.faint }

@@ -173,11 +173,11 @@ Scroll {
     Notice { width: parent.width; warm: Coach.problem?.kind === "no_models"; problem: Coach.problem?.kind === "no_models" && Models.busy ? { title: "Recording works when the download ends", fix: Models.detail + ". You can type your answer meanwhile.", kind: "wait" } : Coach.problem?.kind === "no_models" && Models.ready ? null : Coach.problem; action: Coach.problem?.kind === "no_key" ? "Add a key" : Coach.problem?.kind === "bad_key" ? "Check the key" : Coach.problem?.kind === "no_models" ? (Models.busy ? "" : "Download") : ["limit", "server", "timeout"].includes(Coach.problem?.kind) ? "Switch provider" : ""; onActed: if (Coach.problem.kind === "no_models") Models.start(); else Window.window.open("settings.accounts") }
     Item {
         width: parent.width
-        height: Coach.phase === "recording" ? 118 : say.height
+        height: say.height
         visible: !page.judged && !page.over && !page.choosing
         Area {
             id: say
-            width: parent.width; visible: Coach.phase !== "recording"; enabled: !page.working
+            width: parent.width; least: 118; visible: Coach.phase !== "recording"; enabled: !page.working; radius: 20
             name: "Your answer"; placeholder: "Press Record and say it the way you would in the room, or type it here."; onEdited: Coach.draft(text)
         }
         Pane {
@@ -205,7 +205,7 @@ Scroll {
     Row {
         visible: !page.judged && !page.over && !page.choosing && (Coach.phase !== "thinking" || Coach.mock)
         spacing: 9
-        Push { text: Coach.phase === "recording" ? "Stop and write it down" : Coach.phase === "opening" ? "Opening the microphone" : Coach.phase === "writing" ? "Writing it down" : say.text ? "Record more" : "Record"; icon: Coach.phase === "recording" ? "square" : "mic"; kind: Coach.phase === "recording" ? "warm" : say.text ? "plain" : "main"; busy: Coach.phase === "writing" || Coach.phase === "opening"; enabled: Coach.phase !== "thinking"; onClicked: Coach.record() }
+        Push { text: Coach.phase === "recording" ? "Stop and write it down" : Coach.phase === "opening" ? "Opening the microphone" : Coach.phase === "writing" ? "Writing it down" : say.text ? "Record more" : "Record"; icon: Coach.phase === "recording" ? "square" : "mic"; kind: Coach.phase === "recording" || !say.text ? "main" : "plain"; busy: Coach.phase === "writing" || Coach.phase === "opening"; doing: Coach.phase === "opening" ? "connecting" : "composing"; enabled: Coach.phase !== "thinking"; onClicked: Coach.record() }
         Push { visible: Coach.phase !== "recording"; text: Coach.phase === "thinking" ? "Reading your answer" : !Coach.mock ? "Check my answer" : Coach.mock_answers.length + 1 < Coach.mock_size ? "Next question" : "Finish"; icon: Coach.mock ? "" : "check"; next: Coach.mock; kind: say.text ? "main" : "plain"; enabled: say.text.trim() !== "" && Coach.phase !== "writing" && Coach.phase !== "opening"; busy: Coach.phase === "thinking"; onClicked: page.hand_in() }
         Push { visible: Coach.mock && Coach.phase !== "recording" && !say.text.trim(); text: "Skip this one"; kind: "ghost"; next: true; enabled: !page.working; onClicked: { page.spent = 0; Coach.skip() } }
         Push { visible: !Coach.mock; text: "Another question"; kind: "ghost"; next: true; enabled: !page.working; onClicked: Coach.next() }
