@@ -5,7 +5,7 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneSetup.qml", title: "Set up without a terminal", text: "Paste your key and press Test. It stays in this computer's password store." },
+        { scene: "SceneSetup.qml", title: "Set up by pressing buttons", text: "Paste your key and press Test. It stays in this computer's password store." },
         { scene: "SceneListen.qml", title: "One press to listen", text: "Press Start listening. When Dash hears a question, the answer opens at the edge of your screen." },
         { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Questions about you are answered with your real experience." },
         { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, press Record and answer. Dash tells you what worked and what to change." }]
@@ -50,10 +50,14 @@ FocusScope {
     Accessible.name: "What's new, " + (at + 1) + " of " + cards.length + ". " + cards[at].title + ". " + cards[at].text
 
     Rectangle { anchors.fill: parent; color: Theme.c.bg }
-    Rectangle { visible: Theme.c.bold; width: parent.width; height: parent.height * 0.382; color: Theme.c.field }
-    Rectangle { visible: Theme.c.bold; width: 26; height: 26; radius: 13; x: parent.width * 0.1; y: parent.height * 0.382 - 13; color: Theme.c.dot }
     MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
 
+    Row {
+        anchors { left: parent.left; top: parent.top; leftMargin: 26; topMargin: 27 }
+        spacing: 11
+        Mark { size: 30 }
+        Txt { text: "What's new in Dash"; kind: "title"; font.pixelSize: 19; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+    }
     Item {
         id: row
         anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -30 }
@@ -122,7 +126,7 @@ FocusScope {
         id: dots
         anchors { horizontalCenter: parent.horizontalCenter; top: row.bottom; topMargin: 6 + row.height * (root.size - 1) / 2 }
         width: (root.cards.length - 1) * 16 + 26; height: 8
-        Repeater { model: root.cards.length; Rectangle { required property int index; x: index * 16 + (index > root.pos ? 18 * Math.min(1, index - root.pos) : 0); width: 8; height: 8; radius: 4; color: Theme.c.line } }
+        Repeater { model: root.cards.length; Rectangle { required property int index; x: index * 16 + (index > root.pos ? 18 * Math.min(1, index - root.pos) : 0); width: 8; height: 8; radius: 4; color: Qt.alpha(Theme.c.ink, 0.42) } }
         Rectangle { x: root.pos * 16; width: 26 + 10 * Math.sin(Math.PI * (root.pos - Math.floor(root.pos))); height: 8; radius: 4; color: Theme.c.brand }
     }
     NextPush {
@@ -133,7 +137,7 @@ FocusScope {
     }
     Push {
         anchors { right: parent.right; top: parent.top; margins: 22 }
-        text: "Skip"; kind: Theme.c.bold ? "plain" : "ghost"; icon: "x"
+        text: "Skip"; kind: "ghost"; icon: "x"
         enabled: !root.end; opacity: root.end ? 0 : 1; visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
         onClicked: root.finish()

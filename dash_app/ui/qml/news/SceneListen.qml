@@ -5,7 +5,7 @@ import Dash
 // Press once. The line hears a question and opens into an answer.
 Story {
     id: s
-    one: "#141826"; two: "#3D5F9F"; three: "#9CCBFF"
+    one: "#28427C"; two: "#4A74BE"; three: "#B4D8FF"
     path: [[0.05, 80, 282], [0.18, 274, 266], [0.34, 274, 266], [0.52, 430, 284]]
     presses: [[0.21, 0.26]]
     lines: [[0, "Press once to listen"], [0.29, "Someone asks a question"], [0.56, "Your answer opens"]]
@@ -31,7 +31,7 @@ Story {
                     Rectangle {
                         anchors.centerIn: parent
                         width: s.t < 0.24 ? 11.5 : 5; height: 5 + 30 * slot.voice; radius: s.t < 0.24 ? 0.5 : 2.5
-                        color: slot.far < 1.5 && slot.voice > 0.1 ? "#FF8A45" : "#C43E08"
+                        color: slot.far < 1.5 && slot.voice > 0.1 ? s.kit.warm : s.kit.brand
                         Behavior on width { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutBack } }
                     }
                 }
@@ -44,7 +44,7 @@ Story {
     }
     Rectangle {
         x: 260 - width / 2; y: 250 - height / 2; width: 64; height: 64; radius: 32
-        color: "#FF6A2B"
+        color: s.kit.warm
         opacity: 1 - s.ease(0.46, 0.54)
         scale: s.held ? 0.88 : 1 + 0.05 * s.swing(0.26)
         Behavior on scale { NumberAnimation { duration: 110 } }

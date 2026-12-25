@@ -10,6 +10,8 @@ Item {
     property real t: 0
     property bool live: false
     readonly property real length: 6.4
+    readonly property Look kit: Theme.c.bold ? Theme.c : Theme.day      // the colours of the buttons in the picture
+    readonly property color over: Theme.c.bold ? kit.fieldInk : "#FFFFFF"   // what is drawn straight on the background
     property color one: "#24140E"
     property color two: "#C24A1B"
     property color three: "#FFB58C"
@@ -48,8 +50,23 @@ Item {
     layer.effect: MultiEffect { maskEnabled: true; maskSource: shape; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
     Item { id: shape; anchors.fill: parent; layer.enabled: true; layer.smooth: true; layer.textureSize: root.layer.textureSize; visible: false; Rectangle { anchors.fill: parent; radius: 32; color: "black" } }
 
+    Item {
+        // In a bold theme: its flat field, with a sun that rises while something is being done.
+        anchors.fill: parent; visible: Theme.c.bold
+        Rectangle { anchors.fill: parent; color: Theme.c.field }
+        Rectangle { x: parent.width - width * 0.72; y: parent.height - height * (0.42 + 0.16 * root.heat); width: parent.width * 0.618; height: width; radius: width / 2; color: Theme.c.moon }
+        Rectangle { x: 64; y: 52; width: 20; height: 20; radius: 10; color: Theme.c.dot }
+        Rectangle {
+            // The wave that leaves the finger.
+            readonly property real grown: root.last ? Math.min(1, (root.t - root.last[0]) * root.length / 1.1) : 0
+            readonly property point from: root.last ? root.place(root.last[0]) : Qt.point(0, 0)
+            visible: grown > 0 && grown < 1 && Theme.motion
+            width: 60 + 380 * grown; height: width; radius: width / 2; x: from.x - width / 2; y: from.y - height / 2
+            color: "transparent"; border { width: 10 * (1 - grown) + 1; color: Theme.c.dot } opacity: 0.5 * (1 - grown)
+        }
+    }
     ShaderEffect {
-        anchors.fill: parent
+        anchors.fill: parent; visible: !Theme.c.bold
         property real time: 0.13
         property real heat: root.heat
         property real ratio: width / height
@@ -60,7 +77,7 @@ Item {
         property color three: root.three
         property color warm: root.warm
         fragmentShader: "shaders/flow.frag.qsb"
-        NumberAnimation on time { running: root.live && Theme.motion; from: 0.13; to: 1.13; duration: 46000; loops: Animation.Infinite }
+        NumberAnimation on time { running: root.live && Theme.motion && !Theme.c.bold; from: 0.13; to: 1.13; duration: 46000; loops: Animation.Infinite }
     }
     Item {
         id: stage
@@ -83,7 +100,7 @@ Item {
         y: 24
         visible: shown !== ""
         Behavior on width { enabled: Theme.motion; Spring {} }
-        Behavior on shown { enabled: Theme.motion; SequentialAnimation { NumberAnimation { target: label; property: "opacity"; to: 0; duration: 110 } PropertyAction {} NumberAnimation { target: label; property: "opacity"; to: 1; duration: 170 } } }
+        Behavior on shown { enabled: Theme.motion; SequentialAnimation { NumberAnimation { target: label; property: "opacity"; to: 0; duration: 90 } PropertyAction {} PauseAnimation { duration: 130 } NumberAnimation { target: label; property: "opacity"; to: 1; duration: 150 } } }
         RectangularShadow { anchors.fill: parent; radius: 19; offset.y: 6; blur: 18; color: "#400D0A09" }
         Rectangle { anchors.fill: parent; radius: 19; color: "#FFFFFF" }
         Txt { id: label; anchors.centerIn: parent; text: bubble.shown; kind: "strong"; color: "#1A1613"; wrapMode: Text.NoWrap }
