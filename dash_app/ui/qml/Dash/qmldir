@@ -5,6 +5,7 @@ singleton Words 1.0 Words.qml
 AboutYou 1.0 AboutYou.qml
 Answer 1.0 Answer.qml
 Area 1.0 Area.qml
+Beam 1.0 Beam.qml
 CaptureChoice 1.0 CaptureChoice.qml
 Cards 1.0 Cards.qml
 Chip 1.0 Chip.qml
@@ -57,6 +58,7 @@ Segments 1.0 Segments.qml
 SettingRow 1.0 SettingRow.qml
 ShortcutList 1.0 ShortcutList.qml
 Slide 1.0 Slide.qml
+Slow 1.0 Slow.qml
 SoundPicker 1.0 SoundPicker.qml
 Source 1.0 Source.qml
 Spread 1.0 Spread.qml
