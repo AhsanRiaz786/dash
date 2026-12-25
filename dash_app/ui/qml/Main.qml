@@ -56,6 +56,12 @@ Window {
     }
 
     Loader { id: hello; anchors.fill: parent; active: root.welcome; source: "pages/Welcome.qml" }
+    Timer {
+        // Reads the other pages while nothing happens, so that the first press on one is quick too.
+        property var read: []
+        interval: 700; running: !root.welcome && root.visible
+        onTriggered: read = ["pages/Practice", "pages/History", "pages/Documents", "pages/Settings", "settings/General", "settings/Answers", "settings/ProviderKeys", "settings/Listening", "settings/Overlay", "settings/Shortcuts", "settings/Privacy"].map(name => Qt.createComponent(Qt.resolvedUrl(name + ".qml"), Component.Asynchronous))
+    }
     Item {
         id: shell
         anchors.fill: parent
@@ -72,7 +78,9 @@ Window {
             id: view
             anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
             active: !root.welcome
-            source: Qt.resolvedUrl("pages/" + ({ session: "Session", practice: "Practice", history: "History", documents: "Documents", settings: "Settings" })[root.page] + ".qml")
+            readonly property var pages: ["Session", "Practice", "History", "Documents", "Settings"]
+            readonly property int at: pages.findIndex(name => name.toLowerCase() === root.page)
+            show: ({ page: Qt.resolvedUrl("pages/" + pages[at] + ".qml"), at: at })
         }
         Loader {
             id: news

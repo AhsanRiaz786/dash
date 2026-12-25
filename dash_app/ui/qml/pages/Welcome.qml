@@ -7,10 +7,9 @@ Item {
     id: root
     readonly property var steps: ["Hello", "Answers", "Sound", "About you", "Controls", "Try it"]
     property int step: Math.min(Prefs.v.app_welcome_step, steps.length - 1)
-    property int direction: 1
     property bool imported: false
     readonly property bool slim: width < 940
-    function go(to) { direction = to > step ? 1 : -1; Prefs.set("app.welcome_step", to); step = to }
+    function go(to) { Prefs.set("app.welcome_step", to); step = to }
     function finish() {
         // People who bring settings from an earlier Dash see what changed. New people don't.
         if (!imported) Prefs.set("app.seen_edition", Desk.edition)
@@ -97,17 +96,9 @@ Item {
     Item {
         id: right
         anchors { left: aside.right; right: parent.right; top: parent.top; bottom: foot.top }
-        clip: true
-        Loader {
-            id: view
-            width: parent.width; height: parent.height
-            sourceComponent: [hello, answers, sound, you, controls, trying][root.step]
-            onLoaded: if (Theme.motion) enter.restart()
-            ParallelAnimation {
-                id: enter
-                NumberAnimation { target: view; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
-                NumberAnimation { target: view; property: "x"; from: 34 * root.direction; to: 0; duration: 420; easing.type: Easing.OutCubic }
-            }
+        Swap {
+            anchors.fill: parent; across: true
+            show: ({ page: [hello, answers, sound, you, controls, trying][root.step], at: root.step })
         }
     }
     Item {
