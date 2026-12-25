@@ -6,7 +6,7 @@ from dash_app.core import keys
 from dash_app.engine import providers
 from dash_app.engine.answers import Answerer
 from dash_app.engine.errors import AnswerError
-from dash_app.engine.practice import Deck, feedback
+from dash_app.engine.practice import OWN, Deck, Own, feedback, read_questions
 from dash_app.engine.prompts import image, practice, question
 from dash_app.engine.providers import Message, Request
 
@@ -108,3 +108,34 @@ def test_practice_deals_without_repeats_and_reads_feedback():
     assert feedback("**WORKED:** Clear.\nIMPROVE: Add cost.\nTRY: Say this.") == {
         "worked": "Clear.", "improve": "Add cost.", "try": "Say this."}
     assert feedback("Good job")["improve"] == "Good job"
+
+
+def test_own_questions_are_read_kept_and_dealt():
+    found = read_questions("1. What is a queue? | Order, use\n- Why Python?\n\nok\n**How do you test?**")
+    assert [(q.text, q.listen_for) for q in found] == [
+        ("What is a queue?", "Order, use"), ("Why Python?", ""), ("How do you test?", "")]
+    own = Own()
+    assert own.add(found) == 3 and own.add(found) == 0
+    deck = Deck(Own())  # read back from the file
+    assert {deck.next(OWN).text for _ in range(3)} == {q.text for q in found}
+    own.remove(0)
+    assert len(Own().questions) == 2
+
+
+def test_any_openai_style_server_works_with_and_without_a_key(settings, provider):
+    settings.update({"provider": "other", "other.url": provider + "/other/v1", "provider.fallback": False})
+    with pytest.raises(AnswerError) as problem:
+        Answerer(settings).ask(ASK, "voice", lambda _t: None)
+    assert problem.value.kind == "no_model" and not Answerer(settings).ready()
+    assert providers.models("other", provider + "/other/v1") == ["mock-large", "mock-small"]
+    settings.set("other.model", "mock-small")
+    assert Answerer(settings).ready()
+    # This server refuses the older name for the length limit; Dash uses the newer one.
+    assert Answerer(settings).ask(ASK, "voice", lambda _t: None).provider == "other"
+
+
+def test_the_goal_reaches_answers_and_feedback():
+    common = dict(passages=[], about="", history=[], style="spoken", length="short")
+    assert "Backend role" in question("What is TCP?", personal=False, goal="Backend role", **common)[0].text
+    assert "preparing for" not in question("What is TCP?", personal=False, **common)[0].text
+    assert "Backend role" in practice("q", "a", "Backend role")[0].text

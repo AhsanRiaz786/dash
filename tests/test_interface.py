@@ -159,6 +159,26 @@ def test_practice_gives_feedback(open_dash, app):
     assert providers  # the mock speaks the same protocol as the real providers
 
 
+def test_a_mock_interview_from_a_job_description(open_dash, app):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.window.setProperty("page", "practice")
+    coach = dash.coach
+    coach.make_own("Backend developer for a booking service")
+    assert spin(app, lambda: len(coach.own) == 6) and coach.question["topic"] == "Yours"
+    coach.start_mock(3)
+    asked = []
+    for number in range(3):
+        assert coach.mock and len(coach.mock_answers) == number
+        asked.append(coach.question["text"])
+        coach.submit(f"My answer number {number}")
+    assert coach.phase == "summary" and len(set(asked)) == 3
+    assert spin(app, lambda: all(a["status"] == "done" for a in coach.mock_answers))
+    assert coach.mock_answers[0]["improve"] and len(dash.history.find(source="practice")) == 3
+    coach.leave_mock()
+    assert coach.phase == "ready" and not coach.mock
+
+
 def test_leaving_really_leaves_even_when_closing_only_hides(open_dash, app):
     from PySide6.QtCore import QEvent
 
