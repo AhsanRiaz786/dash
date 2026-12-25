@@ -13,7 +13,7 @@ const NEW: { icon: IconType; title: string; text: string; href: string }[] = [
   { icon: MessagesSquare, title: 'Practise out loud', text: 'Answer a question and see what worked and what to change.', href: '/practice/' },
 ]
 const DETAILS: [string, string[]][] = [
-  ['New', ['A real app for Windows, with its own installer', 'Mock interviews made from a job description', 'History you can search, star and export', 'Other AI companies, next to Groq, Gemini and Ollama', 'A light and a dark look, and a mode without movement']],
+  ['New', ['A real app for Windows, with its own installer', 'Mock interviews made from a job description', 'History you can search, star and export', 'Other AI companies, next to Groq, Gemini and Ollama', 'Five colour themes, or the same one as your device', 'A mode without movement']],
   ['Better', ['Every setting has a switch or a slider, and changes at once', 'Shortcuts can be changed, and Dash says when another app has them', 'A failed answer says why, and what to do', 'Downloads carry on where they stopped']],
   ['Still missing', ['Languages other than English', 'A certificate, so Windows warns you the first time']],
 ]
