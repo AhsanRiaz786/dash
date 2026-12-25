@@ -1,0 +1,75 @@
+'use client'
+import { AudioLines, Download, Laptop, Play, RotateCcw, Scale, Volume2 } from 'lucide-react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Light, type LightMode } from '@/components/Light'
+import { Parallax } from '@/components/Parallax'
+import { Overlay, type Phase } from '@/components/product/Overlay'
+import { useTurn } from '@/components/product/useTurn'
+import { Wave } from '@/components/product/Wave'
+import { Button } from '@/components/ui/Button'
+import { ASKS } from '@/lib/demo'
+import { isStill, useMedia } from '@/lib/motion'
+
+const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': reach }) as CSSProperties
+const at = (i: number) => ({ '--i': i }) as CSSProperties
+const LIGHT: Record<Phase, LightMode> = { listening: 'listening', hearing: 'hearing', thinking: 'working', answering: 'rest', done: 'rest' }
+const PROOF = [[Scale, 'Free and open source'], [AudioLines, 'Speech stays on your computer'], [Laptop, 'Windows and macOS']] as const
+
+export function Hero() {
+  const { ask, answers, notes } = ASKS[0], turn = useTurn(ask, answers.spoken), [woken, setWoken] = useState(false)
+  const wide = useMedia('(min-width: 1024px)'), hearing = turn.phase === 'hearing', early = hearing || turn.phase === 'listening'
+  useEffect(() => {
+    const timer = setTimeout(() => { setWoken(true); if (!isStill()) turn.play() }, 700)
+    return () => clearTimeout(timer)
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <Parallax className="relative overflow-clip pb-6 pt-[112px] sm:pt-[132px]">
+      <div className="wrap grid justify-items-center text-center">
+        <h1 className="h-hero">
+          <span className="line-in"><span>Hear the question.</span></span>
+          <span className="line-in"><span style={at(1)} className="text-brand">See the answer.</span></span>
+        </h1>
+        <p className="lead appear mt-5 max-w-[45rem]" style={at(4)}>Dash listens to your computer, spots the question and shows an answer built on your own notes. For practice, study and meetings where help is allowed.</p>
+        <div className="appear mt-7 flex flex-wrap justify-center gap-3" style={at(6)}>
+          <Button href="/download/" kind="main" size="large" icon={Download}>Get Dash free</Button>
+          <Button href="#try" size="large" icon={Play}>Try it here</Button>
+        </div>
+        <ul className="appear mt-6 flex flex-wrap justify-center gap-x-7 gap-y-1.5 text-[0.92rem] text-soft" style={at(8)}>
+          {PROOF.map(([Icon, text]) => <li key={text} className="flex items-center gap-2"><Icon size={16} className="text-brand" />{text}</li>)}
+        </ul>
+      </div>
+
+      <div className="appear mx-auto mt-9 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
+        <div className="deep relative isolate overflow-clip rounded-[30px] border border-line shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:rounded-[40px]">
+          <div data-depth aria-hidden style={layer(0.1, -12)} className="absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
+          <div data-depth style={layer(0.05, 12)} className="absolute inset-0 -z-10">
+            <Light follow mode={woken ? LIGHT[turn.phase] : 'line'} radius={wide ? 142 : 84} x={wide ? 0.44 : 0.5} y={wide ? 0.5 : 0.36} className="absolute inset-0 h-full w-full" />
+          </div>
+          <div className="grid gap-[230px] px-4 pb-20 pt-6 sm:px-8 lg:min-h-[560px] lg:grid-cols-[300px_1fr_430px] lg:items-center lg:gap-6 lg:px-12 lg:py-14">
+            <div data-depth style={layer(-0.03, 20)} className="mx-auto w-full max-w-[430px]">
+              <div className="rounded-[20px] border border-line bg-white/[0.045] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]">
+                <p className="flex items-center gap-2 text-[0.88rem] text-faint"><Volume2 size={16} />Playing on this computer</p>
+                <Wave on={hearing} className="mt-5 h-12" />
+                <p className="mt-5 min-h-[3.1em] text-[1.06rem] font-[550] leading-snug">
+                  {ask.split(' ').map((word, i) => <span key={i} className="transition-opacity duration-200" style={{ opacity: turn.phase === 'listening' ? 0 : i < turn.heard ? 1 : 0 }}>{word} </span>)}
+                </p>
+              </div>
+            </div>
+            <span className="hidden lg:block" />
+            <div data-depth style={layer(-0.07, 30)} className="mx-auto w-full max-w-[430px]">
+              <div className={`transition-[opacity,transform] duration-500 ease-settle ${early ? 'translate-y-3 scale-[0.97] opacity-0' : ''}`}>
+                <Overlay phase={turn.phase} ask={ask} answer={answers.spoken} shown={turn.shown} from={notes} />
+              </div>
+            </div>
+          </div>
+          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 px-5 py-4 text-[0.86rem] text-faint sm:px-12">
+            <span>A prepared example. Dash writes its own answers.</span>
+            <Button size="small" kind="ghost" icon={RotateCcw} disabled={turn.phase !== 'done'} onClick={() => turn.play()}>Play again</Button>
+          </div>
+        </div>
+      </div>
+    </Parallax>
+  )
+}
