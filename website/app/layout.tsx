@@ -20,11 +20,18 @@ export const metadata: Metadata = {
 }
 export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#f3f3f4' }, { media: '(prefers-color-scheme: dark)', color: '#131010' }] }
 
+/** Without scripts nothing folds away or waits for its turn, and what can't work is not offered. */
+const PLAIN = '[data-fold]{display:grid!important;grid-template-rows:1fr!important;opacity:1!important}[data-word]{opacity:1!important;transform:none!important}.tale{height:auto!important}.tale>div{position:static!important;height:auto!important;padding-bottom:96px}.tale li{grid-area:auto!important;opacity:1!important}#evidence,#step-picture,[data-tale],.needs-js{display:none!important}'
+
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME }} /></head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME }} />
+        <noscript><style>{PLAIN}</style></noscript>
+      </head>
       <body>
+        <noscript><p className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-[14px] border border-line bg-panel px-5 py-3 text-center text-[0.95rem] text-ink">All the text is here. The parts you can try need JavaScript.</p></noscript>
         <Nav />
         <main id="main" tabIndex={-1} className="outline-none">{children}</main>
         <Footer />

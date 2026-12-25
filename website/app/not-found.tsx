@@ -2,6 +2,8 @@ import { SearchQuestions } from '@/components/Get'
 import { Mark } from '@/components/Mark'
 import { Button, LinkPill } from '@/components/ui/Button'
 
+export const metadata = { title: 'Page not found' }
+
 export default function NotFound() {
   return (
     <section className="wrap grid min-h-[74vh] content-center justify-items-center pb-20 pt-[140px] text-center">

@@ -62,11 +62,12 @@ Windows also needs [Inno Setup 7](https://jrsoftware.org/isinfo.php). The result
 ```bash
 cd website
 npm install
-npm run dev      # http://localhost:3300
-npm run build    # plain files in website/out, for any host
+npm run dev            # http://localhost:3300
+npm run build:local    # plain files in website/out, to look at on this computer
 ```
 
-When a release is out, build the website with `NEXT_PUBLIC_RELEASED=yes`: the download
+For the web, set `NEXT_PUBLIC_SITE_URL` to the address the site will have and use
+`npm run build`. When a release is out, also set `NEXT_PUBLIC_RELEASED=yes`: the download
 buttons start working. A film for the first page goes in `website/public/media` as
 `product-film.mp4`, with `product-film-poster.jpg` and `product-film.vtt`.
 

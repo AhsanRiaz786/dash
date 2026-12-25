@@ -7,7 +7,7 @@ export type Dropped = { name: string; size: number; state: 'reading' | 'ready' |
 const size = (bytes: number) => (bytes > 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`)
 
 /** Files stay in the browser. The page only looks at the name and the size. */
-export function FileDrop({ kinds, limit = 20, files, onFiles }: { kinds: string[]; limit?: number; files: Dropped[]; onFiles: (next: (now: Dropped[]) => Dropped[]) => void }) {
+export function FileDrop({ kinds, limit = 25, files, onFiles }: { kinds: string[]; limit?: number; files: Dropped[]; onFiles: (next: (now: Dropped[]) => Dropped[]) => void }) {
   const [over, setOver] = useState(false), input = useRef<HTMLInputElement>(null), id = useId()
   const take = (list: FileList | null) => {
     if (!list?.length) return
