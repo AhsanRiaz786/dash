@@ -41,7 +41,7 @@ Item {
                 Behavior on y { enabled: Theme.motion; Spring {} }
             }
         }
-        Row { x: 26; y: 26; spacing: 10; Mark { size: 40 } Txt { text: "Dash"; kind: "title"; font.pixelSize: 24; color: Theme.c.stageInk; anchors.verticalCenter: parent.verticalCenter } }
+        Row { x: 26; y: 26; spacing: Theme.c.bold ? 14 : 10; Mark { size: 40; seat: Theme.c.bold } Txt { text: "Dash"; kind: "title"; font.pixelSize: 24; color: Theme.c.stageInk; anchors.verticalCenter: parent.verticalCenter } }
         Item {
             x: 30; y: 112; width: parent.width - 60; height: root.steps.length * 40
             Rectangle {

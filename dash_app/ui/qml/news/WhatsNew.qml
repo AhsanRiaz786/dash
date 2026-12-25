@@ -5,7 +5,7 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneSetup.qml", title: "Set up without a terminal", text: "Paste your key and press Test. Your computer keeps it in its own key store." },
+        { scene: "SceneSetup.qml", title: "Set up without a terminal", text: "Paste your key and press Test. It stays in this computer's password store." },
         { scene: "SceneListen.qml", title: "One press to listen", text: "Press Start listening. When Dash hears a question, the answer opens at the edge of your screen." },
         { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Questions about you are answered with your real experience." },
         { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, press Record and answer. Dash tells you what worked and what to change." }]
@@ -50,6 +50,8 @@ FocusScope {
     Accessible.name: "What's new, " + (at + 1) + " of " + cards.length + ". " + cards[at].title + ". " + cards[at].text
 
     Rectangle { anchors.fill: parent; color: Theme.c.bg }
+    Rectangle { visible: Theme.c.bold; width: parent.width; height: parent.height * 0.382; color: Theme.c.field }
+    Rectangle { visible: Theme.c.bold; width: 26; height: 26; radius: 13; x: parent.width * 0.1; y: parent.height * 0.382 - 13; color: Theme.c.dot }
     MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
 
     Item {
@@ -131,7 +133,7 @@ FocusScope {
     }
     Push {
         anchors { right: parent.right; top: parent.top; margins: 22 }
-        text: "Skip"; kind: "ghost"; icon: "x"
+        text: "Skip"; kind: Theme.c.bold ? "plain" : "ghost"; icon: "x"
         enabled: !root.end; opacity: root.end ? 0 : 1; visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
         onClicked: root.finish()

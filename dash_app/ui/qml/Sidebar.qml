@@ -27,7 +27,7 @@ Rectangle {
         x: root.narrow ? 16 : 17; y: 20
         spacing: 9
         Mark { size: 36 }
-        Txt { visible: !root.narrow; text: "Dash"; kind: "title"; font.pixelSize: 22; anchors.verticalCenter: parent.verticalCenter }
+        Txt { visible: !root.narrow; text: "Dash"; kind: "title"; font.pixelSize: 22; color: Theme.c.fieldInk; anchors.verticalCenter: parent.verticalCenter }
     }
     Item {
         id: list
@@ -109,7 +109,7 @@ Rectangle {
         enabled: opacity > 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
-        Voice { visible: !root.narrow && Live.on; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 12; height: 30; bars: 21; thick: 2.4; level: Live.level; open: Live.on }
+        Voice { visible: !root.narrow && Live.on; ink: Theme.c.fieldInk; hot: Theme.c.bold ? Theme.c.moon : Theme.c.warm; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 12; height: 30; bars: 21; thick: 2.4; level: Live.level; open: Live.on }
         Push {
             visible: !root.narrow
             width: parent.width
