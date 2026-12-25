@@ -217,8 +217,14 @@ class Desk(Bridge):
             {name: get(f"hotkey.{name}") for name in spec.HOTKEYS},
             get("hotkey.double_tap_seconds") if get("hotkey.double_tap") else 0.0)
         mine = {name: chords.parse(get(f"hotkey.{name}") or "") for name in spec.HOTKEYS}
-        self._clashes = {name: other for name in self._failed for other in mine
-                         if other not in self._failed and mine[other] == mine[name]}
+        order = list(mine)  # when another app holds the keys as well, the first of the two counts
+        self._clashes = {}
+        for name in self._failed:
+            same = [other for other in order if other != name and mine[other] == mine[name]]
+            owner = next((other for other in same if other not in self._failed), None) or next(
+                (other for other in same if order.index(other) < order.index(name)), None)
+            if owner:
+                self._clashes[name] = owner
         self.changed.emit()
 
     @Slot()
