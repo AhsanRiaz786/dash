@@ -1,0 +1,107 @@
+'use client'
+import { AppWindow, AudioLines, FileText, KeyRound, Laptop, MessageCircle, Scan, Send, UserRound, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { SystemSwitch } from '@/components/pages/SystemSwitch'
+import { Rise, Words } from '@/components/Rise'
+import { CopyButton, LinkPill } from '@/components/ui/Button'
+import { Segments, Toggle } from '@/components/ui/Choice'
+import { Tag } from '@/components/ui/Show'
+import { useSystem } from '@/lib/platform'
+import { source } from '@/lib/site'
+
+const THINGS: { icon: LucideIcon; name: string; here: string; sent?: string }[] = [
+  { icon: AudioLines, name: 'Sound', here: 'Turned into text on your computer, then thrown away.' },
+  { icon: MessageCircle, name: 'Questions', here: 'Kept in your history, until you delete it or switch it off.', sent: 'The question in writing, with a few earlier answers.' },
+  { icon: FileText, name: 'Documents', here: 'The files, and the index Dash searches.', sent: 'Only the parts that match a question.' },
+  { icon: UserRound, name: 'About you', here: 'What you wrote about yourself.', sent: 'Only with questions about you.' },
+  { icon: Scan, name: 'Screenshots', here: 'Never saved to a file.', sent: 'The picture, when you press the shortcut.' },
+  { icon: KeyRound, name: 'Keys', here: 'In the key store of your system.', sent: 'Each key, to its own provider only.' },
+]
+
+/** Where each thing lives. Choosing a provider on the computer empties the second column. */
+function Where() {
+  const [who, setWho] = useState('online'), local = who === 'local'
+  return (
+    <section className="wrap pb-[clamp(76px,10vw,148px)]">
+      <Rise className="flex flex-wrap items-center justify-between gap-4"><p className="font-[600]">Who writes your answers?</p><Segments label="Who writes your answers?" value={who} onPick={setWho} options={[{ id: 'online', label: 'Groq, Gemini or another' }, { id: 'local', label: 'Ollama' }]} /></Rise>
+      <Rise className="card mt-5 overflow-hidden">
+        <div className="hidden grid-cols-[0.8fr_1.2fr_1.2fr] gap-6 border-b border-line px-7 py-4 text-[0.9rem] text-faint md:grid"><span /><span className="flex items-center gap-2"><Laptop size={16} />Stays on your computer</span><span className="flex items-center gap-2"><Send size={16} />Goes to your provider</span></div>
+        {THINGS.map(({ icon: Icon, name, here, sent }) => (
+          <div key={name} className="grid gap-x-6 gap-y-1.5 border-b border-line px-5 py-5 last:border-0 sm:px-7 md:grid-cols-[0.8fr_1.2fr_1.2fr] md:items-center">
+            <p className="flex items-center gap-3 font-[600]"><Icon size={19} className="text-brand" />{name}</p>
+            <p className="text-soft max-md:pl-8">{here}</p>
+            <p key={who} className="appear max-md:pl-8">{sent && !local ? <><span className="mr-1.5 text-faint md:hidden">Sent:</span>{sent}</> : <Tag tone="good">Nothing</Tag>}</p>
+          </div>
+        ))}
+      </Rise>
+      <Rise className="mt-5 max-w-3xl text-[0.95rem] text-soft">{local ? 'Ollama runs the model on your own computer, so questions never leave it. It needs a capable machine, and answers take longer.' : 'What a provider does with a question is up to its own terms. Read them before you send anything you may not share.'}</Rise>
+    </section>
+  )
+}
+
+const ASK = 'What did you change about the booking service?'
+/** The real request, put together from the same pieces the app uses. */
+function Sent() {
+  const [notes, setNotes] = useState(true), [about, setAbout] = useState(true), [before, setBefore] = useState(true), [goal, setGoal] = useState(false)
+  const blocks = [
+    { who: 'Instructions', text: 'Answer the question they were asked, so they can understand it and reply in their own words. Get the facts right. Never invent experience…', on: true },
+    { who: 'What you prepare for', text: 'Operations lead at a coworking company.', on: goal },
+    { who: 'About you', text: 'I run the front desk and built our room booking service.', on: about },
+    { who: 'From your documents', text: '“Booking service, used by 40 teams. Rooms are held for two minutes while the form is open.”', on: notes },
+    { who: 'Earlier answer', text: '“I built a booking service that forty teams now use every day…”', on: before },
+    { who: 'Question', text: ASK, on: true },
+  ].filter(block => block.on)
+  const flips = [['Documents', notes, setNotes], ['About you', about, setAbout], ['Earlier answers', before, setBefore], ['What you prepare for', goal, setGoal]] as const
+  return (
+    <section className="deep">
+      <div className="band wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+        <div>
+          <Words className="h-two">See exactly what is sent.</Words>
+          <Rise className="lead mt-5">Switch things off and watch the message change. The app has the same switches.</Rise>
+          <Rise className="mt-8 grid gap-1">{flips.map(([label, on, set]) => <div key={label} className="flex min-h-12 items-center justify-between gap-6 border-t border-line py-2"><span>{label}</span><Toggle label={label} on={on} onSet={set} /></div>)}</Rise>
+          <Rise className="mt-7"><LinkPill href={source('dash_app/engine/prompts.py')}>Read the full wording</LinkPill></Rise>
+        </div>
+        <Rise i={2} className="card self-start p-5 sm:p-7">
+          <div className="flex items-center justify-between gap-4"><p className="font-[600]">One question, on its way</p><CopyButton text={blocks.map(b => `${b.who}\n${b.text}`).join('\n\n')} /></div>
+          <ul className="mt-4 grid gap-2" aria-live="polite">{blocks.map(({ who, text }) => <li key={who} className="appear rounded-[13px] border border-line bg-raised px-4 py-3"><p className="text-[0.86rem] text-warm-ink">{who}</p><p className="mt-0.5 text-[0.96rem]">{text}</p></li>)}</ul>
+        </Rise>
+      </div>
+    </section>
+  )
+}
+
+function OnDisk() {
+  const mac = useSystem() === 'mac', folder = mac ? '~/Library/Application Support/Dash' : '%LOCALAPPDATA%\\Dash'
+  const files: [string, string][] = [['dash.db', 'History and the index of your documents'], ['settings.json', 'Every setting, never a key'], ['my-questions.json', 'Practice questions you added'], ['documents', "Dash's copies of the files you added"], ['models', 'The speech files, about 240 MB'], ['logs', 'Technical messages, never a question or an answer']]
+  return (
+    <section className="band wrap">
+      <div className="flex flex-wrap items-end justify-between gap-6"><div><Words className="h-two">One folder holds it all.</Words><Rise className="lead mt-4 max-w-2xl">Delete it and Dash forgets everything. Remove your keys in Dash first, because those are kept by your system.</Rise></div><SystemSwitch /></div>
+      <Rise className="card mt-8 flex flex-wrap items-center justify-between gap-4 p-4 pl-6"><code className="break-all font-mono text-[0.95rem]">{folder}</code><CopyButton text={folder} label="Copy the path" /></Rise>
+      <Rise as="dl" className="mt-4 grid gap-x-12 md:grid-cols-2">{files.map(([name, what]) => <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-line py-3.5"><dt className="font-mono text-[0.92rem]">{name}</dt><dd className="text-[0.95rem] text-soft">{what}</dd></div>)}</Rise>
+    </section>
+  )
+}
+
+const CONNECTIONS: [string, string][] = [['Your provider', 'For each answer, with your own key.'], ['huggingface.co', 'Once, to download the speech files.'], ['A web page', 'Only when you press a link in Dash.']]
+
+export const Privacy = () => (
+  <>
+    <Where />
+    <Sent />
+    <OnDisk />
+    <section className="border-t border-line bg-sunk/60">
+      <div className="band wrap grid gap-14 lg:grid-cols-2 lg:gap-20">
+        <div>
+          <Words className="h-two">Three places Dash connects to.</Words>
+          <dl className="mt-8">{CONNECTIONS.map(([name, about], i) => <Rise key={name} i={i} className="border-t border-line py-4"><dt className="font-[600]">{name}</dt><dd className="text-soft">{about}</dd></Rise>)}</dl>
+          <Rise className="mt-4 text-soft">There is no Dash server, no account, no advertising and no usage tracking, in the app or on this website.</Rise>
+        </div>
+        <div>
+          <Words className="h-two">Others can see it when you share.</Words>
+          <Rise className="mt-8 flex gap-4 border-t border-line pt-5"><AppWindow size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-soft">The answer window is an ordinary window. People see it when you share your whole screen or record it. On a Mac you can leave it out of most recordings in Settings. That is a display setting. Dash does not hide from exam or monitoring software.</p></Rise>
+          <Rise i={1} className="mt-6 flex gap-4 border-t border-line pt-5"><AudioLines size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-soft">Dash writes down questions other people ask. In some places everyone has to agree to that. Tell them, and check the law where you are.</p></Rise>
+        </div>
+      </div>
+    </section>
+  </>
+)
