@@ -3,6 +3,7 @@ import { Download, Heart, KeyRound, Laptop, Mic, Moon, Pin, Sun } from '@/compon
 import { useState } from 'react'
 import { Button, CopyButton, IconButton, LinkPill, SendButton, type Kind } from '@/components/ui/Button'
 import { ChoiceCards, Segments, Select, Slide, Toggle } from '@/components/ui/Choice'
+import { ThemePicker } from '@/components/ThemeMenu'
 import { DatePicker, TimePicker } from '@/components/ui/Dates'
 import { FileDrop, type Dropped } from '@/components/ui/Drop'
 import { Area, Field, SearchBox } from '@/components/ui/Field'
@@ -45,6 +46,7 @@ export function Inputs() {
         <Row name="File upload" wide><FileDrop kinds={['pdf', 'docx', 'txt', 'md']} files={files} onFiles={setFiles} /></Row>
       </Group>
       <Group id="choices" title="Choices">
+        <Row name="Colours"><div className="w-full max-w-[420px]"><ThemePicker id="parts" /></div></Row>
         <Row name="Tabs and segments"><As state="Normal"><Segments label="Theme" value={theme} onPick={setTheme} options={[{ id: 'light', label: 'Light', icon: Sun }, { id: 'dark', label: 'Dark', icon: Moon }]} /></As><As state="Small"><Segments size="small" label="Theme, small" value={theme} onPick={setTheme} options={[{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} /></As></Row>
         <Row name="Toggle"><As state="On or off"><Toggle label="Save history" on={on} onSet={setOn} /></As><As state="Disabled"><Toggle label="Not available" on={false} onSet={() => {}} disabled /></As></Row>
         <Row name="Slider" wide><div className="grid gap-6 md:grid-cols-2"><As state="Normal"><Slide label="How sure" value={size} onValue={setSize} unit="%" /></As><As state="Disabled"><Slide label="How sure, off" value={40} onValue={() => {}} unit="%" disabled /></As></div></Row>
