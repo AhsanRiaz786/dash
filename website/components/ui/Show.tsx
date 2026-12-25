@@ -1,5 +1,6 @@
 'use client'
 import { Check, ChevronsLeftRight, Star, type IconType } from '@/components/icons'
+import { Puff, type Mood } from '@/components/Puff'
 import { useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from 'react'
 import { useArrows } from './Choice'
 
@@ -11,9 +12,9 @@ export const Chip = ({ icon: Icon, tone = 'brand', big }: { icon: IconType; tone
 export const Tag = ({ tone = 'brand', children }: { tone?: Tone; children: ReactNode }) => <span className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.8rem] font-[600] ${TONES[tone]}`} style={{ color: 'color-mix(in srgb, currentColor 78%, var(--ink))' }}>{children}</span>
 
 /** Nothing here yet: says why, and what to do about it. */
-export const Empty = ({ icon, title, note, children }: { icon: IconType; title: string; note: string; children?: ReactNode }) => (
+export const Empty = ({ mood = 'thinking', title, note, children }: { mood?: Mood; title: string; note: string; children?: ReactNode }) => (
   <div className="appear grid justify-items-center gap-2 px-6 py-12 text-center">
-    <Chip icon={icon} big /><p className="mt-2 max-w-full font-[600] [overflow-wrap:anywhere]">{title}</p><p className="max-w-xs text-[0.95rem] text-soft">{note}</p>
+    <Puff mood={mood} size={104} className="-ml-4" /><p className="mt-2 max-w-full font-[600] [overflow-wrap:anywhere]">{title}</p><p className="max-w-xs text-[0.95rem] text-soft">{note}</p>
     {children && <div className="mt-3">{children}</div>}
   </div>
 )
@@ -22,12 +23,12 @@ export const Bone = ({ className = '' }: { className?: string }) => <span aria-h
 export function Stars({ value, onRate, label }: { value: number; onRate?: (value: number) => void; label: string }) {
   const [over, setOver] = useState(0), ids = ['1', '2', '3', '4', '5']
   const { onKeyDown, keep } = useArrows(ids, String(value || 1), id => onRate?.(Number(id)))
-  if (!onRate) return <span role="img" aria-label={`${label}: ${value} of 5`} className="inline-flex gap-1">{ids.map(id => <Star key={id} size={18} className={Number(id) <= value ? 'fill-warm text-warm' : 'text-line'} />)}</span>
+  if (!onRate) return <span role="img" aria-label={`${label}: ${value} of 5`} className="inline-flex gap-1">{ids.map(id => <Star key={id} size={18} solid={Number(id) <= value} className={Number(id) <= value ? 'text-warm' : 'text-line'} />)}</span>
   return (
     <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} onPointerLeave={() => setOver(0)} className="inline-flex">
       {ids.map(id => {
         const n = Number(id), lit = n <= (over || value)
-        return <button key={id} ref={keep(id)} type="button" role="radio" aria-checked={n === value} aria-label={`${id} of 5`} tabIndex={n === (value || 1) ? 0 : -1} onPointerEnter={() => setOver(n)} onClick={() => onRate(n)} className="grid size-9 place-items-center rounded-lg transition-transform duration-200 ease-spring hover:scale-120 active:scale-90"><Star size={22} style={{ transitionDelay: `${n * 18}ms` }} className={`transition-colors duration-150 ${lit ? 'fill-warm text-warm' : 'text-line'}`} /></button>
+        return <button key={id} ref={keep(id)} type="button" role="radio" aria-checked={n === value} aria-label={`${id} of 5`} tabIndex={n === (value || 1) ? 0 : -1} onPointerEnter={() => setOver(n)} onClick={() => onRate(n)} className="grid size-9 place-items-center rounded-lg transition-transform duration-200 ease-spring hover:scale-120 active:scale-90"><Star size={22} solid={lit} style={{ transitionDelay: `${n * 18}ms` }} className={`transition-colors duration-150 ${lit ? 'text-warm' : 'text-line'}`} /></button>
       })}
     </div>
   )

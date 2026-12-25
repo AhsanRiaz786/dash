@@ -1,5 +1,5 @@
 'use client'
-import { ChevronsDown, CalendarPlus, Check, ChevronRight, ChevronUp, Circle, CornerUpLeft, Eye, RotateCcw, SearchX, Shuffle } from '@/components/icons'
+import { ChevronsDown, CalendarPlus, Check, ChevronRight, ChevronUp, Circle, CornerUpLeft, Eye, RotateCcw, Shuffle } from '@/components/icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Shot } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
@@ -102,7 +102,7 @@ function Bank_({ bank, onPractise }: { bank: Bank; onPractise: (topic: number, a
         <Rise className="mt-4 flex flex-wrap gap-2"><LinkPill chosen={topic === 'all'} onClick={() => setTopic('all')}>All</LinkPill>{bank.map(b => <LinkPill key={b.topic} chosen={topic === b.topic} onClick={() => setTopic(b.topic)}>{b.topic}</LinkPill>)}</Rise>
         <ul ref={list} tabIndex={-1} aria-label="Questions" className="mt-6 grid gap-x-12 outline-none md:grid-cols-2">{(short ? found.filter(q => q.place[1] < 2) : found).map(q => <li key={q.ask} className="appear border-t border-line"><button type="button" onClick={() => onPractise(...q.place)} className="group flex w-full items-center gap-4 rounded-[12px] py-4 text-left transition-transform duration-200 active:scale-[0.99]"><span className="min-w-0 flex-1"><span className="block font-[550]">{q.ask}</span><span className="mt-0.5 block text-[0.92rem] text-soft">{q.cover.replace(/\.$/, '')}</span></span><span className="sr-only">Practise this question</span><ChevronUp size={18} className="shrink-0 text-faint transition-[transform,color] duration-200 ease-spring group-hover:-translate-y-0.5 group-hover:text-brand" /></button></li>)}</ul>
         {short && <div className="mt-8 flex justify-center"><Button icon={ChevronsDown} onClick={() => { setAll(true); list.current?.focus({ preventScroll: true }) }}>{`Show all ${total}`}</Button></div>}
-        {!found.length && <Empty icon={SearchX} title={about.length ? `Nothing in ${topic} mentions “${brief(words)}”` : `No question mentions “${brief(words)}”`} note={about.length ? 'Another topic does.' : 'In the app you can add your own.'}>{about.length > 0 && <Button size="small" icon={ChevronsDown} onClick={() => { setTopic('all'); list.current?.focus({ preventScroll: true }) }}>{`Show ${about.length} in all topics`}</Button>}</Empty>}
+        {!found.length && <Empty title={about.length ? `Nothing in ${topic} mentions “${brief(words)}”` : `No question mentions “${brief(words)}”`} note={about.length ? 'Another topic does.' : 'In the app you can add your own.'}>{about.length > 0 && <Button size="small" icon={ChevronsDown} onClick={() => { setTopic('all'); list.current?.focus({ preventScroll: true }) }}>{`Show ${about.length} in all topics`}</Button>}</Empty>}
       </div>
     </section>
   )

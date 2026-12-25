@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Main, NotOut } from '@/components/Get'
 import { Light, type LightMode } from '@/components/Light'
+import { Puff, type Mood } from '@/components/Puff'
 import { Parallax } from '@/components/Parallax'
 import { Overlay, type Phase } from '@/components/product/Overlay'
 import { useTurn } from '@/components/product/useTurn'
@@ -16,6 +17,7 @@ import { OUT } from '@/lib/release'
 const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': reach }) as CSSProperties
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 const LIGHT: Record<Phase, LightMode> = { listening: 'listening', hearing: 'hearing', thinking: 'working', answering: 'rest', done: 'rest' }
+const MOOD: Record<Phase, Mood> = { listening: 'listening', hearing: 'hearing', thinking: 'thinking', answering: 'answering', done: 'success' }
 const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Speech stays on your computer'], [Laptop, OUT ? 'Windows and macOS' : 'Windows first, then Mac']] as const
 
 export function Hero() {
@@ -54,6 +56,7 @@ export function Hero() {
           <div data-depth aria-hidden style={layer(0.1, -12)} className="absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
           <div data-depth style={layer(wide ? 0.05 : 0, 12)} className="absolute inset-0 -z-10">
             <Light follow mode={!woken ? 'line' : waiting ? 'rest' : LIGHT[turn.phase]} radius={wide ? 142 : 84} x={wide ? 0.44 : 0.5} y={wide ? 0.4 : 0.5} className="absolute inset-x-0 top-0 h-[690px] w-full lg:h-full" />
+            <Puff mood={!woken || waiting ? 'idle' : MOOD[turn.phase]} size={wide ? 176 : 108} className="absolute left-1/2 top-[345px] -translate-x-[58.6%] -translate-y-[51%] lg:left-[44%] lg:top-[40%]" />
           </div>
           <div className="grid gap-[230px] px-4 pb-20 pt-6 sm:px-8 lg:min-h-[530px] lg:grid-cols-[300px_1fr_430px] lg:items-start lg:gap-6 lg:px-8 lg:pb-16 lg:pt-8">
             <div data-depth style={layer(-0.03, 20)} className="mx-auto w-full max-w-[430px]">

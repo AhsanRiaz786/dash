@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, ChevronDown, Crop, Download, MessagesSquare, Pencil, SearchX, Star, type IconType } from '@/components/icons'
+import { AudioLines, ChevronDown, Crop, Download, MessagesSquare, Pencil, Star, type IconType } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRef, useState } from 'react'
 import { Rich } from '@/components/product/Overlay'
@@ -62,7 +62,7 @@ export function Afterwards() {
               )
             })}
           </AnimatePresence>
-          {!found.length && <li><Empty icon={SearchX} {...(only && !words ? { title: 'No star here', note: 'Press the star beside an answer you want to find again.' } : { title: 'Nothing found', note: 'Try another word, or show everything again.' })}><Button size="small" onClick={() => { setWords(''); setKind('all'); setOnly(false); panel.current?.querySelector('input')?.focus() }}>Show everything</Button></Empty></li>}
+          {!found.length && <li><Empty {...(only && !words ? { title: 'No star here', note: 'Press the star beside an answer you want to find again.' } : { title: 'Nothing found', note: 'Try another word, or show everything again.' })}><Button size="small" onClick={() => { setWords(''); setKind('all'); setOnly(false); panel.current?.querySelector('input')?.focus() }}>Show everything</Button></Empty></li>}
         </ul>
       </Rise>
     </section>

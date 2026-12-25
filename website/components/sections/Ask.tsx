@@ -1,5 +1,5 @@
 'use client'
-import { MessageCircleQuestionMark, Plus, SearchX } from '@/components/icons'
+import { MessageCircleQuestionMark, Plus } from '@/components/icons'
 import { useId, useState } from 'react'
 import { Rise } from '@/components/Rise'
 import { Button, LinkPill } from '@/components/ui/Button'
@@ -41,7 +41,7 @@ export function Ask({ all, first }: { all: Question[]; first?: string[] }) {
           <ul>{found.filter(q => !group || q.group === group).map(q => <One key={q.ask} {...q} open={open === q.ask} onTurn={() => setOpen(open === q.ask ? '' : q.ask)} />)}</ul>
         </div>
       ))}
-      {!found.length && <Empty icon={SearchX} title={`Nothing about “${words.length > 48 ? `${words.slice(0, 48)}…` : words}”`} note="Ask it on GitHub and a person will answer."><Button size="small" href={`${REPO}/issues/new?title=${encodeURIComponent(words.slice(0, 200))}`}>Ask this question</Button></Empty>}
+      {!found.length && <Empty title={`Nothing about “${words.length > 48 ? `${words.slice(0, 48)}…` : words}”`} note="Ask it on GitHub and a person will answer."><Button size="small" href={`${REPO}/issues/new?title=${encodeURIComponent(words.slice(0, 200))}`}>Ask this question</Button></Empty>}
       <Rise className="mt-8 flex flex-wrap items-center gap-4"><Button href={`${REPO}/issues`} icon={MessageCircleQuestionMark}>Ask a person</Button><span className="text-[0.94rem] text-soft">Opens on GitHub. You need a free account to write there.</span></Rise>
       </div>
     </div>

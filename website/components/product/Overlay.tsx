@@ -2,10 +2,10 @@
 import { Check, Copy } from '@/components/icons'
 import dynamic from 'next/dynamic'
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Puff } from '@/components/Puff'
 import { say } from '@/components/ui/Over'
 import { useStill } from '@/lib/motion'
 
-const Orb = dynamic(() => import('thinking-orbs').then(m => m.ThinkingOrb), { ssr: false, loading: () => <span className="block size-5" /> })
 const Glow = dynamic(() => import('voice-glow').then(m => m.VoiceBeam), { ssr: false, loading: () => null })
 
 export type Phase = 'listening' | 'hearing' | 'thinking' | 'answering' | 'done'
@@ -34,8 +34,6 @@ export function Rich({ text, shown = Infinity }: { text: string; shown?: number 
 }
 export const countWords = (text: string) => text.split(/\s+/).filter(word => word && word !== '-').length
 
-const Dash = ({ wave }: { wave?: boolean }) => <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d={wave ? 'M2 10c2.6-5 5.3-5 8 0s5.4 5 8 0' : 'M2 10c2.6 0 5.3 0 8 0s5.4 0 8 0'} fill="none" stroke="var(--warm)" strokeWidth="2.4" strokeLinecap="round" style={{ transition: 'd .3s var(--ease-settle)' }} /></svg>
-
 /** Copies the answer, as the real window does. */
 function Take({ text }: { text: string }) {
   const [done, setDone] = useState(false), Icon = done ? Check : Copy
@@ -55,7 +53,7 @@ export function Overlay({ phase, ask, heard = Infinity, answer, shown = Infinity
   return (
     <div data-theme="dark" style={style} className={`relative overflow-hidden rounded-[22px] border border-line bg-[#1d1917]/96 text-[0.97rem] leading-[1.6] text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_30px_70px_-30px_rgb(0_0_0/0.8)] ${className}`}>
       <div className="flex h-[52px] items-center gap-2.5 pl-4 pr-3 text-soft">
-        {phase === 'thinking' && !still ? <Orb state="working" size={20} theme="dark" /> : <Dash wave={phase === 'hearing'} />}
+        <Puff size={30} mood={phase === 'done' ? 'idle' : phase} className="-ml-1.5 shrink-0" />
         <span className={`flex-1 truncate text-[0.92rem] ${phase === 'thinking' ? 'shimmer' : ''}`}>{status ?? STATUS[phase]}</span>
         {phase === 'done' && <Take text={answer.replaceAll('**', '')} />}
       </div>

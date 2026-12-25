@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, Bell, Copy, FileText, History, Inbox, MessagesSquare, Pencil, Settings, Trash2 } from '@/components/icons'
+import { AudioLines, Bell, Copy, FileText, History, MessagesSquare, Pencil, Settings, Trash2 } from '@/components/icons'
 import { useState } from 'react'
 import { Overlay } from '@/components/product/Overlay'
 import { Roll } from '@/components/Roll'
@@ -32,7 +32,7 @@ export function Views() {
         <Row name="Before and after" wide><Compare label="Compare the two" before={<Half />} after={<Half dark />} /></Row>
         <Row name="Timeline" wide><Timeline steps={[{ title: 'Downloaded', note: 'The installer is on your computer.', when: '10:02' }, { title: 'Setting up', note: 'Speech files are on their way.', when: '10:04', state: 'now' }, { title: 'First answer', note: 'About two minutes from now.', state: 'next' }]} /></Row>
         <Row name="Price receipt" wide><div className="max-w-sm"><Receipt title="What Dash costs" rows={[{ label: 'The app', value: '$0' }, { label: 'Answers', note: 'Paid to your provider', value: 'Their price' }]} total={{ label: 'To us', value: '$0' }} /></div></Row>
-        <Row name="Nothing here" wide><Card><Empty icon={Inbox} title="No answers yet" note="They appear here after your first question."><Button size="small" next href="#cards">Ask one</Button></Empty></Card></Row>
+        <Row name="Nothing here" wide><Card><Empty mood="asleep" title="No answers yet" note="They appear here after your first question."><Button size="small" next href="#cards">Ask one</Button></Empty></Card></Row>
       </Group>
       <Group id="data" title="Data">
         <Row name="Table" wide><Table label="Practice rounds" columns={[{ id: 'topic', label: 'Topic' }, { id: 'rounds', label: 'Rounds', right: true }, { id: 'words', label: 'Average words', right: true }]} rows={[{ topic: 'About you', rounds: 6, words: 88 }, { topic: 'Situations', rounds: 4, words: 121 }, { topic: 'Leading a team', rounds: 2, words: 74 }]} /></Row>
