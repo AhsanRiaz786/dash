@@ -32,7 +32,7 @@ Item {
             anchors.right: parent.right
             spacing: 4
             IconPush { icon: "download"; hint: "Save as a spreadsheet"; enabled: Past.items.length > 0; onClicked: file.open() }
-            IconPush { icon: "trash-2"; hint: "Delete all history"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { Past.clear(); Live.clear(); Window.window.say("History deleted", "check") }) }
+            IconPush { icon: "trash-2"; hint: "Delete all history"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }) }
         }
         Row {
             y: 60; width: parent.width; spacing: 10

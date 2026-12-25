@@ -46,16 +46,17 @@ Column {
         Notice { width: parent.width; problem: root.status === "failed" ? root.turn.problem : null; 
             readonly property bool locked: ["bad_key", "no_key", "no_model"].includes(problem?.kind)     // asking again cannot help
             readonly property bool welcome: Window.window?.welcome ?? false
-            action: locked ? (welcome ? "Go back" : problem.kind === "no_key" ? "Add a key" : problem.kind === "no_model" ? "Choose a model" : "Check the key") : root.turn?.source === "screen" ? "" : "Ask again"
+            action: locked ? (welcome ? "Go back" : problem.kind === "no_key" ? "Add a key" : problem.kind === "no_model" ? "Choose a model" : "Check the key") : "Ask again"
             onActed: if (locked) Desk.wanted("settings.accounts"); else Live.again()
             other: locked || problem?.kind === "offline" ? "" : welcome ? "Choose someone else" : "Switch provider"
             onOtherActed: Desk.wanted("settings.accounts")
         }
+        Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
         Row {
             visible: root.tools && root.status === "done"
             x: -8; spacing: 2
             CopyPush { value: root.turn?.text ?? "" }
-            IconPush { visible: root.turn?.source !== "screen"; icon: "refresh-cw"; hint: "Ask again"; size: 32; iconSize: 15; onClicked: Live.again() }
+            IconPush { icon: "refresh-cw"; hint: "Ask again"; size: 32; iconSize: 15; onClicked: Live.again() }
             IconPush { visible: Live.count > 1; icon: "chevron-left"; hint: "Earlier answer"; size: 32; enabled: Live.index > 0; onClicked: Live.move(-1) }
             IconPush { visible: Live.count > 1; icon: "chevron-right"; hint: "Later answer"; size: 32; enabled: Live.index < Live.count - 1; onClicked: Live.move(1) }
         }

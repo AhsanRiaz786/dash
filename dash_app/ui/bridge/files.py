@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -9,13 +10,17 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from PySide6.QtCore import Property, QUrl, Signal, Slot
 
+from dash_app.core import log, paths, store
 from dash_app.engine import catalog, documents, download
 from dash_app.engine.history import History, Memory
-from dash_app.engine.library import Library
+from dash_app.engine.library import Library, Removed
 from dash_app.engine.providers import NAMES
 from dash_app.ui.bridge.base import Bridge, problem
 
-PAGE = 200  # answers the history shows at once
+PAGE = 80  # answers the history shows at once
+
+_log = log.get("files")
+
 
 class Models(Bridge):
     changed = Signal()
@@ -27,6 +32,7 @@ class Models(Bridge):
         self._cancel: Optional[threading.Event] = None
         self._done, self._total, self._problem = 0, 0, None
         self._shown = 0.0
+        self._line = threading.Lock()  # a paused download may still be waiting for the network
 
     def _wanted(self) -> tuple:
         return catalog.needed(self._settings.get("audio.model"))
@@ -76,30 +82,39 @@ class Models(Bridge):
         self.changed.emit()
 
         def progress(done: int, total: int) -> None:
+            if cancel.is_set():
+                return
             if time.monotonic() - self._shown > 0.1 or done == total:
                 self._shown = time.monotonic()
                 self.later(self._moved, (done, total))
 
         def failed(error: Exception) -> None:
-            self._cancel = None
-            self._problem = None if isinstance(error, download.Cancelled) else problem(error)
-            self.changed.emit()
+            if self._cancel is cancel:
+                self._cancel, self._problem = None, problem(error)
+                self.changed.emit()
 
-        self.run(lambda: download.download(self._wanted(), progress, cancel), self._ended, failed)
+        def work() -> None:
+            with self._line:
+                download.download(self._wanted(), progress, cancel)
+
+        self.run(work, lambda _v: self._ended() if self._cancel is cancel else None, failed)
 
     def _moved(self, amounts: tuple) -> None:
         self._done, self._total = amounts
         self.changed.emit()
 
-    def _ended(self, _value: Any) -> None:
+    def _ended(self) -> None:
         self._cancel = None
         self.changed.emit()
         self.finished.emit()
 
     @Slot()
     def cancel(self) -> None:
+        """Pause at once, whatever the network is doing. What arrived is kept."""
         if self._cancel is not None:
             self._cancel.set()
+            self._cancel = None
+            self.changed.emit()
 
 
 class Docs(Bridge):
@@ -169,6 +184,8 @@ class Docs(Bridge):
                     self._library.add(file, kind, lambda part, n=number: step((n + part) / len(jobs)))
                 except Stopped:
                     raise
+                except Removed:
+                    continue
                 except Exception as error:
                     refused.append((file.name, error))
             return refused
@@ -212,12 +229,21 @@ class Docs(Bridge):
 
     @Slot(str)
     def remove(self, ident: str) -> None:
-        self._library.remove(ident)
-        self.changed.emit()
+        self._delete(lambda: self._library.remove(ident))
 
     @Slot()
     def clear(self) -> None:
-        self._library.clear()
+        self._cancel.set()  # also what is being read right now
+        self._queue = []
+        self._delete(self._library.clear)
+
+    def _delete(self, work: Callable[[], None]) -> None:
+        try:
+            work()
+        except (sqlite3.Error, OSError) as error:
+            _log.warning("A document could not be deleted: %s", error)
+            self._problem = {"title": "Not everything could be deleted", "kind": "document",
+                             "fix": "Another program is using the file. Close it and try again."}
         self.changed.emit()
 
     @Slot()
@@ -250,6 +276,9 @@ class Past(Bridge):
     """History, newest first."""
 
     changed = Signal()
+    removed = Signal(str)  # the text of an answer that was deleted
+    cleared = Signal()
+    failed = Signal(str)
 
     def __init__(self, history: History, memory: Memory) -> None:
         super().__init__()
@@ -303,35 +332,52 @@ class Past(Bridge):
     def refresh(self) -> None:
         self.changed.emit()
 
+    def _change(self, work: Callable[[], Any]) -> Any:
+        """Do something to the file. None and a message when it cannot be written."""
+        try:
+            return work()
+        except (sqlite3.Error, OSError) as error:
+            _log.warning("The history could not be changed: %s", error)
+            self.failed.emit("Dash could not change its history file")
+            return None
+        finally:
+            self.changed.emit()
+
     @Slot(int, bool)
     def save(self, ident: int, saved: bool) -> None:
-        self._history.set_saved(ident, saved)
-        self.changed.emit()
+        self._change(lambda: self._history.set_saved(ident, saved))
 
-    @Slot(int)
-    def remove(self, ident: int) -> None:
-        """Gone from the history, and from what later questions carry along."""
-        entry = self._history.remove(ident)
+    @Slot(int, result=bool)
+    def remove(self, ident: int) -> bool:
+        """Gone from the history, the answer window, and what later questions carry along."""
+        entry = self._change(lambda: self._history.remove(ident))
         if entry:
             self._gone[ident] = entry
             self._memory.forget(entry.answer)
-        self.changed.emit()
+            self.removed.emit(entry.answer)
+        return entry is not None
 
     @Slot(int)
     def undo(self, ident: int) -> None:
         """Put an answer that was just deleted back."""
         entry = self._gone.pop(ident, None)
         if entry:
-            self._history.restore(entry)
             self._back = ident
-            self.changed.emit()
+            self._change(lambda: self._history.restore(entry))
 
-    @Slot()
-    def clear(self) -> None:
-        self._history.clear()
+    @Slot(result=bool)
+    def clear(self) -> bool:
+        """Everything, also in a damaged file that was set aside."""
+        def work() -> bool:
+            self._history.clear()
+            store.drop_damaged(paths.data_dir(), paths.database_file().stem)
+            return True
+
         self._memory.clear()
         self._gone.clear()
-        self.changed.emit()
+        done = bool(self._change(work))
+        self.cleared.emit()
+        return done
 
     @Slot(QUrl, result=int)
     def export(self, url: QUrl) -> int:

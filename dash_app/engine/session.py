@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import queue
 import re
+import sqlite3
 import threading
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -162,6 +163,7 @@ class Session:
                 blocks = [self._blocks.get(timeout=0.1)]
             except queue.Empty:
                 blocks = [_SILENCE] * 3  # Windows sends nothing at all while nothing plays
+            segmenter.set_sensitivity(self.settings.get("audio.sensitivity"))  # it may just have moved
             level = loudness(blocks[0])
             self._emit("level", level)
             audible = audible or level > _AUDIBLE
@@ -226,12 +228,13 @@ class Session:
         get = self.settings.get
         self._run("text", text, lambda: prompts.selection(
             text, about=get("profile.about") if self._about_the_person(text) else "",
-            history=self.memory.messages(), length=get("answer.length")))
+            history=self.memory.messages(), length=get("answer.length"), style=get("answer.style")))
 
-    def ask_image(self, mime: str, data: str) -> None:
-        self._run("screen", "Screenshot", lambda: prompts.image(
+    def ask_image(self, mime: str, data: str) -> int:
+        return self._run("screen", "Screenshot", lambda: prompts.image(
             mime, data, history=self.memory.messages(images=True),
-            length=self.settings.get("answer.length")), picture=(mime, data))
+            length=self.settings.get("answer.length"), style=self.settings.get("answer.style")),
+            picture=(mime, data))
 
     def _about_the_person(self, text: str) -> bool:
         sorter = self._sorter()
@@ -269,7 +272,7 @@ class Session:
         self.settings.set("memory.since", time.time())
 
     def _run(self, source: str, question: str, build: Callable[[], list],
-             picture: Optional[tuple] = None, title: str = "", about: str = "") -> None:
+             picture: Optional[tuple] = None, title: str = "", about: str = "") -> int:
         with self._answer_lock:
             self._number += 1
             number = self._number
@@ -278,6 +281,7 @@ class Session:
                              "about": about})
         threading.Thread(target=self._answer, name=f"answer-{number}", daemon=True,
                          args=(number, source, question, build, picture, cancel, title or question)).start()
+        return number
 
     def _answer(self, number: int, source: str, question: str, build: Callable[[], list],
                 picture: Optional[tuple], cancel: threading.Event, title: str) -> None:
@@ -305,6 +309,11 @@ class Session:
             self.memory.add_image(*picture, answer.text)
         else:
             self.memory.add(question, answer.text)
+        kept = True
         if self.settings.get("history.save"):
-            self.history.add(source, title, answer.text, answer.provider, answer.seconds)
-        self._emit("answered", {"id": number, "answer": answer})
+            try:
+                self.history.add(source, title, answer.text, answer.provider, answer.seconds)
+            except (sqlite3.Error, OSError) as error:  # a full disk must not cost the answer
+                _log.warning("An answer could not be saved: %s", error)
+                kept = False
+        self._emit("answered", {"id": number, "answer": answer, "kept": kept})

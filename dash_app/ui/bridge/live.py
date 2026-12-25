@@ -49,6 +49,7 @@ class Live(Bridge):
         self._level, self._source, self._heard, self._waiting = 0.0, "", "", ""
         self._problem: Any = None
         self._silent = False
+        self._pictures: dict = {}  # the last few, so that one can be asked about again
         self._draw = QTimer(self, interval=40, singleShot=True)
         self._draw.timeout.connect(self.turn_changed)
 
@@ -119,7 +120,8 @@ class Live(Bridge):
     def _on_answered(self, value: dict) -> None:
         answer = value["answer"]
         self._turn(value["id"]).update(text=answer.text, status="done", provider=NAMES[answer.provider],
-                                       seconds=round(answer.seconds, 1), fell_back=NAMES.get(answer.fell_back, ""))
+                                       seconds=round(answer.seconds, 1), fell_back=NAMES.get(answer.fell_back, ""),
+                                       unsaved=not value.get("kept", True))
         self.turn_changed.emit()
         self.answered.emit()
 
@@ -204,9 +206,17 @@ class Live(Bridge):
 
     @Slot(str)
     def ask(self, text: str) -> None:
-        """A typed question. It follows up on the answer that is showing."""
+        """A typed question. It follows up on the answer that is showing, unless nothing is remembered."""
+        self._follow(text, self._session.settings.get("memory.turns") > 0)
+
+    @Slot(str)
+    def refine(self, text: str) -> None:
+        """One of the ready-made follow-ups, which make no sense without the answer."""
+        self._follow(text, True)
+
+    def _follow(self, text: str, along: bool) -> None:
         turn = self.turn
-        after = (turn["question"], turn["text"]) if turn and turn["status"] == "done" \
+        after = (turn["question"], turn["text"]) if along and turn and turn["status"] == "done" \
             and turn["source"] != "screen" else None
         if text.strip():
             self._session.ask(text.strip(), source="typed", after=after,
@@ -230,7 +240,11 @@ class Live(Bridge):
         buffer = QBuffer()
         buffer.open(QIODevice.OpenModeFlag.WriteOnly)
         image.save(buffer, "PNG")
-        self._session.ask_image("image/png", base64.b64encode(bytes(buffer.data())).decode())
+        self._look(("image/png", base64.b64encode(bytes(buffer.data())).decode()))
+
+    def _look(self, picture: tuple) -> None:
+        number = self._session.ask_image(*picture)
+        self._pictures = dict([*self._pictures.items(), (number, picture)][-3:])
 
     @Slot()
     def again(self) -> None:
@@ -240,6 +254,15 @@ class Live(Bridge):
             self._session.ask(turn["question"], source=turn["source"])
         elif turn and turn["source"] == "text":
             self._session.ask_selection(turn["question"])
+        elif turn and turn["id"] in self._pictures:
+            self._look(self._pictures[turn["id"]])
+
+    def forget(self, answer: str) -> None:
+        """An answer that was deleted leaves the answer window too."""
+        gone = next((turn for turn in reversed(self._turns) if answer and turn["text"] == answer), None)
+        self._turns = [turn for turn in self._turns if turn is not gone]
+        self._index = min(self._index, len(self._turns) - 1)
+        self.turn_changed.emit()
 
     @Slot()
     def cancel(self) -> None:
@@ -258,7 +281,7 @@ class Live(Bridge):
     def clear(self) -> None:
         """Start a new topic with an empty answer window. Saved history stays."""
         self._session.start_fresh()
-        self._turns, self._index = [], -1
+        self._turns, self._index, self._pictures = [], -1, {}
         self.turn_changed.emit()
 
     @Slot()

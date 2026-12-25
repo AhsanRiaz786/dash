@@ -257,3 +257,27 @@ def test_a_follow_up_is_about_the_answer_that_shows(settings):
     assert [m.text for m in asked][-3:-1] == ["Old question", "Old answer"]
     session.memory.forget("New answer")
     assert "New answer" not in [m.text for m in session._question("And now?", None)]
+
+
+def test_an_answer_that_cannot_be_saved_is_still_shown(make):
+    session, events, done, _ = make([], {})
+    session.history.close()  # every write fails from now on
+    session.ask("What is a hash table?", source="typed")
+    assert done.wait(5)
+    name, value = [event for event in events if event[0] != "partial"][-1]
+    assert name == "answered" and not value["kept"] and value["answer"].text
+
+
+def test_a_new_sensitivity_counts_at_once(make, settings):
+    session, _events, done, _ = make(["What is a hash table?"], {"What is a hash table?": ("technical", 90.0)})
+    seen = []
+    original = Segmenter.set_sensitivity
+    Segmenter.set_sensitivity = lambda self, value: (seen.append(value), original(self, value))[1]
+    try:
+        settings.set("audio.sensitivity", 80)
+        session.start()
+        assert done.wait(5)
+    finally:
+        session.stop()
+        Segmenter.set_sensitivity = original
+    assert seen[-1] == 80

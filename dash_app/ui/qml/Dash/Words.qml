@@ -3,6 +3,7 @@ import QtQuick
 
 // Names that more than one screen uses.
 QtObject {
+    readonly property string unsaved: "This answer could not be saved to your history. Check that your disk has space."
     readonly property string fresh: Prefs.v.history_save ? "New topic. Your earlier answers are in History." : "New topic. Ask anything."
     readonly property var makers: ({ groq: "Groq", gemini: "Google", ollama: "Ollama", other: "the provider you added" })
     readonly property var shortcuts: [
