@@ -6,6 +6,7 @@ Item {
     property string text: ""
     property string icon: ""
     property bool chosen: false
+    property bool open: false            // something it opened is on the page
     signal clicked()
     implicitWidth: line.implicitWidth + 26
     implicitHeight: 34
@@ -22,8 +23,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: root.chosen ? Theme.c.brand : mouse.containsMouse ? Theme.c.raised : Theme.c.panel
-        border { width: root.chosen ? 0 : 1; color: mouse.containsMouse ? Theme.c.faint : Theme.c.line }
+        color: root.chosen ? Theme.c.brand : root.open ? Theme.c.tint : mouse.containsMouse ? Theme.c.raised : Theme.c.panel
+        border { width: root.chosen ? 0 : 1; color: root.open ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
         Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
     }
     Row {

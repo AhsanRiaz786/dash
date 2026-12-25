@@ -4,6 +4,7 @@ import Dash
 Scroll {
     id: page
     crisp: true
+    whole: card
     // Two ways to begin: the four topics for any job, and more for programmers.
     readonly property var general: Coach.topics.slice(0, 4)
     readonly property var technical: Coach.topics.slice(4)
@@ -18,6 +19,7 @@ Scroll {
     readonly property bool over: Coach.phase === "summary"
     property bool adding: false
     property bool asking: false
+    property bool dealt: false          // the first question of an interview is simply there
     property int size: 5
     property int spent: 0
     function clock(seconds) { return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") }
@@ -57,10 +59,10 @@ Scroll {
             Column {
                 anchors { left: parent.left; right: many.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
                 Txt { text: "How many questions?"; kind: "strong" }
-                Txt { width: parent.width; text: (Coach.topic === "Yours" ? "From your own questions." : Coach.topic ? "From the topic " + Coach.topic + "." : "A mix of all topics.") + " Pick another one below."; kind: "small" }
+                Txt { width: parent.width; text: (Coach.topic === "Yours" ? "From your own questions." : Coach.topic ? "From the topic " + Coach.topic + "." : "A mix of all topics.") + " Pick another topic below."; kind: "small" }
             }
             Segments { id: many; anchors { right: begin.left; rightMargin: 12; verticalCenter: parent.verticalCenter } name: "How many questions"; value: String(page.size); options: ["3", "5", "8"].map(n => ({ id: n, label: n })); onPicked: id => page.size = Number(id) }
-            Push { id: begin; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Begin"; kind: "main"; next: true; onClicked: { page.asking = false; Coach.start_mock(page.size) } }
+            Push { id: begin; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Begin"; kind: "main"; next: true; onClicked: { page.dealt = true; Coach.start_mock(page.size); page.asking = false; page.dealt = false } }
         }
     } }
     Flow {
@@ -71,9 +73,9 @@ Scroll {
             Pill { required property string modelData; text: modelData === "Yours" ? "Your questions" : modelData || "All topics"; chosen: Coach.topic === modelData; enabled: !page.working; onClicked: Coach.pick(modelData) }
         }
         Pill { visible: !page.deeper; text: "Programming topics"; icon: "code"; onClicked: page.deeper = true }
-        Pill { text: "Add your own"; icon: "plus"; chosen: page.adding; onClicked: { page.asking = false; page.adding = !page.adding } }
+        Pill { text: "Add your own"; icon: "plus"; open: page.adding; onClicked: { page.asking = false; page.adding = !page.adding; if (page.adding) { page.following = null; page.glideTo(0) } } }
     }
-    Fold { width: parent.width; open: page.adding && !Coach.mock; OwnQuestions { width: parent.width; onAdded: page.adding = false } }
+    Fold { width: parent.width; open: page.adding && !Coach.mock; OwnQuestions { width: parent.width; onAdded: { page.adding = false; page.glideTo(0) } } }
     Row {
         // One dash per question. The current one is longer.
         visible: Coach.mock && !page.over
@@ -120,7 +122,7 @@ Scroll {
                 Txt { text: gone.head; kind: "label"; color: "#FF8A57" }
                 Txt { width: parent.width - 84; text: gone.line; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
             }
-            Connections { target: ask; function onTextChanged() { if (Theme.motion && gone.line) { deal.stop(); deal.start() } else page.keep() } }
+            Connections { target: ask; function onTextChanged() { if (Theme.motion && gone.line && !page.dealt) { deal.stop(); deal.start() } else page.keep() } }
             Component.onCompleted: page.keep()
             SequentialAnimation {
                 id: deal
@@ -237,4 +239,6 @@ Scroll {
             }
         }
     }
+    // Room to scroll the question away completely when both don't fit.
+    Item { visible: page.judged && result.y + result.height + 60 > page.height; width: 1; height: Math.max(0, page.height - result.height - 32 - page.lead) }
 }

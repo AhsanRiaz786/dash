@@ -9,6 +9,7 @@ Flickable {
     property real most: 760
     property alias spacing: column.spacing
     property bool crisp: false         // no fades at the edges, for pages with a dark card
+    property Item whole: null          // shown completely or not at all when the page follows something
     property Item following: null      // kept in view while it grows, until the person scrolls
     readonly property real end: Math.max(0, contentHeight - height)
 
@@ -19,7 +20,9 @@ Flickable {
         // Show the end of it, but never push its beginning off the top.
         const y = following.mapToItem(contentItem, 0, 0).y, from = glide.running ? glide.to : contentY
         const low = y + following.height + 24 - height
-        if (low > from) glideTo(Math.min(low, y - 16)); else if (y - 16 < from) glideTo(y - 16)
+        let to = low > from ? Math.min(low, y - 16) : y - 16 < from ? y - 16 : from
+        if (whole) { const top = whole.mapToItem(contentItem, 0, 0).y; if (to > top - 8 && to < top + whole.height) to = y - 16 }
+        glideTo(to)
     }
     function meet(item) {
         // The keyboard moved to something that is out of sight.

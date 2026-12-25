@@ -4,6 +4,9 @@ import QtQuick
 Panel {
     id: root
     signal added()
+    // The questions are written: close this and show the first one.
+    property bool wrote: false
+    Connections { target: Coach; function onChanged() { if (root.wrote && !Coach.making && Coach.topic === "Yours" && !Coach.problem) root.added(); root.wrote = Coach.making } }
     Column {
         width: parent.width; spacing: 12
         Row { spacing: 9; Chip { name: "plus"; width: 22; height: 22; radius: 7 } Txt { text: "Your own questions"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }

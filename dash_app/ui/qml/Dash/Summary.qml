@@ -9,16 +9,23 @@ Column {
     readonly property int average: given.length ? Math.round(given.reduce((sum, one) => sum + one.seconds, 0) / given.length) : 0
     readonly property int missed: all.length - given.length
     spacing: 12
+    transform: Translate { id: lift }
+    onVisibleChanged: if (visible && Theme.motion) arrive.restart()
+    ParallelAnimation {
+        id: arrive
+        NumberAnimation { target: root; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
+        NumberAnimation { target: lift; property: "y"; from: 14; to: 0; duration: 420; easing.type: Easing.OutCubic }
+    }
     Rectangle {
         width: parent.width; height: 112; radius: 20
         color: Theme.day.deep; border { width: 1; color: Theme.night.line }
-        CoachFace { id: face; anchors { left: parent.left; leftMargin: 26; verticalCenter: parent.verticalCenter } size: 62; mode: root.waiting ? "working" : "pleased" }
+        CoachFace { id: face; anchors { left: parent.left; leftMargin: 26; verticalCenter: parent.verticalCenter } size: 62; mode: root.waiting || !root.visible ? "working" : "pleased" }
         Push { id: more; pal: Theme.night; anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } text: "Another round"; icon: "rotate-ccw"; onClicked: Coach.start_mock(Coach.mock_size) }
         Column {
             anchors { left: face.right; leftMargin: 20; right: more.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
             spacing: 4
             Txt { text: root.waiting ? "Reading your answers" : "Your notes are ready"; kind: "title"; color: "#F5F2F0" }
-            Status { pal: Theme.night; busy: root.waiting > 0; color: "#BDB3AC"; text: root.waiting ? root.waiting + " of " + root.given.length + " still to read" : !root.given.length ? "You skipped every question this time." : root.given.length + (root.given.length === 1 ? " answer, " : " answers, about ") + root.average + " seconds" + (root.given.length === 1 ? "" : " each") + (root.missed ? ", " + root.missed + " skipped" : "") }
+            Status { pal: Theme.night; busy: root.waiting > 0; color: "#BDB3AC"; text: root.waiting ? (root.given.length - root.waiting) + " of " + root.given.length + " read" : !root.given.length ? "You skipped every question this time." : root.given.length + (root.given.length === 1 ? " answer, " : " answers, about ") + root.average + " seconds" + (root.given.length === 1 ? "" : " each") + (root.missed ? ", " + root.missed + " skipped" : "") }
         }
     }
     Repeater {
