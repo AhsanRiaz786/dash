@@ -281,3 +281,22 @@ def test_a_new_sensitivity_counts_at_once(make, settings):
         session.stop()
         Segmenter.set_sensitivity = original
     assert seen[-1] == 80
+
+
+def test_cancelling_shows_at_once_and_a_new_start_counts(make):
+    session, _events, _done, _source = make([], {})
+    loading = threading.Event()
+    session.warm_up = lambda: loading.wait(5)
+    session.start()
+    while session.state != "starting":
+        time.sleep(0.01)
+    stopping = threading.Thread(target=session.stop)
+    stopping.start()
+    time.sleep(0.15)
+    assert session.state == "off"  # although the files still load
+    session.warm_up = lambda: None
+    session.start()
+    loading.set()
+    stopping.join()
+    assert session.running and session.state != "off"
+    session.stop()

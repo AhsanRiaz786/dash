@@ -88,9 +88,12 @@ class Session:
     def stop(self) -> None:
         self._stop.set()
         thread, self._thread = self._thread, None
+        if self.state == "starting":  # the files finish loading by themselves, nobody waits for that
+            self._set_state("off")
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=4)
-        self._set_state("off")
+        if self._thread is None:  # otherwise it was started again in the meantime
+            self._set_state("off")
 
     def _set_state(self, state: str) -> None:
         if state != self.state:
@@ -123,6 +126,8 @@ class Session:
     def _listen(self, stop: threading.Event) -> None:
         source = None
         try:
+            if stop.is_set():
+                return
             self._set_state("starting")
             self.warm_up()
             if stop.is_set():  # stopped while the files were loading
