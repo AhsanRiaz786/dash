@@ -40,7 +40,7 @@ Item {
         spacing: 3
         Row {
             spacing: 8
-            Txt { text: root.title; kind: "strong"; wrapMode: Text.NoWrap }
+            Txt { text: root.title; kind: "strong"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
             Tag { visible: root.tag !== ""; text: root.tag; anchors.verticalCenter: parent.verticalCenter }
         }
         Txt { width: parent.width; text: root.note; kind: "small"; visible: root.note !== "" }

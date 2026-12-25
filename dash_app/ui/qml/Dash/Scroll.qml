@@ -8,8 +8,33 @@ Flickable {
     property real lead: 30
     property real most: 760
     property alias spacing: column.spacing
+    property Item following: null      // kept in view while it grows, until the person scrolls
+    readonly property real end: Math.max(0, contentHeight - height)
+
+    function glideTo(y) { glide.to = Math.max(0, Math.min(end, y)); if (Math.abs(glide.to - contentY) > 1) glide.restart() }
+    function reveal(item) { following = item; Qt.callLater(chase) }
+    function chase() {
+        if (!following) return
+        // Show the end of it, but never push its beginning off the top.
+        const y = following.mapToItem(contentItem, 0, 0).y, from = glide.running ? glide.to : contentY
+        const low = y + following.height + 24 - height
+        if (low > from) glideTo(Math.min(low, y - 16)); else if (y - 16 < from) glideTo(y - 16)
+    }
+    function meet(item) {
+        // The keyboard moved to something that is out of sight.
+        let up = item
+        while (up && up !== column) up = up.parent
+        if (!up || !root.Window.window?.keyboard) return
+        const y = item.mapToItem(contentItem, 0, 0).y
+        if (y < contentY + 12) glideTo(y - 60); else if (y + item.height > contentY + height - 12) glideTo(y + item.height + 60 - height)
+    }
+    onContentHeightChanged: if (following) Qt.callLater(chase)
+    onEndChanged: if (contentY > end && !moving && !glide.running) contentY = end
+    onDraggingChanged: if (dragging) following = null
+    Connections { target: root.Window.window; function onActiveFocusItemChanged() { const item = root.Window.window.activeFocusItem; if (item) Qt.callLater(root.meet, item) } }
+
     clip: true
-    contentHeight: column.implicitHeight + top * 2
+    contentHeight: column.implicitHeight + lead * 2
     boundsBehavior: Flickable.StopAtBounds
     flickDeceleration: 4000
     Column {
@@ -21,13 +46,9 @@ Flickable {
     WheelHandler {
         // A mouse wheel moves the page in one eased step instead of a jump.
         acceptedDevices: PointerDevice.Mouse
-        onWheel: event => {
-            const from = glide.running ? glide.to : root.contentY
-            glide.to = Math.max(0, Math.min(root.contentHeight - root.height, from - event.angleDelta.y * 1.1))
-            glide.restart()
-        }
+        onWheel: event => { root.following = null; root.glideTo((glide.running ? glide.to : root.contentY) - event.angleDelta.y * 1.1) }
     }
-    NumberAnimation { id: glide; target: root; property: "contentY"; duration: Theme.ms(220); easing.type: Easing.OutCubic }
+    NumberAnimation { id: glide; target: root; property: "contentY"; duration: Theme.ms(260); easing.type: Easing.OutCubic }
     Rectangle {
         parent: root
         readonly property real part: root.height / Math.max(root.contentHeight, 1)
@@ -35,20 +56,17 @@ Flickable {
         anchors { right: parent.right; rightMargin: 4 }
         width: 5; radius: 2.5
         height: Math.max(36, root.height * part)
-        y: 4 + (root.height - height - 8) * (root.contentY / Math.max(1, root.contentHeight - root.height))
+        y: 4 + (root.height - height - 8) * (root.contentY / Math.max(1, root.end))
         color: Theme.c.faint
-        opacity: root.moving || glide.running || grab.containsMouse || grab.pressed ? 0.6 : 0.18
+        opacity: root.moving || glide.running || grab.containsMouse || grab.pressed ? 0.7 : 0.3
         Behavior on opacity { NumberAnimation { duration: Theme.ms(260) } }
         MouseArea {
             id: grab
             property real from: 0
             anchors { fill: parent; margins: -4 }
             hoverEnabled: true
-            onPressed: event => from = event.y
-            onPositionChanged: event => {
-                if (pressed) root.contentY = Math.max(0, Math.min(root.contentHeight - root.height,
-                    root.contentY + (event.y - from) / root.height * root.contentHeight))
-            }
+            onPressed: event => { from = event.y; root.following = null }
+            onPositionChanged: event => { if (pressed) root.contentY = Math.max(0, Math.min(root.end, root.contentY + (event.y - from) / root.height * root.contentHeight)) }
         }
     }
 }

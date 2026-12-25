@@ -1,5 +1,8 @@
 module Dash
 singleton Theme 1.0 Theme.qml
+singleton Words 1.0 Words.qml
+Cards 1.0 Cards.qml
+WindowPicture 1.0 WindowPicture.qml
 AboutYou 1.0 AboutYou.qml
 Answer 1.0 Answer.qml
 Area 1.0 Area.qml
@@ -14,9 +17,11 @@ CornerPicker 1.0 CornerPicker.qml
 DocumentDrop 1.0 DocumentDrop.qml
 Empty 1.0 Empty.qml
 Field 1.0 Field.qml
+FileNotes 1.0 FileNotes.qml
 FirstTime 1.0 FirstTime.qml
 Flip 1.0 Flip.qml
 FocusRing 1.0 FocusRing.qml
+Fold 1.0 Fold.qml
 Group 1.0 Group.qml
 Hint 1.0 Hint.qml
 Icon 1.0 Icon.qml

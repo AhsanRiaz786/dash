@@ -70,6 +70,21 @@ class Driver:
         from PySide6.QtCore import QPointF
         return item.mapToScene(QPointF(item.width() / 2, item.height() / 2)).toPoint()
 
+    def bring(self, item) -> None:
+        """Scroll the page until the item can be seen, as a person would."""
+        from PySide6.QtCore import QPointF
+
+        page = item.parentItem()
+        while page and (page.property("contentY") is None or page.property("lead") is None):
+            page = page.parentItem()
+        if not page:
+            return
+        y, room = item.mapToItem(page, QPointF(0, 0)).y(), page.height()
+        if y < 0 or y + item.height() > room:
+            most = max(0, page.property("contentHeight") - room)
+            page.setProperty("contentY", max(0, min(most, page.property("contentY") + y - room / 3)))
+            self.wait(0.1)
+
     def click(self, words, window=None, kind: str = "", nth: int = 0, pause: float = 0.35) -> None:
         from PySide6.QtCore import Qt
         from PySide6.QtTest import QTest
@@ -79,6 +94,7 @@ class Driver:
             self.trouble.append(f"not found: {words}")
             print("NOT FOUND", words, flush=True)
             return
+        self.bring(item)
         point = self.centre(item)
         QTest.mouseMove(window, point)
         self.wait(0.08)
