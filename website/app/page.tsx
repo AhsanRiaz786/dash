@@ -1,13 +1,38 @@
+import { Afterwards } from '@/components/sections/Afterwards'
+import { Ask } from '@/components/sections/Ask'
+import { Close } from '@/components/sections/Close'
+import { Covers } from '@/components/sections/Covers'
+import { Film } from '@/components/sections/Film'
 import { Hero } from '@/components/sections/Hero'
+import { Price, Proof, Right } from '@/components/sections/Honest'
+import { Journey } from '@/components/sections/Journey'
 import { Promise_ } from '@/components/sections/Promise'
+import { Steps } from '@/components/sections/Steps'
 import { TryIt } from '@/components/sections/TryIt'
+import { Words } from '@/components/Rise'
+import { QUESTIONS } from '@/lib/questions'
+
+const FIRST = ['Can I use Dash in a real interview?', 'What does Dash cost?', 'What is a key, and where do I get one?', 'Is my voice sent anywhere?', 'Which apps does it work with?', 'Why does my computer warn me about the installer?']
 
 export default function Home() {
   return (
     <>
       <Hero />
+      <Film />
       <TryIt />
       <Promise_ />
+      <Covers />
+      <Steps />
+      <Journey />
+      <Afterwards />
+      <Proof />
+      <Price />
+      <Right />
+      <section className="wrap grid gap-10 pb-[clamp(76px,10vw,148px)] lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
+        <div><Words className="h-two">Questions people ask.</Words><p className="lead mt-4">Search all of them, or ask a person.</p></div>
+        <Ask all={QUESTIONS} first={FIRST} />
+      </section>
+      <Close />
     </>
   )
 }
