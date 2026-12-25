@@ -1,7 +1,7 @@
 'use client'
 import { Copy, Pin, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import { Fragment, useMemo, type ReactNode } from 'react'
+import { Fragment, useMemo, type CSSProperties, type ReactNode } from 'react'
 
 const Orb = dynamic(() => import('thinking-orbs').then(m => m.ThinkingOrb), { ssr: false, loading: () => <span className="block size-5" /> })
 const Glow = dynamic(() => import('voice-glow').then(m => m.VoiceBeam), { ssr: false, loading: () => null })
@@ -37,10 +37,10 @@ const Dash = ({ wave }: { wave?: boolean }) => <svg width="20" height="20" viewB
 const STATUS: Record<Phase, string> = { listening: 'Listening', hearing: 'Hearing a question', thinking: 'Thinking', answering: 'Answering', done: 'Answered' }
 
 /** The small window Dash opens over other apps. */
-export function Overlay({ phase, ask, heard = Infinity, answer, shown = Infinity, from, status, className = '' }: { phase: Phase; ask: string; heard?: number; answer: string; shown?: number; from?: string; status?: string; className?: string }) {
+export function Overlay({ phase, ask, heard = Infinity, answer, shown = Infinity, from, status, className = '', style }: { phase: Phase; ask: string; heard?: number; answer: string; shown?: number; from?: string; status?: string; className?: string; style?: CSSProperties }) {
   const early = phase === 'listening' || phase === 'hearing', words = ask.split(' ')
   return (
-    <div data-theme="dark" className={`relative overflow-hidden rounded-[22px] border border-line bg-[#1d1917]/96 text-[0.97rem] leading-[1.6] text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_30px_70px_-30px_rgb(0_0_0/0.8)] ${className}`}>
+    <div data-theme="dark" style={style} className={`relative overflow-hidden rounded-[22px] border border-line bg-[#1d1917]/96 text-[0.97rem] leading-[1.6] text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_30px_70px_-30px_rgb(0_0_0/0.8)] ${className}`}>
       <div className="flex h-[52px] items-center gap-2.5 pl-4 pr-3 text-soft">
         {phase === 'thinking' ? <Orb state="working" size={20} theme="dark" /> : <Dash wave={phase === 'hearing'} />}
         <span className={`flex-1 truncate text-[0.92rem] ${phase === 'thinking' ? 'shimmer' : ''}`}>{status ?? STATUS[phase]}</span>
