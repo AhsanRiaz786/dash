@@ -42,8 +42,11 @@ Item {
     Accessible.ignored: true
     layer.enabled: true
     layer.smooth: true
+    // Drawn at the size it is shown, so the round corners stay smooth on a large window.
+    layer.textureSize: Qt.size(width * sharp, height * sharp)
+    readonly property real sharp: Screen.devicePixelRatio * 1.5
     layer.effect: MultiEffect { maskEnabled: true; maskSource: shape; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
-    Item { id: shape; anchors.fill: parent; layer.enabled: true; visible: false; Rectangle { anchors.fill: parent; radius: 32; color: "black" } }
+    Item { id: shape; anchors.fill: parent; layer.enabled: true; layer.smooth: true; layer.textureSize: root.layer.textureSize; visible: false; Rectangle { anchors.fill: parent; radius: 32; color: "black" } }
 
     ShaderEffect {
         anchors.fill: parent
@@ -62,8 +65,17 @@ Item {
     Item {
         id: stage
         anchors.fill: parent
-        // Leaves and returns quietly, which hides the seam of the loop.
-        opacity: Theme.motion ? Math.min(root.ramp(0, 0.04), 1 - root.ramp(0.955, 0.995)) : 1
+    }
+    // The finished picture stays and melts into the first one, so the loop shows no seam.
+    property real before: 0
+    onTChanged: { if (before < 0.985 && t >= 0.985) ending.scheduleUpdate(); if (t < before) ending.kept = before > 0.98; before = t }
+    ShaderEffectSource {
+        id: ending
+        property bool kept: false
+        anchors.fill: parent
+        sourceItem: stage; live: false; recursive: false; textureSize: root.layer.textureSize
+        visible: kept && opacity > 0
+        opacity: 1 - root.ramp(0, 0.055)
     }
     // The bubble that says what to do now.
     Item {
@@ -73,7 +85,6 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 24
         visible: shown !== ""
-        opacity: stage.opacity
         Behavior on width { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.42; mass: 0.7 } }
         Behavior on shown { enabled: Theme.motion; SequentialAnimation { NumberAnimation { target: label; property: "opacity"; to: 0; duration: 110 } PropertyAction {} NumberAnimation { target: label; property: "opacity"; to: 1; duration: 170 } } }
         RectangularShadow { anchors.fill: parent; radius: 19; offset.y: 6; blur: 18; color: "#400D0A09" }

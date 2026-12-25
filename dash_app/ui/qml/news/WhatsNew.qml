@@ -5,7 +5,7 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneSetup.qml", title: "Set up without a terminal", text: "Paste your key and press Test. Dash keeps it in your computer's own key store." },
+        { scene: "SceneSetup.qml", title: "Set up without a terminal", text: "Paste your key and press Test. Your computer keeps it in its own key store." },
         { scene: "SceneListen.qml", title: "One press to listen", text: "Press Start listening. When Dash hears a question, the answer opens at the edge of your screen." },
         { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Questions about you are answered with your real experience." },
         { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, tap Record and answer. Dash tells you what worked and what to change." }]
