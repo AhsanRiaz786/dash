@@ -17,7 +17,7 @@ def test_defaults_then_saved_values_survive_a_restart():
 
 def test_values_are_limited_and_checked():
     settings = Settings()
-    assert settings.set("overlay.opacity", 5) == 40
+    assert settings.set("overlay.opacity", 5) == 60
     assert settings.set("question.confidence", "70") == 70
     with pytest.raises(ValueError):
         settings.set("provider", "somewhere-else")
