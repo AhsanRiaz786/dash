@@ -1,5 +1,5 @@
 'use client'
-import { Code, Cpu, Download, KeyRound, MessageCircle, type LucideIcon } from 'lucide-react'
+import { Check, Code, Cpu, Download, KeyRound, MessageCircle, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Mark } from '@/components/Mark'
@@ -11,11 +11,11 @@ import { GLIDE, useStill } from '@/lib/motion'
 import { OUT } from '@/lib/release'
 import { AUTHOR, REPO, source } from '@/lib/site'
 
-const CLAIMS: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Cpu, title: 'Speech becomes text here', text: 'A model on your own computer reads the sound. No address in sight.' },
-  { icon: KeyRound, title: 'Keys go to the system key store', text: 'Windows Credential Manager or the Mac Keychain, never a file.' },
-  { icon: MessageCircle, title: 'Dash tells the AI not to invent', text: 'These are the rules it sends with every question. Still, check every answer.' },
-  { icon: Download, title: 'One download, from one place', text: 'The speech files come from here once. Everything else goes to your provider.' },
+const CLAIMS: { icon: LucideIcon; title: string; text: string; check: string }[] = [
+  { icon: Cpu, title: 'Speech becomes text here', text: 'Your sound never goes over the internet.', check: 'Switch off your internet and let Dash listen. The words still appear, because your own computer writes them down.' },
+  { icon: KeyRound, title: 'Your computer keeps your keys', text: 'They are locked away with your other passwords.', check: 'Open Credential Manager on Windows, or Keychain Access on a Mac, and look for Dash. Your key is there, and in no file of ours.' },
+  { icon: MessageCircle, title: 'Dash tells the AI not to invent', text: 'It sends rules with every question. Still, check every answer.', check: 'Ask about a job you never had. The rule in the last line says what Dash asks of the AI every time.' },
+  { icon: Download, title: 'One download, from one place', text: 'After that, Dash talks only to the AI you chose.', check: 'The speech files come from this one address, once. Settings, Privacy in the app lists what goes where.' },
 ]
 
 /** The lines of the app that keep each promise, read from its code when this page was built. */
@@ -24,8 +24,8 @@ export function Proof({ code }: { code: Excerpt[] }) {
   return (
     <section className="band wrap">
       <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1fr_0.8fr]">
-        <Words>No reviews yet. Read the code.</Words>
-        <Rise className="lead">Dash is new, and we won&rsquo;t make up quotes. These are the lines that keep our promises, copied from the app itself.</Rise>
+        <Words>No reviews yet. Check us instead.</Words>
+        <Rise className="lead">Dash is new, and we won&rsquo;t make up quotes. Here are four promises, how to check each one, and the lines in the app that keep it.</Rise>
       </div>
       <Rise className="mt-11 grid gap-4 lg:grid-cols-[0.8fr_1.2fr] lg:gap-6">
         <div role="tablist" aria-label="Promises" aria-orientation="vertical" onKeyDown={onKeyDown} className="grid content-start gap-1">
@@ -41,7 +41,8 @@ export function Proof({ code }: { code: Excerpt[] }) {
           })}
         </div>
         <div id="lines" role="tabpanel" aria-label={CLAIMS[Number(at)].title} data-theme="dark" className="flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-line bg-[#17120f] text-ink">
-          <p className="flex items-center gap-2.5 border-b border-line px-5 py-3.5 font-mono text-[0.8rem] text-soft"><Code size={15} className="shrink-0 text-warm" /><span className="truncate">{shown.file}</span></p>
+          <div key={`check-${at}`} className="appear flex gap-4 border-b border-line px-5 py-6 sm:px-7"><Check size={20} strokeWidth={2.6} className="mt-1 shrink-0 text-warm" /><p className="text-[1.08rem] leading-relaxed">{CLAIMS[Number(at)].check}</p></div>
+          <p className="flex items-center gap-2.5 border-b border-line px-5 py-3.5 font-mono text-[0.8rem] text-soft"><Code size={15} className="shrink-0 text-warm" /><span className="truncate">{shown.file}</span><span className="ml-auto shrink-0 font-sans text-faint max-sm:hidden">The lines that do it</span></p>
           <pre key={at} tabIndex={0} aria-label={`Code from ${shown.file}`} className="grow overflow-x-auto py-4 font-mono text-[0.78rem] leading-[1.75] sm:text-[0.84rem]">{shown.lines.map((line, i) => <code key={i} className="appear flex pr-5" style={{ '--i': Math.min(i, 12) } as React.CSSProperties}><span aria-hidden className="w-14 shrink-0 select-none pr-4 text-right text-faint/70">{shown.start + i}</span><span className={line.trim().startsWith('#') || line.trim().startsWith('"""') ? 'text-warm-ink' : ''}>{line || ' '}</span></code>)}</pre>
           {OUT && <a href={source(shown.file)} target="_blank" rel="noreferrer" className="border-t border-line px-5 py-3 text-[0.9rem] text-soft transition-colors hover:text-ink">Open the whole file</a>}
         </div>

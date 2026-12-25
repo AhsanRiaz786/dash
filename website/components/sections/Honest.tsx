@@ -60,7 +60,7 @@ function Printed() {
     <div className="mx-auto w-full max-w-[430px]">
       <div aria-hidden className="relative z-10 h-4 rounded-full bg-graphite shadow-[inset_0_2px_3px_rgb(0_0_0/0.5),inset_0_-1px_0_rgb(255_255_255/0.12)]" />
       <div className="-mt-2 overflow-hidden px-4 pb-2"><div ref={paper}>
-        <Receipt title="What Dash costs" total={{ label: 'To us', value: '$0' }} rows={[{ label: 'The app', note: 'Windows and macOS', value: '$0' }, { label: 'Updates', note: 'Every one', value: '$0' }, { label: 'Speech to text', note: 'On your computer', value: '$0' }, { label: 'Answers', note: 'Groq and Gemini have a free plan with limits', value: '$0 on it' }]} />
+        <Receipt title="What Dash costs" total={{ label: 'You pay us', value: '$0' }} rows={[{ label: 'The app', note: 'Windows and macOS', value: '$0' }, { label: 'Updates', note: 'Every one', value: '$0' }, { label: 'Speech to text', note: 'On your computer', value: '$0' }, { label: 'Answers', note: 'On the free plan of Groq or Google, within its limits', value: '$0' }]} />
       </div></div>
     </div>
   )
@@ -71,9 +71,9 @@ export const Price = () => (
     <div className="band wrap grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
       <div>
         <Words>Free, and it stays free.</Words>
-        <Rise className="lead mt-5 max-w-xl">Dash is open source under the MIT licence. There is no trial and nothing to cancel. If your provider charges for answers, you pay them, not us.</Rise>
+        <Rise className="lead mt-5 max-w-xl">There is no trial, no paid version and nothing to cancel. The licence (MIT) lets anyone use, copy and change Dash, so it cannot become paid later.</Rise>
         <Rise as="ul" className="mt-7 grid gap-3">
-          {['Everything is included, there is no paid version', 'No Dash account. For answers you need a free Groq or Google account', 'Or Ollama on your own computer, with no account at all'].map(text => <li key={text} className="flex gap-3"><Check size={18} strokeWidth={2.6} className="mt-1 shrink-0 text-brand" />{text}</li>)}
+          {['Dash has no AI of its own, so it uses the one you choose', 'Groq and Google are AI companies. A free account with one is enough', 'Or Ollama, an AI that runs on your own computer, with no account'].map(text => <li key={text} className="flex gap-3"><Check size={18} strokeWidth={2.6} className="mt-1 shrink-0 text-brand" />{text}</li>)}
         </Rise>
         <Rise className="mt-9"><Main /></Rise>
       </div>

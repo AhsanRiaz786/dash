@@ -18,8 +18,8 @@ export function TryIt() {
   const one = ASKS.find(a => a.id === id)!, text = (to = one, how = style, use = notes) => (!use && to.without ? to.without : to.answers)[how]
   const turn = useTurn(one.ask, text()), busy = turn.phase !== 'done'
   const stage = useRef<HTMLDivElement>(null)
-  // Below the fold on a phone, so the page brings the answer into view.
-  const look = () => { const box = stage.current?.getBoundingClientRect(); if (box && box.top > innerHeight * 0.55) stage.current!.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' }) }
+  // On a phone the answer is below the questions, so the page brings it into view.
+  const look = () => { const box = stage.current?.getBoundingClientRect(); if (box && box.bottom > innerHeight && innerWidth < 1024) stage.current!.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' }) }
   const pick = (next: string) => { const to = ASKS.find(a => a.id === next)!; setId(next); turn.play(to.ask, text(to)); look() }
   const { onKeyDown, keep } = useArrows(ASKS.map(a => a.id), id, pick)
   return (
@@ -55,7 +55,7 @@ export function TryIt() {
           <Overlay phase={turn.phase} ask={one.ask} heard={turn.heard} answer={text()} shown={turn.shown} from={notes ? one.notes : undefined} className="ml-auto w-full max-w-[470px]" />
           <div className="flex items-center justify-between gap-4">
             <p className="text-[0.9rem] text-faint">The answer window opens over the app you are in.</p>
-            {busy ? <Button icon={Square} onClick={turn.stop}>Skip to the end</Button> : <Button kind="main" icon={Play} onClick={() => turn.play()}>Play it</Button>}
+            {busy ? <Button icon={Square} onClick={turn.stop}>Skip to the end</Button> : <Button kind="main" icon={Play} onClick={() => turn.play()}>Play this question</Button>}
           </div>
         </div>
       </Rise>

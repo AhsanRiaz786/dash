@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { GLIDE, useMedia, useStill } from '@/lib/motion'
 
 const STEPS: { id: string; title: string; text: string; shot: ShotName; alt: string }[] = [
-  { id: 'answers', title: 'Choose who answers', text: 'Groq, Gemini, Ollama or your own provider. Paste a key once and Dash tests it.', shot: 'step-key', alt: 'Choosing a provider and testing a key' },
+  { id: 'answers', title: 'Choose who answers', text: 'Dash uses the AI of Groq, Google or another company. It shows you how to get a key, and tests it.', shot: 'step-key', alt: 'Choosing a provider and testing a key' },
   { id: 'sound', title: 'Choose what it hears', text: 'The sound of your computer, or a microphone. A line of light moves when it works.', shot: 'step-sound', alt: 'Choosing computer sound and checking it' },
   { id: 'about', title: 'Tell it about you', text: 'Your résumé, notes or a job description. The files stay on your computer.', shot: 'step-notes', alt: 'Adding a résumé and a few lines about yourself' },
   { id: 'controls', title: 'Learn three shortcuts', text: 'Listen, ask, hide. They work in any app, and you can change each one.', shot: 'step-controls', alt: 'Where answers appear, and three shortcuts to know' },
@@ -21,7 +21,7 @@ export function Steps() {
     <section className="border-t border-line bg-sunk/60">
       <div className="band wrap">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div><Words>Ready in five short steps.</Words><Rise className="lead mt-4 max-w-xl">No terminal and no settings files. The app walks you through it.</Rise></div>
+          <div><Words>Ready in five short steps.</Words><Rise className="lead mt-4 max-w-xl">No commands to type. The app shows you each step.</Rise></div>
           <Rise><Button href="/setup/" next>Read the setup guide</Button></Rise>
         </div>
         <div className="mt-12 grid items-start gap-8 lg:grid-cols-[0.8fr_1.35fr] lg:gap-14">
