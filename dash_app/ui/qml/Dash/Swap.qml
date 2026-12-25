@@ -30,11 +30,17 @@ Item {
     Loader { id: two; width: parent.width; height: parent.height; enabled: root.now === two }
     SequentialAnimation {
         id: change
-        onStarted: { root.now.y = 8 }
+        onStarted: { root.now.y = 8; root.now.opacity = 0 }
         ParallelAnimation {
-            NumberAnimation { target: root.old; property: "opacity"; from: 1; to: 0; duration: 130; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root.now; property: "opacity"; from: 0; to: 1; duration: 150; easing.type: Easing.OutQuad }
-            NumberAnimation { target: root.now; property: "y"; from: 8; to: 0; duration: 260; easing.type: Easing.OutCubic }
+            // The old page is gone before the new one shows, so two pages are never read through each other.
+            NumberAnimation { target: root.old; property: "opacity"; from: 1; to: 0; duration: 70; easing.type: Easing.OutQuad }
+            SequentialAnimation {
+                PauseAnimation { duration: 60 }
+                ParallelAnimation {
+                    NumberAnimation { target: root.now; property: "opacity"; from: 0; to: 1; duration: 150; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: root.now; property: "y"; from: 8; to: 0; duration: 260; easing.type: Easing.OutCubic }
+                }
+            }
         }
         ScriptAction { script: root.old.source = "" }
     }

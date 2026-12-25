@@ -51,7 +51,7 @@ Item {
         anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 15 }
         width: 20; height: 20; radius: 10
         color: root.chosen ? Theme.c.brand : "transparent"
-        border { width: root.chosen || root.runs ? 0 : 1.5; color: Theme.c.line }
+        border { width: root.chosen || root.runs ? 0 : 1.5; color: Theme.c.faint }
         Icon { anchors.centerIn: parent; visible: root.runs && !root.chosen; name: "play"; size: 16; color: Theme.c.brand; scale: mouse.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: Theme.ms(240); easing.type: Easing.OutBack } } }
         Icon {
             anchors.centerIn: parent

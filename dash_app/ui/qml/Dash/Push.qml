@@ -10,6 +10,7 @@ Item {
     property string kind: "plain"
     property bool next: false
     property bool busy: false
+    property string wait: ""          // the words while it is busy; the button keeps its width
     property bool small: false
     property var pal: Theme.c
     property alias hovered: mouse.containsMouse
@@ -18,11 +19,13 @@ Item {
     signal clicked()
 
     readonly property var fills: ({ main: pal.brand, warm: pal.warm, bad: pal.badTint, plain: pal.raised, ghost: "transparent" })
-    readonly property color ink: kind === "main" ? pal.overBrand : kind === "warm" ? "#2B1204" : kind === "bad" ? pal.bad : pal.ink
+    readonly property color ink: off ? pal.faint : kind === "main" ? pal.overBrand : kind === "warm" ? "#2B1204" : kind === "bad" ? pal.bad : pal.ink
 
-    implicitWidth: row.implicitWidth + (small ? 24 : 34)
+    readonly property bool off: !enabled && kind !== "ghost"
+    implicitWidth: row.implicitWidth + (small ? 24 : 34) + (busy && wait ? Math.max(0, full.advanceWidth - label.implicitWidth) : 0)
+    TextMetrics { id: full; text: root.text; font: label.font }
     implicitHeight: small ? 32 : 40
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled || off ? 1 : 0.6
     activeFocusOnTab: true
     scale: down ? 0.965 : 1
     Behavior on scale {
@@ -49,8 +52,8 @@ Item {
         id: face
         anchors.fill: parent
         radius: 11
-        color: root.fills[root.kind]
-        border.width: root.kind === "plain" ? 1 : 0
+        color: root.off ? root.pal.sunk : root.fills[root.kind]
+        border.width: root.kind === "plain" || root.off ? 1 : 0
         border.color: root.pal.line
         Rectangle {
             anchors.fill: parent
@@ -60,7 +63,7 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
         }
         Rectangle {
-            visible: root.kind === "main" || root.kind === "warm" || root.kind === "plain"
+            visible: !root.off && (root.kind === "main" || root.kind === "warm" || root.kind === "plain")
             x: 10; y: 1; width: parent.width - 20; height: 1
             color: root.kind === "plain" ? root.pal.topLight : "#FFFFFF"
             opacity: root.kind === "plain" ? 0.9 : 0.28
@@ -85,7 +88,8 @@ Item {
             Working { anchors.centerIn: parent; visible: root.busy; color: root.ink }
         }
         Txt {
-            text: root.text; kind: "strong"; color: root.ink; wrapMode: Text.NoWrap
+            id: label
+            text: root.busy && root.wait ? root.wait : root.text; kind: "strong"; color: root.ink; wrapMode: Text.NoWrap
             font.pixelSize: root.small ? 13 : 14
             anchors.verticalCenter: parent.verticalCenter
         }

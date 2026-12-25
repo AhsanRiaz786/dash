@@ -11,7 +11,7 @@ Panel {
         Area { id: words; width: parent.width; enabled: !Coach.making; name: "Job description or questions"; placeholder: "For example: We are looking for a shop manager who can lead a team of six and plan the week."; Component.onCompleted: text = Prefs.v.profile_goal }
         Row {
             spacing: 9
-            Push { text: Coach.making ? "Writing questions" : "Write questions from this"; icon: "pencil"; kind: "main"; busy: Coach.making; enabled: words.text.trim() !== "" && Accounts.ready; onClicked: Coach.make_own(words.text) }
+            Push { text: "Write questions from this"; wait: "Writing questions"; icon: "pencil"; kind: "main"; busy: Coach.making; enabled: words.text.trim() !== "" && Accounts.ready; onClicked: Coach.make_own(words.text) }
             Push { text: "Add each line as a question"; icon: "list"; enabled: words.text.trim() !== "" && !Coach.making; onClicked: { const n = Coach.add_own(words.text); Window.window.say(n ? n + (n === 1 ? " question added" : " questions added") : Coach.own.length >= 200 ? "Your list is full. Remove some first." : "Those are already in your list", n ? "check" : "info"); if (n) { Coach.pick("Yours"); root.added() } } }
         }
         Txt { visible: !Accounts.ready; width: parent.width; kind: "small"; text: "Dash needs a provider to write questions. Choose one in Settings, Keys. You can add your own lines now." }

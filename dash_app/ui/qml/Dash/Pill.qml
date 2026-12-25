@@ -21,7 +21,7 @@ Item {
     FocusRing { target: root; radius: 20 }
     Rectangle {
         anchors.fill: parent
-        radius: 17
+        radius: height / 2
         color: root.chosen ? Theme.c.brand : mouse.containsMouse ? Theme.c.raised : Theme.c.panel
         border { width: root.chosen ? 0 : 1; color: mouse.containsMouse ? Theme.c.faint : Theme.c.line }
         Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
