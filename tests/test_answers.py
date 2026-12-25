@@ -78,7 +78,7 @@ def test_can_be_cancelled(settings):
 
 def test_request_shapes_match_each_model(provider):
     import mock_provider
-    picture = image("image/png", "QUJD", about="", history=[], length="short")
+    picture = image("image/png", "QUJD", history=[], length="short")
     for name, path, model in (("groq", "/openai/v1", "openai/gpt-oss-120b"),
                               ("groq", "/openai/v1", "qwen/qwen3.8-27b"),
                               ("gemini", "/v1beta", "gemini-3.8-flash")):
@@ -139,3 +139,20 @@ def test_the_goal_reaches_answers_and_feedback():
     assert "Backend role" in question("What is TCP?", personal=False, goal="Backend role", **common)[0].text
     assert "preparing for" not in question("What is TCP?", personal=False, **common)[0].text
     assert "Backend role" in practice("q", "a", "Backend role")[0].text
+
+
+def test_ollama_never_hands_a_question_to_someone_else(settings):
+    keys.put("groq", "mock-good-key")
+    settings.update({"provider": "ollama", "ollama.url": "http://127.0.0.1:9"})
+    with pytest.raises(AnswerError) as problem:
+        Answerer(settings).ask([Message("user", "Hello")], "voice", lambda _text: None)
+    assert problem.value.message == "Ollama is not running."
+
+
+def test_a_web_page_and_an_odd_key_are_explained(provider):
+    with pytest.raises(AnswerError) as problem:
+        providers.models("other", f"{provider}/page")
+    assert problem.value.kind == "address"
+    with pytest.raises(AnswerError) as problem:
+        providers.models("groq", f"{provider}/openai/v1", "mock-good\nkey")
+    assert problem.value.kind == "bad_key"

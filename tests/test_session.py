@@ -62,7 +62,7 @@ def make(settings, monkeypatch):
         source = Script(len(lines), error)
         session.make_source = lambda *_: source
         session.warm_up = lambda: None
-        session._question = lambda text, personal: [
+        session._question = lambda text, personal, _after=None: [
             session_module.prompts.Message("system", ""), session_module.prompts.Message("user", text)]
         session.transcriber.text = lambda audio, _s: lines[int(round(audio.max() * 10)) - 1]
         session._classifier = type("C", (), {
@@ -182,3 +182,78 @@ def test_loudness_and_tidying():
     assert tidy("  what is a mute ex ") == "what is a mutex"
     assert tidy("Tell me some more about caching") == "Tell me some more about caching"
     assert tidy("Thanks for watching!") == tidy("um okay") == tidy("go on " * 9) == ""
+
+
+def test_a_quiet_input_is_mentioned_until_something_is_heard(make, monkeypatch):
+    monkeypatch.setattr(session_module, "_QUIET_SECONDS", 0.3)
+    session, events, _done, _ = make([], {})
+    session.start()
+    deadline = time.monotonic() + 4
+    while ("silent", True) not in events and time.monotonic() < deadline:
+        time.sleep(0.02)
+    session._receive(np.ones(BLOCK, np.float32))
+    while ("silent", False) not in events and time.monotonic() < deadline:
+        time.sleep(0.02)
+    session.stop()
+    assert [value for name, value in events if name == "silent"] == [True, False]
+
+
+def test_stopping_while_the_files_load_never_listens(make):
+    session, events, _done, source = make([], {})
+    loading, go_on = threading.Event(), threading.Event()
+    session.warm_up = lambda: (loading.set(), go_on.wait(3))
+    session.start()
+    assert loading.wait(3)
+    listener = session._thread
+    stopper = threading.Thread(target=session.stop)
+    stopper.start()
+    time.sleep(0.05)
+    go_on.set()
+    stopper.join(5)
+    listener.join(5)
+    assert session.state == "off" and ("state", "listening") not in events
+
+
+def test_only_the_answer_that_is_stopped_stops(make):
+    keys.put("groq", "mock-slow-key")
+    session, events, done, _ = make([], {})
+    started = time.monotonic()
+    session.ask("First?")
+    session.ask("Second?")
+    session.cancel_answer(1)
+    assert ("cancelled", 1) in events and time.monotonic() - started < 1  # without waiting
+    assert done.wait(12)
+    assert [value["id"] for name, value in events if name == "answered"] == [2]
+    assert [entry.question for entry in session.history.find()] == ["Second?"]
+
+
+def test_starting_fresh_lasts_after_a_restart(make, settings):
+    session, _events, done, _ = make([], {})
+    session.ask("What is TCP?")
+    assert done.wait(6)
+    resumed = Session(settings, Library(None), session.history, None, lambda *_: None)
+    assert len(resumed.memory) == 1
+    session.start_fresh()
+    again = Session(settings, Library(None), session.history, None, lambda *_: None)
+    assert len(session.memory) == len(again.memory) == 0 and len(session.history.find()) == 1
+
+
+def test_about_you_goes_only_with_questions_about_you(settings):
+    settings.set("profile.about", "I keep bees.")
+    session = Session(settings, Library(None), History(), None, lambda *_: None)
+
+    def sent(text):
+        return "bees" in session._question(text, None)[0].text
+
+    assert sent("Tell me about yourself.") and sent("What is your biggest weakness?")
+    assert not sent("What is a hash table?") and not sent("How would you sort a list?")
+
+
+def test_a_follow_up_is_about_the_answer_that_shows(settings):
+    session = Session(settings, Library(None), History(), None, lambda *_: None)
+    session.memory.add("Old question", "Old answer")
+    session.memory.add("New question", "New answer")
+    asked = session._question("Make it shorter", None, ("Old question", "Old answer"))
+    assert [m.text for m in asked][-3:-1] == ["Old question", "Old answer"]
+    session.memory.forget("New answer")
+    assert "New answer" not in [m.text for m in session._question("And now?", None)]

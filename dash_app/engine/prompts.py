@@ -105,10 +105,9 @@ def selection(text: str, *, about: str, history: Sequence[Message], length: str)
             Message("user", f"The selected text:\n\n{text}")]
 
 
-def image(mime: str, data: str, *, about: str, history: Sequence[Message],
-          length: str) -> List[Message]:
+def image(mime: str, data: str, *, history: Sequence[Message], length: str) -> List[Message]:
     """A picture of the screen, or of part of it."""
-    return [Message("system", _screen_system(about, length)), *history,
+    return [Message("system", _screen_system("", length)), *history,
             Message("user", "Answer the question in this screenshot.", (mime, data))]
 
 

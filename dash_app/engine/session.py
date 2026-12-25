@@ -11,9 +11,10 @@ Everything the interface needs to know arrives through one callback, `emit`.
 from __future__ import annotations
 
 import queue
+import re
 import threading
 import time
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -21,7 +22,7 @@ from dash_app.core import log
 from dash_app.core.settings import Settings
 from dash_app.engine import prompts, sources
 from dash_app.engine.answers import Answerer
-from dash_app.engine.catalog import needed
+from dash_app.engine.catalog import UNDERSTANDING, needed
 from dash_app.engine.embed import Embedder
 from dash_app.engine.errors import AnswerError
 from dash_app.engine.history import History, Memory
@@ -33,6 +34,12 @@ from dash_app.engine.transcribe import Transcriber
 
 _log = log.get("session")
 _SILENCE = np.zeros(BLOCK, np.float32)
+_QUIET_SECONDS, _AUDIBLE = 8, 0.2  # when to mention that nothing is coming in
+# Only for typed questions before the question model is on this computer.
+_ABOUT_YOU = re.compile(
+    r"\b(yourself|have you|did you|are you|do you|would you say|(tell|describe|give) .*\btime|"
+    r"your (\w+ )?(experience|background|strength|weakness|project|role|job|team|career|goal|resume|cv))",
+    re.IGNORECASE)
 Emit = Callable[[str, Any], None]
 
 
@@ -45,15 +52,17 @@ class Session:
         self.answerer = Answerer(settings)
         self.memory = Memory(settings.get("memory.turns"), settings.get("memory.images"))
         if settings.get("memory.resume") and settings.get("history.save"):
-            self.memory.resume(history, settings.get("memory.resume_minutes"))
+            self.memory.resume(history, settings.get("memory.resume_minutes"),
+                               settings.get("memory.since"))
         self.transcriber = Transcriber()
         self._embedder = embedder
         self._classifier: Optional[QuestionClassifier] = None
+        self._sorting = threading.Lock()
         self._emit = emit
         self._blocks: "queue.Queue[np.ndarray]" = queue.Queue(maxsize=2000)
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
-        self._answer_cancel = threading.Event()
+        self._running: Dict[int, threading.Event] = {}  # answers on their way
         self._answer_lock = threading.Lock()
         self._number = 0
         self.state = "off"
@@ -92,9 +101,15 @@ class Session:
             raise AnswerError("no_models", "The speech files are not on this computer yet.",
                               "Download them in Settings, Listening.")
         self.transcriber.load(model)
-        self._embedder.load()
-        if self._classifier is None:
-            self._classifier = QuestionClassifier(self._embedder)
+        self._sorter()
+
+    def _sorter(self) -> Optional[QuestionClassifier]:
+        """What tells questions apart, loaded on first use. None before its files are here."""
+        with self._sorting:
+            if self._classifier is None and UNDERSTANDING.ready:
+                self._embedder.load()
+                self._classifier = QuestionClassifier(self._embedder)
+            return self._classifier
 
     def _receive(self, block: np.ndarray) -> None:
         try:
@@ -107,8 +122,12 @@ class Session:
         try:
             self._set_state("starting")
             self.warm_up()
+            if stop.is_set():  # stopped while the files were loading
+                return
             source = self._open()
             segmenter = Segmenter(Detector(), self.settings.get("audio.sensitivity"))
+            if stop.is_set():
+                return
             self._set_state("listening")
             self._loop(stop, source, segmenter)
         except (sources.AudioError, AnswerError) as problem:
@@ -136,13 +155,19 @@ class Session:
     def _loop(self, stop: threading.Event, source: sources.Source, segmenter: Segmenter) -> None:
         parts: List[str] = []
         quiet_since = time.monotonic()
-        checked = time.monotonic()
+        checked = started = time.monotonic()
+        audible = hinted = False
         while not stop.is_set():
             try:
                 blocks = [self._blocks.get(timeout=0.1)]
             except queue.Empty:
                 blocks = [_SILENCE] * 3  # Windows sends nothing at all while nothing plays
-            self._emit("level", loudness(blocks[0]))
+            level = loudness(blocks[0])
+            self._emit("level", level)
+            audible = audible or level > _AUDIBLE
+            if hinted == audible and (audible or time.monotonic() - started > _QUIET_SECONDS):
+                hinted = not audible
+                self._emit("silent", hinted)
             was_speaking = segmenter.speaking
             audio = None
             for block in blocks:
@@ -187,27 +212,32 @@ class Session:
         else:
             self.ask(text, personal=kind == PERSONAL)
 
-    def ask(self, text: str, personal: Optional[bool] = None, source: str = "voice") -> None:
-        """Answer a question in the background."""
-        self._run(source, text, lambda: self._question(text, personal))
+    def ask(self, text: str, personal: Optional[bool] = None, source: str = "voice",
+            after: Optional[Tuple[str, str]] = None) -> None:
+        """Answer in the background. `after` is the question and answer this one follows up on."""
+        self._run(source, text, lambda: self._question(text, personal, after))
 
     def ask_selection(self, text: str) -> None:
         get = self.settings.get
         self._run("text", text, lambda: prompts.selection(
-            text, about=get("profile.about"), history=self.memory.messages(),
-            length=get("answer.length")))
+            text, about=get("profile.about") if self._about_the_person(text) else "",
+            history=self.memory.messages(), length=get("answer.length")))
 
     def ask_image(self, mime: str, data: str) -> None:
-        get = self.settings.get
         self._run("screen", "Screenshot", lambda: prompts.image(
-            mime, data, about=get("profile.about"), history=self.memory.messages(images=True),
-            length=get("answer.length")), picture=(mime, data))
+            mime, data, history=self.memory.messages(images=True),
+            length=self.settings.get("answer.length")), picture=(mime, data))
 
-    def _question(self, text: str, personal: Optional[bool]) -> list:
+    def _about_the_person(self, text: str) -> bool:
+        sorter = self._sorter()
+        return sorter.classify(text[:600])[0] == PERSONAL if sorter \
+            else bool(_ABOUT_YOU.search(text[:600]))
+
+    def _question(self, text: str, personal: Optional[bool],
+                  after: Optional[Tuple[str, str]] = None) -> list:
         get = self.settings.get
         if personal is None:
-            personal = (self._classifier is not None
-                        and self._classifier.classify(text)[0] == PERSONAL)
+            personal = self._about_the_person(text)
         passages: List[str] = []
         if get("documents.use"):
             count = get("documents.passages")
@@ -215,17 +245,30 @@ class Session:
                 else self.library.search(text, count)
         return prompts.question(
             text, personal=personal, passages=passages, about=get("profile.about"),
-            goal=get("profile.goal"), history=self.memory.messages(), style=get("answer.style"), length=get("answer.length"))
+            goal=get("profile.goal"), history=self.memory.messages(last=after),
+            style=get("answer.style"), length=get("answer.length"))
 
-    def cancel_answer(self) -> None:
-        self._answer_cancel.set()
+    def cancel_answer(self, number: Optional[int] = None) -> None:
+        """Stop one answer, or all of them. The interface hears at once, whatever the network does."""
+        with self._answer_lock:
+            wanted = list(self._running) if number is None else [number]
+            stopped = [(one, self._running.pop(one)) for one in wanted if one in self._running]
+        for one, cancel in stopped:
+            cancel.set()
+            self._emit("cancelled", one)
+
+    def start_fresh(self) -> None:
+        """Forget the conversation, also after a restart. Saved history stays."""
+        self.cancel_answer()
+        self.memory.clear()
+        self.settings.set("memory.since", time.time())
 
     def _run(self, source: str, question: str, build: Callable[[], list],
              picture: Optional[tuple] = None) -> None:
         with self._answer_lock:
             self._number += 1
             number = self._number
-            cancel = self._answer_cancel = threading.Event()
+            cancel = self._running[number] = threading.Event()
         self._emit("asked", {"id": number, "question": question, "source": source})
         threading.Thread(target=self._answer, name=f"answer-{number}", daemon=True,
                          args=(number, source, question, build, picture, cancel)).start()
@@ -233,20 +276,24 @@ class Session:
     def _answer(self, number: int, source: str, question: str, build: Callable[[], list],
                 picture: Optional[tuple], cancel: threading.Event) -> None:
         purpose = {"screen": "image", "typed": "voice"}.get(source, source)
+
+        def show(text: str) -> None:
+            if not cancel.is_set():
+                self._emit("partial", {"id": number, "text": text})
+
+        answer = problem = None
         try:
-            answer = self.answerer.ask(
-                build(), purpose,
-                lambda text: self._emit("partial", {"id": number, "text": text}), cancel)
-        except AnswerError as problem:
-            self._emit("failed", {"id": number, "problem": problem})
-            return
+            answer = self.answerer.ask(build(), purpose, show, cancel)
+        except AnswerError as error:
+            problem = error
         except Exception:
             _log.exception("Answer failed")
-            self._emit("failed", {"id": number, "problem": AnswerError(
-                "fault", "Something went wrong while answering.", "Ask again.")})
-            return
-        if cancel.is_set() or not answer.text:
-            self._emit("cancelled", number)
+            problem = AnswerError("fault", "Something went wrong while answering.", "Ask again.")
+        with self._answer_lock:
+            if self._running.pop(number, None) is None:
+                return  # stopped, and the interface already knows
+        if problem is not None:
+            self._emit("failed", {"id": number, "problem": problem})
             return
         if picture:
             self.memory.add_image(*picture, answer.text)

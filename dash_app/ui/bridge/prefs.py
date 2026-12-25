@@ -89,7 +89,7 @@ class Keys(Bridge):
     def ready(self) -> bool:
         """True when Dash has a way to answer."""
         first = self._settings.get("provider")
-        return first == "ollama" or (first == "other" and bool(self._settings.get("other.model"))) \
+        return (first == "ollama" and self._settings.get("ollama.works")) or (first == "other" and bool(self._settings.get("other.model"))) \
             or any(self._hints.get(name) for name in ("groq", "groq_backup", "gemini"))
 
     @Slot(str, str)
@@ -111,6 +111,8 @@ class Keys(Bridge):
         def worked(found: list) -> None:
             self._testing = ""
             self._models[provider] = found
+            if provider == "ollama":
+                self._settings.set("ollama.works", True)
             if provider == "other" and found and self._settings.get("other.model") not in found:
                 self._settings.set("other.model", found[0])
             self._refresh()
@@ -118,6 +120,8 @@ class Keys(Bridge):
 
         def failed(error: Exception) -> None:
             self._testing = ""
+            if provider == "ollama":
+                self._settings.set("ollama.works", False)
             self.changed.emit()
             self.tested.emit(name, False, problem(error))
 

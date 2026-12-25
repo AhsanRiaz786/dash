@@ -59,6 +59,7 @@ _ANSWERS = [
     Setting("gemini.url", "https://generativelanguage.googleapis.com/v1beta"),
     Setting("ollama.model", "llama3.2:3b", "OLLAMA_MODEL"),
     Setting("ollama.url", "http://localhost:11434", "OLLAMA_URL"),
+    Setting("ollama.works", False),  # it answered when Dash last checked
     # Anything that speaks the OpenAI chat format: OpenAI, OpenRouter, LM Studio and so on.
     Setting("other.model", ""),
     Setting("other.url", "https://api.openai.com/v1"),
@@ -109,7 +110,9 @@ _PRIVACY = [
     Setting("memory.images", 3, "IMAGE_CONTEXT_MAX", low=0, high=6),
     Setting("memory.resume", True, "MEMORY_PERSIST"),
     Setting("memory.resume_minutes", 120, "MEMORY_SESSION_TTL_MINUTES", low=5, high=1440),
+    Setting("memory.since", 0.0),    # nothing before this moment is picked up again
     Setting("history.save", True, "QUESTION_LOG"),
+    Setting("practice.topic", "About you"),
 ]
 
 HOTKEYS = {
@@ -147,4 +150,5 @@ BY_KEY = {setting.key: setting for setting in ALL}
 BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 
 # "Reset settings" leaves these alone: they describe the person, not a preference.
-KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal")
+KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "memory.since",
+                 "ollama.works")

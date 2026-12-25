@@ -48,6 +48,7 @@ class Live(Bridge):
         self._index = -1
         self._level, self._source, self._heard, self._waiting = 0.0, "", "", ""
         self._problem: Any = None
+        self._silent = False
         self._draw = QTimer(self, interval=40, singleShot=True)
         self._draw.timeout.connect(self.turn_changed)
 
@@ -56,6 +57,7 @@ class Live(Bridge):
         self.later(lambda _v: getattr(self, f"_on_{name}")(value))
 
     def _on_state(self, _state: str) -> None:
+        self._silent = False
         if _state == "off":
             self._level, self._heard = 0.0, ""
             self.level_changed.emit()
@@ -68,6 +70,10 @@ class Live(Bridge):
         # Rises at once and falls gently, so the bars look like a voice.
         self._level = max(level, self._level * 0.82) if level < self._level else level
         self.level_changed.emit()
+
+    def _on_silent(self, silent: bool) -> None:
+        self._silent = silent
+        self.state_changed.emit()
 
     def _on_source(self, label: str) -> None:
         self._source = label
@@ -138,6 +144,11 @@ class Live(Bridge):
     def source(self) -> str:
         return self._source
 
+    @Property(bool, notify=state_changed)
+    def silent(self) -> bool:
+        """Dash has listened for a while and nothing at all came in."""
+        return self._silent
+
     @Property(float, notify=level_changed)
     def level(self) -> float:
         return self._level
@@ -187,10 +198,18 @@ class Live(Bridge):
     def stop(self) -> None:
         self.run(self._session.stop)
 
+    def restart(self) -> None:
+        """Listen again with changed settings."""
+        self.run(self._session.stop, lambda _v: self._session.start())
+
     @Slot(str)
     def ask(self, text: str) -> None:
+        """A typed question. It follows up on the answer that is showing."""
+        turn = self.turn
+        after = (turn["question"], turn["text"]) if turn and turn["status"] == "done" \
+            and turn["source"] != "screen" else None
         if text.strip():
-            self._session.ask(text.strip(), source="typed")
+            self._session.ask(text.strip(), source="typed", after=after)
 
     @Slot()
     def ask_waiting(self) -> None:
@@ -223,7 +242,9 @@ class Live(Bridge):
 
     @Slot()
     def cancel(self) -> None:
-        self._session.cancel_answer()
+        """Stop the answer that is showing."""
+        if self.turn:
+            self._session.cancel_answer(self.turn["id"])
 
     @Slot(int)
     def move(self, step: int) -> None:
@@ -234,9 +255,8 @@ class Live(Bridge):
 
     @Slot()
     def clear(self) -> None:
-        """Forget the conversation and empty the overlay. Saved history stays."""
-        self._session.cancel_answer()
-        self._session.memory.clear()
+        """Start a new topic with an empty answer window. Saved history stays."""
+        self._session.start_fresh()
         self._turns, self._index = [], -1
         self.turn_changed.emit()
 

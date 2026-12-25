@@ -31,7 +31,7 @@ class Answerer:
     def ready(self) -> bool:
         """At least one provider has what it needs."""
         first = self._settings.get("provider")
-        return first == "ollama" or (first == "other" and bool(self._settings.get("other.model"))) \
+        return (first == "ollama" and self._settings.get("ollama.works")) or (first == "other" and bool(self._settings.get("other.model"))) \
             or any(keys.get(name) for name in ("groq", "groq_backup", "gemini"))
 
     def _requests(self, provider: str, purpose: str) -> List[Request]:
@@ -53,7 +53,8 @@ class Answerer:
 
     def _order(self) -> List[str]:
         first = self._settings.get("provider")
-        if not self._settings.get("provider.fallback"):
+        # With Ollama nothing leaves the computer, so nobody else is asked when it fails.
+        if first == "ollama" or not self._settings.get("provider.fallback"):
             return [first]
         others = [name for name in ("groq", "gemini", "other") if name != first and keys.get(name)
                   and (name != "other" or self._settings.get("other.model"))]
