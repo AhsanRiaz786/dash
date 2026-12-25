@@ -39,6 +39,10 @@ class History:
         self._lock = threading.RLock()
         self._db = store.open_database(file or paths.database_file(), _SCHEMA)
 
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
+
     def add(self, source: str, question: str, answer: str, provider: str, seconds: float) -> int:
         with self._lock, self._db:
             return int(self._db.execute(
@@ -108,6 +112,13 @@ def _plain(cell: str) -> str:
     return f"'{cell}" if cell[:1] in ("=", "+", "-", "@") else cell
 
 
+_TURN, _ALL = 4_000, 16_000  # characters of one text, and of everything that goes along
+
+
+def _short(text: str) -> str:
+    return text if len(text) <= _TURN else text[:_TURN].rstrip() + " …"
+
+
 class Memory:
     """The last few turns, so "how would you optimise that?" makes sense."""
 
@@ -161,8 +172,13 @@ class Memory:
         with self._lock:
             out: List[Message] = []
             turns = [turn for turn in self._turns if turn != last] + ([last] if last else [])
-            for question, answer in turns:
-                out += [Message("user", question), Message("assistant", answer)]
+            room = _ALL
+            for question, answer in reversed(turns):  # the newest matter most
+                question, answer = _short(question), _short(answer)
+                room -= len(question) + len(answer)
+                if room < 0 and out:
+                    break
+                out = [Message("user", question), Message("assistant", answer)] + out
             if images:
                 for mime, data, answer in self._images:
                     out += [Message("user", "An earlier screenshot.", (mime, data)),

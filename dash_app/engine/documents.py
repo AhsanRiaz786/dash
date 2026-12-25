@@ -111,8 +111,10 @@ def split(text: str) -> List[str]:
 
 
 def _pieces(text: str, separators: List[str]) -> List[str]:
-    if len(text) <= _SIZE or not separators:
+    if len(text) <= _SIZE:
         return [text]
+    if not separators:  # one endless line, such as packed data
+        return [text[at:at + _SIZE] for at in range(0, len(text), _SIZE)]
     mark, rest = separators[0], separators[1:]
     out: List[str] = []
     parts = text.split(mark)

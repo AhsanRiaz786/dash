@@ -1,13 +1,15 @@
 import csv
+import os
+import stat
 import zipfile
 
 import numpy as np
 import pytest
 
-from dash_app.core import paths
+from dash_app.core import paths, store
 from dash_app.engine import documents
 from dash_app.engine.history import History, Memory
-from dash_app.engine.library import Library
+from dash_app.engine.library import Library, Removed
 
 
 class WordEmbedder:
@@ -106,3 +108,54 @@ def test_memory_is_limited_and_resumes(tmp_path):
     assert [m.image[1] for m in memory.messages(images=True) if m.image] == ["two"]
     memory.clear()
     assert len(memory) == 0
+
+
+def test_deleting_wins_over_reading(library, tmp_path):
+    file = write(tmp_path, "slow.txt", "Rooms are held for two minutes. " * 200)
+
+    def clear_midway(part):
+        if part > 0.1:
+            library.clear()
+
+    with pytest.raises(Removed):
+        library.add(file, "notes", clear_midway)
+    assert library.list() == [] and not list(paths.documents_dir().iterdir())
+    kept = library.add(file, "notes")
+    library.reindex(lambda part: library.remove(kept.id) if part < 1 else None)
+    assert library.list() == [] and not list(paths.documents_dir().iterdir())
+
+
+def test_a_stopped_file_leaves_no_copy(library, tmp_path):
+    def stop(_part):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        library.add(write(tmp_path, "a.txt", "Indexes speed up reads. " * 40), "notes", stop)
+    assert not list(paths.documents_dir().iterdir())
+
+
+def test_one_endless_line_is_still_cut_into_passages():
+    pieces = documents.split("x" * 50_000)
+    assert len(pieces) > 20 and max(map(len, pieces)) < 3_000
+
+
+def test_memory_stays_small_whatever_was_asked():
+    memory = Memory(12, 0)
+    for number in range(8):
+        memory.add(f"{number} " + "long " * 20_000, "short")
+    assert sum(len(m.text) for m in memory.messages()) < 20_000
+    assert memory.messages()[-2].text.startswith("7 ")
+
+
+def test_a_database_that_cannot_be_written_does_not_stop_dash(tmp_path):
+    file = tmp_path / "dash.db"
+    History(file).add("typed", "Q", "A", "groq", 1.0)
+    os.chmod(file, stat.S_IREAD)
+    try:
+        store.closed.clear()
+        history = History(file)
+        assert store.closed and history.find() == [] and history.add("typed", "Q", "A", "groq", 1.0)
+    finally:
+        os.chmod(file, stat.S_IREAD | stat.S_IWRITE)
+        store.closed.clear()
+    assert len(History(file).find()) == 1  # nothing was lost

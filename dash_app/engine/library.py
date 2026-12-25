@@ -39,12 +39,24 @@ class Document:
     added: float
 
 
+class Removed(Exception):
+    """The document was deleted while it was being read."""
+
+
 class Library:
     def __init__(self, embedder: Embedder, file: Optional[Path] = None) -> None:
         self._embedder = embedder
         self._lock = threading.RLock()
         self._db = store.open_database(file or paths.database_file(), _SCHEMA)
         self._cache = None
+        self._cleared, self._removed = 0, {}  # how often, so that a slow reader notices
+
+    def _mark(self, ident: str) -> tuple:
+        return self._cleared, self._removed.get(ident, 0)
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
 
     def list(self) -> List[Document]:
         with self._lock:
@@ -57,15 +69,22 @@ class Library:
         """Copy the file into Dash, read it and index it. Same content is replaced."""
         if kind not in KINDS:
             raise ValueError(f"Unknown document kind: {kind}")
+        cleared = self._cleared
         text = documents.read_text(source)
         ident = hashlib.sha256(source.read_bytes()).hexdigest()[:20]
         kept = paths.documents_dir() / f"{ident}{source.suffix.lower()}"
-        if source.resolve() != kept.resolve():
-            shutil.copyfile(source, kept)
-        return self._index(ident, source.name, kind, text, on_progress)
+        mark, new = (cleared, self._removed.get(ident, 0)), not kept.exists()
+        try:
+            return self._index(ident, source.name, kind, text, on_progress, mark,
+                               lambda: shutil.copyfile(source, kept) if new else None)
+        except BaseException:  # stopped, deleted or failed: no copy may stay behind
+            if new:
+                kept.unlink(missing_ok=True)
+            raise
 
     def _index(self, ident: str, name: str, kind: str, text: str,
-               on_progress: Callable[[float], None]) -> Document:
+               on_progress: Callable[[float], None], mark: tuple,
+               keep: Callable[[], object] = lambda: None) -> Document:
         on_progress(0.02)
         passages = documents.split(text)
         vectors = []
@@ -75,6 +94,9 @@ class Library:
         stacked = np.concatenate(vectors)
         document = Document(ident, name, kind, len(passages), time.time())
         with self._lock, self._db:
+            if self._mark(ident) != mark:
+                raise Removed
+            keep()
             self._db.execute("DELETE FROM documents WHERE id=?", (ident,))
             self._db.execute("INSERT INTO documents VALUES(?,?,?,?,?)",
                              (ident, name, kind, len(passages), document.added))
@@ -86,26 +108,36 @@ class Library:
 
     def reindex(self, on_progress: Callable[[float], None] = lambda part: None) -> int:
         """Rebuild every document from the copies Dash keeps. Returns how many."""
-        entries = self.list()
-        for number, entry in enumerate(entries):
+        with self._lock:
+            entries = [(entry, self._mark(entry.id)) for entry in self.list()]
+        for number, (entry, mark) in enumerate(entries):
             kept = next(paths.documents_dir().glob(f"{entry.id}.*"), None)
-            if kept is not None:
+            if kept is None:
+                continue
+            try:
                 self._index(entry.id, entry.name, entry.kind, documents.read_text(kept),
-                            lambda part, n=number: on_progress((n + part) / len(entries)))
+                            lambda part, n=number: on_progress((n + part) / len(entries)), mark)
+            except Removed:
+                continue
         on_progress(1.0)
         return len(entries)
 
     def remove(self, ident: str) -> None:
         with self._lock, self._db:
+            self._removed[ident] = self._removed.get(ident, 0) + 1
             self._db.execute("DELETE FROM documents WHERE id=?", (ident,))
             self._cache = None
         for kept in paths.documents_dir().glob(f"{ident}.*"):
             kept.unlink(missing_ok=True)
 
     def clear(self) -> None:
-        for entry in self.list():
-            self.remove(entry.id)
         with self._lock:
+            self._cleared += 1
+            with self._db:
+                self._db.execute("DELETE FROM documents")
+            self._cache = None
+            for kept in paths.documents_dir().iterdir():
+                kept.unlink(missing_ok=True)
             self._db.execute("VACUUM")  # gives the space back
 
     def _load(self):

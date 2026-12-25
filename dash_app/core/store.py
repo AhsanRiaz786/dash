@@ -12,6 +12,7 @@ from dash_app.core import log
 
 _log = log.get("store")
 damaged: List[str] = []  # what could not be read since Dash was opened, in plain words
+closed: List[str] = []   # what is fine, but cannot be written to right now
 
 
 def set_aside(file: Path, what: str) -> None:
@@ -25,32 +26,44 @@ def set_aside(file: Path, what: str) -> None:
     damaged.append(what)
 
 
-def drop_damaged(folder: Path) -> int:
-    """Delete the copies that were set aside. Returns how many there were."""
-    kept = [file for file in folder.glob("*-damaged-*") if file.is_file()]
+def drop_damaged(folder: Path, what: str = "") -> int:
+    """Delete the copies that were set aside, or only those of one file. Returns how many there were."""
+    kept = [file for file in folder.glob(f"{what}*-damaged-*") if file.is_file()]
     for file in kept:
         file.unlink(missing_ok=True)
     damaged.clear()
     return len(kept)
 
 
+def _open(file: "Path | str", schema: str) -> sqlite3.Connection:
+    database = sqlite3.connect(file, check_same_thread=False, timeout=2)
+    try:
+        database.execute("PRAGMA foreign_keys=ON")
+        database.execute("PRAGMA secure_delete=ON")  # what is deleted is also wiped from the file
+        if database.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok":
+            raise sqlite3.DatabaseError("The database is damaged")
+        database.executescript(schema)
+        database.execute("PRAGMA user_version=1")  # fails now rather than later if nothing can be written
+        return database
+    except sqlite3.Error:
+        database.close()
+        raise
+
+
+def _in_use(error: sqlite3.Error) -> bool:
+    """Busy, read-only or out of reach. The file itself is fine."""
+    return any(word in str(error).lower() for word in ("locked", "readonly", "unable to open", "disk"))
+
+
 def open_database(file: Path, schema: str) -> sqlite3.Connection:
-    """A working database, new if the old one cannot be read."""
-    for last in (False, True):
-        database = sqlite3.connect(file, check_same_thread=False, timeout=10)
-        try:
-            database.execute("PRAGMA foreign_keys=ON")
-            database.execute("PRAGMA secure_delete=ON")  # what is deleted is also wiped from the file
-            if database.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok":
-                raise sqlite3.DatabaseError("The database is damaged")
-            database.executescript(schema)
-            return database
-        except sqlite3.OperationalError:  # busy or read-only: not damaged
-            database.close()
-            raise
-        except sqlite3.DatabaseError:
-            database.close()
-            if last:
-                raise
-            set_aside(file, "history and documents")
-    raise AssertionError("unreachable")
+    """A working database: a new one if the old cannot be read, one in memory if it cannot be written."""
+    try:
+        return _open(file, schema)
+    except sqlite3.DatabaseError as error:
+        if _in_use(error):
+            _log.warning("The database cannot be written to: %s", error)
+            if "history and documents" not in closed:
+                closed.append("history and documents")
+            return _open(":memory:", schema)
+    set_aside(file, "history and documents")
+    return _open(file if not file.exists() else ":memory:", schema)
