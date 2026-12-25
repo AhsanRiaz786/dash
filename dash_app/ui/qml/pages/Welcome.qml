@@ -215,7 +215,7 @@ Item {
             side: 40; lead: root.short_ ? 32 : 46; most: 600
             Head { title: "Help Dash sound like you"; note: "Add your résumé or notes and answers use your own experience. You can skip this." }
             Item { width: 1; height: 2 }
-            DocumentDrop { width: parent.width; height: 146 }
+            DocumentDrop { width: parent.width; height: 146; loud: false }
             FileNotes { width: parent.width }
             Flow {
                 width: parent.width; spacing: 8; visible: Docs.items.length > 0

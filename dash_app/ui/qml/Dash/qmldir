@@ -20,6 +20,7 @@ Empty 1.0 Empty.qml
 Exchange 1.0 Exchange.qml
 Feedback 1.0 Feedback.qml
 Field 1.0 Field.qml
+Files 1.0 Files.qml
 FileNotes 1.0 FileNotes.qml
 FirstTime 1.0 FirstTime.qml
 Flip 1.0 Flip.qml
@@ -46,6 +47,7 @@ Progress 1.0 Progress.qml
 Puff 1.0 Puff.qml
 Push 1.0 Push.qml
 Rise 1.0 Rise.qml
+RowLight 1.0 RowLight.qml
 Scroll 1.0 Scroll.qml
 Segments 1.0 Segments.qml
 SettingRow 1.0 SettingRow.qml

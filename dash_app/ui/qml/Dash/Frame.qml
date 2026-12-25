@@ -27,7 +27,7 @@ Rectangle {
             Txt { width: parent.width; text: root.title; kind: "heading" }
             Txt { visible: root.note !== ""; width: parent.width; text: root.note; kind: "small" }
         }
-        Item { id: side; width: childrenRect.width; height: childrenRect.height; anchors { right: parent.right; rightMargin: 12 } y: (Math.min(48, parent.height) - height) / 2 }
+        Item { id: side; width: childrenRect.width; height: childrenRect.height; anchors { right: parent.right; rightMargin: 12 } y: (51 - height) / 2 }
     }
     Panel {
         id: board
