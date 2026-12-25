@@ -8,7 +8,7 @@ Scroll {
     readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : (Live.source ? "Sound from " + Live.source : "Loading the speech files")
         : Models.busy && !Models.ready ? "Listening starts when the download ends: " + Models.detail + ". You can type a question now."
         : !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
-        : Prefs.v.audio_source === "system" ? "Dash hears what this computer plays." : "Dash will listen to your microphone.")
+        : Prefs.v.audio_source === "system" ? "Dash hears what this computer plays. Use it where help is allowed." : "Dash will listen to your microphone. Use it where help is allowed.")
     readonly property bool hushed: Window.window?.answers.dismissed ?? false
     readonly property bool small: height < 640
     readonly property bool taken: Desk.failed.includes("listen")
@@ -73,13 +73,13 @@ Scroll {
                 spacing: 9
                 Push {
                     anchors.right: parent.right
-                    pal: Theme.night; kind: Live.on ? "plain" : "warm"
-                    text: Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Downloading" : "Download"; icon: Live.on ? "square" : Models.ready ? "play" : "download"
-                    busy: Live.state === "starting" || !Live.on && Models.busy && !Models.ready
+                    pal: Theme.deep; kind: Live.on ? "plain" : "warm"
+                    text: Live.state === "starting" ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Downloading" : "Download"; icon: Live.state === "starting" ? "x" : Live.on ? "square" : Models.ready ? "play" : "download"
+                    busy: !Live.on && Models.busy && !Models.ready
                     onClicked: if (Live.on || Models.ready) Live.toggle(); else Models.start()
                 }
-                Chord { visible: !page.talking && Models.ready && !page.taken; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.night }
-                Push { visible: !page.talking && Models.ready && page.taken; anchors.right: parent.right; small: true; kind: "ghost"; next: true; pal: Theme.night; text: Desk.pretty(Prefs.v.hotkey_listen) + " is taken. Change it"; onClicked: Window.window.open("settings.shortcuts") }
+                Chord { visible: !page.talking && Models.ready && !page.taken; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.deep }
+                Push { visible: !page.talking && Models.ready && page.taken; anchors.right: parent.right; small: true; kind: "ghost"; next: true; pal: Theme.deep; text: Desk.pretty(Prefs.v.hotkey_listen) + " is taken. Change it"; onClicked: Window.window.open("settings.shortcuts") }
             }
             Progress { visible: Models.busy && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 8 } value: Models.progress; ink: "#FF6A2B"; track: Theme.c.heroLine }
         }

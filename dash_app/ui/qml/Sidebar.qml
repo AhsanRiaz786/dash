@@ -12,26 +12,21 @@ Rectangle {
         { id: "settings", label: "Settings", icon: "settings" }]
     readonly property int at: places.findIndex(p => p.id === page)
     property int over: -1
-    readonly property string sign: Live.on ? "square" : Models.ready ? "play" : "download"
+    readonly property bool starting: Live.state === "starting"
+    readonly property string sign: starting ? "x" : Live.on ? "square" : Models.ready ? "play" : "download"
     function press() { if (Live.on || Models.ready) Live.toggle(); else { Models.start(); picked("session") } }
-    readonly property real mark: list.y + Math.max(0, at) * 42 + 20      // the height of the page you are on
     color: Theme.c.field
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.fieldLine }
-    Item {
-        // A sun in the corner, cut by the edges, with the puff in it.
-        anchors.fill: parent; clip: true; visible: Theme.c.bold
-        Rectangle { readonly property real reach: root.narrow ? 62 : 104; x: (root.narrow ? 30 : 24) - reach; y: (root.narrow ? 14 : -6) - reach; width: reach * 2; height: width; radius: reach; color: Theme.c.moon }
-    }
 
     Row {
         x: root.narrow ? 16 : 17; y: 20
-        spacing: 9
-        Mark { size: 36 }
+        spacing: Theme.c.bold ? 13 : 9
+        Mark { size: 36; seat: Theme.c.bold }
         Txt { visible: !root.narrow; text: "Dash"; kind: "title"; font.pixelSize: 22; color: Theme.c.fieldInk; anchors.verticalCenter: parent.verticalCenter }
     }
     Item {
         id: list
-        x: 12; y: Theme.c.bold ? 112 : 78; width: parent.width - 24; height: root.places.length * 42
+        x: 12; y: 78; width: parent.width - 24; height: root.places.length * 42
         Rectangle {
             // One highlight follows the pointer from row to row.
             y: Math.max(0, root.over) * 42; width: parent.width; height: 40; radius: 11
@@ -40,6 +35,7 @@ Rectangle {
             Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
         }
         Rectangle {
+            id: plate
             y: Math.max(0, root.at) * 42; width: parent.width; height: 40; radius: 11
             color: Theme.c.here
             border { width: Theme.c.bold ? 0 : 1; color: Theme.c.line }
@@ -54,6 +50,7 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool here: index === root.at
+                readonly property bool under: Math.abs(plate.y - y) < 21      // the highlight is behind these words now
                 y: index * 42; width: list.width; height: 40
                 activeFocusOnTab: true
                 Accessible.role: Accessible.PageTab
@@ -74,10 +71,10 @@ Rectangle {
                     Behavior on scale { NumberAnimation { duration: Theme.ms(130) } }
                     LiveIcon {
                         name: row.modelData.icon; size: 19; chosen: row.here; lively: press.containsMouse
-                        color: row.here ? Theme.c.hereMark : Theme.c.fieldSoft
+                        color: row.under ? Theme.c.hereMark : Theme.c.fieldSoft
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    Txt { visible: !root.narrow; text: row.modelData.label; kind: "strong"; font.weight: Font.Medium; color: row.here ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
+                    Txt { visible: !root.narrow; text: row.modelData.label; kind: "strong"; font.weight: Font.Medium; color: row.under ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea {
                     id: press
@@ -108,16 +105,17 @@ Rectangle {
         opacity: away ? 0 : 1
         enabled: opacity > 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+        // It waits until the button above has moved up, and is gone before that comes down.
+        Behavior on opacity { SequentialAnimation { PauseAnimation { duration: Theme.ms(floor.away ? 0 : 190) } NumberAnimation { duration: Theme.ms(floor.away ? 60 : 160) } } }
         Voice { visible: !root.narrow && Live.on; ink: Theme.c.fieldInk; hot: Theme.c.bold ? Theme.c.moon : Theme.c.warm; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 12; height: 30; bars: 21; thick: 2.4; level: Live.level; open: Live.on }
         Push {
             visible: !root.narrow
             width: parent.width
-            text: Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Getting speech files" : "Get speech files"
+            text: root.starting ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Getting speech files" : "Get speech files"
             icon: root.sign
-            busy: Live.state === "starting" || !Live.on && Models.busy && !Models.ready
+            busy: !Live.on && Models.busy && !Models.ready
             onClicked: root.press()
         }
-        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: Live.on ? "Stop listening" : Models.ready ? "Start listening" : "Get speech files"; on: Live.on; onClicked: root.press() }
+        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: root.starting ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : "Get speech files"; on: Live.on; onClicked: root.press() }
     }
 }

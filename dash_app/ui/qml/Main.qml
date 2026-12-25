@@ -95,13 +95,6 @@ Window {
             active: !root.welcome && Prefs.v.app_seen_edition !== Desk.edition
             source: "news/WhatsNew.qml"
         }
-        Rectangle {
-            // The small circle of a bold theme marks the page you are on.
-            visible: Theme.c.bold && !news.active
-            x: side.width - width / 2; y: side.mark - height / 2
-            width: 18; height: 18; radius: 9; color: Theme.c.dot
-            Behavior on y { enabled: Theme.motion; Spring {} }
-        }
     }
     }
     Spread { id: spread; z: 900; stage: stage; Component.onCompleted: Theme.painter = () => { from = Date.now() - root.lastPress < 900 ? root.lastSpot : Qt.point(36, 38); change() } }
