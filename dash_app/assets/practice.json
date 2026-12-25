@@ -33,6 +33,108 @@
       "cover": "The skills and responsibility you want, not only a title."
     }
   ],
+  "Situations": [
+    {
+      "ask": "Tell me about a time you had too much to do and not enough time.",
+      "cover": "How you chose what came first, whom you told, and how it ended"
+    },
+    {
+      "ask": "Describe a mistake you made and what you did next.",
+      "cover": "What went wrong, that you owned it, the repair and what changed afterwards"
+    },
+    {
+      "ask": "Tell me about a time you disagreed with someone at work.",
+      "cover": "Their view, yours, how you talked about it and what you both agreed"
+    },
+    {
+      "ask": "Describe a goal you did not reach.",
+      "cover": "The goal, why it was missed, what you learned and how you used it"
+    },
+    {
+      "ask": "Tell me about a time you had to learn something quickly.",
+      "cover": "Why it was urgent, how you learned, and proof that it worked"
+    },
+    {
+      "ask": "Describe a change you did not like and how you handled it.",
+      "cover": "The change, your concern, how you raised it and how you adapted"
+    },
+    {
+      "ask": "Tell me about something you improved without being asked.",
+      "cover": "The problem you noticed, what you did and the difference it made"
+    },
+    {
+      "ask": "Describe a decision you made without all the facts.",
+      "cover": "What you knew, the risk, why you decided and the result"
+    }
+  ],
+  "Customers and people": [
+    {
+      "ask": "How would you handle an angry customer?",
+      "cover": "Listening first, one honest promise, a fix with a time, and a check afterwards"
+    },
+    {
+      "ask": "Tell me about a time you went out of your way to help someone.",
+      "cover": "Who needed help, what you did beyond the usual, and how it ended"
+    },
+    {
+      "ask": "How do you say no to a customer or a colleague?",
+      "cover": "The reason, what you can offer instead, and a calm tone"
+    },
+    {
+      "ask": "How do you explain something complicated to a beginner?",
+      "cover": "Their starting point, plain words, one example, and a check that it landed"
+    },
+    {
+      "ask": "Describe a time you worked with someone very different from you.",
+      "cover": "The difference, what you adjusted and what you achieved together"
+    },
+    {
+      "ask": "How do you build trust with someone you have just met?",
+      "cover": "Listening, keeping small promises and being honest about limits"
+    },
+    {
+      "ask": "What do you do when a colleague does not do their part?",
+      "cover": "Asking first, offering help, being clear about the effect, and when you involve others"
+    },
+    {
+      "ask": "How do you deal with criticism?",
+      "cover": "Listening without defending, one example and what you changed"
+    }
+  ],
+  "Leading a team": [
+    {
+      "ask": "How do you help a new person on your team get started?",
+      "cover": "A first week plan, someone to ask, an early success and regular check-ins"
+    },
+    {
+      "ask": "Tell me about a time you led without being in charge.",
+      "cover": "The situation, how you brought people along and the result"
+    },
+    {
+      "ask": "How do you give someone difficult feedback?",
+      "cover": "In private, one clear example, its effect, and an agreed next step"
+    },
+    {
+      "ask": "How do you decide what your team should work on first?",
+      "cover": "The goal, effort against value, who decides, and what waits"
+    },
+    {
+      "ask": "What do you do when a project is running late?",
+      "cover": "Finding the cause, telling people early, cutting scope and a new date"
+    },
+    {
+      "ask": "How do you keep a team motivated during a hard period?",
+      "cover": "Honesty, small wins, removing obstacles and noticing effort"
+    },
+    {
+      "ask": "Describe a time you had to make an unpopular decision.",
+      "cover": "Why it was needed, how you explained it and what followed"
+    },
+    {
+      "ask": "How do you hand over work you would rather do yourself?",
+      "cover": "Choosing the right person, the outcome you expect, room to work and a check-in"
+    }
+  ],
   "Data structures": [
     {
       "ask": "What is a hash table, and what happens when two keys collide?",
