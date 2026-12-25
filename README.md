@@ -9,8 +9,8 @@ listening to or recording a conversation.**
 
 ## What it does
 
-- **Live**: turns speech into text on your computer, spots the question and answers it in a small overlay.
-- **Practice**: 40 questions to answer out loud or in writing, with feedback.
+- **Live**: turns speech into text on your computer, spots the question and answers it in a small window above your other apps.
+- **Practice**: 64 questions in eight topics to answer out loud or in writing, with feedback.
 - **From any app**: ask about selected text or a part of the screen with a shortcut.
 - **Documents**: answers use your résumé, notes and code first.
 - **History**: search, star and export earlier answers.
@@ -56,6 +56,19 @@ python packaging/build.py
 
 Windows also needs [Inno Setup 7](https://jrsoftware.org/isinfo.php). The result lands in
 `packaging/output`. The macOS build is written but has not been run on a Mac yet.
+
+## Website
+
+```bash
+cd website
+npm install
+npm run dev      # http://localhost:3300
+npm run build    # plain files in website/out, for any host
+```
+
+When a release is out, set `published` to `true` in `website/lib/release.ts`: the download
+buttons start working. A film for the first page goes in `website/public/media` as
+`product-film.mp4`, with `product-film-poster.jpg` and `product-film.vtt`.
 
 ## Test
 
