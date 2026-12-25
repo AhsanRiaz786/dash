@@ -1,0 +1,100 @@
+"""Build Dash and its installer for the system this runs on.
+
+    pip install -r requirements-dev.txt
+    python packaging/build.py              the app and the installer
+    python packaging/build.py --app-only   just the app, in dist/
+
+Windows needs Inno Setup 7 (https://jrsoftware.org/isinfo.php), either installed or
+unpacked in packaging/tools/inno. The results land in packaging/output.
+"""
+
+import argparse
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT, BUILD, DIST = ROOT / "packaging/output", ROOT / "build", ROOT / "dist"
+sys.path.insert(0, str(ROOT))
+
+from dash_app import __version__ as VERSION
+
+VERSION_INFO = """VSVersionInfo(
+  ffi=FixedFileInfo(filevers=({parts}), prodvers=({parts}), mask=0x3f, flags=0, OS=0x40004,
+                    fileType=1, subtype=0, date=(0, 0)),
+  kids=[StringFileInfo([StringTable('040904B0', [
+          StringStruct('CompanyName', 'Dash contributors'),
+          StringStruct('FileDescription', 'Dash'), StringStruct('FileVersion', '{version}'),
+          StringStruct('InternalName', 'Dash'), StringStruct('OriginalFilename', 'Dash.exe'),
+          StringStruct('LegalCopyright', 'MIT licence'), StringStruct('ProductName', 'Dash'),
+          StringStruct('ProductVersion', '{version}')])]),
+        VarFileInfo([VarStruct('Translation', [1033, 1200])])])
+"""
+
+
+def run(*command: object) -> None:
+    subprocess.run([str(part) for part in command], check=True, cwd=ROOT)
+
+
+def app() -> None:
+    BUILD.mkdir(exist_ok=True)
+    run(sys.executable, "packaging/make_icons.py")
+    run(sys.executable, "packaging/notices.py")
+    parts = ", ".join([*VERSION.split("."), "0"][:4])
+    (BUILD / "version.txt").write_text(VERSION_INFO.format(parts=parts, version=VERSION),
+                                       encoding="utf-8")
+    run(sys.executable, "-m", "PyInstaller", "packaging/dash.spec", "--noconfirm",
+        "--distpath", DIST, "--workpath", BUILD, "--log-level", "WARN")
+
+
+def windows() -> Path:
+    places = [ROOT / "packaging/tools/inno/ISCC.exe",
+              *(Path(os.environ[name]) / "Inno Setup 7/ISCC.exe"
+                for name in ("ProgramFiles", "ProgramFiles(x86)") if name in os.environ)]
+    compiler = next((place for place in places if place.exists()), shutil.which("ISCC"))
+    if not compiler:
+        sys.exit("Inno Setup is missing. The app itself is in dist/Dash.")
+    run(compiler, "/Qp", f"/DVersion={VERSION}", "packaging/windows/dash.iss")
+    return OUT / f"Dash-{VERSION}-windows-x64-setup.exe"
+
+
+def macos() -> Path:
+    """Signs with DASH_SIGN_IDENTITY when it is set; otherwise for this Mac only."""
+    bundle, stage = DIST / "Dash.app", BUILD / "dmg"
+    identity = os.environ.get("DASH_SIGN_IDENTITY", "-")
+    real = [] if identity == "-" else ["--timestamp", "--options", "runtime"]
+    run("codesign", "--force", "--deep", "--sign", identity, *real,
+        "--entitlements", "packaging/macos/entitlements.plist", bundle)
+    run("codesign", "--verify", "--deep", "--strict", bundle)
+    shutil.rmtree(stage, ignore_errors=True)
+    stage.mkdir(parents=True)
+    shutil.copytree(bundle, stage / "Dash.app", symlinks=True)
+    (stage / "Applications").symlink_to("/Applications")
+    chip = "apple-silicon" if os.uname().machine == "arm64" else "intel"
+    target = OUT / f"Dash-{VERSION}-macos-{chip}.dmg"
+    run("hdiutil", "create", "-volname", "Dash", "-srcfolder", stage, "-ov", "-format", "UDZO", target)
+    return target
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--app-only", action="store_true")
+    parser.add_argument("--installer-only", action="store_true", help="use the app already in dist/")
+    arguments = parser.parse_args()
+    if not arguments.installer_only:
+        app()
+    if arguments.app_only:
+        return
+    OUT.mkdir(parents=True, exist_ok=True)
+    target = macos() if sys.platform == "darwin" else windows()
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    Path(f"{target}.sha256").write_text(f"{digest}  {target.name}\n", encoding="utf-8")
+    print(f"{target}\n{target.stat().st_size / 1e6:.0f} MB, sha256 {digest}")
+
+
+if __name__ == "__main__":
+    main()
