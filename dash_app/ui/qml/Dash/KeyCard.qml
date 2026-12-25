@@ -51,9 +51,9 @@ Panel {
                     id: one
                     required property string modelData
                     required property int index
-                    width: parent.width; height: Math.max(26, go.visible ? go.height : 0)
+                    width: parent.width; height: Math.max(26, told.height, go.visible ? go.height : 0)
                     Rectangle { id: dot; width: 22; height: 22; radius: 11; color: Theme.c.tint; anchors.verticalCenter: parent.verticalCenter; Txt { anchors.centerIn: parent; text: one.index + 1; kind: "label"; font.pixelSize: 12; color: Theme.c.dark ? Theme.c.brand : "#8F2E06"; wrapMode: Text.NoWrap } }
-                    Txt { anchors { left: dot.right; leftMargin: 11; right: go.visible ? go.left : parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: one.modelData }
+                    Txt { id: told; anchors { left: dot.right; leftMargin: 11; right: go.visible ? go.left : parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: one.modelData }
                     Push { id: go; visible: one.index === 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter } small: true; text: "Open the page"; icon: "external-link"; onClicked: Desk.open(root.which.split("_")[0]) }
                 }
             }

@@ -47,7 +47,7 @@ Scroll {
                 // The words let go while the stage changes shape, so the line never runs through them.
                 opacity: Math.max(0, hero.shift < 0.5 ? 1 - hero.shift * 3.4 : hero.shift * 5 - 4)
                 spacing: 4
-                Txt { text: page.headline[Live.state]; kind: "title"; color: "#F5F2F0" }
+                Txt { width: parent.width; text: page.headline[Live.state]; kind: "title"; color: "#F5F2F0" }
                 Txt {
                     width: parent.width; maximumLineCount: 2; elide: Text.ElideRight
                     color: "#BDB3AC"
