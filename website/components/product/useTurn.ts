@@ -6,8 +6,8 @@ import { countWords, type Phase } from './Overlay'
 /** Plays one question from the first sound to the full answer. */
 export function useTurn(ask: string, answer: string, start: Phase = 'done') {
   const [phase, setPhase] = useState<Phase>(start), [heard, setHeard] = useState(start === 'done' ? Infinity : 0), [shown, setShown] = useState(Infinity)
-  const timers = useRef<number[]>([])
-  const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+  const timers = useRef<number[]>([]), round = useRef(0)
+  const clear = () => { round.current++; timers.current.forEach(clearTimeout); timers.current = [] }
   useEffect(() => clear, [])
   const later = (ms: number, run: () => void) => { timers.current.push(window.setTimeout(run, ms)) }
 
@@ -18,8 +18,8 @@ export function useTurn(ask: string, answer: string, start: Phase = 'done') {
     later(start + words * 34 + 260, () => { setShown(Infinity); setPhase('done') })
   }, [])
 
-  /** From the beginning: listen, hear, think, answer. */
-  const play = useCallback((q = ask, a = answer) => {
+  /** From the beginning: listen, hear, think, answer. With `ready` it rests after the question until someone can see the answer. */
+  const play = useCallback((q = ask, a = answer, ready?: Promise<unknown>) => {
     clear()
     if (isStill()) { setPhase('done'); setHeard(Infinity); setShown(Infinity); return }
     const words = q.split(' ').length
@@ -27,8 +27,14 @@ export function useTurn(ask: string, answer: string, start: Phase = 'done') {
     later(520, () => setPhase('hearing'))
     for (let i = 1; i <= words; i++) later(620 + i * 150, () => setHeard(i))
     const end = 620 + words * 150 + 420
-    later(end, () => { setHeard(Infinity); setPhase('thinking') })
-    write(a, end + 1000)
+    later(end, async () => {
+      const mine = round.current
+      setHeard(Infinity)
+      if (ready) { setPhase('listening'); await ready }
+      if (mine !== round.current) return
+      setPhase('thinking')
+      write(a, 1000)
+    })
   }, [ask, answer, write])
 
   /** Only the answer again, for a changed setting. */

@@ -31,7 +31,7 @@ export function Journey() {
   useEffect(() => {
     const measure = () => {
       const a = here.current, b = there.current
-      if (a && b) way.set({ x: b.offsetLeft + b.offsetWidth / 2 - a.offsetLeft - a.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2 - a.offsetTop - a.offsetHeight / 2 + (b.offsetTop > a.offsetTop ? 14 : 0) })
+      if (a && b) way.set({ x: b.offsetLeft + b.offsetWidth / 2 - a.offsetLeft - a.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2 - a.offsetTop - a.offsetHeight / 2 + (b.offsetTop > a.offsetTop ? -14 : 0) })
     }
     const size = new ResizeObserver(measure)
     size.observe(here.current!)
@@ -51,21 +51,21 @@ export function Journey() {
   const show = <T,>(value: MotionValue<T>, end: T) => (still ? end : value)
   return (
     <section ref={ref} className="tale deep relative" style={{ height: still ? 'auto' : '320vh' }}>
-      <div className={`${still ? 'py-24' : 'sticky top-0 h-svh min-h-[640px]'} flex flex-col justify-center overflow-clip`}>
+      <div className={`${still ? 'py-24' : 'sticky top-0 h-svh min-h-[600px]'} flex flex-col justify-center overflow-clip`}>
         <motion.div aria-hidden style={{ y: show(far, 0) }} className="absolute inset-0 bg-[radial-gradient(46%_50%_at_30%_46%,rgb(255_106_43/0.16),transparent_72%),radial-gradient(34%_44%_at_84%_44%,rgb(156_203_255/0.12),transparent_72%)]" />
         <div className="wrap relative pt-16">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <h2 className="h-two">What stays, and what leaves.</h2>
             <span className="hidden pb-1 sm:block"><Button href="/privacy/" next>Read the privacy page</Button></span>
           </div>
-          <motion.div aria-hidden data-tale style={{ y: show(room, 0) }} className="relative mt-8 grid h-[372px] gap-4 max-[899px]:grid-rows-[1.3fr_1fr] sm:mt-12 min-[900px]:h-[360px] min-[900px]:grid-cols-[1.5fr_1fr] min-[900px]:gap-20">
+          <motion.div aria-hidden data-tale style={{ y: show(room, 0) }} className="relative mt-8 grid h-[clamp(300px,calc(100svh-390px),372px)] gap-4 max-[899px]:grid-rows-[1.3fr_1fr] sm:mt-12 min-[900px]:h-[clamp(236px,calc(100svh-410px),360px)] min-[900px]:grid-cols-[1.5fr_1fr] min-[900px]:gap-20">
             <div ref={here} className="relative z-10 rounded-[28px] border border-line bg-white/[0.045] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]">
               <p className="flex items-center gap-2 px-6 pt-5 text-[0.94rem] text-soft"><Laptop size={17} />Your computer<motion.span style={{ opacity: show(gone, 1) }} className="ml-auto flex items-center gap-1.5 text-[0.88rem] text-faint"><Trash2 size={15} />Sound deleted</motion.span></p>
               <motion.div style={{ opacity: show(sound, 0), x: show(soundAt, 0) }} className="absolute inset-x-8 top-1/2 -translate-y-1/2 sm:inset-x-16"><Wave on={loud && !still} className="h-20" /></motion.div>
               <div className="absolute inset-x-6 top-[58%] -translate-y-1/2 sm:inset-x-14 sm:top-1/2"><motion.div style={{ opacity: show(back, 1), transform: show(home, 'none') }} className="rounded-[18px] border border-line bg-panel px-5 py-4 shadow-[0_24px_50px_-18px_rgb(0_0_0/0.8)]"><span className="block text-[0.86rem] text-faint">The answer</span><span className="mt-0.5 block">Five days at most, back to the same card.</span></motion.div></div>
             </div>
             <motion.div ref={there} style={{ opacity: show(provider, 1) }} className="relative rounded-[28px] border border-line">
-              <p className="flex items-center gap-2 px-6 pt-5 text-[0.94rem] text-soft"><Cloud size={17} />The company you chose</p>
+              <p className="flex items-center gap-2 px-6 pt-5 text-[0.94rem] text-soft max-[899px]:absolute max-[899px]:inset-x-0 max-[899px]:bottom-4"><Cloud size={17} />The company you chose</p>
               {still && <p className="mx-6 mt-5 rounded-[16px] bg-[#f5f0ec] px-5 py-3.5 font-[550] text-[#1a1613]">How long do refunds take?</p>}
               <p className="absolute inset-x-0 bottom-5 px-6 text-[0.88rem] text-faint max-[899px]:hidden">Groq, Gemini or your own</p>
             </motion.div>
@@ -73,7 +73,7 @@ export function Journey() {
               <motion.div style={{ transform: travel, opacity: asked }} className="grid justify-items-start gap-2"><p className="rounded-[16px] bg-[#f5f0ec] px-5 py-3.5 font-[550] text-[#1a1613] shadow-[0_24px_50px_-18px_rgb(0_0_0/0.8)] sm:text-[1.1rem]">How long do refunds take?</p><p className="ml-3 flex items-center gap-2 rounded-full border border-warm/40 bg-[#3e2215] px-3 py-1 text-[0.84rem] text-[#ffb48f]"><FileText size={14} />One line from Refund rules</p></motion.div>
             </motion.div>}
           </motion.div>
-          <ol className={`mt-10 grid gap-x-8 gap-y-6 min-[900px]:grid-cols-3 ${still ? '' : 'max-[899px]:[&>li]:col-start-1 max-[899px]:[&>li]:row-start-1'}`}>{PARTS.map((part, i) => <Part key={part.title} {...part} i={i} at={at} still={still} dim={wide ? 0.42 : 0} />)}</ol>
+          <ol className={`mt-[clamp(24px,4.4svh,40px)] grid gap-x-8 gap-y-6 min-[900px]:grid-cols-3 ${still ? '' : 'max-[899px]:[&>li]:col-start-1 max-[899px]:[&>li]:row-start-1'}`}>{PARTS.map((part, i) => <Part key={part.title} {...part} i={i} at={at} still={still} dim={wide ? 0.42 : 0} />)}</ol>
         </div>
       </div>
     </section>

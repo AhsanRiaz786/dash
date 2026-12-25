@@ -19,13 +19,15 @@ const LIGHT: Record<Phase, LightMode> = { listening: 'listening', hearing: 'hear
 const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Speech stays on your computer'], [Laptop, OUT ? 'Windows and macOS' : 'Windows first, then Mac']] as const
 
 export function Hero() {
-  const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), stage = useRef<HTMLDivElement>(null)
-  const wide = useMedia('(min-width: 1024px)'), hearing = turn.phase === 'hearing', early = hearing || turn.phase === 'listening'
+  const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), stage = useRef<HTMLDivElement>(null), answer = useRef<HTMLDivElement>(null)
+  const wide = useMedia('(min-width: 1024px)'), hearing = turn.phase === 'hearing', early = hearing || turn.phase === 'listening', waiting = turn.phase === 'listening' && turn.heard === Infinity
   useEffect(() => {
-    let timer = 0
-    const off = onceSeen(stage.current!, () => { timer = window.setTimeout(() => { setWoken(true); turn.play() }, 700) }, '0px 0px -130px 0px')
-    return () => { off(); clearTimeout(timer) }
-    // Once, when there is enough of it to see.
+    let timer = 0, away = () => {}
+    // The question plays when its part is on screen, the answer waits for its own.
+    const seen = new Promise<void>(tell => { away = onceSeen(answer.current!, tell, '0px 0px -190px 0px') })
+    const off = onceSeen(stage.current!, () => { timer = window.setTimeout(() => { setWoken(true); turn.play(ask, answers.spoken, seen) }, 700) }, '0px 0px -130px 0px')
+    return () => { off(); away(); clearTimeout(timer) }
+    // Once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
@@ -50,8 +52,8 @@ export function Hero() {
       <div ref={stage} className="appear mx-auto mt-7 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
         <div className="deep relative isolate overflow-clip rounded-[30px] border border-line shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:rounded-[40px]">
           <div data-depth aria-hidden style={layer(0.1, -12)} className="absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
-          <div data-depth style={layer(0.05, 12)} className="absolute inset-0 -z-10">
-            <Light follow mode={woken ? LIGHT[turn.phase] : 'line'} radius={wide ? 142 : 84} x={wide ? 0.44 : 0.5} y={wide ? 0.4 : 0.36} className="absolute inset-0 h-full w-full" />
+          <div data-depth style={layer(wide ? 0.05 : 0, 12)} className="absolute inset-0 -z-10">
+            <Light follow mode={!woken ? 'line' : waiting ? 'rest' : LIGHT[turn.phase]} radius={wide ? 142 : 84} x={wide ? 0.44 : 0.5} y={wide ? 0.4 : 0.5} className="absolute inset-x-0 top-0 h-[690px] w-full lg:h-full" />
           </div>
           <div className="grid gap-[230px] px-4 pb-20 pt-6 sm:px-8 lg:min-h-[530px] lg:grid-cols-[300px_1fr_430px] lg:items-start lg:gap-6 lg:px-8 lg:pb-16 lg:pt-8">
             <div data-depth style={layer(-0.03, 20)} className="mx-auto w-full max-w-[430px]">
@@ -59,12 +61,12 @@ export function Hero() {
                 <p className="flex items-center gap-2 text-[0.88rem] text-faint"><Volume2 size={16} />Playing on this computer</p>
                 <Wave on={hearing} className="mt-5 h-12" />
                 <p className="mt-5 min-h-[3.1em] text-[1.06rem] font-[550] leading-snug">
-                  {ask.split(' ').map((word, i) => <span key={i} data-word className="transition-opacity duration-200" style={{ opacity: turn.phase === 'listening' ? 0 : i < turn.heard ? 1 : 0 }}>{word} </span>)}
+                  {ask.split(' ').map((word, i) => <span key={i} data-word className="transition-opacity duration-200" style={{ opacity: i < turn.heard ? 1 : 0 }}>{word} </span>)}
                 </p>
               </div>
             </div>
             <span className="hidden lg:block" />
-            <div data-depth style={layer(-0.07, 30)} className="mx-auto w-full max-w-[430px]">
+            <div ref={answer} data-depth style={layer(wide ? -0.07 : 0, 30)} className="mx-auto w-full max-w-[430px]">
               <div data-word className={`transition-[opacity,transform] duration-500 ease-settle ${early ? 'translate-y-3 scale-[0.97] opacity-0' : ''}`}>
                 <Overlay phase={turn.phase} ask={ask} answer={answers.spoken} shown={turn.shown} from={notes} />
               </div>

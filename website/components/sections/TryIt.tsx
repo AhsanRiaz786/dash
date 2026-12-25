@@ -53,8 +53,8 @@ export function TryIt() {
         <div ref={stage} className="deep relative isolate flex min-h-[600px] scroll-mt-24 flex-col justify-between gap-6 p-4 sm:p-7">
           <CallWindow talking={turn.phase === 'hearing'} />
           <Overlay phase={turn.phase} ask={one.ask} heard={turn.heard} answer={text()} shown={turn.shown} from={notes ? one.notes : undefined} className="ml-auto w-full max-w-[470px]" />
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-[0.9rem] text-faint">The answer window opens over the app you are in.</p>
+          <div className="flex items-center justify-between gap-4 max-sm:justify-end">
+            <p className="text-[0.9rem] text-faint max-sm:hidden">The answer window opens over the app you are in.</p>
             {busy ? <Button icon={Square} onClick={turn.stop}>Skip to the end</Button> : <Button kind="main" icon={Play} onClick={() => turn.play()}>Play this question</Button>}
           </div>
         </div>

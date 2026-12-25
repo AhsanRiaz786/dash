@@ -26,12 +26,12 @@ export function Covers() {
       <Words>What you can use it for.</Words>
       <Rise className="mt-9 sm:mt-11">
         <div role="tablist" aria-label="Uses" onKeyDown={onKeyDown} className="relative z-10 flex px-4 sm:px-6">
-          {USES.map(({ id: own, label, short, icon: Icon }) => {
+          {USES.map(({ id: own, label, short, icon: Icon }, i) => {
             const on = own === id
             return (
               <button key={own} ref={keep(own)} type="button" role="tab" aria-selected={on} aria-controls="uses" aria-label={label} tabIndex={on ? 0 : -1} onClick={() => setId(own)}
                 className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 pb-2.5 pt-3 text-[0.76rem] font-[550] transition-colors duration-200 sm:h-[60px] sm:flex-row sm:gap-2 sm:py-0 sm:text-[0.94rem] lg:flex-none lg:gap-2.5 lg:px-5 lg:text-[0.98rem] ${on ? 'text-ink' : 'text-soft hover:text-ink'}`}>
-                {on && <motion.span layoutId="folder" transition={still ? { duration: 0 } : GLIDE} className="folder absolute inset-x-0 -bottom-px top-0 -z-10" style={{ borderRadius: '18px 18px 0 0' }} />}
+                {on && <motion.span layoutId="folder" transition={still ? { duration: 0 } : GLIDE} className={`folder absolute inset-x-0 -bottom-px top-0 -z-10 ${i ? '' : 'before:hidden'} ${i === USES.length - 1 ? 'max-lg:after:hidden' : ''}`} style={{ borderRadius: '18px 18px 0 0' }} />}
                 <Icon size={18} className={`transition-transform duration-300 ease-spring group-hover:scale-110 group-active:scale-90 ${on ? 'text-brand' : ''}`} />
                 <span className="lg:hidden">{short}</span><span className="hidden lg:inline">{label}</span>
               </button>
@@ -40,7 +40,7 @@ export function Covers() {
         </div>
         <div id="uses" role="tabpanel" aria-label={use.label} className="card grid overflow-hidden">
           <AnimatePresence initial={false} mode="popLayout">
-            <motion.div key={id} initial={still ? false : { opacity: 0, y: 14, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, transition: { duration: still ? 0 : 0.12 } }} transition={{ type: 'spring', stiffness: 260, damping: 32 }} className="grid items-center gap-8 p-5 sm:p-9 lg:min-h-[520px] lg:grid-cols-[1fr_1.5fr] lg:gap-12 lg:p-11">
+            <motion.div key={id} initial={still ? false : { opacity: 0, y: 14, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, transition: { duration: still ? 0 : 0.09 } }} transition={{ type: 'spring', stiffness: 300, damping: 34, delay: still ? 0 : 0.09 }} className="grid items-center gap-8 p-5 sm:p-9 lg:min-h-[520px] lg:grid-cols-[1fr_1.5fr] lg:gap-12 lg:p-11">
               <div>
                 <h3 className="text-[clamp(1.6rem,1.3rem+1.1vw,2.2rem)] tracking-[-0.03em]">{use.title}</h3>
                 <p className="mt-3.5 text-soft">{use.text}</p>
