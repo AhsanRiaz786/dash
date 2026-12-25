@@ -5,15 +5,16 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 from typing import Any, Dict
+from urllib.parse import urlsplit
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from PySide6.QtQml import QQmlPropertyMap
 
 from dash_app.core import envimport, keys, log, spec
-from dash_app.core.address import here
+from dash_app.core.address import here, site
 from dash_app.core.settings import Settings
 from dash_app.engine import providers
-from dash_app.engine.answers import stays_here
+from dash_app.engine.answers import saved_key, stays_here
 from dash_app.ui.bridge.base import Bridge, problem
 
 _log = log.get("prefs")
@@ -84,11 +85,21 @@ class Keys(Bridge):
                 self._hints[name] = keys.hint(name)
             except keys.KeyStoreError:
                 self._hints[name] = ""
+        if self._hints["other"] and not self._settings.get("other.key_for"):
+            self._settings.set("other.key_for", site(self._settings.get("other.url")))
         self.changed.emit()
 
     @Property("QVariant", notify=changed)
     def hints(self) -> dict:
-        return dict(self._hints)
+        return {**self._hints, "other": "" if self.elsewhere else self._hints["other"]}
+
+    @Property(str, notify=changed)
+    def elsewhere(self) -> str:
+        """The server that the saved key of the other provider belongs to, when it is not this one."""
+        owner = self._settings.get("other.key_for")
+        if not self._hints["other"] or owner in ("", site(self._settings.get("other.url"))):
+            return ""
+        return urlsplit(owner).hostname or ""
 
     @Property("QVariant", notify=changed)
     def models(self) -> dict:
@@ -101,13 +112,13 @@ class Keys(Bridge):
     @Property(bool, notify=changed)
     def ready(self) -> bool:
         """True when Dash has a way to answer."""
-        first = self._settings.get("provider")
+        first, keyed = self._settings.get("provider"), ("groq", "groq_backup", "gemini")
         if first == "ollama":
             return bool(self._settings.get("ollama.works"))
-        if self.private:  # other keys do not count, because their owners are never asked
-            return bool(self._settings.get("other.model"))
-        return first == "other" and bool(self._settings.get("other.model")) \
-            or any(self._hints.get(name) for name in ("groq", "groq_backup", "gemini"))
+        if first == "other" and self._settings.get("other.model"):
+            return True
+        # With a server of the person's own the other keys do not count, because nobody else is asked.
+        return any(self._hints.get(name) for name in keyed if name.startswith(first) or not self.private)
 
     @Property(bool, notify=changed)
     def private(self) -> bool:
@@ -126,7 +137,7 @@ class Keys(Bridge):
         if self.private or not self._settings.get("provider.fallback"):
             return []
         return [{"groq": "Groq", "gemini": "Google", "other": "the provider you added"}[name]
-                for name in ("groq", "gemini", "other") if name != first and self._hints.get(name)
+                for name in ("groq", "gemini", "other") if name != first and self.hints.get(name)
                 and (name != "other" or self._settings.get("other.model"))]
 
     @Slot(str, str)
@@ -136,11 +147,11 @@ class Keys(Bridge):
         provider = name.split("_")[0]
         self._testing = name
         self.changed.emit()
-        removed = self._removed
+        removed, address = self._removed, self._settings.get(f"{provider}.url")
 
         def work() -> list:
-            key = value or (keys.get(name) if name in keys.NAMES else "")
-            found = providers.models(provider, self._settings.get(f"{provider}.url"), key)
+            key = value or (saved_key(self._settings, name) if name in keys.NAMES else "")
+            found = providers.models(provider, address, key)
             if name in keys.NAMES and value:
                 with self._line:
                     if removed == self._removed:  # otherwise it has to stay away
@@ -153,6 +164,8 @@ class Keys(Bridge):
                 self._refresh()
                 return
             self._models[provider] = found
+            if name == "other" and value:
+                self._settings.set("other.key_for", site(address))
             if provider == "ollama":
                 self._settings.set("ollama.works", True)
             if provider in ("other", "ollama") and found:

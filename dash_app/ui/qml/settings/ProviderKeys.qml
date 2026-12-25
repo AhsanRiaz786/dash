@@ -39,7 +39,7 @@ Scroll {
     }
     Group {
         visible: page.more
-        title: "Server addresses"; icon: "plug"; note: "Only for people who run their own server."
+        title: "Server addresses"; icon: "plug"; note: "Only for people who run their own server. Your key goes to the address you enter."
         ModelRow { title: "Groq"; key: "groq.url"; provider: "" }
         ModelRow { title: "Gemini"; key: "gemini.url"; provider: "" }
         ModelRow { last: true; title: "Ollama"; key: "ollama.url"; provider: "" }

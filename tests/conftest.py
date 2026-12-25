@@ -54,8 +54,13 @@ def provider():
 
 
 @pytest.fixture
-def settings(provider):
+def settings(provider, monkeypatch):
+    import mock_provider
     from dash_app.core.settings import Settings
+    from dash_app.engine import answers
+
+    monkeypatch.setattr(answers, "nearby", answers.nearby)  # so that it is put back afterwards
+    mock_provider.play_companies()
 
     values = Settings()
     values.update({"groq.url": f"{provider}/openai/v1", "gemini.url": f"{provider}/v1beta",

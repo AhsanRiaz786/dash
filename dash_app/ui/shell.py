@@ -121,8 +121,8 @@ class Shell(QObject):
         elif key in ("memory.turns", "memory.images"):
             self.session.memory.resize(self.settings.get("memory.turns"),
                                        self.settings.get("memory.images"))
-        elif key in ("provider", "provider.fallback", "other.model", "other.url", "ollama.works",
-                     "ollama.url"):
+        elif key.startswith("provider") or key.endswith(".url") or key in (
+                "other.model", "other.key_for", "ollama.works"):
             self.keys.changed.emit()
 
     def _use_new_files(self) -> None:

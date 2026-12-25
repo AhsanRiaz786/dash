@@ -91,7 +91,7 @@ Panel {
             Field {
                 id: key
                 width: parent.width - save.width - 9 - (third.visible ? 33 : 0) - (stop.visible ? stop.width + 9 : 0)
-                secret: true; placeholder: root.open ? "Paste your key, if it needs one" : root.steps ? "Paste the key here" : "Paste your key"; icon: "key-round"
+                secret: true; placeholder: root.open ? (Accounts.elsewhere ? "Paste a key for this address" : "Paste your key, if it needs one") : root.steps ? "Paste the key here" : "Paste your key"; icon: "key-round"
                 error: root.trouble ? root.trouble.title + " " + root.trouble.fix : ""
                 onEdited: root.trouble = null
                 onAccepted: if (text) Accounts.check(root.which, text)
@@ -99,6 +99,7 @@ Panel {
             Push { id: save; height: 42; text: "Test and save"; icon: "plug"; kind: key.text ? "main" : "plain"; enabled: key.text !== "" || (root.open && address.text.trim() !== ""); busy: root.busy; onClicked: Accounts.check(root.which, key.text) }
             Push { id: stop; visible: root.editing; height: 42; text: "Cancel"; icon: "x"; onClicked: { root.editing = false; key.text = ""; root.trouble = null } }
         }
+        Txt { visible: root.open && Accounts.elsewhere !== ""; width: parent.width; kind: "small"; text: "Your saved key belongs to " + Accounts.elsewhere + ", so Dash doesn't send it to this address." }
         Row {
             visible: root.local
             spacing: 9

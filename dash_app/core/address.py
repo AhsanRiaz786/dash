@@ -41,6 +41,16 @@ def nearby(address: str) -> bool:
         return host.endswith(_AT_HOME) or bool(host) and "." not in host
 
 
+def site(address: str) -> str:
+    """The server behind an address, without the path. Two addresses of one server give the same."""
+    scheme, host = _parts(address)
+    try:
+        port = urlsplit(address).port
+    except ValueError:
+        port = None
+    return f"{scheme}://{host}:{port or (80 if scheme == 'http' else 443)}" if host else ""
+
+
 def complete(address: str) -> str:
     """Add the beginning that people leave out."""
     address = address.strip()

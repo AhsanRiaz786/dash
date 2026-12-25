@@ -71,6 +71,7 @@ _ANSWERS = [
     # Anything that speaks the OpenAI chat format: OpenAI, OpenRouter, LM Studio and so on.
     Setting("other.model", ""),
     Setting("other.url", "https://api.openai.com/v1"),
+    Setting("other.key_for", ""),    # the server that the saved key belongs to
     Setting("answer.style", "spoken", choices=("spoken", "points", "detailed")),
     Setting("answer.length", "medium", choices=("short", "medium", "long")),
     Setting("answer.max_tokens", 1024, "HOTKEY_MAX_TOKENS", low=128, high=8192),
@@ -159,5 +160,7 @@ BY_KEY = {setting.key: setting for setting in ALL}
 BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 
 # "Reset settings" leaves these alone: they describe the person, not a preference.
+# Who gets the questions stays as well, so that nobody else ever sees them by surprise.
 KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "memory.since",
-                 "ollama.works")
+                 "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
+                 "ollama.works", "other.url", "other.model", "other.key_for")

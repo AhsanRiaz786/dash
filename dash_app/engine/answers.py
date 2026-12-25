@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence
 
 from dash_app.core import keys, log
-from dash_app.core.address import nearby
+from dash_app.core.address import nearby, site
 from dash_app.core.settings import Settings
 from dash_app.engine import errors, providers
 from dash_app.engine.errors import AnswerError
@@ -30,10 +30,21 @@ class Answer:
         return self.text.endswith(providers.CUT)
 
 
+def _own(settings: Settings, provider: str) -> bool:
+    """This address is a machine of the person's own, whatever the provider is called."""
+    return provider == "ollama" or nearby(settings.get(f"{provider}.url"))
+
+
 def stays_here(settings: Settings) -> bool:
     """Questions go to a machine of the person's own, so no company may ever get them instead."""
-    first = settings.get("provider")
-    return first == "ollama" or first == "other" and nearby(settings.get("other.url"))
+    return _own(settings, settings.get("provider"))
+
+
+def saved_key(settings: Settings, name: str) -> str:
+    """Empty when the key was saved for another server than the one in the settings now."""
+    if name == "other" and settings.get("other.key_for") not in ("", site(settings.get("other.url"))):
+        return ""
+    return keys.get(name)
 
 
 class Answerer:
@@ -42,12 +53,14 @@ class Answerer:
 
     def ready(self) -> bool:
         """At least one provider has what it needs."""
-        first = self._settings.get("provider")
+        first, keyed = self._settings.get("provider"), ("groq", "groq_backup", "gemini")
         works = {"ollama": self._settings.get("ollama.works"),
                  "other": bool(self._settings.get("other.model"))}
+        if first in works and works[first]:
+            return True
         if stays_here(self._settings):
-            return bool(works[first])
-        return bool(works.get(first)) or any(keys.get(name) for name in ("groq", "groq_backup", "gemini"))
+            return any(keys.get(name) for name in keyed if name.startswith(first))
+        return any(keys.get(name) for name in keyed)
 
     def _requests(self, provider: str, purpose: str) -> List[Request]:
         """The ways to ask one provider. Groq can have a second key in reserve."""
@@ -58,7 +71,7 @@ class Answerer:
         if provider == "ollama":
             return [Request(model=get("ollama.model"), **common)]
         if provider == "other":
-            return [Request(model=get("other.model"), key=keys.get("other"), **common)]
+            return [Request(model=get("other.model"), key=saved_key(self._settings, "other"), **common)]
         if provider == "gemini":
             model = get("gemini.fast_model") if purpose == "voice" else get("gemini.model")
             return [Request(model=model, key=keys.get("gemini"), **common)]
@@ -70,7 +83,8 @@ class Answerer:
         first = self._settings.get("provider")
         if stays_here(self._settings) or not self._settings.get("provider.fallback"):
             return [first]
-        others = [name for name in ("groq", "gemini", "other") if name != first and keys.get(name)
+        others = [name for name in ("groq", "gemini", "other") if name != first
+                  and saved_key(self._settings, name)
                   and (name != "other" or self._settings.get("other.model"))]
         return [first, *others]
 

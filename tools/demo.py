@@ -60,6 +60,7 @@ def main() -> int:
     import mock_provider
     from conftest import MemoryKeyring
     keyring.set_keyring(MemoryKeyring())  # keys live in memory only
+    mock_provider.play_companies()
     server = mock_provider.serve(0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}"

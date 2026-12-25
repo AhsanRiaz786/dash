@@ -186,6 +186,13 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
 
 
+def play_companies() -> None:
+    """Count these addresses as Groq and Google, not as a server of the person's own."""
+    from dash_app.engine import answers
+    real = answers.nearby
+    answers.nearby = lambda url: real(url) and not url.endswith(("/openai/v1", "/v1beta"))
+
+
 def serve(port: int = 8899) -> ThreadingHTTPServer:
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
