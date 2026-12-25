@@ -7,7 +7,7 @@ Panel {
     property int done: 0
     readonly property bool wanted: !Prefs.v.app_guided && (Live.on || done > 0)
     readonly property var steps: [
-        ["Play or say a question", "Such as \"What is a hash table?\""],
+        ["Play or say a question", "Such as \"Why do we have leap years?\""],
         ["Then pause", "Dash answers when the question ends."],
         ["Read it at the edge of your screen", "It opens there over any app."]]
     function reach(step) { if (wanted) done = Math.max(done, step) }

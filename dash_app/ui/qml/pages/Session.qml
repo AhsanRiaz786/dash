@@ -6,38 +6,43 @@ Scroll {
     readonly property var turn: Live.turn
     readonly property var headline: ({ off: "Ready when you are", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
     readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
+    readonly property bool talking: !!turn         // the answer matters more than the ring now
+    readonly property var way: Live.problem && Live.problem.kind !== "no_models" ? Live.problem : null
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
+    Connections { target: Live; function onAsked() { page.reveal(talk) } }
 
     Rise {
         width: parent.width
         Rectangle {
             id: hero
-            width: parent.width; height: 276
+            width: parent.width; height: page.talking ? 116 : 276
+            Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
             radius: 20
             color: Theme.day.deep
             border { width: 1; color: Theme.night.line }
             clip: true
             Rectangle { x: 20; y: 1; width: parent.width - 40; height: 1; color: "#3D342F" }
             VoiceRing {
-                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: -4 }
-                width: parent.width; height: 190; radius: 56
+                y: page.talking ? 0 : -4
+                width: page.talking ? 178 : parent.width; Behavior on width { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+                height: page.talking ? parent.height : 190; radius: page.talking ? 21 : 56
                 mode: ({ off: "idle", starting: "working", hearing: "hearing" })[Live.state] ?? "listening"
                 level: Live.level
             }
             Column {
-                anchors { left: parent.left; leftMargin: 28; right: act.left; rightMargin: 20; bottom: parent.bottom; bottomMargin: 26 }
+                anchors { left: parent.left; leftMargin: page.talking ? 178 : 28; right: act.left; rightMargin: 20; bottom: parent.bottom; bottomMargin: page.talking ? (hero.height - height) / 2 : 26 }
                 spacing: 4
                 Txt { text: page.headline[Live.state]; kind: "title"; color: "#F5F2F0" }
                 Txt {
                     width: parent.width; maximumLineCount: 2; elide: Text.ElideRight
                     color: "#BDB3AC"
                     text: Live.heard || (Live.on ? (Live.source ? "Sound from " + Live.source : "Loading the speech files") :
-                        Prefs.v.audio_source === "system" ? "Dash will listen to what this computer plays." : "Dash will listen to your microphone.")
+                        Prefs.v.audio_source === "system" ? "It hears what this computer plays." : "Dash will listen to your microphone.")
                 }
             }
             Column {
                 id: act
-                anchors { right: parent.right; rightMargin: 26; bottom: parent.bottom; bottomMargin: 26 }
+                anchors { right: parent.right; rightMargin: 26; bottom: parent.bottom; bottomMargin: page.talking ? (hero.height - height) / 2 : 26 }
                 spacing: 9
                 Push {
                     anchors.right: parent.right
@@ -47,15 +52,35 @@ Scroll {
                     enabled: Models.ready
                     onClicked: Live.toggle()
                 }
-                Chord { anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.night; struck: Desk.failed.includes("listen") }
+                Chord { visible: !page.talking; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.night; struck: Desk.failed.includes("listen") }
             }
         }
     }
-    Notice { width: parent.width; problem: Live.problem; closable: true; onClosed: Live.dismiss(); action: Live.problem?.kind === "no_models" ? "Get them" : "Audio settings"; onActed: Window.window.open("settings.listening") }
+    Panel {
+        // Answering by itself is off, so the question waits for a press.
+        visible: Live.waiting
+        width: parent.width; pad: 14
+        Item {
+            width: parent.width; height: Math.max(40, heard.height)
+            Column { id: heard; x: 6; anchors.verticalCenter: parent.verticalCenter; width: parent.width - reply.width - 24; spacing: 1; Txt { text: "Dash heard a question"; kind: "small" } Txt { width: parent.width; text: Live.heard; kind: "strong"; maximumLineCount: 2; elide: Text.ElideRight } }
+            Push { id: reply; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Answer it"; kind: "main"; next: true; onClicked: Live.ask_waiting() }
+        }
+    }
+    Notice {
+        width: parent.width; warm: true; closable: true; onClosed: Desk.forgive()
+        problem: Desk.damaged.length ? { title: "Dash could not read its " + Desk.damaged.join(" and "), fix: "It started with new ones. The old file is kept in the data folder.", kind: "document" } : null
+        action: "Open the folder"; onActed: Desk.open("data")
+    }
+    Notice { width: parent.width; problem: page.way; closable: true; onClosed: Live.dismiss(); action: "Check the sound"; onActed: Window.window.open("settings.listening") }
     Notice {
         width: parent.width; warm: true
-        problem: Accounts.ready ? null : { title: "Add a key so Dash can answer", fix: "It is free to create and takes about a minute.", kind: "no_key" }
-        action: "Add a key"; onActed: Window.window.open("settings.accounts")
+        problem: Live.silent && Live.on ? { title: "No sound has reached Dash yet", fix: Prefs.v.audio_source === "system" ? "Play something on this computer. If the line stays flat, check where Dash listens." : "Say something. If the line stays flat, check which microphone Dash uses.", kind: "silent" } : null
+        action: "Check the sound"; onActed: { Live.stop(); Window.window.open("settings.listening") }
+    }
+    Notice {
+        width: parent.width; warm: true
+        problem: Accounts.ready ? null : Prefs.v.provider === "ollama" ? { title: "Dash has not reached Ollama yet", fix: "Open Ollama, then check the connection once.", kind: "offline" } : { title: "Choose who answers", fix: "Add a key from Groq or Google. It is free and takes about two minutes.", kind: "no_key" }
+        action: Prefs.v.provider === "ollama" ? "Check it" : "Add a key"; onActed: Window.window.open("settings.accounts")
     }
     Notice {
         width: parent.width; warm: true
@@ -76,18 +101,20 @@ Scroll {
     }
     Rise {
         width: parent.width; order: 2
+        id: talk
         visible: !!page.turn
         Column {
             width: parent.width; spacing: 18
             topPadding: 8
             Exchange { width: parent.width; turn: page.turn; pieces: Live.pieces }
             Flow {
-                visible: page.turn?.status === "done"
+                visible: !page.busy
                 width: parent.width; spacing: 7
                 Repeater {
-                    model: ["Make it shorter", "Explain it simply", "Give an example"]
+                    model: page.turn?.status === "done" ? ["Make it shorter", "Explain it simply", "Give an example"] : []
                     Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.ask(modelData) }
                 }
+                Pill { text: "New topic"; icon: "plus"; onClicked: { Live.clear(); type.input.forceActiveFocus(); Window.window.say("New topic. Earlier answers no longer count.", "check") } }
             }
         }
     }
@@ -102,7 +129,7 @@ Scroll {
                 property real tallest: 0     // all three as tall as the wordiest
                 width: parent.width; spacing: 12
                 Repeater {
-                    model: [["mouse-pointer-2", "Selected text", "Select a question or an error first.", "text"], ["crop", "Part of the screen", "Drag a box around code or a diagram.", "region"], ["panel-top", "The overlay", "Show or hide the answers.", "hide"]]
+                    model: [["mouse-pointer-2", "Selected text", "Select a question or an error first.", "text"], ["crop", "Part of the screen", "Drag a box around code or a diagram.", "region"], ["panel-top", "The answer window", "Show or hide your answers.", "hide"]]
                     Panel {
                         id: way
                         required property var modelData

@@ -43,7 +43,7 @@ Column {
             }
         }
         Answer { width: parent.width; pieces: root.pieces; pal: root.pal; size: 15 }
-        Notice { width: parent.width; problem: root.status === "failed" ? root.turn.problem : null; action: root.turn?.source === "screen" ? "" : "Ask again"; onActed: Live.again() }
+        Notice { width: parent.width; problem: root.status === "failed" ? root.turn.problem : null; action: root.turn?.source === "screen" ? "" : "Ask again"; onActed: Live.again(); other: ["bad_key", "no_key"].includes(problem?.kind) ? "Check the key" : problem?.kind === "offline" ? "" : "Switch provider"; onOtherActed: Desk.wanted("settings.accounts") }
         Row {
             visible: root.tools && root.status === "done"
             x: -8; spacing: 2
