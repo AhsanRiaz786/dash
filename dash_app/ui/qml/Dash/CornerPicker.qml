@@ -12,8 +12,8 @@ Item {
         visible: root.corner !== "custom"
         x: root.corner.endsWith("left") ? 9 : root.width - width - 9
         y: root.corner.startsWith("bottom") ? root.height - height - 9 : 9
-        Behavior on x { enabled: Theme.motion; SpringAnimation { spring: 4.4; damping: 0.36; mass: 0.7 } }
-        Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 4.4; damping: 0.36; mass: 0.7 } }
+        Behavior on x { enabled: Theme.motion; Spring {} }
+        Behavior on y { enabled: Theme.motion; Spring {} }
         Column { anchors.centerIn: parent; spacing: 4; Repeater { model: [26, 18]; Rectangle { required property int modelData; width: modelData; height: 3; radius: 1.5; color: Theme.c.overBrand; opacity: 0.85 } } }
     }
     Repeater {

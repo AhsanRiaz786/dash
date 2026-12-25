@@ -85,7 +85,7 @@ Scroll {
         spacing: 7
         Repeater {
             model: Coach.mock_size
-            Rectangle { required property int index; readonly property int now: Coach.mock_answers.length; width: index === now ? 44 : 22; height: 5; radius: 2.5; anchors.verticalCenter: parent.verticalCenter; color: index < now ? Theme.c.brand : index === now ? Theme.c.warm : Theme.c.line; Behavior on width { enabled: Theme.motion; SpringAnimation { spring: 4; damping: 0.4 } } }
+            Rectangle { required property int index; readonly property int now: Coach.mock_answers.length; width: index === now ? 44 : 22; height: 5; radius: 2.5; anchors.verticalCenter: parent.verticalCenter; color: index < now ? Theme.c.brand : index === now ? Theme.c.warm : Theme.c.line; Behavior on width { enabled: Theme.motion; Spring {} } }
         }
         Item { width: 6; height: 1 }
         Txt { kind: "label"; color: Theme.c.soft; font.features: { "tnum": 1 } text: "Question " + Math.min(Coach.mock_size, Coach.mock_answers.length + 1) + " of " + Coach.mock_size }

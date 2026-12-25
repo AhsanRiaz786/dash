@@ -34,7 +34,7 @@ Item {
         width: mouse.pressed ? 23 : 18
         radius: 9
         color: root.on ? Theme.c.overBrand : Theme.c.faint
-        Behavior on x { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.42; mass: 0.7 } }
+        Behavior on x { enabled: Theme.motion; Spring {} }
         Behavior on width { NumberAnimation { duration: Theme.ms(140); easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
     }

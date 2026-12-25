@@ -30,14 +30,14 @@ Rectangle {
             // One highlight follows the pointer from row to row.
             y: Math.max(0, root.over) * 42; width: parent.width; height: 40; radius: 11
             color: Theme.c.ink; opacity: root.over >= 0 && root.over !== root.at ? 0.055 : 0
-            Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 6; damping: 0.5; mass: 0.6 } }
+            Behavior on y { enabled: Theme.motion; Spring {} }
             Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
         }
         Rectangle {
             y: Math.max(0, root.at) * 42; width: parent.width; height: 40; radius: 11
             color: Theme.c.raised
             border { width: 1; color: Theme.c.line }
-            Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 4.6; damping: 0.42; mass: 0.7 } }
+            Behavior on y { enabled: Theme.motion; Spring {} }
             Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: Theme.c.topLight }
         }
         Repeater {
@@ -90,7 +90,7 @@ Rectangle {
         // Sits on the floor of the bar, or on the listening button when that is there.
         x: 14; width: parent.width - 28
         y: parent.height - height - 14 - (floor.away ? 0 : floor.height + 10)
-        Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 4.4; damping: 0.42; mass: 0.7 } }
+        Behavior on y { enabled: Theme.motion; Spring {} }
         narrow: root.narrow; shown: root.Window.window?.calm ?? true
     }
     Column {

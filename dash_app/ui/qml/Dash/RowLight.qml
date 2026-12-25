@@ -20,6 +20,6 @@ Rectangle {
     opacity: over ? 0.05 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
-    Behavior on y { enabled: root.gliding; SpringAnimation { spring: 4.8; damping: 0.45; mass: 0.65 } }
-    Behavior on height { enabled: root.gliding; SpringAnimation { spring: 4.8; damping: 0.5; mass: 0.65 } }
+    Behavior on y { enabled: root.gliding; Spring {} }
+    Behavior on height { enabled: root.gliding; Spring {} }
 }

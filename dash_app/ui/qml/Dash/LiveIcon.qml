@@ -12,12 +12,12 @@ Icon {
         "copy": { x: 1.2, y: 1.2 }, "folder": { y: -1.6 }, "file-text": { y: -1.6, r: -4 }, "messages-square": { r: -7, s: 1.06 }, "message-circle": { r: -10 }, "audio-lines": { s: 1.18 }, "mouse-pointer-2": { x: -1.6, y: -1.6 }, "square": { s: 0.84 }, "megaphone": { r: -12, s: 1.06 }, "lightbulb": { y: -1.6, s: 1.06 }
     })
     transform: [
-        Scale { origin { x: root.width / 2; y: root.height / 2 } xScale: root.go.s ?? 1; yScale: xScale; Behavior on xScale { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.26; mass: 0.6 } } },
-        Rotation { origin { x: root.width / 2; y: root.height / 2 } angle: root.go.r ?? 0; Behavior on angle { enabled: Theme.motion; SpringAnimation { spring: 4; damping: 0.28; mass: 0.7 } } },
+        Scale { origin { x: root.width / 2; y: root.height / 2 } xScale: root.go.s ?? 1; yScale: xScale; Behavior on xScale { enabled: Theme.motion; Spring { lively: true } } },
+        Rotation { origin { x: root.width / 2; y: root.height / 2 } angle: root.go.r ?? 0; Behavior on angle { enabled: Theme.motion; Spring { lively: true } } },
         Translate {
             x: root.go.x ?? 0; y: root.go.y ?? 0
-            Behavior on x { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.26; mass: 0.6 } }
-            Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.26; mass: 0.6 } }
+            Behavior on x { enabled: Theme.motion; Spring { lively: true } }
+            Behavior on y { enabled: Theme.motion; Spring { lively: true } }
         }
     ]
 }

@@ -38,7 +38,7 @@ Item {
             Rectangle {
                 // One dash slides down as you go.
                 x: 0; y: root.step * 40 + 10; width: 3; height: 20; radius: 1.5; color: "#FF6A2B"
-                Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 4; damping: 0.36; mass: 0.7 } }
+                Behavior on y { enabled: Theme.motion; Spring {} }
             }
             Repeater {
                 model: root.steps

@@ -60,7 +60,7 @@ Item {
             anchors.centerIn: parent
             name: "check"; size: 13; color: Theme.c.overBrand
             scale: root.chosen ? 1 : 0
-            Behavior on scale { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.3; mass: 0.7 } }
+            Behavior on scale { enabled: Theme.motion; Spring { lively: true } }
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.picked() }

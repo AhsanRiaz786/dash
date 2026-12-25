@@ -82,7 +82,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 24
         visible: shown !== ""
-        Behavior on width { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.42; mass: 0.7 } }
+        Behavior on width { enabled: Theme.motion; Spring {} }
         Behavior on shown { enabled: Theme.motion; SequentialAnimation { NumberAnimation { target: label; property: "opacity"; to: 0; duration: 110 } PropertyAction {} NumberAnimation { target: label; property: "opacity"; to: 1; duration: 170 } } }
         RectangularShadow { anchors.fill: parent; radius: 19; offset.y: 6; blur: 18; color: "#400D0A09" }
         Rectangle { anchors.fill: parent; radius: 19; color: "#FFFFFF" }

@@ -55,7 +55,7 @@ Item {
         Column {
             width: parent.width
             y: root.last ? -24 : 0
-            Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.42; mass: 0.7 } }
+            Behavior on y { enabled: Theme.motion; Spring {} }
             Repeater {
                 model: [["Next", "chevron-right"], ["Got it", "check"]]
                 Item {

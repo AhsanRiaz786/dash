@@ -99,8 +99,8 @@ Window {
         opacity: root.wanted ? 1 : 0
         scale: root.wanted ? 1 : 0.94
         transformOrigin: root.low ? (root.left ? Item.BottomLeft : Item.BottomRight) : (root.left ? Item.TopLeft : Item.TopRight)
-        Behavior on width { enabled: Theme.motion; SpringAnimation { spring: 4.2; damping: 0.46; mass: 0.7; epsilon: 0.3 } }
-        Behavior on height { enabled: Theme.motion; SpringAnimation { spring: 4.2; damping: 0.5; mass: 0.7; epsilon: 0.3 } }
+        Behavior on width { enabled: Theme.motion; Spring { epsilon: 0.3 } }
+        Behavior on height { enabled: Theme.motion; Spring { epsilon: 0.3 } }
         Behavior on opacity { NumberAnimation { duration: Theme.ms(170) } }
         Behavior on scale { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } }
         onWidthChanged: place.restart()

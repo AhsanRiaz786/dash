@@ -37,7 +37,7 @@ Panel {
                     readonly property bool ticked: root.done > index
                     width: (row.width - 32) / 3; height: 60
                     Rectangle { width: parent.width; height: 4; radius: 2; color: Theme.c.line }
-                    Rectangle { width: step.ticked ? parent.width : 0; height: 4; radius: 2; color: Theme.c.brand; Behavior on width { enabled: Theme.motion; SpringAnimation { spring: 4.4; damping: 0.5; mass: 0.8; epsilon: 0.2 } } }
+                    Rectangle { width: step.ticked ? parent.width : 0; height: 4; radius: 2; color: Theme.c.brand; Behavior on width { enabled: Theme.motion; Spring { epsilon: 0.2 } } }
                     Txt { id: name; y: 15; width: parent.width; text: step.modelData[0]; kind: "strong"; wrapMode: Text.NoWrap; elide: Text.ElideRight; color: step.index <= root.done ? Theme.c.ink : Theme.c.soft }
                     Txt { y: 37; width: parent.width; text: step.modelData[1]; kind: "small"; maximumLineCount: 2; elide: Text.ElideRight }
                 }
