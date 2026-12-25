@@ -29,10 +29,10 @@ ANSWERS = {
         "the same slot, that is a collision. Most tables keep a small list in that slot, or try "
         "the next free one. Lookups stay fast as long as the table grows before it gets crowded."),
     r"yourself|background": (
-        "I'm a full-stack developer who enjoys turning a vague problem into something people use "
-        "every day. Most of my recent work has been in React and Node, where I look after a "
-        "feature from the first sketch to the moment it is live. I like teams that talk openly "
-        "and ship in small steps, and I'm looking for a place where I can own more of the product."),
+        "I run a busy neighbourhood shop with a team of six. I started behind the counter, so I know "
+        "what a long queue feels like. Last spring I moved our orders online, and the lunch queue "
+        "went away. I like finding the one change that helps everyone, and I'm looking for a bigger "
+        "shop where I can do that again."),
     r"tcp|udp": (
         "TCP sets up a connection and makes sure everything arrives, in order, by sending lost "
         "pieces again. UDP just sends and moves on, so it is quicker but makes no promises. I'd "
