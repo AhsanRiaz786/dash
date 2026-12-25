@@ -34,6 +34,7 @@ Item {
         sourceSize: Qt.size(Math.ceil(root.size * Screen.devicePixelRatio), Math.ceil(root.size * Screen.devicePixelRatio))
     }
     function blink() { if (Theme.motion && !root.pose.eyes) blinking.restart() }
+    function dash() { if (Theme.motion) dashing.restart() }    // off to the next thing
     function hop() { if (Theme.motion) hopping.restart() }
     onModeChanged: { blink(); if (mode === "success") hop() }
     Timer { running: root.awake && !root.pose.eyes; repeat: true; interval: 5200; onTriggered: { interval = 4200 + Math.random() * 5200; root.blink() } }
@@ -52,6 +53,11 @@ Item {
         id: hopping
         NumberAnimation { target: hops; property: "y"; to: -22 * root.u; duration: 150; easing.type: Easing.OutQuad }
         SpringAnimation { target: hops; property: "y"; to: 0; spring: 5; damping: 0.24; mass: 0.7 }
+    }
+    SequentialAnimation {
+        id: dashing
+        NumberAnimation { target: hops; property: "x"; to: 34 * root.u; duration: 130; easing.type: Easing.OutQuad }
+        SpringAnimation { target: hops; property: "x"; to: 0; spring: 4.4; damping: 0.24; mass: 0.8 }
     }
     SequentialAnimation {
         running: root.awake && root.mode === "answering"; loops: Animation.Infinite

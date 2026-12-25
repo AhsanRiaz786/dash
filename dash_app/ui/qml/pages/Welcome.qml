@@ -61,7 +61,28 @@ Item {
                 }
             }
         }
+        Puff {
+            // Stays with you through every step and reacts to what happens there.
+            id: guide
+            readonly property real room: files.y - 372
+            readonly property bool waiting: ["thinking", "writing"].includes(Live.turn?.status)
+            property string moment: ""      // a short reaction before it settles again
+            visible: room > 84; looks: false
+            size: Math.min(root.slim ? 132 : 176, room)
+            x: (parent.width - width) / 2 - size * 0.05; y: 356 + (room - size) / 2
+            level: Sound.level
+            mode: moment || (root.step === 1 ? (Accounts.testing ? "thinking" : "idle") : root.step === 2 ? (Sound.on ? "listening" : "idle")
+                : root.step === 3 ? (Docs.busy ? "thinking" : "idle") : root.step === 5 ? (Live.turn?.status === "writing" ? "answering" : waiting ? "thinking" : "idle") : "idle")
+            function react(mood) { moment = mood; settle.restart() }
+            Timer { id: settle; interval: 2400; onTriggered: guide.moment = "" }
+            Connections { target: root; function onStepChanged() { guide.moment = ""; guide.dash() } }
+            Connections { target: Accounts; function onTested(name, ok, detail) { guide.react(ok ? "success" : "worried") } }
+            Connections { target: Sound; property bool was: false; function onChanged() { if (Sound.heard && !was) guide.react("success"); was = Sound.heard } }
+            Connections { target: Docs; property int was: Docs.items.length; function onChanged() { if (Docs.items.length > was) guide.react("success"); was = Docs.items.length } }
+            Connections { target: Live; enabled: root.step === 5; function onAnswered() { guide.react(Live.turn?.status === "done" ? "success" : "worried") } }
+        }
         Column {
+            id: files
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 30 }
             spacing: 9
             visible: root.step > 0
