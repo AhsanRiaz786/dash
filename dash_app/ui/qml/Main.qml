@@ -78,7 +78,7 @@ Window {
             source: "news/WhatsNew.qml"
         }
     }
-    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 94 : 22; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
+    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 18 : 22; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
     Confirm { id: confirm }
 
     Overlay { id: overlay }

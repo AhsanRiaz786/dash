@@ -32,7 +32,7 @@ Rectangle {
         Column {
             x: 16; y: root.height < 140 ? 12 : 15; width: parent.width - 32; spacing: root.height < 140 ? 6 : 9
             Row { spacing: 8; Rectangle { width: 14; height: 3; radius: 1.5; color: "#FF6A2B"; anchors.verticalCenter: parent.verticalCenter } Txt { text: "Why do we have leap years?"; pal: Theme.night; kind: "small"; font.pixelSize: 12; wrapMode: Text.NoWrap } }
-            Txt { width: parent.width; pal: Theme.night; font.pixelSize: 13; text: "A year is about six hours longer than 365 days, so every fourth year gets one more day."; maximumLineCount: root.height < 140 ? 2 : 4; elide: Text.ElideRight }
+            Txt { width: parent.width; pal: Theme.night; font.pixelSize: 13; text: "Six extra hours a year add up to one more day every four years."; maximumLineCount: root.height < 140 ? 2 : 4; elide: Text.ElideRight }
         }
     }
 }

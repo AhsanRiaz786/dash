@@ -26,6 +26,7 @@ Panel {
         function onTested(name, ok, detail) {
             if (name !== root.which) return
             root.good = ok; root.trouble = ok ? null : detail
+            if (!ok && key.visible && key.text) { key.input.forceActiveFocus(); key.input.selectAll() }     // so a new key replaces this one
             if (ok) { key.text = ""; key.shown = false; root.editing = false; root.passed() }
         }
     }

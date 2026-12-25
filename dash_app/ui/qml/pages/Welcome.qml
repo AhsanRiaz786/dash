@@ -121,6 +121,7 @@ Item {
             side: 40; lead: root.short_ ? 26 : root.height < 800 ? 32 : 46; most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : 20
             FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { Accounts.apply_env(); root.imported = true; Window.window.say("Brought in " + (f.keys + f.settings) + " settings", "check") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
             Rectangle {
+                clip: true
                 width: parent.width; height: root.short_ ? 72 : root.height < 800 ? 132 : 164; radius: 20
                 color: Theme.day.deep; border { width: 1; color: Theme.night.line }
                 VoiceRing {
@@ -160,14 +161,14 @@ Item {
         id: answers
         Scroll {
             id: choose
-            side: 40; lead: root.short_ ? 32 : 46; most: 600
+            side: 40; lead: root.short_ ? 22 : 46; most: 600; spacing: root.short_ ? 11 : 16
             Head { title: "Who should answer?"; note: "Pick whose AI writes your answers. It runs on your own account with them." }
             Item { width: 1; height: 2 }
             Cards {
                 id: four
                 width: parent.width; columns: 2
                 Repeater {
-                    model: [["groq", "Groq", "The fastest to answer. Free to start.", "Recommended"], ["gemini", "Google Gemini", "Uses your Google account. Free to start."], ["ollama", "Ollama", "Free and private. Needs its own app and a large download."], ["other", "Another provider", "For people who already use one and know its address."]]
+                    model: [["groq", "Groq", "The fastest to answer. Free to start.", "Recommended"], ["gemini", "Google Gemini", "Uses your Google account. Free to start."], ["ollama", "Ollama", "Free and private, but a large download."], ["other", "Another provider", "For people who already have one."]]
                     ChoiceCard { required property var modelData; width: four.share; height: four.tallest; title: modelData[1]; note: modelData[2]; tag: modelData[3] ?? ""; chosen: Prefs.v.provider === modelData[0]; onPicked: Prefs.set("provider", modelData[0]) }
                 }
             }
@@ -178,8 +179,9 @@ Item {
                 note: which === "ollama" ? "Dash checks that it is running." : which === "other" ? "Its address, and a key if it needs one." : "A key is a password that lets Dash use your account."
                 id: card
                 onTroubled: choose.reveal(card)
-                onPassed: { root.lead(); Window.window.say(which === "ollama" ? "Ollama is running" : "The key works and is saved", "check") }
+                onPassed: { root.lead(); choose.glideTo(0); Window.window.say(which === "ollama" ? "Ollama is running" : "The key works and is saved", "check") }
             }
+            Txt { visible: !Accounts.ready; width: parent.width; kind: "small"; text: "No key yet? Choose Do this later. Dash opens, but it cannot answer until you add one." }
             Row { visible: Prefs.v.provider !== "ollama"; spacing: 9; Icon { name: "lock"; size: 15; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter } Txt { kind: "small"; text: "Kept in " + Desk.key_store + " and sent only to that provider."; anchors.verticalCenter: parent.verticalCenter } }
         }
     }
