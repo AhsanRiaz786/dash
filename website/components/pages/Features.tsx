@@ -42,7 +42,7 @@ export function Features() {
       <section id="documents" className="band wrap grid items-start gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-20">
         <Rise className="lg:order-1"><Find /></Rise>
         <div className="max-lg:order-first lg:sticky lg:top-[120px] lg:order-2">
-          <Top icon={FileText} title="It knows your own notes.">Add your résumé, slides, papers or code. Dash looks there first and tells the AI not to invent the rest. Check every answer all the same.</Top>
+          <Top icon={FileText} title="It knows your own notes.">Add your résumé, papers, notes or code. Dash looks there first and tells the AI not to invent the rest. Check every answer all the same.</Top>
           <Facts className="mt-9" items={[['PDF, Word, text and code', 'Up to 25 MB for each file.'], ['Searched on your computer', 'Only a passage that fits goes along with a question.'], ['What you prepare for', 'A job description keeps every answer on the point.']]} />
         </div>
       </section>
