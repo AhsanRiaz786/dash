@@ -39,7 +39,7 @@ export function Button({ kind = 'plain', size = 'normal', icon: Icon, next, busy
 export function IconButton({ icon: Icon, label, on, size = 40, className = '', ...rest }: { icon: IconType; label: string; on?: boolean; size?: number } & Omit<ComponentProps<'button'>, 'children'>) {
   return (
     <button type="button" aria-label={label} aria-pressed={on} style={{ width: size, height: size }}
-      className={`group/b grid shrink-0 place-items-center rounded-[12px] transition-[transform,background-color,color] duration-200 hover:bg-ink/[0.07] active:scale-90 active:duration-75 disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 ${on ? 'text-brand' : 'text-soft hover:text-ink'} ${className}`} {...rest}>
+      className={`group/b grid shrink-0 place-items-center rounded-[12px] transition-[transform,scale,background-color,color] duration-200 hover:bg-ink/[0.07] active:scale-90 active:duration-75 disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 ${on ? 'text-brand' : 'text-soft hover:text-ink'} ${className}`} {...rest}>
       <Icon size={Math.round(size * 0.44)} solid={on} />
     </button>
   )
@@ -47,7 +47,7 @@ export function IconButton({ icon: Icon, label, on, size = 40, className = '', .
 
 /** A small pill that leads somewhere or picks something. */
 export function LinkPill({ href, icon: Icon, children, chosen, onClick }: { href?: string; icon?: IconType; children: ReactNode; chosen?: boolean; onClick?: () => void }) {
-  const look = `group/b inline-flex h-9 items-center gap-2 rounded-full border px-4 text-[0.9rem] font-[520] transition-[transform,background-color,border-color,color] duration-200 active:scale-95 active:duration-75 ${chosen ? 'border-transparent bg-brand text-over' : 'border-line bg-panel text-soft hover:border-faint/50 hover:text-ink'}`
+  const look = `group/b inline-flex h-9 items-center gap-2 rounded-full border px-4 text-[0.9rem] font-[520] transition-[transform,scale,background-color,border-color,color] duration-200 active:scale-95 active:duration-75 ${chosen ? 'border-transparent bg-brand text-over' : 'border-line bg-panel text-soft hover:border-faint/50 hover:text-ink'}`
   const inside = <>{Icon && <Icon size={14} />}{children}{href && <ChevronRight size={14} className="-mr-1 opacity-60" />}</>
   if (!href) return <button type="button" aria-pressed={chosen} onClick={onClick} className={look}>{inside}</button>
   return href.startsWith('http') ? <a href={href} target="_blank" rel="noreferrer" className={look}>{inside}</a> : <Link href={href} className={look}>{inside}</Link>
@@ -69,7 +69,7 @@ export function SendButton({ working, disabled, onClick, onStop }: { working?: b
   const Icon = working ? Square : ArrowUp
   return (
     <button type={working || onClick ? 'button' : 'submit'} aria-label={working ? 'Stop' : 'Send'} disabled={disabled && !working} onClick={working ? onStop : onClick}
-      className="group/b grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand text-over shadow-[inset_0_1px_0_rgb(255_255_255/0.28)] transition-[transform,background-color,color] duration-200 hover:brightness-110 active:scale-90 active:duration-75 disabled:bg-sunk disabled:text-faint disabled:shadow-none">
+      className="group/b grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand text-over shadow-[inset_0_1px_0_rgb(255_255_255/0.28)] transition-[transform,scale,background-color,color] duration-200 hover:brightness-110 active:scale-90 active:duration-75 disabled:bg-sunk disabled:text-faint disabled:shadow-none">
       <Icon key={String(working)} size={working ? 14 : 19} solid={working} className="appear" />
     </button>
   )

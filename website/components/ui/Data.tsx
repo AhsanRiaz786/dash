@@ -39,7 +39,7 @@ export function Bars({ data, unit = '', label }: { data: { label: string; value:
         <div key={label} role="listitem" tabIndex={0} aria-label={`${label}: ${value}${unit}`} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onBlur={() => setAt(-1)} className="group flex min-w-0 flex-1 flex-col items-center gap-2 rounded-lg">
           <div className="relative w-full flex-1">
             <span className={`tnum absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#2a2421] px-2 py-1 text-[0.82rem] font-[600] text-white transition-opacity duration-150 ${at === i ? 'opacity-100' : 'opacity-0'}`} style={{ bottom: `calc(${(value / top) * 82}% + 8px)` }}>{value}{unit}</span>
-            <span className={`absolute inset-x-0 bottom-0 origin-bottom rounded-t-[9px] rounded-b-[3px] transition-[transform,background-color] duration-500 ease-settle ${at === i ? 'bg-brand' : at < 0 ? 'bg-brand/80' : 'bg-brand/35'}`} style={{ height: `${(value / top) * 82}%`, transform: up ? 'none' : 'scaleY(0)', transitionDelay: up && at < 0 ? `${i * 40}ms` : '0ms' }} />
+            <span className={`absolute inset-x-0 bottom-0 origin-bottom rounded-t-[9px] rounded-b-[3px] transition-[transform,scale,background-color] duration-500 ease-settle ${at === i ? 'bg-brand' : at < 0 ? 'bg-brand/80' : 'bg-brand/35'}`} style={{ height: `${(value / top) * 82}%`, transform: up ? 'none' : 'scaleY(0)', transitionDelay: up && at < 0 ? `${i * 40}ms` : '0ms' }} />
           </div>
           <span className="max-w-full truncate text-[0.82rem] text-soft">{label}</span>
         </div>
