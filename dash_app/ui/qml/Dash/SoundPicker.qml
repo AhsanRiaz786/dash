@@ -27,10 +27,9 @@ Column {
         color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
         clip: true
         VoiceRing {
-            x: root.big ? 0 : 18; y: root.big ? 0 : 16
-            width: root.big ? parent.width : 72; height: root.big ? 146 : 72; radius: Sound.on ? (root.big ? 42 : 20) : (root.big ? 30 : 8)
-            mode: !Sound.on ? "idle" : Sound.level > 0.05 ? "hearing" : "listening"; level: Sound.level
-            Behavior on radius { NumberAnimation { duration: Theme.ms(500); easing.type: Easing.InOutCubic } }
+            side: root.big ? 200 : 112
+            x: root.big ? (parent.width - side) / 2 : -3; y: root.big ? -22 : (parent.height - side) / 2
+            mode: Sound.on ? "listening" : "idle"; level: Sound.level
         }
         Column {
             anchors { left: parent.left; leftMargin: root.big ? 24 : 106; right: go.left; rightMargin: 14; bottom: parent.bottom; bottomMargin: root.big ? 22 : (parent.height - height) / 2 }

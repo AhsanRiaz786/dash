@@ -35,22 +35,22 @@ Scroll {
             Behavior on shift { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
             VoiceRing {
                 id: ring
-                // One movement: the line shrinks into the corner while the words follow it.
-                readonly property real tall: page.small ? 150 : 190
-                y: -4 * (1 - hero.shift)
-                width: 178 + (parent.width - 178) * (1 - hero.shift)
-                height: tall + (116 - tall) * hero.shift
-                radius: 21 + ((page.small ? 44 : 56) - 21) * (1 - hero.shift)
-                mode: ({ off: "idle", starting: "working", hearing: "hearing" })[Live.state] ?? "listening"
+                // One movement: the ring shrinks into the corner while the words follow it.
+                readonly property real wide: page.small ? 176 : 216
+                readonly property real midX: parent.width / 2 + (89 - parent.width / 2) * hero.shift
+                readonly property real midY: (page.small ? 74 : 92) + (58 - (page.small ? 74 : 92)) * hero.shift
+                side: wide + (124 - wide) * hero.shift
+                x: midX - side / 2; y: midY - side / 2
+                mode: Live.state === "off" ? "idle" : Live.state === "starting" || page.turn?.status === "thinking" ? "processing" : "listening"
                 level: Live.level
             }
             Puff {
-                // It rests on the line, and sits inside the ring while Dash listens.
-                size: page.small ? 78 : 92
-                scale: 1 - 0.6 * hero.shift
+                // Dash itself sits inside its ring.
+                size: page.small ? 62 : 76
+                scale: 1 - 0.5 * hero.shift
                 transformOrigin: Item.Center
                 x: ring.x + ring.width / 2 - size / 2 - 0.086 * size * scale
-                y: ring.y + ring.height / 2 - size / 2 - (0.012 + 0.13 * (1 - ring.curl) * (1 - hero.shift)) * size
+                y: ring.y + ring.height / 2 - size / 2 - 0.012 * size
                 level: Live.level
                 mode: page.way ? "worried" : page.turn?.status === "thinking" || Live.state === "starting" ? "thinking" : page.turn?.status === "writing" ? "answering" : Live.on ? "listening" : "idle"
             }

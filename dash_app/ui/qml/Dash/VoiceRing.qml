@@ -1,51 +1,50 @@
 import QtQuick
+import "voice.mjs" as Follow
 
-// The centre of the Live page. A still line while Dash is off; it closes into a ring of
-// light when Dash listens, bends with a voice and turns while Dash works.
-Item {
+// The centre of a page that listens: six rings of light that bend with a voice and turn while Dash works.
+ShaderEffect {
     id: root
-    property string mode: "idle"      // idle, listening, hearing, working
+    property string mode: "idle"      // idle, listening, speaking, processing
     property real level: 0
-    property real radius: 62
+    property real side: 220
+    property real dark: Theme.c.hero.hslLightness < 0.6 ? 1 : 0
+    property real grain: Screen.devicePixelRatio
+    property vector4d n0; property vector4d n1; property vector4d n2; property vector4d n3; property vector4d n4; property vector4d n5
+    property vector4d waves; property vector4d bend; property vector4d light; property vector4d spot
+    property vector2d shift
+    property real radius: 0
+    property real line: 1
+    property var rings: null
+    property real late: 0
     readonly property bool on: mode !== "idle"
-    property real curl: 0
-    property real loud: 0
-    property real clock: 0
-    implicitWidth: radius * 6.8; implicitHeight: radius * 3
+    width: side; height: side
+    blending: true
     Accessible.ignored: true
+    fragmentShader: Qt.resolvedUrl("shaders/ring.frag.qsb")
 
-    Component.onCompleted: { curl = on ? 1 : 0; loud = Qt.binding(() => mode === "hearing" ? Math.min(1, level * 1.25) : mode === "working" ? 0.16 : 0) }
-    onOnChanged: curl = on ? 1 : 0
-    Behavior on curl { NumberAnimation { duration: Theme.ms(root.on ? 780 : 560); easing.type: Easing.InOutCubic } }
-    Behavior on loud { enabled: Theme.motion; SmoothedAnimation { velocity: 4.5; maximumEasingTime: 120 } }
-    // The clock only runs while there is something to show.
-    FrameAnimation {
-        running: root.visible && Theme.motion && (root.on || root.curl > 0.001) && root.Window.visibility !== Window.Minimized
-        onTriggered: root.clock += frameTime * (root.mode === "working" ? 3.4 : 0.8 + 2.4 * root.loud)
+    function four(a) { return Qt.vector4d(a[0], a[1], a[2], a[3] ?? 0) }
+    function show() {
+        const f = rings.frame(side / 2)
+        n0 = four(f.normals[0]); n1 = four(f.normals[1]); n2 = four(f.normals[2]); n3 = four(f.normals[3]); n4 = four(f.normals[4]); n5 = four(f.normals[5])
+        waves = four(f.waves); bend = four(f.bend); spot = four(f.spot); shift = Qt.vector2d(f.shift[0], f.shift[1])
+        light = Qt.vector4d(f.angle, f.intensity, f.halo, f.fringe); radius = f.radius; line = f.line
     }
-    Repeater {
-        model: 3
-        ShaderEffect {
-            required property int index
-            anchors.fill: parent
-            blending: true
-            mesh: GridMesh { resolution: Qt.size(220, 1) }
-            property real curl: root.curl
-            property real level: root.loud
-            property real clock: root.clock
-            property real phase: [0.4, 2.5, 4.4][index]
-            property real tilt: [0.16, 0.52, 0.74][index]
-            property real radius: root.radius * [1, 0.97, 0.93][index]
-            property real thick: 30
-            // As a line the three lie on top of each other, so together they give one light.
-            property real strength: [1, 0.72, 0.5][index] * (root.curl < 0.999 ? 0.45 + 0.55 * root.curl : 1)
-            property vector2d box: Qt.vector2d(width, height)
-            property real inked: Theme.c.hero.hslLightness > 0.6 ? 1 : 0
-            property color one: Theme.c.lightOne
-            property color two: Theme.c.lightTwo
-            property color three: Theme.c.lightThree
-            vertexShader: "shaders/ring.vert.qsb"
-            fragmentShader: "shaders/ring.frag.qsb"
+    Component.onCompleted: { rings = new Follow.Rings(); rings.t = 3; rings.drive = 5; rings.step(0.6, 0, false, false, true); show() }
+    onSideChanged: if (rings) show()
+    // With motion off the ring keeps its shape and only its brightness answers a voice.
+    onLevelChanged: if (!Theme.motion && rings) { rings.step(0.05, level, on, mode === "processing", true); show() }
+    FrameAnimation {
+        id: clock
+        property bool settling: false
+        running: root.visible && Theme.motion && (root.on || settling) && root.Window.visibility !== Window.Minimized
+        onTriggered: {
+            root.late += frameTime
+            if (root.late < 1 / 62) return
+            root.rings.step(Math.min(0.05, root.late), root.level, root.mode === "listening" || root.mode === "speaking", root.mode === "processing", false)
+            root.late = 0
+            root.show()
+            settling = !root.rings.quiet
         }
     }
+    onOnChanged: clock.settling = true
 }
