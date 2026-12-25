@@ -51,7 +51,7 @@ export function TryIt() {
           <CallWindow talking={turn.phase === 'hearing'} />
           <Overlay phase={turn.phase} ask={one.ask} heard={turn.heard} answer={text()} shown={turn.shown} from={notes ? one.notes : undefined} className="ml-auto w-full max-w-[470px]" />
           <div className="flex items-center justify-between gap-4">
-            <p className="text-[0.9rem] text-faint">The overlay opens over the app you are in.</p>
+            <p className="text-[0.9rem] text-faint">The answer window opens over the app you are in.</p>
             {busy ? <Button icon={Square} onClick={turn.stop}>Skip to the end</Button> : <Button kind="main" icon={Play} onClick={() => turn.play()}>Play it</Button>}
           </div>
         </div>
