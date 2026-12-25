@@ -250,24 +250,39 @@
 .scene-first .spot { left: 84.4vw; top: 19.1vw; margin: calc(clamp(20px, 3vw, 44px) * -0.5) 0 0 calc(clamp(20px, 3vw, 44px) * -0.5); }
 @media (max-width: 1279px) { .scene-first .spot { display: none; } }
 @media (max-width: 639px) { .scene-first .sun { top: -196px; } }
-.scene-top { --sun: max(38.2vw, 300px); --off: max(-9vw, -150px); --low: -0.62; }
-.scene-top .sun { width: var(--sun); right: var(--off); bottom: calc(var(--sun) * var(--low)); }
-/* The dot rides on the edge of the sun. */
-.scene-top .spot { right: calc(var(--off) + var(--sun) * 0.854); bottom: calc(var(--sun) * (var(--low) + 0.854)); translate: 50% 50%; }
+/* On the other pages it stands in a corner below or above, or rises halfway from the lower edge. The dot rides on its edge. */
+.scene-low, .scene-high { --sun: 61.8vw; --off: calc(var(--sun) * -0.5); --along: 0.953; --up: 0.211; }
+.scene-half { --sun: 34vw; --off: 2vw; --along: 0.629; --up: 0.483; }
+.scene-low .sun, .scene-half .sun { width: var(--sun); right: var(--off); bottom: calc(var(--sun) * -0.5); }
+.scene-high .sun { width: var(--sun); right: var(--off); top: calc(var(--sun) * -0.5); }
+.scene-low .spot, .scene-half .spot { right: calc(var(--off) + var(--sun) * var(--along)); bottom: calc(var(--sun) * var(--up)); translate: 50% 50%; }
+.scene-high .spot { right: calc(var(--off) + var(--sun) * var(--along)); top: calc(var(--sun) * var(--up)); translate: 50% -50%; }
+@media (min-width: 640px) and (max-width: 1099px) { .page-top .spot { display: none; } }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .scene-end { background: var(--night); }
 .scene-end .sun { width: 61.8vw; left: -30.9vw; bottom: -30.9vw; background: var(--field); }
 .scene-end .spot { right: 12vw; top: 24%; background: var(--moon); }
 /* On a phone the sun and the dot keep clear of the words above them. */
-@media (max-width: 639px) { .scene-top { --sun: 210px; --off: -84px; --low: -0.72; } }
+@media (max-width: 639px) { .scene-low { --sun: 200px; } .scene-half { --sun: 168px; --off: 26px; --along: 0.854; --up: 0.354; } .scene-high { --sun: 270px; --along: 0.821; --up: 0.383; } }
 .scene-puff { display: none; }
-[data-theme='cute'] .scene-puff { display: block; position: absolute; right: clamp(8px, 7vw, 110px); bottom: 8px; width: clamp(92px, 12vw, 172px); height: auto; aspect-ratio: 1; }
-@media (max-width: 639px) { [data-theme='cute'] .scene-puff { display: none; } }
+[data-theme='cute'] .scene-puff { display: block; position: absolute; right: clamp(8px, 7vw, 110px); bottom: 24px; width: clamp(92px, 12vw, 172px); height: auto; aspect-ratio: 1; }
+[data-theme='cute'] .scene-half .scene-puff { right: calc(19vw - clamp(92px, 12vw, 172px) * 0.46); }
+[data-theme='cute'] .scene-high .scene-puff { top: 104px; bottom: auto; }
+@media (max-width: 639px) {
+  /* The words end above the sun and its dot. */
+  :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .page-top:not(:has(.scene-high)) .wrap { padding-bottom: 88px; }
+  [data-theme='cute'] .scene-puff { width: 66px; right: 10px; bottom: 6px; }
+  [data-theme='cute'] .scene-half .scene-puff { right: 80px; }
+  [data-theme='cute'] .scene-high .scene-puff { width: 54px; top: 78px; }
+  /* Two shapes are enough on a small field with a puff. */
+  [data-theme='cute'] .page-top .spot { display: none; }
+}
 /* A plump button is squeezed flat and springs back. */
 [data-theme='cute'] .press { border-radius: 999px !important; transition-timing-function: var(--ease-spring); transition-duration: 0.42s; }
 [data-theme='cute'] .press:active { scale: 1.03 0.9; transition-duration: 0.09s; }
 
 /* ---- the film and its poster ------------------------------------------------ */
 .film-box { position: relative; overflow: hidden; aspect-ratio: 16 / 9; container-type: inline-size; border: 1px solid var(--line); border-radius: clamp(20px, 2.4vw, 30px); background: #17120f; box-shadow: var(--low); }
+.film-box:has(> .film-poster) { background: var(--tint); }
 .film-poster { position: absolute; inset: 0; background: var(--tint); color: var(--ink); }
 .film-big { position: absolute; left: 60cqw; top: 23cqw; width: 61.8cqw; aspect-ratio: 1; border-radius: 50%; background: var(--brand); }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .film-big { background: var(--field); }
@@ -281,7 +296,8 @@
 .feedback:hover, .feedback[data-state='open'] { transform: none; padding-right: 12px; }
 .feedback:active { transform: translateX(5px); transition-duration: .08s; }
 .feedback svg { rotate: 90deg; }
-@media (max-width: 639px) { .feedback { top: auto; bottom: 92px; padding: 12px 8px; border-radius: 12px 0 0 12px; } .feedback svg { rotate: 0deg; } }
+/* On a phone it would lie on the text. The menu and the end of the page have it there. */
+@media (max-width: 639px) { .feedback { display: none; } }
 /* It steps aside while a dialog is open or something is being played or recorded. */
 body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(110%); opacity: 0; visibility: hidden; }
 

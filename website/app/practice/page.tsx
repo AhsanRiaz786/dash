@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Practice', description: 'Answer real
 export default function Page() {
   return (
     <>
-      <PageTop title="Practise before it counts.">Try one of the questions from the app right here. In Dash you answer out loud and get feedback on what you said.</PageTop>
+      <PageTop view="half" title="Practise before it counts.">Try one of the questions from the app right here. In Dash you answer out loud and get feedback on what you said.</PageTop>
       <Practice bank={bank()} />
       <End title="Want feedback on your voice?" text="In the app, Dash listens to your answer and tells you what to change."><Button href="/download/" kind="main" size="large" next>See when you can get it</Button><Button href="/features/" size="large" next>See what else it does</Button></End>
     </>
