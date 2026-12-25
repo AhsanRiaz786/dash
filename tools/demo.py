@@ -48,6 +48,7 @@ def main() -> int:
     parser.add_argument("--welcome", action="store_true", help="begin with the first start")
     parser.add_argument("--news", action="store_true", help="begin with the release cards")
     parser.add_argument("--dark", action="store_true")
+    parser.add_argument("--theme", default="", help="light, dark, signature, cute or festive")
     parser.add_argument("--models", default="", help="folder that already holds the speech files")
     options = parser.parse_args()
     sys.argv = sys.argv[:1]
@@ -71,7 +72,7 @@ def main() -> int:
     from dash_app.engine.history import History
     settings = Settings()
     settings.update({"groq.url": f"{url}/openai/v1", "gemini.url": f"{url}/v1beta", "ollama.url": url,
-                     "app.theme": "dark" if options.dark else "light"})
+                     "app.theme": options.theme or ("dark" if options.dark else "light")})
     if options.models:
         _models(home, options.models)
     if not options.welcome:
