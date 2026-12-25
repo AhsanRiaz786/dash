@@ -11,7 +11,9 @@ Item {
     property bool live: false
     readonly property real length: 6.4
     readonly property Look kit: Theme.c.bold ? Theme.c : Theme.day      // the colours of the buttons in the picture
-    readonly property color over: Theme.c.bold ? kit.fieldInk : "#FFFFFF"   // what is drawn straight on the background
+    readonly property color over: Theme.c.bold ? kit.ink : "#FFFFFF"   // what is drawn straight on the background
+    readonly property bool deep: Theme.c.bold && kit.field.hslLightness < 0.4
+    readonly property color done: deep ? kit.field : kit.good
     property color one: "#24140E"
     property color two: "#C24A1B"
     property color three: "#FFB58C"
@@ -51,11 +53,11 @@ Item {
     Item { id: shape; anchors.fill: parent; layer.enabled: true; layer.smooth: true; layer.textureSize: root.layer.textureSize; visible: false; Rectangle { anchors.fill: parent; radius: 32; color: "black" } }
 
     Item {
-        // In a bold theme: its flat field, with a sun that rises while something is being done.
+        // In a bold theme: a light ground, with a sun that rises while something is being done.
         anchors.fill: parent; visible: Theme.c.bold
-        Rectangle { anchors.fill: parent; color: Theme.c.field }
-        Rectangle { x: parent.width - width * 0.72; y: parent.height - height * (0.42 + 0.16 * root.heat); width: parent.width * 0.618; height: width; radius: width / 2; color: Theme.c.moon }
-        Rectangle { x: 64; y: 52; width: 20; height: 20; radius: 10; color: Theme.c.dot }
+        Rectangle { anchors.fill: parent; color: root.deep ? Theme.c.here : Theme.c.moon }
+        Rectangle { x: parent.width - width * 0.72; y: parent.height - height * (0.42 + 0.08 * root.heat); width: parent.width * 0.618; height: width; radius: width / 2; color: root.deep ? Theme.c.moon : Theme.c.glow }
+        Rectangle { x: 60; y: 46; width: 20; height: 20; radius: 10; color: Theme.c.dot }
         Rectangle {
             // The wave that leaves the finger.
             readonly property real grown: root.last ? Math.min(1, (root.t - root.last[0]) * root.length / 1.1) : 0
@@ -105,6 +107,13 @@ Item {
         Rectangle { anchors.fill: parent; radius: 19; color: "#FFFFFF" }
         Txt { id: label; anchors.centerIn: parent; text: bubble.shown; kind: "strong"; color: "#1A1613"; wrapMode: Text.NoWrap }
     }
+    // A white card in the picture. On a light ground it needs a line and a shadow.
+    component Slab: Rectangle {
+        id: slab
+        color: "#FDFBFA"
+        border { width: Theme.c.bold ? 1 : 0; color: Theme.c.line }
+        RectangularShadow { z: -1; anchors.fill: parent; radius: slab.radius; visible: Theme.c.bold; offset.y: 8; blur: 24; color: Theme.c.shade }
+    }
     // The finger.
     Item {
         visible: root.path.length > 0 && Theme.motion
@@ -114,6 +123,6 @@ Item {
         scale: root.held ? 0.78 : 1
         Behavior on scale { NumberAnimation { duration: root.held ? 110 : 320; easing.type: root.held ? Easing.OutQuad : Easing.OutBack } }
         RectangularShadow { anchors.fill: parent; radius: 15; offset.y: 4; blur: 14; color: "#660D0A09" }
-        Rectangle { anchors.fill: parent; radius: 15; color: "#B8FFFFFF"; border { width: 3; color: root.held ? root.warm : "#FFFFFF" } Behavior on border.color { ColorAnimation { duration: 120 } } }
+        Rectangle { anchors.fill: parent; radius: 15; color: "#B8FFFFFF"; border { width: 3; color: root.held ? Theme.c.bold ? root.kit.brand : root.warm : "#FFFFFF" } Behavior on border.color { ColorAnimation { duration: 120 } } }
     }
 }

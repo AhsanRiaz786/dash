@@ -8,6 +8,8 @@ Item {
     property bool last: false
     property bool keyDown: false
     readonly property bool down: mouse.pressed || keyDown
+    readonly property color fill: Theme.c.bold ? Theme.c.here : Theme.c.brand
+    readonly property color words: Theme.c.bold ? Theme.c.hereInk : Theme.c.overBrand
     signal clicked()
     width: 168; height: 50
     activeFocusOnTab: true
@@ -19,7 +21,7 @@ Item {
     Keys.onPressed: event => { if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key) && !event.isAutoRepeat) { keyDown = true; event.accepted = true } }
     Keys.onReleased: event => { if (keyDown && !event.isAutoRepeat) { keyDown = false; event.accepted = true; clicked() } }
     FocusRing { target: root; radius: 28 }
-    Rectangle { anchors.fill: parent; radius: 25; color: Theme.c.brand; Rectangle { anchors.fill: parent; radius: 25; color: "white"; opacity: mouse.containsMouse ? 0.08 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } } } }
+    Rectangle { anchors.fill: parent; radius: 25; color: root.fill; Rectangle { anchors.fill: parent; radius: 25; color: "white"; opacity: mouse.containsMouse ? 0.08 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } } } }
     Item {
         anchors.fill: parent
         layer.enabled: run.running && along > 0
@@ -62,7 +64,7 @@ Item {
                     id: face
                     required property var modelData
                     width: 84; height: 24
-                    Row { anchors.centerIn: parent; spacing: 7; Txt { text: face.modelData[0]; kind: "heading"; color: Theme.c.overBrand; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter } Icon { name: face.modelData[1]; size: 17; color: Theme.c.overBrand; anchors.verticalCenter: parent.verticalCenter } }
+                    Row { anchors.centerIn: parent; spacing: 7; Txt { text: face.modelData[0]; kind: "heading"; color: root.words; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter } Icon { name: face.modelData[1]; size: 17; color: root.words; anchors.verticalCenter: parent.verticalCenter } }
                 }
             }
         }

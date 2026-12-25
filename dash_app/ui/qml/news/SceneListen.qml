@@ -12,12 +12,11 @@ Story {
     heat: ease(0.26, 0.38) * (1 - ease(0.52, 0.66)) + 0.35 * ease(0.56, 0.66) * (1 - ease(0.78, 0.92))
     readonly property real open: s.t > 0.54 ? s.pop(0.54) : 0
     readonly property real talk: ease(0.28, 0.33) * (1 - ease(0.48, 0.55))
-    Rectangle {
+    Story.Slab {
         id: card
         width: 200 + 170 * s.open; height: 62 + 112 * s.open
         x: (s.width - width) / 2; y: 104 - 14 * s.open
         radius: 31 - 5 * s.open
-        color: "#FDFBFA"
         Row {
             x: 28.5; y: 20; height: 22
             Repeater {

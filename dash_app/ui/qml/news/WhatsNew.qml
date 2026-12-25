@@ -5,8 +5,8 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneSetup.qml", title: "Set up by pressing buttons", text: "Paste your key and press Test. It stays in this computer's password store." },
-        { scene: "SceneListen.qml", title: "One press to listen", text: "Press Start listening. When Dash hears a question, the answer opens at the edge of your screen." },
+        { scene: "SceneSetup.qml", title: "Set up by pressing buttons", text: "Paste your key and press Test. Dash keeps it in your computer's password store." },
+        { scene: "SceneListen.qml", title: "One press to listen", text: "Press Start listening, and answers open at the edge of your screen. In an interview, ask first." },
         { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Questions about you are answered with your real experience." },
         { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, press Record and answer. Dash tells you what worked and what to change." }]
     property int at: 0
@@ -15,7 +15,11 @@ FocusScope {
     property bool touched: Desk.screen_reader
     readonly property bool end: at === cards.length - 1
     readonly property bool shown: visible && Window.visibility !== Window.Hidden && Window.visibility !== Window.Minimized
-    readonly property real size: Math.max(0.86, Math.min(1.3, Math.min(width / 1000, height / 680)))
+    readonly property real size: Math.max(0.84, Math.min(1.45, Math.min(width / 640, (height - 190) / 462)))
+    // A bold theme fills the whole screen with its colour. The picture is the light part of it.
+    readonly property bool bold: Theme.c.bold
+    readonly property color ink: bold ? Theme.c.fieldInk : Theme.c.ink
+    readonly property Look pal: bold && Theme.c.field.hslLightness < 0.4 ? Theme.deep : Theme.c
     readonly property real span: Math.min(width, 900)
 
     function go(to, slow) {
@@ -49,18 +53,18 @@ FocusScope {
     Accessible.role: Accessible.Dialog
     Accessible.name: "What's new, " + (at + 1) + " of " + cards.length + ". " + cards[at].title + ". " + cards[at].text
 
-    Rectangle { anchors.fill: parent; color: Theme.c.bg }
+    Rectangle { anchors.fill: parent; color: root.bold ? Theme.c.field : Theme.c.bg }
     MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
 
     Row {
         anchors { left: parent.left; top: parent.top; leftMargin: 26; topMargin: 27 }
-        spacing: 11
-        Mark { size: 30 }
-        Txt { text: "What's new in Dash"; kind: "title"; font.pixelSize: 19; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+        spacing: root.bold ? 14 : 11
+        Mark { size: 30; seat: root.bold }
+        Txt { text: "What's new in Dash"; kind: "title"; font.pixelSize: 19; color: root.ink; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
     }
     Item {
         id: row
-        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -30 }
+        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -22 }
         width: 520; height: 462
         // Larger windows get a larger card.
         scale: root.size
@@ -103,8 +107,8 @@ FocusScope {
                     y: 350; width: parent.width; spacing: 9
                     x: (card.index - root.words) * root.span * 0.5
                     opacity: Math.max(0, 1 - Math.abs(card.index - root.words) * 1.7)
-                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: card.modelData.title; kind: "title"; font.pixelSize: 28; Accessible.role: Accessible.Heading }
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: 440; horizontalAlignment: Text.AlignHCenter; text: card.modelData.text; font.pixelSize: 15; color: Theme.c.soft }
+                    Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: card.modelData.title; kind: "title"; font.pixelSize: 28; color: root.ink; Accessible.role: Accessible.Heading }
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; width: 440; horizontalAlignment: Text.AlignHCenter; text: card.modelData.text; font.pixelSize: 15; color: root.bold ? Theme.c.fieldSoft : Theme.c.soft }
                 }
             }
         }
@@ -126,8 +130,8 @@ FocusScope {
         id: dots
         anchors { horizontalCenter: parent.horizontalCenter; top: row.bottom; topMargin: 6 + row.height * (root.size - 1) / 2 }
         width: (root.cards.length - 1) * 16 + 26; height: 8
-        Repeater { model: root.cards.length; Rectangle { required property int index; x: index * 16 + (index > root.pos ? 18 * Math.min(1, index - root.pos) : 0); width: 8; height: 8; radius: 4; color: Qt.alpha(Theme.c.ink, 0.42) } }
-        Rectangle { x: root.pos * 16; width: 26 + 10 * Math.sin(Math.PI * (root.pos - Math.floor(root.pos))); height: 8; radius: 4; color: Theme.c.brand }
+        Repeater { model: root.cards.length; Rectangle { required property int index; x: index * 16 + (index > root.pos ? 18 * Math.min(1, index - root.pos) : 0); width: 8; height: 8; radius: 4; color: Qt.alpha(root.ink, 0.42) } }
+        Rectangle { x: root.pos * 16; width: 26 + 10 * Math.sin(Math.PI * (root.pos - Math.floor(root.pos))); height: 8; radius: 4; color: root.bold ? root.ink : Theme.c.brand }
     }
     NextPush {
         id: forward
@@ -137,7 +141,7 @@ FocusScope {
     }
     Push {
         anchors { right: parent.right; top: parent.top; margins: 22 }
-        text: "Skip"; kind: "ghost"; icon: "x"
+        text: "Skip"; kind: "ghost"; icon: "x"; pal: root.pal
         enabled: !root.end; opacity: root.end ? 0 : 1; visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
         onClicked: root.finish()
