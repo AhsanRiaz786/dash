@@ -1,0 +1,109 @@
+'use client'
+import { ChevronsDown, CalendarPlus, Check, ChevronRight, Eye, RotateCcw, Shuffle } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Shot } from '@/components/product/Shot'
+import { Rise, Words } from '@/components/Rise'
+import { Button, LinkPill } from '@/components/ui/Button'
+import { Segments } from '@/components/ui/Choice'
+import { DatePicker, TimePicker } from '@/components/ui/Dates'
+import { Area, SearchBox } from '@/components/ui/Field'
+import { say } from '@/components/ui/Over'
+
+export type Bank = { topic: string; questions: { ask: string; cover: string }[] }[]
+
+/** One real question from the app. The visitor answers and checks it against what a strong answer covers. */
+function Try({ bank }: { bank: Bank }) {
+  const [topic, setTopic] = useState(0), [at, setAt] = useState(0), [said, setSaid] = useState(''), [open, setOpen] = useState(false), [has, setHas] = useState<string[]>([])
+  const { questions } = bank[topic], one = questions[at % questions.length], parts = one.cover.replace(/\.$/, '').split(/, (?:and )?/), count = said.trim().split(/\s+/).filter(Boolean).length
+  const move = (to: number, next = at) => { setTopic(to); setAt(next); setSaid(''); setOpen(false); setHas([]) }
+  return (
+    <div className="card overflow-hidden">
+      <div className="deep p-6 sm:p-9">
+        <div className="flex flex-wrap items-center gap-2">{bank.map(({ topic: name }, i) => <LinkPill key={name} chosen={i === topic} onClick={() => move(i, 0)}>{name}</LinkPill>)}</div>
+        <p key={one.ask} className="appear mt-9 min-h-[2.3em] max-w-3xl font-display text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.03em]">{one.ask}</p>
+      </div>
+      <div className="grid gap-5 p-6 sm:p-9">
+        <Area aria-label="Your answer" placeholder="Say it out loud, then write down what you said." value={said} onChange={event => setSaid(event.target.value)} note={count ? `${count} ${count === 1 ? 'word' : 'words'}. Spoken answers work best between 60 and 100.` : 'Nothing you write here leaves this page.'} />
+        <div className="flex flex-wrap gap-2.5">
+          <Button kind="main" icon={Eye} onClick={() => setOpen(true)} disabled={open}>Show a strong answer</Button>
+          <Button icon={Shuffle} onClick={() => move(topic, at + 1)}>Another question</Button>
+          {said && <Button kind="ghost" icon={RotateCcw} onClick={() => move(topic)}>Start again</Button>}
+        </div>
+        {open && (
+          <div className="appear border-t border-line pt-5">
+            <p className="font-[600]">A strong answer covers these. Tick what you said.</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {parts.map(part => { const on = has.includes(part); return <li key={part}><button type="button" aria-pressed={on} onClick={() => setHas(on ? has.filter(p => p !== part) : [...has, part])} className={`inline-flex min-h-10 items-center gap-2 rounded-[12px] border px-3.5 py-2 text-left text-[0.95rem] transition-[background-color,border-color,transform] duration-200 active:scale-95 ${on ? 'border-good/50 bg-good/12' : 'border-line bg-raised hover:border-faint/50'}`}><Check size={16} strokeWidth={2.6} className={`shrink-0 transition-transform duration-300 ease-spring ${on ? 'scale-100 text-good' : 'scale-75 text-faint/60'}`} />{part.charAt(0).toUpperCase() + part.slice(1)}</button></li> })}
+            </ul>
+            <p className="mt-4 text-[0.95rem] text-soft" aria-live="polite">{has.length === parts.length ? 'You had all of it. Say it once more without looking.' : has.length ? `${has.length} of ${parts.length}. Add the rest and say it again.` : 'In the app, Dash listens to your answer and does this for you.'}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Bank_({ bank }: { bank: Bank }) {
+  const [topic, setTopic] = useState('all'), [words, setWords] = useState(''), [all, setAll] = useState(false)
+  const short = !all && topic === 'all' && !words, found = useMemo(() => bank.flatMap(b => b.questions.map(q => ({ ...q, topic: b.topic }))).filter(q => (topic === 'all' || q.topic === topic) && `${q.ask} ${q.cover}`.toLowerCase().includes(words.trim().toLowerCase())), [bank, topic, words]), total = bank.reduce((sum, b) => sum + b.questions.length, 0)
+  return (
+    <section className="border-y border-line bg-sunk/60">
+      <div className="band wrap">
+        <Words className="h-two">{`All ${total} questions, open to read.`}</Words>
+        <Rise className="mt-8"><SearchBox label="Search the practice questions" value={words} onValue={setWords} count={`${found.length} found`} /></Rise>
+        <Rise className="mt-4 flex flex-wrap gap-2"><LinkPill chosen={topic === 'all'} onClick={() => setTopic('all')}>All</LinkPill>{bank.map(b => <LinkPill key={b.topic} chosen={topic === b.topic} onClick={() => setTopic(b.topic)}>{b.topic}</LinkPill>)}</Rise>
+        <ul className="mt-6 grid gap-x-12 md:grid-cols-2">{(short ? bank.flatMap(b => b.questions.slice(0, 2)) : found).map(q => <li key={q.ask} className="appear border-t border-line py-4"><p className="font-[550]">{q.ask}</p><p className="mt-0.5 text-[0.92rem] text-soft">{q.cover}</p></li>)}</ul>
+        {short && <div className="mt-8 flex justify-center"><Button icon={ChevronsDown} onClick={() => setAll(true)}>{`Show all ${total}`}</Button></div>}
+        {!found.length && <p className="py-14 text-center text-soft">No question mentions “{words}”. In the app you can add your own.</p>}
+      </div>
+    </section>
+  )
+}
+
+function Plan() {
+  const [day, setDay] = useState<Date>(), [time, setTime] = useState('18:00'), [size, setSize] = useState('5'), [missing, setMissing] = useState(false)
+  const save = () => {
+    if (!day) return setMissing(true)
+    const [hour, minute] = time.split(':').map(Number), from = new Date(day), stamp = (d: Date) => `${d.getFullYear()}${[d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('')}T${[d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join('')}00`
+    from.setHours(hour, minute)
+    const to = new Date(from.getTime() + Number(size) * 4 * 60_000)
+    const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dash//Mock interview//EN', 'BEGIN:VEVENT', `UID:${stamp(from)}-mock@dash`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(from)}`, `DTEND:${stamp(to)}`, `SUMMARY:Mock interview, ${size} questions`, 'DESCRIPTION:Open Dash, choose Practice, then Mock interview.', 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Mock interview in 15 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }))
+    link.download = 'mock-interview.ics'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    say('Saved. Open the file to add it to your calendar.', 'good')
+  }
+  return (
+    <div className="card mt-9 p-6">
+      <h3 className="text-[1.25rem]">Put one in your calendar</h3>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <DatePicker label="Day" value={day} onPick={to => { setDay(to); setMissing(false) }} error={missing ? 'Pick a day' : undefined} />
+        <TimePicker label="Time" value={time} onPick={setTime} />
+      </div>
+      {missing && <p role="alert" className="appear mt-2 text-[0.88rem] text-bad">Pick a day first.</p>}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4"><Segments size="small" label="Questions" value={size} onPick={setSize} options={['3', '5', '8'].map(id => ({ id, label: `${id} questions` }))} /><Button icon={CalendarPlus} onClick={save}>Save the date</Button></div>
+    </div>
+  )
+}
+
+export function Practice({ bank }: { bank: Bank }) {
+  return (
+    <>
+      <section className="wrap pb-[clamp(76px,10vw,148px)]"><Rise><Try bank={bank} /></Rise></section>
+      <section id="mock" className="deep">
+        <div className="band wrap grid items-center gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
+          <div>
+            <Words className="h-two">A mock interview for the job you want.</Words>
+            <Rise className="lead mt-5">Paste the job description into Dash. It writes the questions, asks them one by one, and waits with the feedback until the end.</Rise>
+            <Rise as="ol" className="mt-6 grid gap-2.5 text-soft">{['Paste the job description', 'Answer 3, 5 or 8 questions out loud', 'Read what worked and what to change'].map(text => <li key={text} className="flex gap-3"><ChevronRight size={19} className="mt-1 shrink-0 text-warm" />{text}</li>)}</Rise>
+            <Rise><Plan /></Rise>
+          </div>
+          <Rise i={2}><Shot name="mock-dark" alt="A mock interview in Dash, second question of five" /></Rise>
+        </div>
+      </section>
+      <Bank_ bank={bank} />
+    </>
+  )
+}
