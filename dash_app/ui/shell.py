@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QMenuBar, QMessageBox, QSyste
 
 import dash_app
 from dash_app.core import keys, log, paths
-from dash_app.core.settings import Settings
+from dash_app.core.settings import Settings, Unreadable
 from dash_app.engine.embed import Embedder
 from dash_app.engine.history import History
 from dash_app.engine.library import Library
@@ -90,6 +90,10 @@ class Shell(QObject):
         self.live.answered.connect(self.past.refresh)
         self.past.removed.connect(self.live.forget)
         self.past.cleared.connect(self.live.clear)
+        self.settings.on_unsaved = lambda: self.desk.later(lambda _v: self.desk.notice.emit(
+            "Dash could not save this setting. It holds until you close Dash.", "triangle-alert"))
+        self.coach.kept.connect(self.past.refresh)
+        self.coach.unsaved.connect(lambda text: self.desk.notice.emit(text, "triangle-alert"))
         self.past.failed.connect(lambda text: self.desk.notice.emit(text, "triangle-alert"))
         for bridge, told in ((self.live, self.live.state_changed), (self.coach, self.coach.changed),
                              (self.sound, self.sound.changed), (self.models, self.models.finished)):
@@ -117,7 +121,7 @@ class Shell(QObject):
         elif key in ("memory.turns", "memory.images"):
             self.session.memory.resize(self.settings.get("memory.turns"),
                                        self.settings.get("memory.images"))
-        elif key in ("provider", "other.model", "ollama.works"):
+        elif key in ("provider", "provider.fallback", "other.model", "other.url", "ollama.works"):
             self.keys.changed.emit()
 
     def _use_new_files(self) -> None:
@@ -254,10 +258,15 @@ class Shell(QObject):
     def _quitting(self) -> None:
         self.desk.stop()
         self.models.cancel()
-        self.sound.stop()
+        self.sound.close()
         self.coach.drop()
         self.session.stop()
+        self.settings.flush()
         self.tray.hide()
+
+
+class Refused(OSError):
+    """Dash may not write in its own folder."""
 
 
 def _only_one(name: str, word: bytes) -> "QLockFile | None":
@@ -266,6 +275,8 @@ def _only_one(name: str, word: bytes) -> "QLockFile | None":
     lock.setStaleLockTime(0)  # only the end of the other Dash frees it, not time
     if lock.tryLock(0):
         return lock
+    if lock.error() != QLockFile.LockError.LockFailedError:
+        raise Refused(str(paths.data_dir()))
     for _ in range(20):  # the other copy may still be opening
         socket = QLocalSocket()
         socket.connectToServer(name)
@@ -296,15 +307,48 @@ def _sorry(error: Exception) -> int:
     return 1
 
 
+def _ask_again(error: OSError) -> bool:
+    """Something is in the way that the person can clear. True to try once more."""
+    _log.warning("Dash waits: %s", error)
+    if isinstance(error, Unreadable):
+        text = ("Dash can't open its settings right now.\n\nAnother program is using the file, such as "
+                "a backup. Your settings are safe. Close that program, then press Retry.")
+    else:
+        try:
+            place = f":\n{paths.data_dir()}"
+        except OSError:
+            place = "."
+        text = ("Dash can't write in its own folder.\n\nCheck that the disk is not full and that you "
+                f"may change files there, then press Retry{place}")
+    button = QMessageBox.StandardButton
+    return QMessageBox.warning(None, "Dash", text, button.Retry | button.Close,
+                               button.Retry) == button.Retry
+
+
+def _open(app: QApplication, hidden: bool) -> Shell:
+    while True:
+        try:
+            return Shell(app, hidden=hidden)
+        except Unreadable as error:
+            if not _ask_again(error):
+                raise
+
+
 def main() -> int:
     log.setup().info("Dash %s starting", dash_app.__version__)
     qInstallMessageHandler(lambda _kind, _where, text: _log.warning("Qt: %s", text))
     keys.use_native_store()
     desktop.prepare_app()
     app = make_app()
-    channel = "dash-" + "".join(c if c.isalnum() else "-" for c in str(paths.data_dir()))[-80:]
+    channel = "dash-" + "".join(c if c.isalnum() else "-" for c in str(paths.place()))[-80:]
     leaving = "--quit" in sys.argv  # the installer asks a running Dash to close
-    lock = _only_one(channel, b"quit" if leaving else b"show")
+    while True:
+        try:
+            lock = _only_one(channel, b"quit" if leaving else b"show")
+            break
+        except OSError as error:
+            if leaving or not _ask_again(error):
+                return 1
     if leaving:
         lock = lock or QLockFile(str(paths.data_dir() / "running.lock"))
         return 0 if lock.isLocked() or lock.tryLock(9000) else 1
@@ -316,7 +360,9 @@ def main() -> int:
     hidden = "--hidden" in sys.argv
     wait = None if hidden else opening.card(app)
     try:
-        shell = Shell(app, hidden=hidden)
+        shell = _open(app, hidden)
+    except Unreadable:
+        return 1
     except Exception as error:
         return _sorry(error)
     finally:

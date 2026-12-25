@@ -7,6 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 import pytest
+from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtCore import QMetaObject, QObject, QUrl, qInstallMessageHandler
 from PySide6.QtWidgets import QApplication
 
@@ -323,6 +324,82 @@ def test_everything_about_a_person_can_go(open_dash, app):
     assert dash.coach.own == [] and not paths.own_questions_file().exists()
     assert not list(paths.data_dir().glob("*-damaged-*"))
     assert b"very private" not in paths.database_file().read_bytes()
+
+
+def test_no_page_hides_an_object_behind_its_own_name(open_dash, app):
+    """A file called Accounts.qml would hide the object of that name from its neighbours."""
+    import re
+    from dash_app.ui import shell as module
+
+    code = open(module.__file__, encoding="utf-8").read()
+    given = set(re.findall(r'setContextProperty\("(\w+)"', code))
+    given |= set(re.findall(r'"(\w+)"', re.search(r"for name in \((.*?)\):\s+context", code)[1]))
+    assert {"Prefs", "Coach", "Accounts", "Sound"} <= given
+    assert not given & {file.stem for file in module.QML.rglob("*.qml")}
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.window.setProperty("page", "settings")
+    dash.window.setProperty("section", "privacy")
+    assert spin(app, lambda: bool(shown(dash, "Privacy")), 3)
+    page = shown(dash, "Privacy")[0]
+    done = QQmlExpression(QQmlEngine.contextForObject(page), page, "Accounts.forget_all()").evaluate()
+    assert done and done[0] is not False and keys.get("groq") == ""
+
+
+def test_what_was_deleted_does_not_come_back(open_dash, app):
+    import mock_provider
+    keys.put("groq", "mock-slow-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.coach.start_mock(2)
+    dash.coach.submit("A very private answer.")
+    dash.coach.make_own("A very private job")
+    assert spin(app, lambda: len(mock_provider.Handler.requests) == 2)
+    dash.coach.forget()
+    assert dash.past.clear()
+    spin(app, lambda: False, 4)
+    assert dash.coach.own == [] and dash.past.items == [] and not dash.coach.making
+
+
+def test_a_busy_history_never_holds_up_practice(open_dash, app):
+    import sqlite3
+    keys.put("groq", "mock-good-key")
+    dash, told = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"}), []
+    dash.desk.notice.connect(lambda text, _icon: told.append(text))
+    holder = sqlite3.connect(paths.database_file())
+    holder.execute("BEGIN EXCLUSIVE")
+    dash.coach.submit("I listened first.")
+    assert spin(app, lambda: dash.coach.phase == "feedback")
+    assert spin(app, lambda: told) and "could not be saved" in told[0]
+    holder.close()
+
+
+def test_waiting_files_are_still_there_after_a_restart(open_dash, app, tmp_path):
+    file = tmp_path / "notes.txt"
+    file.write_text("I built a booking service for forty teams.", encoding="utf-8")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.docs.add([QUrl.fromLocalFile(str(file))], "notes")
+    again = open_dash()
+    assert again.docs.waiting == ["notes.txt"]
+    assert again.docs.clear() and not paths.waiting_file().exists()
+
+
+def test_a_copied_picture_survives_the_selected_text_shortcut(open_dash, app, monkeypatch):
+    from PySide6.QtGui import QGuiApplication, QImage
+    from dash_app.ui.bridge import desk as module
+
+    dash, heard = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"}), []
+    dash.desk.selected.disconnect()
+    dash.desk.selected.connect(heard.append)
+    clipboard, picture = QGuiApplication.clipboard(), QImage(40, 30, QImage.Format.Format_RGB32)
+    picture.fill(0xFF6A2B)
+    clipboard.setImage(picture)
+    count = iter([1, 2, 2, 2, 2])
+    monkeypatch.setattr(module.desktop, "clipboard_number", lambda: next(count, 2))
+    monkeypatch.setattr(module.desktop, "press_copy", lambda: None)
+    dash.desk.read_selection()
+    clipboard.setText("The selected words")
+    assert spin(app, lambda: heard == ["The selected words"])
+    assert clipboard.image().size() == picture.size()
 
 
 def test_hidden_answers_stay_hidden_until_the_person_asks(open_dash, app):
