@@ -144,17 +144,18 @@ Window {
             visible: opacity > 0 && (Live.on || root.message !== "" || !root.wanted)
             Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
             Binding { target: said; property: "text"; value: pill.words; when: root.wanted; delayed: true; restoreMode: Binding.RestoreNone }
-            Puff { visible: root.message === ""; anchors.verticalCenter: parent.verticalCenter; size: 26; looks: false; mode: Live.state === "starting" ? "thinking" : Live.on ? "listening" : "idle" }
+            Puff { visible: root.message === ""; anchors.verticalCenter: parent.verticalCenter; size: 28; looks: false; mode: Live.state === "starting" ? "thinking" : Live.on ? "listening" : "idle" }
             Icon { visible: root.message !== ""; name: root.messageIcon; size: 16; color: root.pal.warm; anchors.verticalCenter: parent.verticalCenter }
             Status {
                 id: said
                 anchors.verticalCenter: parent.verticalCenter
                 busy: root.message === "" && Live.state === "starting"
-                width: Math.min(implicitWidth, root.width - root.edge * 2 - 84)
+                width: Math.min(implicitWidth, root.width - root.edge * 2 - 124)
                 elide: Text.ElideRight; wrapMode: Text.NoWrap
                 pal: root.pal; kind: "strong"; font.weight: Font.Medium; font.pixelSize: 13
             }
-            Push { visible: Live.waiting && !root.message; small: true; kind: "warm"; text: "Ask"; next: true; pal: root.pal; height: 28; anchors.verticalCenter: parent.verticalCenter; onClicked: Live.ask_waiting() }
+            Push { visible: Live.waiting && !root.message; small: true; kind: "warm"; text: "Ask"; next: true; pal: root.pal; height: 30; anchors.verticalCenter: parent.verticalCenter; onClicked: Live.ask_waiting() }
+            IconPush { visible: Live.on && !root.message; chip: true; pal: root.pal; size: 30; iconSize: 12; icon: "square"; fill: true; hint: "Stop listening"; anchors.verticalCenter: parent.verticalCenter; onClicked: Live.stop() }
         }
         }
 
@@ -169,34 +170,37 @@ Window {
 
             Item {
                 id: head
-                width: parent.width; height: 46
-                Puff { x: 14; anchors.verticalCenter: parent.verticalCenter; size: 28; looks: false; mode: root.help ? "idle" : ({ thinking: "thinking", writing: "answering", failed: "worried" })[root.status] ?? "idle" }
-                Status {
+                readonly property bool tight: root.width - root.edge * 2 < 420
+                width: parent.width; height: 58
+                Puff { x: 14; anchors.verticalCenter: parent.verticalCenter; size: 32; looks: false; mode: root.help ? "idle" : ({ thinking: "thinking", writing: "answering", failed: "worried" })[root.status] ?? "idle" }
+                Doing {
                     busy: !root.help && root.message === "" && (root.status === "thinking" || root.status === "writing")
-                    x: 51; anchors.verticalCenter: parent.verticalCenter
-                    pal: root.pal; kind: "label"; color: root.thin ? root.pal.ink : root.pal.soft; wrapMode: Text.NoWrap; elide: Text.ElideRight
-                    width: tools.x - x - 8
+                    doing: head.tight || root.status === "writing" ? "" : root.turn?.source === "screen" ? "searching" : "breathing"
+                    x: 56; anchors.verticalCenter: parent.verticalCenter
+                    pal: root.pal; color: root.thin ? root.pal.ink : root.pal.soft
+                    widest: tools.x - x - 8
                     text: root.message || (root.help ? "Shortcuts" : ({ thinking: "Thinking", writing: "Answering", failed: "No answer", stopped: "Stopped",
                         done: (root.turn?.provider ?? "") + (root.turn?.cut ? ", length limit" : ", " + (root.turn?.seconds ?? 0) + " s") })[root.status] ?? "")
                 }
                 Row {
                     id: tools
-                    anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
-                    IconPush { visible: !root.help && Live.count > 1; pal: root.pal; size: 30; iconSize: 16; icon: "chevron-left"; hint: "Earlier answer"; enabled: Live.index > 0; onClicked: Live.move(-1) }
-                    IconPush { visible: !root.help && Live.count > 1; pal: root.pal; size: 30; iconSize: 16; icon: "chevron-right"; hint: "Later answer"; enabled: Live.index < Live.count - 1; onClicked: Live.move(1) }
-                    CopyPush { visible: !root.help && root.status === "done"; pal: root.pal; value: root.turn?.text ?? "" }
-                    IconPush { visible: root.status === "thinking" || root.status === "writing"; pal: root.pal; size: 30; iconSize: 14; icon: "square"; hint: "Stop this answer"; onClicked: Live.cancel() }
-                    IconPush { pal: root.pal; size: 30; iconSize: 15; icon: "pin"; on: root.pinned; fill: root.pinned; hint: root.pinned ? "Unpin" : "Keep answers open"; onClicked: Prefs.set("overlay.pinned", !root.pinned) }
-                    IconPush { pal: root.pal; size: 30; iconSize: 16; icon: "x"; hint: "Close"; onClicked: { root.help = false; root.open = false; root.sampling = false } }
+                    anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter }
+                    spacing: head.tight ? 4 : 8
+                    IconPush { visible: !root.help && Live.count > 1; chip: true; pal: root.pal; icon: "chevron-left"; hint: "Earlier answer"; enabled: Live.index > 0; onClicked: Live.move(-1) }
+                    IconPush { visible: !root.help && Live.count > 1; chip: true; pal: root.pal; icon: "chevron-right"; hint: "Later answer"; enabled: Live.index < Live.count - 1; onClicked: Live.move(1) }
+                    CopyPush { visible: !root.help && root.status === "done"; chip: true; pal: root.pal; value: root.turn?.text ?? "" }
+                    IconPush { visible: root.status === "thinking" || root.status === "writing"; chip: true; pal: root.pal; iconSize: 13; icon: "square"; hint: "Stop this answer"; onClicked: Live.cancel() }
+                    IconPush { chip: true; pal: root.pal; iconSize: 15; icon: "pin"; on: root.pinned; fill: root.pinned; hint: root.pinned ? "Unpin" : "Keep answers open"; onClicked: Prefs.set("overlay.pinned", !root.pinned) }
+                    IconPush { chip: true; pal: root.pal; icon: "x"; hint: "Close"; onClicked: { root.help = false; root.open = false; root.sampling = false } }
                 }
             }
             Item {
                 // Dash heard another question and waits to be asked.
                 id: newer
                 visible: Live.waiting && !root.help && !root.sampling
-                x: 18; y: head.height - 2; width: parent.width - 36; height: visible ? 44 : 0
+                x: 18; y: head.height - 2; width: parent.width - 36; height: visible ? 48 : 0
                 Txt { anchors { left: parent.left; right: go.left; rightMargin: 12; verticalCenter: parent.verticalCenter; verticalCenterOffset: -4 } pal: root.pal; kind: "strong"; font.pixelSize: 13; wrapMode: Text.NoWrap; elide: Text.ElideRight; text: Live.heard }
-                Push { id: go; anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: -4 } height: 30; small: true; kind: "warm"; text: "Ask"; next: true; pal: root.pal; onClicked: Live.ask_waiting() }
+                Push { id: go; anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: -4 } height: 36; small: true; kind: "warm"; text: "Ask"; next: true; pal: root.pal; onClicked: Live.ask_waiting() }
             }
             Item {
                 id: asked

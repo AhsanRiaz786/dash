@@ -5,9 +5,10 @@ Scroll {
     id: page
     readonly property var turn: Live.turn
     readonly property var headline: ({ off: Models.ready ? "Ready when you are" : Models.busy ? "Almost ready" : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
-    readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? "Loading the speech files" : "Waiting for a question. The answer opens at the edge of your screen. In an interview, only if they agree."
+    readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? "Loading the speech files" : talking ? "Waiting for a question. In an interview, only if they agree." : "Waiting for a question. The answer opens at the edge of your screen. In an interview, only if they agree."
         : Models.busy && !Models.ready ? "Listening starts when the download ends: " + Models.detail + ". You can type a question now."
         : !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
+        : talking ? (Prefs.v.audio_source === "system" ? "Dash hears calls and videos on this computer, if everyone agrees." : "Dash listens to your microphone, if everyone agrees.")
         : Prefs.v.audio_source === "system" ? "Dash hears calls and videos on this computer and answers at the edge of your screen. In an interview, only if they agree." : "Dash will listen to your microphone. In an interview, only if they agree.")
     readonly property bool hushed: Window.window?.answers.dismissed ?? false
     readonly property bool small: height < 640
@@ -75,7 +76,7 @@ Scroll {
                     anchors.right: parent.right
                     pal: Theme.deep; kind: Live.on ? "plain" : "warm"
                     text: Live.state === "starting" ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Downloading" : "Download"; icon: Live.state === "starting" ? "x" : Live.on ? "square" : Models.ready ? "play" : "download"
-                    busy: !Live.on && Models.busy && !Models.ready
+                    busy: !Live.on && Models.busy && !Models.ready; doing: ""
                     onClicked: if (Live.on || Models.ready) Live.toggle(); else Models.start()
                 }
                 Chord { visible: !page.talking && Models.ready && !page.taken; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.deep }
@@ -128,6 +129,9 @@ Scroll {
             width: parent.width
             placeholder: page.turn ? "Ask a follow-up question" : "Or type a question"
             working: page.busy
+            light: page.turn?.status === "thinking" && page.turn.source === "typed"
+            tools: IconPush { chip: true; icon: "crop"; hint: "Ask about part of the screen"; onClicked: Desk.pick_area() }
+            aside: Pill { visible: Accounts.ready; next: true; text: (({ groq: "Groq", gemini: "Gemini", ollama: "Ollama" })[Prefs.v.provider] ?? "Your server") + " answers"; hint: "Choose who answers"; onClicked: Window.window.open("settings.accounts") }
             Component.onCompleted: text = Live.draft
             onTextChanged: Live.write(text)
             onSent: page.send()
@@ -144,7 +148,7 @@ Scroll {
             Exchange { width: parent.width; turn: page.turn; pieces: Live.pieces; onAbout: Desk.wanted("documents") }
             Flow {
                 visible: !page.busy
-                width: parent.width; spacing: 7
+                x: 42; width: parent.width - 42; spacing: 8
                 Repeater {
                     model: page.turn?.status === "done" ? ["Make it shorter", "Explain it simply", "Give an example"] : []
                     Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.refine(modelData) }

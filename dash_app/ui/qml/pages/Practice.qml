@@ -80,13 +80,13 @@ Scroll {
     } }
     Flow {
         visible: !Coach.mock
-        width: parent.width; spacing: 7
+        width: parent.width; spacing: 8
         Repeater {
             model: [...page.general, ...(Coach.own.length ? ["Yours"] : []), ...(page.deeper ? [...page.technical, ""] : [])]
             Pill { required property string modelData; text: modelData === "Yours" ? "Your questions" : modelData || "All topics"; chosen: Coach.topic === modelData; enabled: !page.working; onClicked: Coach.pick(modelData) }
         }
-        Pill { visible: !page.deeper; text: "Programming"; icon: "code"; onClicked: page.deeper = true }
-        Pill { text: "Add your own"; icon: "plus"; open: page.adding; onClicked: { page.asking = false; page.adding = !page.adding; if (page.adding) { page.following = null; page.glideTo(0) } } }
+        Pill { visible: !page.deeper; text: "Programming"; icon: "code"; enabled: !page.working; onClicked: page.deeper = true }
+        Pill { text: "Your own"; hint: "Add your own questions"; icon: "plus"; enabled: !page.working; open: page.adding; onClicked: { page.asking = false; page.adding = !page.adding; if (page.adding) { page.following = null; page.glideTo(0) } } }
     }
     Fold { width: parent.width; open: page.adding && !Coach.mock; OwnQuestions { width: parent.width; onAdded: { page.adding = false; page.glideTo(0) } } }
     Row {
@@ -195,8 +195,15 @@ Scroll {
             }
         }
     }
+    WorkCard {
+        // What the coach does with the answer, until the first words about it arrive.
+        width: parent.width
+        visible: Coach.phase === "thinking" && !page.judged && !page.over && !page.choosing && !Coach.mock
+        title: "Reading your answer"
+        steps: ["What worked", "What to change", "Try saying"].map(text => ({ text: text, done: false }))
+    }
     Row {
-        visible: !page.judged && !page.over && !page.choosing
+        visible: !page.judged && !page.over && !page.choosing && (Coach.phase !== "thinking" || Coach.mock)
         spacing: 9
         Push { text: Coach.phase === "recording" ? "Stop and write it down" : Coach.phase === "opening" ? "Opening the microphone" : Coach.phase === "writing" ? "Writing it down" : say.text ? "Record more" : "Record"; icon: Coach.phase === "recording" ? "square" : "mic"; kind: Coach.phase === "recording" ? "warm" : say.text ? "plain" : "main"; busy: Coach.phase === "writing" || Coach.phase === "opening"; enabled: Coach.phase !== "thinking"; onClicked: Coach.record() }
         Push { visible: Coach.phase !== "recording"; text: Coach.phase === "thinking" ? "Reading your answer" : !Coach.mock ? "Check my answer" : Coach.mock_answers.length + 1 < Coach.mock_size ? "Next question" : "Finish"; icon: Coach.mock ? "" : "check"; next: Coach.mock; kind: say.text ? "main" : "plain"; enabled: say.text.trim() !== "" && Coach.phase !== "writing" && Coach.phase !== "opening"; busy: Coach.phase === "thinking"; onClicked: page.hand_in() }
@@ -220,7 +227,7 @@ Scroll {
             Column {
                 width: parent.width
                 Repeater {
-                    model: [["worked", "What worked", "check", "brand"], ["improve", "What to change", "pencil", "warm"], ["try", "Try saying", "message-circle", "brand"]]
+                    model: [["worked", "What worked", "check", "done"], ["improve", "What to change", "pencil", "warmInk"], ["try", "Try saying", "message-circle", "brand"]]
                     Rise {
                         id: part
                         required property var modelData
@@ -230,7 +237,7 @@ Scroll {
                         Item {
                             width: part.width; height: told.height + 30
                             Rectangle { visible: part.index > 0; x: 16; width: parent.width - 32; height: 1; color: Theme.c.line; opacity: 0.75 }
-                            Chip { x: 16; y: 16; name: part.modelData[2]; tone: part.modelData[3] === "warm" ? Theme.c.warmInk : Theme.c.brand }
+                            Chip { x: 16; y: 16; name: part.modelData[2]; tone: Theme.c[part.modelData[3]] }
                             Column {
                                 id: told
                                 x: 56; y: 15; width: parent.width - 76; spacing: 3
