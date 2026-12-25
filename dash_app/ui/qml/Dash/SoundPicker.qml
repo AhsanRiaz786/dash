@@ -24,7 +24,7 @@ Column {
     Rectangle {
         id: stage
         width: parent.width; height: root.big ? 232 : 104; radius: root.big ? 20 : Theme.radius
-        color: Theme.day.deep; border { width: 1; color: Theme.night.line }
+        color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
         clip: true
         VoiceRing {
             x: root.big ? 0 : 18; y: root.big ? 0 : 16
@@ -35,9 +35,9 @@ Column {
         Column {
             anchors { left: parent.left; leftMargin: root.big ? 24 : 106; right: go.left; rightMargin: 14; bottom: parent.bottom; bottomMargin: root.big ? 22 : (parent.height - height) / 2 }
             spacing: 2
-            Txt { width: parent.width; kind: root.big ? "heading" : "strong"; color: "#F5F2F0"; elide: Text.ElideRight; maximumLineCount: 1; text: Sound.heard ? "Dash can hear it" : Sound.quiet ? "Nothing heard yet" : Sound.on ? "Listening for a sound" : "Try it now" }
+            Txt { width: parent.width; kind: root.big ? "heading" : "strong"; color: Theme.c.heroInk; elide: Text.ElideRight; maximumLineCount: 1; text: Sound.heard ? "Dash can hear it" : Sound.quiet ? "Nothing heard yet" : Sound.on ? "Listening for a sound" : "Try it now" }
             Txt {
-                width: parent.width; kind: "small"; color: "#BDB3AC"; elide: Text.ElideRight; maximumLineCount: 2
+                width: parent.width; kind: "small"; color: Theme.c.heroSoft; elide: Text.ElideRight; maximumLineCount: 2
                 text: Sound.heard ? (Sound.on && Sound.label ? "Through " + Sound.label + "." : "You are ready to go on.")
                     : Sound.quiet ? (root.system ? "Turn the volume up and play a video. Headphones are fine." : "Move closer, or choose another microphone above.")
                     : root.system ? "Play any video or song. Nothing is recorded." : "Say a few words. Nothing is recorded."

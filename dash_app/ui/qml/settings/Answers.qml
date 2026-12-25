@@ -16,12 +16,12 @@ Scroll {
         }
         Rectangle {
             width: parent.width; height: sample.implicitHeight + 40; radius: Theme.radius
-            color: Theme.day.deep; border { width: 1; color: Theme.night.line }
+            color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
             Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             Column {
                 id: sample
                 x: 20; y: 18; width: parent.width - 40; spacing: 5
-                Txt { text: "Why do we have leap years?"; kind: "small"; color: "#9C9089" }
+                Txt { text: "Why do we have leap years?"; kind: "small"; color: Theme.c.heroSoft }
                 Answer {
                     width: parent.width; pal: Theme.night
                     readonly property var examples: ({

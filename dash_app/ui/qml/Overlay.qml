@@ -6,7 +6,7 @@ Window {
     id: root
     objectName: "overlay"
     readonly property bool thin: Prefs.v.overlay_opacity < 85       // quiet greys would not be readable any more
-    readonly property QtObject pal: Prefs.v.overlay_theme === "light" ? Theme.day : Prefs.v.overlay_theme === "dark" ? Theme.night : Theme.c
+    readonly property QtObject pal: Prefs.v.overlay_theme === "light" ? Theme.day : Prefs.v.overlay_theme === "dark" ? Theme.night : Theme.plain
     readonly property string corner: Prefs.v.overlay_corner
     readonly property bool low: corner.startsWith("bottom")
     readonly property bool left: corner.endsWith("left")

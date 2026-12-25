@@ -27,8 +27,8 @@ Scroll {
             width: parent.width; height: page.talking ? 116 : page.small ? 232 : 276
             Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
             radius: 20
-            color: Theme.day.deep
-            border { width: 1; color: Theme.night.line }
+            color: Theme.c.hero
+            border { width: 1; color: Theme.c.heroLine }
             clip: true
             TopLight { light: "#3D342F"; corner: 20 }
             property real shift: page.talking ? 1 : 0      // 0 is the large stage, 1 the slim bar
@@ -60,10 +60,10 @@ Scroll {
                 // The words let go while the stage changes shape, so the line never runs through them.
                 opacity: Math.max(0, hero.shift < 0.5 ? 1 - hero.shift * 3.4 : hero.shift * 5 - 4)
                 spacing: 4
-                Txt { width: parent.width; text: page.headline[Live.state]; kind: "title"; color: "#F5F2F0" }
+                Txt { width: parent.width; text: page.headline[Live.state]; kind: "title"; color: Theme.c.heroInk }
                 Txt {
                     width: parent.width; maximumLineCount: 2; elide: Text.ElideRight
-                    color: "#BDB3AC"
+                    color: Theme.c.heroSoft
                     text: page.under
                 }
             }
@@ -81,7 +81,7 @@ Scroll {
                 Chord { visible: !page.talking && Models.ready && !page.taken; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.night }
                 Push { visible: !page.talking && Models.ready && page.taken; anchors.right: parent.right; small: true; kind: "ghost"; next: true; pal: Theme.night; text: Desk.pretty(Prefs.v.hotkey_listen) + " is taken. Change it"; onClicked: Window.window.open("settings.shortcuts") }
             }
-            Progress { visible: Models.busy && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 8 } value: Models.progress; ink: "#FF6A2B"; track: Theme.night.line }
+            Progress { visible: Models.busy && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 8 } value: Models.progress; ink: "#FF6A2B"; track: Theme.c.heroLine }
         }
     }
     Panel {

@@ -1,0 +1,48 @@
+"""Every colour pair of every theme can be read."""
+
+import re
+from pathlib import Path
+
+QML = Path(__file__).resolve().parents[1] / "dash_app" / "ui" / "qml" / "Dash"
+# text on a surface needs 4.5, large text and controls need 3
+PAIRS = [(ink, on, 4.5) for on in ("bg", "panel", "raised", "tray") for ink in ("ink", "soft", "faint", "brand", "bad")]
+PAIRS += [("ink", "sunk", 4.5), ("soft", "sunk", 4.5), ("overBrand", "brand", 4.5), ("warmInk", "tint", 4.5), ("warmInk", "warmTint", 4.5),
+          ("ink", "tint", 4.5), ("ink", "warmTint", 4.5), ("bad", "badTint", 4.5), ("good", "panel", 4.5), ("ink", "glow", 4.5), ("soft", "glow", 4.5),
+          ("fieldInk", "field", 4.5), ("fieldSoft", "field", 4.5), ("hereInk", "here", 4.5), ("hereMark", "here", 3),
+          ("heroInk", "hero", 4.5), ("heroSoft", "hero", 4.5), ("heroMark", "hero", 4.5),
+          ("stageInk", "stage", 4.5), ("stageSoft", "stage", 4.5), ("stageDim", "stage", 4.5), ("stageMark", "stage", 3)]
+BOLD = [("fieldInk", "moon", 4.5), ("stageSoft", "moon", 4.5), ("stageInk", "moon", 4.5), ("dot", "field", 3), ("dot", "bg", 3)]
+
+
+def light(colour: str) -> float:
+    parts = [int(colour[-6:][i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    r, g, b = [p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def ratio(a: str, b: str) -> float:
+    high, low = sorted((light(a), light(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def looks() -> dict:
+    """The colours of each theme, with the ones that follow from others filled in."""
+    follow = dict(re.findall(r'property color (\w+): ("#\w+"|\w+)', (QML / "Look.qml").read_text(encoding="utf-8")))
+    found = {}
+    for name, body in re.findall(r"readonly property Look (\w+): Look \{(.*?)\n    \}", (QML / "Theme.qml").read_text(encoding="utf-8"), re.S):
+        given = {**follow, **dict(re.findall(r'(\w+): ("#\w+")', body))}
+
+        def value(key: str) -> str:
+            text = given[key]
+            return text.strip('"') if text.startswith('"') else value(text)
+        found[name] = {**{key: value(key) for key in given}, "bold": "true" if "bold: true" in body else "false"}
+    return found
+
+
+def test_every_theme_can_be_read():
+    faults = []
+    for name, look in looks().items():
+        for ink, on, least in PAIRS + (BOLD if look["bold"] == "true" else []):
+            if ratio(look[ink], look[on]) < least:
+                faults.append(f"{name}: {ink} on {on} is {ratio(look[ink], look[on]):.2f}, needs {least}")
+    assert not faults, "\n".join(faults)

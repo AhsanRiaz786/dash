@@ -100,14 +100,14 @@ Scroll {
             id: card
             // Room for two lines, so the page below stays where it is from question to question.
             width: parent.width; height: Math.max(148, inside.implicitHeight + 58)
-            radius: 20; color: Theme.day.deep; border { width: 1; color: Theme.night.line }
+            radius: 20; color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
             transform: Translate { id: slide }
             Column {
                 id: inside
                 x: 28; y: 28; width: parent.width - 56; spacing: 12
                 transform: Translate { id: lines }
-                Txt { id: topic; text: Coach.question.topic === "Yours" ? "Your question" : Coach.question.topic; kind: "label"; color: "#FF8A57" }
-                Txt { id: ask; width: parent.width - 96; text: Coach.question.text; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
+                Txt { id: topic; text: Coach.question.topic === "Yours" ? "Your question" : Coach.question.topic; kind: "label"; color: Theme.c.heroMark }
+                Txt { id: ask; width: parent.width - 96; text: Coach.question.text; kind: "title"; color: Theme.c.heroInk; font.pixelSize: 26 }
             }
         }
         Rectangle {
@@ -117,13 +117,13 @@ Scroll {
             property string line: ""
             visible: deal.running
             width: parent.width; height: card.height; radius: 20
-            color: Theme.day.deep; border { width: 1; color: Theme.night.line }
+            color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
             transform: [Translate { id: away }, Rotation { id: tilt; origin.x: 0; origin.y: gone.height * 2 }]
             Column {
                 id: old
                 x: 28; y: 28; width: parent.width - 56; spacing: 12
-                Txt { text: gone.head; kind: "label"; color: "#FF8A57" }
-                Txt { width: parent.width - 96; text: gone.line; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
+                Txt { text: gone.head; kind: "label"; color: Theme.c.heroMark }
+                Txt { width: parent.width - 96; text: gone.line; kind: "title"; color: Theme.c.heroInk; font.pixelSize: 26 }
             }
             Connections { target: ask; function onTextChanged() { if (Theme.motion && gone.line && !page.dealt) { deal.stop(); deal.start() } else page.keep() } }
             Component.onCompleted: page.keep()

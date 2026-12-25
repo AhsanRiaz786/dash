@@ -4,8 +4,8 @@ import QtQuick
 Rectangle {
     id: root
     radius: 20
-    color: Theme.day.deep
-    border { width: 1; color: Theme.night.line }
+    color: Theme.c.hero
+    border { width: 1; color: Theme.c.heroLine }
     clip: true
     Accessible.role: Accessible.Graphic
     Accessible.name: "The answer window at the edge of a screen, above a video call"
