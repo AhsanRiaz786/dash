@@ -68,6 +68,41 @@ jobs:
 
       - run: python packaging/build.py
 
+      # Opens the finished app on an empty data folder and reads back its report.
+      - run: python packaging/build.py --check
+
+      - name: Install, open and remove it
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $to = Join-Path $env:RUNNER_TEMP "Dash"
+          $setup = Get-Item packaging/output/*-setup.exe
+          Start-Process $setup -Wait -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/DIR=$to"
+          $report = Join-Path $env:RUNNER_TEMP "installed.json"
+          $run = Start-Process "$to/Dash.exe" -Wait -PassThru -ArgumentList "--self-test", $report
+          Get-Content $report
+          if ($run.ExitCode -ne 0) { throw "The installed app did not pass" }
+          Start-Process "$to/unins000.exe" -Wait -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES"
+          Start-Sleep 3
+          if (Test-Path "$to/Dash.exe") { throw "Files were left behind" }
+
+      - name: Open the app from the disk image
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach packaging/output/*.dmg -mountpoint "$RUNNER_TEMP/disk" -nobrowse -quiet
+          cp -R "$RUNNER_TEMP/disk/Dash.app" "$RUNNER_TEMP/Dash.app"
+          hdiutil detach "$RUNNER_TEMP/disk" -quiet
+          codesign --verify --deep --strict "$RUNNER_TEMP/Dash.app"
+          "$RUNNER_TEMP/Dash.app/Contents/MacOS/Dash" --self-test "$RUNNER_TEMP/installed.json"
+          cat "$RUNNER_TEMP/installed.json"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: check-${{ matrix.name }}
+          path: build/check.*
+          if-no-files-found: ignore
+
       - name: Ask Apple to check the app
         if: runner.os == 'macOS' && env.SIGNED == 'true'
         env:

@@ -3,6 +3,7 @@
     pip install -r requirements-dev.txt
     python packaging/build.py              the app and the installer
     python packaging/build.py --app-only   just the app, in dist/
+    python packaging/build.py --check      open the app in dist/ and see that all of it works
 
 Windows needs Inno Setup 7 (https://jrsoftware.org/isinfo.php), either installed or
 unpacked in packaging/tools/inno. The results land in packaging/output.
@@ -79,12 +80,24 @@ def macos() -> Path:
     return target
 
 
+def check() -> int:
+    program = DIST / ("Dash.app/Contents/MacOS/Dash" if sys.platform == "darwin" else "Dash/Dash.exe")
+    report = BUILD / "check.json"
+    report.unlink(missing_ok=True)
+    code = subprocess.run([str(program), "--self-test", str(report)], timeout=180).returncode
+    print(report.read_text(encoding="utf-8") if report.exists() else "Dash wrote no report")
+    return code
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--app-only", action="store_true")
     parser.add_argument("--installer-only", action="store_true", help="use the app already in dist/")
+    parser.add_argument("--check", action="store_true")
     arguments = parser.parse_args()
+    if arguments.check:
+        sys.exit(check())
     if not arguments.installer_only:
         app()
     if arguments.app_only:
