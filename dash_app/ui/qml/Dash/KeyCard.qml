@@ -13,7 +13,11 @@ Panel {
     property bool good: false
     property var trouble: null
     property bool editing: false
+    property bool steps: false               // spell out how to get a key
+    readonly property string maker: ({ groq: "Groq", groq_backup: "Groq", gemini: "Google" })[which] ?? ""
+    readonly property bool lacks: !local && (hint === "" || editing)
     signal passed()
+    onWhichChanged: { good = false; trouble = null; editing = false; key.text = ""; key.shown = false }
 
     Connections {
         target: Accounts
@@ -35,6 +39,22 @@ Panel {
                 Txt { width: parent.width; text: root.note; kind: "small" }
             }
             Tag { id: state; anchors { right: parent.right; top: parent.top; topMargin: 2 } visible: root.hint !== "" || root.good; tone: "brand"; text: root.local ? "Running" : root.good ? "Works" : "Saved" }
+        }
+        Column {
+            visible: root.steps && root.lacks && !root.open
+            width: parent.width; spacing: 9
+            Repeater {
+                model: ["Open " + root.maker + "'s key page and sign in. It is free.", "Press Create API key there and copy the key."]
+                Item {
+                    id: one
+                    required property string modelData
+                    required property int index
+                    width: parent.width; height: Math.max(26, go.visible ? go.height : 0)
+                    Rectangle { id: dot; width: 22; height: 22; radius: 11; color: Theme.c.tint; anchors.verticalCenter: parent.verticalCenter; Txt { anchors.centerIn: parent; text: one.index + 1; kind: "label"; font.pixelSize: 12; color: Theme.c.dark ? Theme.c.brand : "#8F2E06"; wrapMode: Text.NoWrap } }
+                    Txt { anchors { left: dot.right; leftMargin: 11; right: go.visible ? go.left : parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: one.modelData }
+                    Push { id: go; visible: one.index === 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter } small: true; text: "Open the page"; icon: "external-link"; onClicked: Desk.open(root.which.split("_")[0]) }
+                }
+            }
         }
         Field {
             id: address
@@ -59,10 +79,16 @@ Panel {
         Row {
             visible: !root.local && (root.hint === "" || root.editing)
             width: parent.width; spacing: 9
+            Item {
+                id: third
+                visible: root.steps && root.lacks && !root.open
+                width: 24; height: 42
+                Rectangle { width: 22; height: 22; radius: 11; color: Theme.c.tint; anchors.verticalCenter: parent.verticalCenter; Txt { anchors.centerIn: parent; text: "3"; kind: "label"; font.pixelSize: 12; color: Theme.c.dark ? Theme.c.brand : "#8F2E06"; wrapMode: Text.NoWrap } }
+            }
             Field {
                 id: key
-                width: parent.width - save.width - 9 - (stop.visible ? stop.width + 9 : 0)
-                secret: true; placeholder: root.open ? "Paste your key, if it needs one" : "Paste your key"; icon: "key-round"
+                width: parent.width - save.width - 9 - (third.visible ? 33 : 0) - (stop.visible ? stop.width + 9 : 0)
+                secret: true; placeholder: root.open ? "Paste your key, if it needs one" : root.steps ? "Paste the key here" : "Paste your key"; icon: "key-round"
                 error: root.trouble ? root.trouble.title + " " + root.trouble.fix : ""
                 onEdited: root.trouble = null
                 onAccepted: if (text) Accounts.check(root.which, text)
@@ -77,8 +103,9 @@ Panel {
         }
         Notice { width: parent.width; problem: root.trouble && (root.local || (root.hint !== "" && !root.editing)) ? root.trouble : null }
         Push {
-            visible: root.local || (root.hint === "" && root.which !== "groq_backup" && !root.open)
-            small: true; kind: "ghost"; next: true; text: root.local ? "Get Ollama" : "Create a free key"
+            x: -12
+            visible: root.local || (!root.steps && root.hint === "" && root.which !== "groq_backup" && !root.open)
+            small: true; kind: "ghost"; next: true; text: root.local ? "Get Ollama, it is free" : "Create a free key"
             onClicked: Desk.open(root.which.split("_")[0])
         }
     }

@@ -19,8 +19,14 @@ Item {
         Prefs.set("app.welcomed", true)  // closes this page, so it comes last
     }
     readonly property bool passed: step !== 1 || Accounts.ready
-    Component.onCompleted: { if (step > 0 && !Models.ready) Models.start() }
-    onStepChanged: { if (step === 1 && !Models.ready && !Models.busy) Models.start(); Sound.stop() }
+    Component.onCompleted: { if (step > 0 && !Models.ready) Models.start(); lead() }
+    readonly property bool short_: height < 680
+    readonly property int size: Math.round(Models.megabytes)
+    onStepChanged: { if (step === 1 && !Models.ready && !Models.busy) Models.start(); Sound.stop(); Window.window.hush(); lead() }
+    Component.onDestruction: if (Window.window) Window.window.inset = 0
+    // Enter goes on, without a frame around the button for people who use the mouse.
+    function lead() { Window.window.lastPress = Date.now(); forward.forceActiveFocus() }
+    Binding { target: root.Window.window; property: "inset"; value: aside.width }
 
     Rectangle {
         id: aside
@@ -84,12 +90,13 @@ Item {
         anchors { left: aside.right; right: parent.right; bottom: parent.bottom }
         height: 78
         Rectangle { width: parent.width; height: 1; color: Theme.c.line }
-        Push { visible: root.step > 0; x: 40; anchors.verticalCenter: parent.verticalCenter; text: "Back"; kind: "ghost"; icon: "chevron-left"; onClicked: root.go(root.step - 1) }
+        Push { visible: root.step > 0; x: 23; anchors.verticalCenter: parent.verticalCenter; text: "Back"; kind: "ghost"; icon: "chevron-left"; onClicked: root.go(root.step - 1) }
         Row {
             anchors { right: parent.right; rightMargin: 40; verticalCenter: parent.verticalCenter }
             spacing: 9
-            Push { visible: (root.step === 1 && !root.passed) || root.step === 3 && Docs.items.length === 0; text: root.step === 1 ? "Add a key later" : "Add them later"; kind: "ghost"; onClicked: root.go(root.step + 1) }
+            Push { visible: (root.step === 1 && !root.passed) || root.step === 3 && Docs.items.length === 0; text: root.step === 1 ? "Do this later" : "Add them later"; kind: "ghost"; onClicked: root.go(root.step + 1) }
             Push {
+                id: forward
                 kind: "main"; next: true
                 text: root.step === 0 ? "Set up Dash" : root.step === root.steps.length - 1 ? "Open Dash" : "Continue"
                 enabled: root.passed
@@ -109,14 +116,14 @@ Item {
     Component {
         id: hello
         Scroll {
-            side: 40; lead: 46; most: 600; spacing: 20
+            side: 40; lead: root.short_ ? 28 : 46; most: 600; spacing: root.short_ ? 14 : 20
             FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { Accounts.apply_env(); root.imported = true; Window.window.say("Brought in " + (f.keys + f.settings) + " settings", "check") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
             Rectangle {
-                width: parent.width; height: 164; radius: 20
+                width: parent.width; height: root.short_ ? 100 : 164; radius: 20
                 color: Theme.day.deep; border { width: 1; color: Theme.night.line }
                 VoiceRing {
                     id: line
-                    anchors.fill: parent; radius: 48
+                    anchors.fill: parent; radius: root.short_ ? 30 : 48
                     // Plays once: the line opens, hears a voice, and settles.
                     property int beat: 0
                     mode: beat < 8 || beat > 74 ? "idle" : beat < 20 || beat > 58 ? "listening" : "hearing"
@@ -128,14 +135,14 @@ Item {
             Column {
                 width: parent.width; spacing: 2
                 Repeater {
-                    model: [["messages-square", "Practise", "Answer real interview questions and hear what to improve."], ["users", "Meetings and classes", "Keep up when a term or a question catches you out."], ["laptop", "Mock interviews", "Run one with a friend and compare your answers."]]
+                    model: [["messages-square", "Practise", "Answer real interview questions and hear what to improve."], ["users", "Meetings and classes", "Keep up when a term or a question catches you out."], ["laptop", "Mock interviews", "Dash asks, you answer, and feedback comes at the end."]]
                     Rise {
                         id: use
                         required property var modelData
                         required property int index
                         width: parent.width; order: 3 + index
                         Item {
-                            width: use.width; height: 56
+                            width: use.width; height: root.short_ ? 50 : 56
                             Chip { id: chip; name: use.modelData[0]; anchors.verticalCenter: parent.verticalCenter; width: 34; height: 34; radius: 10 }
                             Column { anchors { left: chip.right; leftMargin: 14; right: parent.right; verticalCenter: parent.verticalCenter } Txt { text: use.modelData[1]; kind: "strong" } Txt { width: parent.width; text: use.modelData[2]; kind: "small" } }
                         }
@@ -143,37 +150,38 @@ Item {
                 }
             }
             Notice { width: parent.width; warm: true; problem: ({ title: "Ask before you use it live", fix: "Many interviews and exams do not allow help, and some places require everyone's consent to be listened to. Follow their rules and the law where you are.", kind: "info" }) }
-            Push { small: true; kind: "ghost"; text: root.imported ? "Settings brought in" : "I used Dash before: bring my settings"; icon: root.imported ? "check" : "folder"; enabled: !root.imported; onClicked: env.open() }
+            Txt { width: parent.width; kind: "small"; text: Models.ready ? "Dash understands English only for now." : "Next, Dash downloads its speech files once: " + root.size + " MB. It understands English only for now." }
+            Push { x: -12; small: true; kind: "ghost"; text: root.imported ? "Settings brought in" : "I used Dash before: bring my settings"; icon: root.imported ? "check" : "folder"; enabled: !root.imported; onClicked: env.open() }
         }
     }
     Component {
         id: answers
         Scroll {
-            side: 40; lead: 46; most: 600
-            Head { title: "Who should answer?"; note: "Dash uses your own account with one of these, so you decide what it costs." }
+            side: 40; lead: root.short_ ? 32 : 46; most: 600
+            Head { title: "Who should answer?"; note: "Pick whose AI writes your answers. It runs on your own account, so you decide what it costs." }
             Item { width: 1; height: 2 }
-            Grid {
+            Cards {
                 id: four
-                width: parent.width; spacing: 12; columns: 2
+                width: parent.width; columns: 2
                 Repeater {
-                    model: [["groq", "Groq", "The fastest to answer. Free to start."], ["gemini", "Google Gemini", "Strong with pictures. Free to start."], ["ollama", "Ollama", "Runs on this computer, without a key."], ["other", "Another provider", "OpenAI, OpenRouter, LM Studio and more."]]
-                    ChoiceCard { required property var modelData; width: (four.width - 12) / 2; height: 72; title: modelData[1]; note: modelData[2]; chosen: Prefs.v.provider === modelData[0]; onPicked: Prefs.set("provider", modelData[0]) }
+                    model: [["groq", "Groq", "The fastest to answer. Free to start.", "Recommended"], ["gemini", "Google Gemini", "Strong with pictures. Free to start."], ["ollama", "Ollama", "Runs on this computer, without a key."], ["other", "Another provider", "OpenAI, OpenRouter, LM Studio and more."]]
+                    ChoiceCard { required property var modelData; width: four.share; height: four.tallest; title: modelData[1]; note: modelData[2]; tag: modelData[3] ?? ""; chosen: Prefs.v.provider === modelData[0]; onPicked: Prefs.set("provider", modelData[0]) }
                 }
             }
             KeyCard {
-                width: parent.width
+                width: parent.width; steps: true
                 which: Prefs.v.provider
                 title: ({ groq: "Your Groq key", gemini: "Your Gemini key", ollama: "Ollama on this computer", other: "Your provider" })[which]
-                note: which === "ollama" ? "Dash checks that it is running." : which === "other" ? "Its address, and a key if it needs one." : "Create one on their site, copy it, and paste it here."
+                note: which === "ollama" ? "Dash checks that it is running." : which === "other" ? "Its address, and a key if it needs one." : "A key is a password that lets Dash use your account."
                 onPassed: Window.window.say(which === "ollama" ? "Ollama is running" : "The key works and is saved", "check")
             }
-            Row { spacing: 9; Icon { name: "lock"; size: 15; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter } Txt { kind: "small"; text: "Kept in " + Desk.key_store + " and sent only to that provider."; anchors.verticalCenter: parent.verticalCenter } }
+            Row { visible: Prefs.v.provider !== "ollama"; spacing: 9; Icon { name: "lock"; size: 15; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter } Txt { kind: "small"; text: "Kept in " + Desk.key_store + " and sent only to that provider."; anchors.verticalCenter: parent.verticalCenter } }
         }
     }
     Component {
         id: sound
         Scroll {
-            side: 40; lead: 46; most: 600
+            side: 40; lead: root.short_ ? 32 : 46; most: 600
             Component.onCompleted: Desk.look_again()
             Head { title: "What should Dash listen to?"; note: "Speech becomes text on this computer. The sound itself is never saved or sent." }
             Item { width: 1; height: 2 }
@@ -183,11 +191,11 @@ Item {
     Component {
         id: you
         Scroll {
-            side: 40; lead: 46; most: 600
+            side: 40; lead: root.short_ ? 32 : 46; most: 600
             Head { title: "Help Dash sound like you"; note: "Add your résumé or notes and answers use your own experience. You can skip this." }
             Item { width: 1; height: 2 }
             DocumentDrop { width: parent.width; height: 150 }
-            Notice { width: parent.width; problem: Docs.problem; closable: true; warm: Docs.problem?.kind === "wait"; onClosed: Docs.dismiss() }
+            FileNotes { width: parent.width }
             Flow {
                 width: parent.width; spacing: 8; visible: Docs.items.length > 0
                 Repeater { model: Docs.items; Rectangle { required property var modelData; width: Math.min(name.implicitWidth, 240) + 70; height: 34; radius: 10; color: Theme.c.tint; Icon { x: 11; name: "check"; size: 15; weight: 2.4; color: Theme.c.brand; anchors.verticalCenter: parent.verticalCenter } Txt { id: name; x: 34; width: Math.min(implicitWidth, 240); elide: Text.ElideMiddle; text: modelData.name; kind: "label"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter } IconPush { anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter } size: 28; iconSize: 13; icon: "x"; hint: "Remove"; onClicked: Docs.remove(modelData.id) } } }
@@ -198,15 +206,16 @@ Item {
     Component {
         id: controls
         Scroll {
-            side: 40; lead: 46; most: 600
-            Head { title: "Three shortcuts to know"; note: "They work in any app. You can change them all later." }
+            side: 40; lead: root.short_ ? 32 : 46; most: 600
+            Head { title: "Where answers appear"; note: "In a small answer window at the edge of your screen. It sits above other apps and never takes the keyboard from you." }
+            WindowPicture { width: parent.width; height: root.short_ ? 124 : 158 }
             Item { width: 1; height: 2 }
             Permissions { width: parent.width; visible: needed }
             Group {
-                title: "Shortcuts"; icon: "keyboard"
+                title: "Three shortcuts to know"; icon: "keyboard"; note: "They work in any app. Click one to change it."
                 SettingRow { title: "Start or stop listening"; ChordField { name: "listen"; title: "Start or stop listening" } }
                 SettingRow { title: "Ask about the selected text"; ChordField { name: "text"; title: "Ask about the selected text" } }
-                SettingRow { last: true; title: "Show or hide the overlay"; ChordField { name: "hide"; title: "Show or hide the overlay" } }
+                SettingRow { last: true; title: "Show or hide the answer window"; ChordField { name: "hide"; title: "Show or hide the answer window" } }
             }
             Item { width: 1; height: 2 }
             CaptureChoice { width: parent.width }
@@ -216,16 +225,16 @@ Item {
         id: trying
         Scroll {
             id: page
-            side: 40; lead: 46; most: 600
+            side: 40; lead: root.short_ ? 32 : 46; most: 600
             readonly property var turn: Live.turn
             readonly property bool done: turn?.status === "done"
-            Head { title: page.done ? "That's it. Dash works." : "Try one question"; note: page.done ? "The same answer is in the overlay, at the edge of your screen." : "Press the question and watch the answer arrive. The overlay shows it too." }
+            Head { title: page.done ? "That's it. Dash works." : "Try one question"; note: page.done ? "The same answer is in the answer window, at the edge of your screen." : "Press one and watch the answer arrive. The answer window shows it too." }
             Item { width: 1; height: 2 }
-            Notice { width: parent.width; warm: true; problem: Accounts.ready ? null : { title: "Dash has no key yet", fix: "Add one to see an answer, or open Dash and do it later.", kind: "no_key" }; action: "Add a key"; onActed: root.go(1) }
+            Notice { width: parent.width; warm: true; problem: Accounts.ready ? null : { title: "Nobody can answer yet", fix: "Go back to choose who answers, or open Dash and do it later.", kind: "no_key" }; action: "Choose"; onActed: root.go(1) }
             Column {
                 width: parent.width; spacing: 9
                 Repeater {
-                    model: ["What is a hash table, and what happens when two keys collide?", "Tell me about yourself."]
+                    model: ["Why do we have leap years?", "Tell me about yourself."]
                     ChoiceCard { required property string modelData; width: parent.width; height: 52; title: modelData; enabled: Accounts.ready && !["thinking", "writing"].includes(page.turn?.status); chosen: page.turn?.question === modelData; onPicked: Live.ask(modelData) }
                 }
             }

@@ -7,10 +7,11 @@ Column {
     spacing: 12
     function pick(source) { const was = Sound.on; if (was) Sound.stop(); Prefs.set("audio.source", source); if (source === "device" && !Prefs.v.audio_device && Desk.microphones.length) Prefs.set("audio.device", Desk.microphones[0]); if (was) Sound.start() }
     Component.onDestruction: Sound.stop()
-    Row {
-        width: parent.width; spacing: 12
-        ChoiceCard { width: (parent.width - 12) / 2; height: Math.max(implicitHeight, other.implicitHeight); icon: "monitor"; title: "Computer sound"; note: "What this computer plays: a video call, a mock interview, a recording."; chosen: Prefs.v.audio_source === "system"; onPicked: root.pick("system") }
-        ChoiceCard { id: other; width: (parent.width - 12) / 2; height: Math.max(implicitHeight, parent.children[0].implicitHeight); icon: "mic"; title: "Microphone"; note: "The room around you: a person across the table, or yourself."; chosen: Prefs.v.audio_source !== "system"; onPicked: root.pick("mic") }
+    Cards {
+        id: two
+        width: parent.width; columns: 2
+        ChoiceCard { width: two.share; height: two.tallest; icon: "monitor"; title: "Computer sound"; note: "What this computer plays: a video call, a lesson, a recording."; chosen: Prefs.v.audio_source === "system"; onPicked: root.pick("system") }
+        ChoiceCard { width: two.share; height: two.tallest; icon: "mic"; title: "Microphone"; note: "The room around you: a person across the table, or yourself."; chosen: Prefs.v.audio_source !== "system"; onPicked: root.pick("mic") }
     }
     Pick {
         visible: Prefs.v.audio_source !== "system"

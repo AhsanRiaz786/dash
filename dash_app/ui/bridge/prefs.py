@@ -89,7 +89,9 @@ class Keys(Bridge):
     def ready(self) -> bool:
         """True when Dash has a way to answer."""
         first = self._settings.get("provider")
-        return (first == "ollama" and self._settings.get("ollama.works")) or (first == "other" and bool(self._settings.get("other.model"))) \
+        if first == "ollama":  # questions stay on this computer, so other keys do not count
+            return bool(self._settings.get("ollama.works"))
+        return first == "other" and bool(self._settings.get("other.model")) \
             or any(self._hints.get(name) for name in ("groq", "groq_backup", "gemini"))
 
     @Slot(str, str)

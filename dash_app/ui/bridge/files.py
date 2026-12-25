@@ -49,6 +49,11 @@ class Models(Bridge):
         return f"{self._done / 1e6:.0f} of {total / 1e6:.0f} MB" if self._cancel \
             else f"{total / 1e6:.0f} MB"
 
+    @Property(float, notify=changed)
+    def megabytes(self) -> float:
+        """What the whole download weighs, finished or not."""
+        return sum(model.size for model in self._wanted()) / 1e6
+
     @Property("QVariant", notify=changed)
     def problem(self) -> Any:
         return self._problem
