@@ -95,6 +95,7 @@ _OVERLAY = [
     Setting("overlay.seconds", 12, "HINT_DISPLAY_SECONDS", low=4, high=120),
     Setting("overlay.cards", 12, "OVERLAY_MAX_CARDS", low=1, high=40),
     Setting("overlay.pinned", False),
+    Setting("overlay.told", False),  # how to bring a closed answer back was shown
     Setting("overlay.in_capture", True, "OVERLAY_DEMO_MODE"),
 ]
 

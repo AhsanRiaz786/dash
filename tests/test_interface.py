@@ -258,3 +258,27 @@ def test_the_same_keys_twice_name_the_other_shortcut(open_dash):
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
     dash.settings.set("hotkey.clear", dash.settings.get("hotkey.listen"))
     assert dash.desk.clashes == {"clear": "listen"}
+
+
+def test_other_keys_do_not_count_when_ollama_is_chosen(open_dash):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    assert dash.keys.ready
+    dash.settings.set("provider", "ollama")
+    assert not dash.keys.ready
+    dash.settings.set("ollama.works", True)
+    assert dash.keys.ready
+
+
+def test_the_answer_window_stays_on_a_screen_and_explains_itself_once(open_dash, app):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop", "overlay.seconds": 4,
+                      "overlay.corner": "custom", "overlay.x": -9000, "overlay.y": 90000})
+    dash.live.ask("What is a hash table?")
+    assert spin(app, lambda: (dash.live.turn or {}).get("status") == "done")
+    place, screen = dash.overlay.geometry(), app.primaryScreen().virtualGeometry()
+    assert screen.adjusted(-30, -30, 30, 30).contains(place), place
+    fade = dash.overlay.property("stay")
+    assert fade >= 4000 and dash.settings.get("overlay.told") is False
+    dash.overlay.setProperty("open", False)
+    assert spin(app, lambda: not dash.overlay.property("open"))

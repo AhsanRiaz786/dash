@@ -6,12 +6,12 @@ Item {
     id: page
     readonly property var tabs: [
         { id: "general", label: "General" }, { id: "answers", label: "Answers" }, { id: "accounts", label: "Keys" }, { id: "listening", label: "Listening" },
-        { id: "overlay", label: "Overlay" }, { id: "shortcuts", label: "Shortcuts" }, { id: "privacy", label: "Privacy" }]
+        { id: "overlay", label: "Answer window" }, { id: "shortcuts", label: "Shortcuts" }, { id: "privacy", label: "Privacy" }]
     property string section: Window.window?.section ?? "general"
     Txt { x: tabs_.x; y: 30; text: "Settings"; kind: "display"; font.pixelSize: 30 }
     Segments {
         id: tabs_
-        x: Math.max(24, (parent.width - 760) / 2); y: 84
+        x: Math.max(36, (parent.width - 760) / 2); y: 84
         small: page.width < 720; name: "Settings"
         options: page.tabs; value: page.section
         onPicked: id => { page.Window.window.section = id }

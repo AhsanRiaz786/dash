@@ -16,18 +16,26 @@ Window {
     property bool help: false
     property string message: ""
     property string messageIcon: ""
-    readonly property var turn: Live.turn
+    property bool spread: false                          // drawn as a card, kept while it fades away
+    property bool sampling: false                        // shows an example while its settings change
+    readonly property var turn: sampling ? { id: -2, question: "Why do we have leap years?", status: "done", provider: "Example", seconds: 0.9 } : Live.turn
     readonly property string status: turn?.status ?? ""
     readonly property bool pinned: Prefs.v.overlay_pinned
-    readonly property bool wanted: !dismissed && (open || Live.on || message !== "")
+    readonly property bool wanted: sampling || !dismissed && (open || Live.on || message !== "")
+    readonly property int stay: Math.max(Prefs.v.overlay_seconds * 1000, Math.min(120000, (turn?.text ?? "").length * 60))
+    Binding { target: root; property: "spread"; value: root.open || root.sampling; when: root.wanted; delayed: true; restoreMode: Binding.RestoreNone }
+
+    function sample() { if (Live.on || open) return; sampling = true; example.restart() }
+    function put_away() { sampling = false }
+    Timer { id: example; interval: 6000; onTriggered: root.sampling = false }
 
     function tell(text, icon) { message = text; messageIcon = icon; quiet.restart() }
     function shortcut(name) {
         if (name === "hide") { if (wanted) dismissed = true; else { dismissed = false; if (Live.count) reveal(); else if (!Live.on) tell("Nothing to show yet. Start listening first.", "info") } }
         else if (name === "help") { help = !help; dismissed = false; open = help || open; if (help) fade.stop(); else hold() }
-        else if (name === "pin") { Prefs.set("overlay.pinned", !pinned); tell(pinned ? "Pinned. Answers stay until you close them." : "Unpinned.", pinned ? "pin" : "pin-off") }
+        else if (name === "pin") { Prefs.set("overlay.pinned", !pinned); tell(pinned ? "Answers now stay until you close them." : "Answers now close by themselves.", pinned ? "pin" : "pin-off") }
         else if (["back", "forward", "recall"].includes(name) && Live.count) reveal()
-        else if (name === "clear") { open = false; tell("Cleared. Dash starts fresh.", "check") }
+        else if (name === "clear") { open = false; tell("New topic. Earlier answers no longer count.", "check") }
         else if (name === "listen" && Live.on) dismissed = false
     }
     function reveal() { help = false; dismissed = false; open = true; hold() }
@@ -40,12 +48,21 @@ Window {
         function onAnswered() { root.hold() }
         function onTurn_changed() { if (!Live.count) root.open = false }
     }
-    Timer { id: fade; interval: Prefs.v.overlay_seconds * 1000; onTriggered: root.open = false }
-    Timer { id: quiet; interval: 3000; onTriggered: root.message = "" }
+    Timer {
+        id: fade
+        interval: root.stay
+        onTriggered: {
+            root.open = false
+            if (Prefs.v.overlay_told || !Prefs.v.hotkey_hide) return
+            Prefs.set("overlay.told", true)
+            root.tell(Desk.pretty(Prefs.v.hotkey_hide) + " brings the answer back", "info")
+        }
+    }
+    Timer { id: quiet; interval: Math.max(3000, root.message.length * 90); onTriggered: root.message = "" }
 
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint
     color: "transparent"
-    title: "Dash overlay"
+    title: "Dash answers"
     visible: (wanted || body.opacity > 0.01) && !away
 
     // Place it. The window grows at once and shrinks after the card has settled.
@@ -59,14 +76,19 @@ Window {
     height: room + edge * 2
     screen: display
     readonly property bool custom: corner === "custom"
-    x: custom ? Prefs.v.overlay_x : left ? display.virtualX + 12 - edge + 8 : display.virtualX + display.desktopAvailableWidth - width - 12 + edge - 8
-    y: custom ? Prefs.v.overlay_y : low ? display.virtualY + display.desktopAvailableHeight - height - 12 + edge - 8 : display.virtualY + 12 - edge + 8
+    // A place chosen by hand is kept on a screen that is still there.
+    readonly property var home: Application.screens.find(s => Prefs.v.overlay_x + width / 2 >= s.virtualX && Prefs.v.overlay_x + width / 2 < s.virtualX + s.width && Prefs.v.overlay_y + 40 >= s.virtualY && Prefs.v.overlay_y + 40 < s.virtualY + s.height) ?? display
+    function within(value, from, size, mine) { return Math.max(from - edge, Math.min(value, from + size + edge - mine)) }
+    property bool dragging: false
+    property point held
+    x: dragging ? held.x : custom ? within(Prefs.v.overlay_x, home.virtualX, home.width, width) : left ? display.virtualX + 12 - edge + 8 : display.virtualX + display.desktopAvailableWidth - width - 12 + edge - 8
+    y: dragging ? held.y : custom ? within(Prefs.v.overlay_y, home.virtualY, home.height, height) : low ? display.virtualY + display.desktopAvailableHeight - height - 12 + edge - 8 : display.virtualY + 12 - edge + 8
 
     Item {
         id: body
         readonly property real pillWidth: Math.min(pill.implicitWidth + 30, root.width - root.edge * 2)
-        readonly property real goal: root.open ? Math.min(root.bound, card.implicitHeight) : 44
-        width: root.open ? root.width - root.edge * 2 : pillWidth
+        readonly property real goal: root.spread ? Math.min(root.bound, card.implicitHeight) : 44
+        width: root.spread ? root.width - root.edge * 2 : pillWidth
         height: goal
         x: root.left ? root.edge : root.width - root.edge - width
         y: root.low ? root.height - root.edge - height : root.edge
@@ -84,7 +106,7 @@ Window {
 
         Lifted {
             anchors.fill: parent
-            radius: root.open ? 18 : 22
+            radius: root.spread ? 18 : 22
             pal: root.pal
             color: Qt.alpha(root.pal.panel, Prefs.v.overlay_opacity / 100)
             Behavior on radius { NumberAnimation { duration: Theme.ms(200) } }
@@ -92,36 +114,38 @@ Window {
         VoiceGlow {
             // A voice lifts the light. When an answer takes a while, the light travels instead.
             anchors.fill: parent
-            corner: root.open ? 18 : 22; reach: root.open ? 46 : 26
+            corner: root.spread ? 18 : 22; reach: root.spread ? 46 : 26
             on: Live.on && Live.state !== "starting" && !working; level: Live.level
-            working: root.open && root.status === "thinking" && slow.done
+            working: root.spread && root.status === "thinking" && slow.done
             Timer { id: slow; property bool done: false; interval: 3000; running: root.status === "thinking"; onRunningChanged: if (running) done = false; onTriggered: done = true }
         }
         HoverHandler { id: hover; onHoveredChanged: root.hold() }
         DragHandler {
             target: null
-            property point from
-            onActiveChanged: if (active) from = Qt.point(root.x, root.y)
-                             else { Prefs.set("overlay.x", root.x); Prefs.set("overlay.y", root.y); Prefs.set("overlay.corner", "custom") }
-            onActiveTranslationChanged: if (active) { root.x = from.x + (centroid.scenePosition.x - centroid.scenePressPosition.x) + (root.x - from.x); root.y = root.y + (centroid.scenePosition.y - centroid.scenePressPosition.y) }
+            onActiveChanged: if (active) { root.held = Qt.point(root.x, root.y); root.dragging = true }
+                             else { Prefs.set("overlay.x", Math.round(root.held.x)); Prefs.set("overlay.y", Math.round(root.held.y)); Prefs.set("overlay.corner", "custom"); root.dragging = false }
+            onActiveTranslationChanged: if (active) root.held = Qt.point(root.held.x + centroid.scenePosition.x - centroid.scenePressPosition.x, root.held.y + centroid.scenePosition.y - centroid.scenePressPosition.y)
         }
 
         Row {
             id: pill
             x: 15; height: 44
             spacing: 11
-            opacity: root.open ? 0 : 1
-            visible: opacity > 0
+            readonly property string words: root.message || (Live.waiting ? "Press Ask to answer" : Live.heard) || ({ starting: "Getting ready", hearing: "Hearing you" })[Live.state] || "Listening"
+            opacity: root.spread ? 0 : 1
+            // Nothing to say while a card is opening by itself.
+            visible: opacity > 0 && (Live.on || root.message !== "" || !root.wanted)
             Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
+            Binding { target: said; property: "text"; value: pill.words; when: root.wanted; delayed: true; restoreMode: Binding.RestoreNone }
             Orb { visible: root.message === ""; anchors.verticalCenter: parent.verticalCenter; side: 20; ink: root.pal.brand; mode: Live.state === "starting" ? "thinking" : Live.heard && !Live.waiting ? "writing" : "rest" }
             Icon { visible: root.message !== ""; name: root.messageIcon; size: 16; color: root.pal.warm; anchors.verticalCenter: parent.verticalCenter }
             Status {
+                id: said
                 anchors.verticalCenter: parent.verticalCenter
                 busy: root.message === "" && Live.state === "starting"
                 width: Math.min(implicitWidth, root.width - root.edge * 2 - 84)
                 elide: Text.ElideRight; wrapMode: Text.NoWrap
                 pal: root.pal; kind: "strong"; font.weight: Font.Medium; font.pixelSize: 13
-                text: root.message || (Live.waiting ? "Press Ask to answer" : Live.heard) || ({ starting: "Getting ready", hearing: "Hearing you" })[Live.state] || "Listening"
             }
             Push { visible: Live.waiting && !root.message; small: true; kind: "warm"; text: "Ask"; next: true; pal: root.pal; height: 28; anchors.verticalCenter: parent.verticalCenter; onClicked: Live.ask_waiting() }
         }
@@ -129,11 +153,11 @@ Window {
         Item {
             id: card
             anchors.fill: parent
-            implicitHeight: head.height + (root.help ? keys.implicitHeight + 28 : asked.height + words.contentHeight + 32)
-            opacity: root.open ? 1 : 0
+            implicitHeight: head.height + (root.help ? keys.implicitHeight + 28 : newer.height + asked.height + words.contentHeight + 32)
+            opacity: root.spread ? 1 : 0
             visible: opacity > 0
             clip: true
-            Behavior on opacity { NumberAnimation { duration: Theme.ms(root.open ? 260 : 110) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(root.spread ? 260 : 110) } }
 
             Item {
                 id: head
@@ -155,13 +179,21 @@ Window {
                     CopyPush { visible: !root.help && root.status === "done"; pal: root.pal; value: root.turn?.text ?? "" }
                     IconPush { visible: root.status === "thinking" || root.status === "writing"; pal: root.pal; size: 30; iconSize: 14; icon: "square"; hint: "Stop this answer"; onClicked: Live.cancel() }
                     IconPush { pal: root.pal; size: 30; iconSize: 15; icon: "pin"; on: root.pinned; fill: root.pinned; hint: root.pinned ? "Unpin" : "Keep answers open"; onClicked: Prefs.set("overlay.pinned", !root.pinned) }
-                    IconPush { pal: root.pal; size: 30; iconSize: 16; icon: "x"; hint: "Close"; onClicked: { root.help = false; root.open = false } }
+                    IconPush { pal: root.pal; size: 30; iconSize: 16; icon: "x"; hint: "Close"; onClicked: { root.help = false; root.open = false; root.sampling = false } }
                 }
+            }
+            Item {
+                // Dash heard another question and waits to be asked.
+                id: newer
+                visible: Live.waiting && !root.help && !root.sampling
+                x: 18; y: head.height - 2; width: parent.width - 36; height: visible ? 44 : 0
+                Txt { anchors { left: parent.left; right: go.left; rightMargin: 12; verticalCenter: parent.verticalCenter; verticalCenterOffset: -4 } pal: root.pal; kind: "strong"; font.pixelSize: 13; wrapMode: Text.NoWrap; elide: Text.ElideRight; text: Live.heard }
+                Push { id: go; anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: -4 } height: 30; small: true; kind: "warm"; text: "Ask"; next: true; pal: root.pal; onClicked: Live.ask_waiting() }
             }
             Item {
                 id: asked
                 visible: !root.help
-                x: 18; y: head.height - 2; width: parent.width - 36
+                x: 18; y: head.height - 2 + newer.height; width: parent.width - 36
                 height: ask.implicitHeight + 9
                 Txt { id: ask; width: parent.width; pal: root.pal; kind: "small"; color: root.pal.faint; maximumLineCount: 2; elide: Text.ElideRight; text: root.turn?.question ?? "" }
             }
@@ -179,7 +211,7 @@ Window {
                     id: reply
                     width: parent.width
                     spacing: 10
-                    Answer { width: parent.width; pieces: Live.pieces; pal: root.pal; size: Prefs.v.overlay_text_size }
+                    Answer { width: parent.width; pieces: root.sampling ? [{ code: false, text: "A year is about six hours longer than 365 days. Every fourth year gets one more day, so the seasons stay in the same months." }] : Live.pieces; pal: root.pal; size: Prefs.v.overlay_text_size }
                     Txt { visible: !!root.turn?.fell_back; width: parent.width; pal: root.pal; kind: "small"; text: (root.turn?.fell_back ?? "") + " did not answer, so Dash asked the next one." }
                     Column {
                         visible: root.status === "failed"
@@ -188,7 +220,11 @@ Window {
                         Txt { width: parent.width; pal: root.pal; kind: "strong"; text: root.turn?.problem?.title ?? "" }
                         Txt { width: parent.width; pal: root.pal; kind: "small"; color: root.pal.soft; text: root.turn?.problem?.fix ?? "" }
                         Item { width: 1; height: 4 }
-                        Push { visible: root.turn?.source !== "screen"; pal: root.pal; small: true; text: "Ask again"; icon: "refresh-cw"; onClicked: Live.again() }
+                        Row {
+                            spacing: 6
+                            Push { visible: root.turn?.source !== "screen"; pal: root.pal; small: true; text: "Ask again"; icon: "refresh-cw"; onClicked: Live.again() }
+                            Push { readonly property string kind_: root.turn?.problem?.kind ?? ""; visible: kind_ !== "offline"; pal: root.pal; small: true; kind: "ghost"; text: ["bad_key", "no_key"].includes(kind_) ? "Check the key" : "Switch provider"; next: true; onClicked: Desk.wanted("settings.accounts") }
+                        }
                     }
                 }
             }

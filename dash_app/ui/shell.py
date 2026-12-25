@@ -183,7 +183,7 @@ class Shell(QObject):
         menu = self._menu = QMenu()
         self._listen = QAction("Start listening", menu, triggered=self.live.toggle)
         menu.addAction(self._listen)
-        menu.addAction(QAction("Show or hide the overlay", menu,
+        menu.addAction(QAction("Show or hide answers", menu,
                                triggered=lambda: call(self.overlay, "shortcut", "hide")))
         menu.addSeparator()
         menu.addAction(QAction("Open Dash", menu, triggered=self.show))
