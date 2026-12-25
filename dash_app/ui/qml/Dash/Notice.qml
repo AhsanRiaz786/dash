@@ -33,6 +33,20 @@ Rectangle {
         spacing: 1
         Txt { width: parent.width; text: root.problem?.title ?? ""; kind: "strong" }
         Txt { width: parent.width; text: root.problem?.fix ?? ""; kind: "small"; color: Theme.c.soft; visible: text !== "" }
+        Txt {
+            // Opens the feedback page, which is told nothing about what went wrong.
+            id: tell
+            visible: !root.warm && !Live.on; topPadding: 3
+            text: "Report this problem"; kind: "small"; color: over.containsMouse || activeFocus ? Theme.c.ink : Theme.c.soft; font.underline: true
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Link
+            Accessible.name: "Report this problem. Opens the feedback page"
+            Accessible.onPressAction: root.Window.window.feedback("problem")
+            Keys.onReturnPressed: root.Window.window.feedback("problem")
+            FocusRing { target: tell; radius: 6 }
+            MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.Window.window.feedback("problem") }
+            Hint { text: "Opens the feedback page"; shown: over.containsMouse }
+        }
     }
     Push { id: more; visible: root.other !== ""; text: root.other; small: true; kind: "ghost"; anchors { right: button.visible ? button.left : parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } onClicked: root.otherActed() }
     Push {

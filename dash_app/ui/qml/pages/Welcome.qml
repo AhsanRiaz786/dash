@@ -25,6 +25,7 @@ Item {
     onStepChanged: { if (step === 1 && !Models.ready && !Models.busy) Models.start(); Sound.stop(); Window.window.hush(); lead() }
     Component.onDestruction: if (Window.window) Window.window.inset = 0
     // Enter goes on, without a frame around the button for people who use the mouse.
+    readonly property string spot: ["hello", "answers", "sound", "about you", "controls", "try it"][step]
     function lead() { Window.window.lastPress = Date.now(); forward.forceActiveFocus() }
     Binding { target: root.Window.window; property: "inset"; value: aside.width }
 
@@ -92,6 +93,7 @@ Item {
             Push { visible: !Models.ready && !Models.busy; small: true; pal: Theme.night; text: "Try again"; icon: "refresh-cw"; onClicked: Models.start() }
         }
     }
+    Push { z: 5; anchors { right: parent.right; top: parent.top; margins: 16 } small: true; kind: "ghost"; text: "Report a problem"; icon: "bug"; onClicked: Window.window.feedback("problem") }
     Item {
         id: right
         anchors { left: aside.right; right: parent.right; top: parent.top; bottom: foot.top }

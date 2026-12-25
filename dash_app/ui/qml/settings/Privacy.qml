@@ -16,7 +16,7 @@ Scroll {
                 ["user-round", "About you", whom ? "Sent with questions about you. What you are preparing for goes with every question." : "Stays on this computer."],
                 ["scan", "Screenshots", whom ? "Sent only when you press the shortcut." : "Stay on this computer. Taken only when you press the shortcut."],
                 ["key-round", "Keys", "Kept by " + (Desk.mac ? "your Keychain" : "Windows Credential Manager") + "."],
-                ["gauge", "Usage", "Dash collects nothing and has no server of its own."]]
+                ["gauge", "Usage", "Dash collects nothing and has no server of its own. The feedback page opens in your browser and is told only the version and the screen you came from."]]
             Item {
                 id: row
                 required property var modelData

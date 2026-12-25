@@ -252,6 +252,11 @@ class Shell(QObject):
         menu.addSeparator()
         menu.addAction(QAction("Open Dash", menu, triggered=self.show))
         menu.addAction(QAction("Settings", menu, triggered=lambda: self.show("settings")))
+        notes = menu.addMenu("Feedback")
+        for kind, words in (("problem", "Report a problem"), ("idea", "Suggest an idea"),
+                            ("review", "Leave a review")):
+            notes.addAction(QAction(words, notes,
+                                    triggered=lambda _on=False, kind=kind: self.desk.feedback(kind, "tray")))
         menu.addSeparator()
         menu.addAction(QAction("Quit Dash", menu, triggered=self.quit))
         self.tray.setContextMenu(menu)
