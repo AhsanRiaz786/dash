@@ -1,5 +1,5 @@
 'use client'
-import { Check, FileText, Headphones, KeyRound, Keyboard, PackageOpen, Play, type LucideIcon } from 'lucide-react'
+import { Check, FileText, Headphones, KeyRound, Keyboard, PackageOpen, Play, type IconType } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Shot, type ShotName } from '@/components/product/Shot'
@@ -54,7 +54,7 @@ const Sound = () => {
   )
 }
 
-const PARTS: { id: string; icon: LucideIcon; title: string; body: ReactNode; shot?: ShotName; alt?: string }[] = [
+const PARTS: { id: string; icon: IconType; title: string; body: ReactNode; shot?: ShotName; alt?: string }[] = [
   { id: 'open', icon: PackageOpen, title: 'Open the installer', body: <Open /> },
   { id: 'key', icon: KeyRound, title: 'Choose who answers', body: null, shot: 'step-key', alt: 'The step in Dash where a key is pasted and tested' },
   { id: 'sound', icon: Headphones, title: 'Choose what it hears', body: <Sound />, shot: 'step-sound', alt: 'The step in Dash that checks the sound' },
@@ -70,7 +70,7 @@ export function Setup() {
       <nav aria-label="Steps" className="sticky top-[112px] hidden self-start lg:block">
         <div className="relative">
           <span aria-hidden className="absolute left-0 top-0 h-11 w-1 rounded-full bg-warm transition-transform duration-500 ease-settle" style={{ transform: `translateY(${number * 44}px)` }} />
-          <ol>{PARTS.map(({ id, title }, i) => <li key={id}><a href={`#${id}`} aria-current={at === id ? 'step' : undefined} className={`flex h-11 items-center gap-2.5 rounded-lg pl-5 transition-colors ${at === id ? 'font-[600] text-ink' : 'text-soft hover:text-ink'}`}>{title}{i < number && <Check size={15} strokeWidth={2.8} className="appear text-brand" />}</a></li>)}</ol>
+          <ol>{PARTS.map(({ id, title }, i) => <li key={id}><a href={`#${id}`} aria-current={at === id ? 'step' : undefined} className={`flex h-11 items-center gap-2.5 rounded-lg pl-5 transition-colors ${at === id ? 'font-[600] text-ink' : 'text-soft hover:text-ink'}`}>{title}{i < number && <Check size={15} className="appear text-brand" />}</a></li>)}</ol>
         </div>
       </nav>
       <div>

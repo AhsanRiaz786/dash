@@ -1,5 +1,5 @@
 'use client'
-import { Download, Heart, KeyRound, Laptop, Mic, Moon, Pin, Sun } from 'lucide-react'
+import { Download, Heart, KeyRound, Laptop, Mic, Moon, Pin, Sun } from '@/components/icons'
 import { useState } from 'react'
 import { Button, CopyButton, IconButton, LinkPill, SendButton, type Kind } from '@/components/ui/Button'
 import { ChoiceCards, Segments, Select, Slide, Toggle } from '@/components/ui/Choice'

@@ -1,5 +1,5 @@
 'use client'
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy } from '@/components/icons'
 import dynamic from 'next/dynamic'
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { say } from '@/components/ui/Over'

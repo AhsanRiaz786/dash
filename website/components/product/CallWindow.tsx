@@ -1,4 +1,4 @@
-import { Mic, MonitorUp, PhoneOff, Video } from 'lucide-react'
+import { Mic, MonitorUp, PhoneOff, Video } from '@/components/icons'
 import { Wave } from './Wave'
 
 /** The app someone is in when the question comes: a call, drawn quietly behind the overlay. */

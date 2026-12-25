@@ -1,5 +1,5 @@
 'use client'
-import { MessageCircleQuestionMark, Plus, SearchX } from 'lucide-react'
+import { MessageCircleQuestionMark, Plus, SearchX } from '@/components/icons'
 import { useId, useState } from 'react'
 import { Rise } from '@/components/Rise'
 import { Button, LinkPill } from '@/components/ui/Button'

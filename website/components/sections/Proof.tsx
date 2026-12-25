@@ -1,5 +1,5 @@
 'use client'
-import { Check, Code, Cpu, Download, KeyRound, MessageCircle, type LucideIcon } from 'lucide-react'
+import { Check, Code, Cpu, Download, KeyRound, MessageCircle, type IconType } from '@/components/icons'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Mark } from '@/components/Mark'
@@ -10,7 +10,7 @@ import { GLIDE, hold, useMedia, useStill } from '@/lib/motion'
 import { OUT } from '@/lib/release'
 import { AUTHOR, REPO, source } from '@/lib/site'
 
-const CLAIMS: { icon: LucideIcon; title: string; text: string; check: string }[] = [
+const CLAIMS: { icon: IconType; title: string; text: string; check: string }[] = [
   { icon: Cpu, title: 'Speech becomes text here', text: 'Your sound never goes over the internet.', check: 'Switch off your internet and let Dash listen. The words still appear, because your own computer writes them down.' },
   { icon: KeyRound, title: 'Your computer keeps your keys', text: 'They are locked away with your other passwords.', check: 'Open Credential Manager on Windows, or Keychain Access on a Mac, and look for Dash. Your key is there, and in no file of ours.' },
   { icon: MessageCircle, title: 'Dash tells the AI not to invent', text: 'It sends rules with every question. Still, check every answer.', check: 'Ask about a job you never had. The rule in the last line says what Dash asks of the AI every time.' },
@@ -20,7 +20,7 @@ const CLAIMS: { icon: LucideIcon; title: string; text: string; check: string }[]
 /** How to check one promise, and the lines of the app that keep it, read from its code when this page was built. */
 const Evidence = ({ check, shown }: { check: string; shown: Excerpt }) => (
   <div data-theme="dark" className="flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-line bg-[#17120f] text-ink">
-    <div className="flex gap-4 border-b border-line px-5 py-6 sm:px-7"><Check size={20} strokeWidth={2.6} className="mt-1 shrink-0 text-warm" /><p className="text-[1.08rem] leading-relaxed">{check}</p></div>
+    <div className="flex gap-4 border-b border-line px-5 py-6 sm:px-7"><Check size={20} className="mt-1 shrink-0 text-warm" /><p className="text-[1.08rem] leading-relaxed">{check}</p></div>
     <p className="flex items-center gap-2.5 border-b border-line px-5 py-3.5 font-mono text-[0.8rem] text-soft"><Code size={15} className="shrink-0 text-warm" /><span className="truncate">{shown.file}</span><span className="ml-auto shrink-0 font-sans text-faint max-sm:hidden">The lines that do it</span></p>
     <div className="grow py-4 font-mono text-[0.76rem] leading-[1.7] sm:text-[0.82rem]">{shown.lines.map((line, i) => { const pad = line.length - line.trimStart().length; return <code key={i} className="appear flex pr-5" style={{ '--i': Math.min(i, 12) } as React.CSSProperties}><span aria-hidden className="w-11 shrink-0 select-none pr-3 text-right text-faint sm:w-14 sm:pr-4">{shown.start + i}</span><span className={`min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] ${line.trim().startsWith('#') || line.trim().startsWith('"""') ? 'text-warm-ink' : ''}`} style={{ paddingLeft: `min(${pad + 2}ch, 24%)`, textIndent: '-2ch' }}>{line.trim() || ' '}</span></code> })}</div>
     {OUT && <a href={source(shown.file)} target="_blank" rel="noreferrer" className="border-t border-line px-5 py-3 text-[0.9rem] text-soft transition-colors hover:text-ink">Open the whole file</a>}

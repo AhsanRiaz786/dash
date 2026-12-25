@@ -1,5 +1,5 @@
 'use client'
-import { CircleAlert, CircleCheck, Search, X, type LucideIcon } from 'lucide-react'
+import { CircleAlert, CircleCheck, Search, X, type IconType } from '@/components/icons'
 import { useId, useRef, type ComponentProps, type ReactNode, type Ref } from 'react'
 
 export const BOX = 'rounded-[13px] border bg-raised shadow-[inset_0_1px_2px_rgb(26_22_19/0.04)] transition-[border-color,box-shadow] duration-200'
@@ -22,7 +22,7 @@ function Frame({ id, label, note, error, good, children }: { id: string; label?:
 
 type More = { label?: string; note?: string; error?: string; good?: string }
 
-export function Field({ label, note, error, good, icon: Icon, after, className = '', ref, ...rest }: More & { icon?: LucideIcon; after?: ReactNode; ref?: Ref<HTMLInputElement> } & ComponentProps<'input'>) {
+export function Field({ label, note, error, good, icon: Icon, after, className = '', ref, ...rest }: More & { icon?: IconType; after?: ReactNode; ref?: Ref<HTMLInputElement> } & ComponentProps<'input'>) {
   const made = useId(), id = rest.id ?? made
   return (
     <Frame {...{ id, label, note, error, good }}>

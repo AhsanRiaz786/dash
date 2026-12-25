@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, ChevronDown, ChevronRight, CircleHelp, Crop, Download, FileText, ListChecks, Menu as MenuIcon, MessagesSquare, Sparkle, type LucideIcon } from 'lucide-react'
+import { AudioLines, ChevronDown, ChevronRight, CircleHelp, Crop, Download, FileText, ListChecks, Menu as MenuIcon, MessagesSquare, Sparkle, type IconType } from '@/components/icons'
 import { motion } from 'motion/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -14,7 +14,7 @@ import { Mark } from './Mark'
 import { Button, IconButton } from './ui/Button'
 import { Sheet } from './ui/Over'
 
-const ICONS: Record<string, LucideIcon> = { AudioLines, Crop, FileText, MessagesSquare, ListChecks, CircleHelp, Sparkle, Download }
+const ICONS: Record<string, IconType> = { AudioLines, Crop, FileText, MessagesSquare, ListChecks, CircleHelp, Sparkle, Download }
 
 function Row({ item, on, onEnter }: { item: NavItem; on: boolean; onEnter: () => void }) {
   const Icon = ICONS[item.icon], still = useStill()

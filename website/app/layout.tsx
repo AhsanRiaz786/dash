@@ -1,5 +1,4 @@
 import '@fontsource-variable/geist-mono'
-import '@fontsource-variable/host-grotesk'
 import '@fontsource-variable/inter-tight'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'

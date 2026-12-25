@@ -1,5 +1,5 @@
 'use client'
-import { Check, ChevronsLeftRight, Star, type LucideIcon } from 'lucide-react'
+import { Check, ChevronsLeftRight, Star, type IconType } from '@/components/icons'
 import { useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from 'react'
 import { useArrows } from './Choice'
 
@@ -7,11 +7,11 @@ export const Card = ({ className = '', ...rest }: ComponentProps<'div'>) => <div
 
 const TONES = { brand: 'bg-brand/14 text-brand', cool: 'bg-cool/14 text-cool', good: 'bg-good/14 text-good', bad: 'bg-bad/14 text-bad', plain: 'bg-ink/8 text-soft' }
 export type Tone = keyof typeof TONES
-export const Chip = ({ icon: Icon, tone = 'brand', big }: { icon: LucideIcon; tone?: Tone; big?: boolean }) => <span className={`grid shrink-0 place-items-center ${big ? 'size-11 rounded-[13px]' : 'size-[26px] rounded-[8px]'} ${TONES[tone]}`}><Icon size={big ? 21 : 15} strokeWidth={2.1} /></span>
+export const Chip = ({ icon: Icon, tone = 'brand', big }: { icon: IconType; tone?: Tone; big?: boolean }) => <span className={`grid shrink-0 place-items-center ${big ? 'size-11 rounded-[13px]' : 'size-[26px] rounded-[8px]'} ${TONES[tone]}`}><Icon size={big ? 21 : 15} /></span>
 export const Tag = ({ tone = 'brand', children }: { tone?: Tone; children: ReactNode }) => <span className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.8rem] font-[600] ${TONES[tone]}`} style={{ color: 'color-mix(in srgb, currentColor 78%, var(--ink))' }}>{children}</span>
 
 /** Nothing here yet: says why, and what to do about it. */
-export const Empty = ({ icon, title, note, children }: { icon: LucideIcon; title: string; note: string; children?: ReactNode }) => (
+export const Empty = ({ icon, title, note, children }: { icon: IconType; title: string; note: string; children?: ReactNode }) => (
   <div className="appear grid justify-items-center gap-2 px-6 py-12 text-center">
     <Chip icon={icon} big /><p className="mt-2 max-w-full font-[600] [overflow-wrap:anywhere]">{title}</p><p className="max-w-xs text-[0.95rem] text-soft">{note}</p>
     {children && <div className="mt-3">{children}</div>}
@@ -75,7 +75,7 @@ export const Timeline = ({ steps }: { steps: Step[] }) => (
     {steps.map(({ title, note, when, state = 'done' }, i) => (
       <li key={title} className="relative flex gap-4 pb-7 last:pb-0">
         {i < steps.length - 1 && <span aria-hidden className={`absolute left-[11px] top-7 h-[calc(100%-32px)] w-0.5 rounded-full ${state === 'done' ? 'bg-brand' : 'bg-line'}`} />}
-        <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${state === 'done' ? 'bg-brand text-over' : state === 'now' ? 'border-2 border-brand' : 'border-2 border-line'}`}>{state === 'done' ? <Check size={13} strokeWidth={3} /> : state === 'now' && <span className="size-2 rounded-full bg-brand" />}</span>
+        <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${state === 'done' ? 'bg-brand text-over' : state === 'now' ? 'border-2 border-brand' : 'border-2 border-line'}`}>{state === 'done' ? <Check size={13} /> : state === 'now' && <span className="size-2 rounded-full bg-brand" />}</span>
         <div><p className="font-[600]">{title}{when && <span className="tnum ml-2 text-[0.86rem] font-normal text-faint">{when}</span>}</p><p className="mt-0.5 text-[0.95rem] text-soft">{note}</p></div>
       </li>
     ))}

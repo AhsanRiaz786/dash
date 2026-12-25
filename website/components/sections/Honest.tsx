@@ -1,5 +1,5 @@
 'use client'
-import { Ban, BookOpen, Briefcase, Check, Hand, Minus, School, Users, type LucideIcon } from 'lucide-react'
+import { Ban, BookOpen, Briefcase, Check, Hand, Minus, School, Users, type IconType } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { Main } from '@/components/Get'
 import { Rise, Words } from '@/components/Rise'
@@ -8,7 +8,7 @@ import { Segments } from '@/components/ui/Choice'
 import { Receipt } from '@/components/ui/Show'
 import { isStill, onceSeen } from '@/lib/motion'
 
-type Place = { id: string; label: string; icon: LucideIcon; verdict: string; why: string; tone: 'good' | 'warm' | 'bad'; mark: LucideIcon; next: { label: string; href: string } }
+type Place = { id: string; label: string; icon: IconType; verdict: string; why: string; tone: 'good' | 'warm' | 'bad'; mark: IconType; next: { label: string; href: string } }
 const PLACES: Place[] = [
   { id: 'practice', label: 'Practice', icon: BookOpen, tone: 'good', mark: Check, verdict: 'Yes. This is what it does best.', why: 'Practise alone, run a mock interview, or study with your own notes. Nobody else is affected.', next: { label: 'Practise a question', href: '/practice/' } },
   { id: 'meeting', label: 'Meeting', icon: Users, tone: 'warm', mark: Hand, verdict: 'Yes, once the others know.', why: 'Tell people that you use a helper. In some places everyone has to agree before a conversation is written down.', next: { label: 'What Dash writes down', href: '/privacy/' } },
@@ -19,8 +19,8 @@ const TONES = { good: 'bg-good/14 text-good', warm: 'bg-warm/16 text-warm-ink', 
 const FITS = ['You practise for interviews and want honest feedback', 'You learn best by asking your own notes', 'You want to choose the provider and keep the keys yourself']
 const NOT = ['You need a language other than English', 'You want a phone app: Dash runs on computers only', 'You want full meeting minutes: Dash keeps questions, not calls']
 
-const List = ({ title, items, icon: Icon, look }: { title: string; items: string[]; icon: LucideIcon; look: string }) => (
-  <Rise><h3 className="text-[1.35rem]">{title}</h3><ul className="mt-4">{items.map(text => <li key={text} className="flex gap-3.5 border-t border-line py-3.5"><span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${look}`}><Icon size={14} strokeWidth={3} /></span>{text}</li>)}</ul></Rise>
+const List = ({ title, items, icon: Icon, look }: { title: string; items: string[]; icon: IconType; look: string }) => (
+  <Rise><h3 className="text-[1.35rem]">{title}</h3><ul className="mt-4">{items.map(text => <li key={text} className="flex gap-3.5 border-t border-line py-3.5"><span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${look}`}><Icon size={14} /></span>{text}</li>)}</ul></Rise>
 )
 
 /** Pick where you want to use it and get a straight answer. */
@@ -34,7 +34,7 @@ export function Right() {
       </div>
       <Rise className="card mt-7 p-6 sm:p-9">
         <div id="verdict" role="tabpanel" aria-label={place.label} aria-live="polite" key={id} className="appear flex flex-wrap items-center gap-x-8 gap-y-6">
-          <span className={`pop grid size-[72px] shrink-0 place-items-center rounded-[22px] ${TONES[place.tone]}`}><Mark size={34} strokeWidth={2.2} /></span>
+          <span className={`pop grid size-[72px] shrink-0 place-items-center rounded-[22px] ${TONES[place.tone]}`}><Mark size={34} /></span>
           <div className="min-w-0 flex-[1_1_320px]"><p className="font-display text-[clamp(1.45rem,1.2rem+1.1vw,2.05rem)] font-[600] leading-[1.15] tracking-[-0.03em]">{place.verdict}</p><p className="mt-2 max-w-2xl text-soft">{place.why}</p></div>
           <Button href={place.next.href} next>{place.next.label}</Button>
         </div>
@@ -73,7 +73,7 @@ export const Price = () => (
         <Words>Free, and it stays free.</Words>
         <Rise className="lead mt-5 max-w-xl">There is no trial, no paid version and nothing to cancel. The licence (MIT) lets anyone use, copy and change Dash, so it cannot become paid later.</Rise>
         <Rise as="ul" className="mt-7 grid gap-3">
-          {['Dash has no AI of its own, so it uses the one you choose', 'Groq and Google are AI companies. A free account with one is enough', 'Or Ollama, an AI that runs on your own computer, with no account'].map(text => <li key={text} className="flex gap-3"><Check size={18} strokeWidth={2.6} className="mt-1 shrink-0 text-brand" />{text}</li>)}
+          {['Dash has no AI of its own, so it uses the one you choose', 'Groq and Google are AI companies. A free account with one is enough', 'Or Ollama, an AI that runs on your own computer, with no account'].map(text => <li key={text} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 text-brand" />{text}</li>)}
         </Rise>
         <Rise className="mt-9"><Main /></Rise>
       </div>

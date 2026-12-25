@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, Cloud, FileText, Laptop, MessageCircle, Trash2, Type } from 'lucide-react'
+import { AudioLines, Cloud, FileText, Laptop, MessageCircle, Trash2, Type } from '@/components/icons'
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Wave } from '@/components/product/Wave'

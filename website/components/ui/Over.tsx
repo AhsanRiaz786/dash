@@ -1,5 +1,5 @@
 'use client'
-import { CircleAlert, CircleCheck, Info, X, type LucideIcon } from 'lucide-react'
+import { CircleAlert, CircleCheck, Info, X, type IconType } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { Dialog as D, DropdownMenu as M, Tooltip as T } from 'radix-ui'
 import { useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
@@ -8,7 +8,7 @@ import { IconButton } from './Button'
 
 const FLOAT = 'z-50 rounded-[16px] border border-line bg-panel text-ink shadow-[inset_0_1px_0_var(--gleam),0_22px_50px_-20px_rgb(0_0_0/0.4)]'
 
-export type MenuItem = { label: string; icon: LucideIcon; onPick: () => void; danger?: boolean; disabled?: boolean; keys?: string }
+export type MenuItem = { label: string; icon: IconType; onPick: () => void; danger?: boolean; disabled?: boolean; keys?: string }
 
 /** Opens out of its button. One highlight glides from row to row. */
 export function Menu({ trigger, items, align = 'start' }: { trigger: ReactElement; items: MenuItem[]; align?: 'start' | 'end' }) {

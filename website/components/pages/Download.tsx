@@ -1,5 +1,5 @@
 'use client'
-import { Bell, CalendarPlus, Check, Download as Down, Hammer, Hourglass, ShieldAlert } from 'lucide-react'
+import { Bell, CalendarPlus, Check, Download as Down, Hammer, Hourglass, ShieldAlert } from '@/components/icons'
 import { siApple } from 'simple-icons'
 import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Rise, Words } from '@/components/Rise'
@@ -20,7 +20,7 @@ function One({ id, mine }: { id: Platform; mine: boolean }) {
       <div className="flex items-start justify-between gap-3"><span className="grid size-12 place-items-center rounded-[15px] bg-brand/14 text-brand"><System id={id} /></span>{mine && <Tag>Your computer</Tag>}</div>
       <h2 className="mt-6 text-[1.5rem]">{title}</h2>
       <p className="mt-1 text-soft">{needs}</p>
-      <p className="mt-3 flex gap-2.5 text-[0.95rem] text-soft"><Status size={17} strokeWidth={2.4} className={`mt-1 shrink-0 ${id === 'windows' ? 'text-good' : 'text-faint'}`} />{state}</p>
+      <p className="mt-3 flex gap-2.5 text-[0.95rem] text-soft"><Status size={17} className={`mt-1 shrink-0 ${id === 'windows' ? 'text-good' : 'text-faint'}`} />{state}</p>
       <div className="mt-auto pt-7">
         {OUT && RELEASE.files[id].ready
           ? <Button href={fileUrl(id)} download kind={mine ? 'main' : 'plain'} icon={Down} className="w-full">{`Download ${RELEASE.version}${size ? `, ${size}` : ''}`}</Button>

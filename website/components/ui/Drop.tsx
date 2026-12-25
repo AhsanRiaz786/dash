@@ -1,5 +1,5 @@
 'use client'
-import { FileCheck2, FileText, FileX2, Trash2, Upload } from 'lucide-react'
+import { FileCheck2, FileText, FileX2, Trash2, Upload } from '@/components/icons'
 import { useId, useRef, useState } from 'react'
 import { IconButton } from './Button'
 

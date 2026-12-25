@@ -1,5 +1,5 @@
 'use client'
-import { FileText, Hand, MousePointer2, SquareDashedMousePointer } from 'lucide-react'
+import { FileText, Hand, MousePointer2, SquareDashedMousePointer } from '@/components/icons'
 import { motion } from 'motion/react'
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { countWords, Overlay } from '@/components/product/Overlay'

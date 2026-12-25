@@ -1,12 +1,12 @@
 'use client'
-import { Check, ChevronDown, type LucideIcon } from 'lucide-react'
+import { Check, ChevronDown, type IconType } from '@/components/icons'
 import { motion } from 'motion/react'
 import { Select as S, Slider, Switch } from 'radix-ui'
 import { useId, useRef, type KeyboardEvent } from 'react'
 import { GLIDE, useStill } from '@/lib/motion'
 import { BOX, edge } from './Field'
 
-type Option = { id: string; label: string; icon?: LucideIcon }
+type Option = { id: string; label: string; icon?: IconType }
 
 /** Arrow keys move through a row of choices. */
 export function useArrows(ids: string[], value: string, pick: (id: string) => void) {
@@ -74,7 +74,7 @@ export function ChoiceCards({ options, value, onPick, label, columns = 'sm:grid-
             className={`card lit relative p-4 pr-11 text-left transition-[border-color,transform] duration-200 active:scale-[0.985] disabled:opacity-45 ${chosen ? 'border-brand! ring-1 ring-brand' : 'hover:border-faint/50'}`}>
             <span className="flex items-center gap-2 font-[600]">{Icon && <Icon size={17} className="text-brand" />}{label}</span>
             <span className="mt-1 block text-[0.9rem] leading-snug text-soft">{note}</span>
-            <span className={`absolute right-3.5 top-4 grid size-5 place-items-center rounded-full border transition-colors duration-200 ${chosen ? 'border-brand bg-brand text-over' : 'border-line'}`}><Check size={12} strokeWidth={3} className={`transition-transform duration-300 ease-spring ${chosen ? 'scale-100' : 'scale-0'}`} /></span>
+            <span className={`absolute right-3.5 top-4 grid size-5 place-items-center rounded-full border transition-colors duration-200 ${chosen ? 'border-brand bg-brand text-over' : 'border-line'}`}><Check size={12} className={`transition-transform duration-300 ease-spring ${chosen ? 'scale-100' : 'scale-0'}`} /></span>
           </button>
         )
       })}
@@ -95,7 +95,7 @@ export function Select({ options, value, onPick, label, placeholder = 'Choose on
             {options.map(({ id, label, icon: Icon }, i) => (
               <S.Item key={id} value={id} className="appear flex h-10 cursor-pointer select-none items-center gap-2.5 rounded-[10px] px-3 text-[0.95rem] outline-none transition-colors duration-100 data-[highlighted]:bg-sunk data-[state=checked]:bg-[#2a2421] data-[state=checked]:text-white" style={{ '--i': i } as React.CSSProperties}>
                 {Icon && <Icon size={16} />}<S.ItemText>{label}</S.ItemText>
-                <S.ItemIndicator className="ml-auto text-warm"><Check size={16} strokeWidth={2.6} /></S.ItemIndicator>
+                <S.ItemIndicator className="ml-auto text-warm"><Check size={16} /></S.ItemIndicator>
               </S.Item>
             ))}
           </S.Viewport>

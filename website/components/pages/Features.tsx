@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, Crop, FileText, Keyboard, PanelTop, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { AudioLines, Crop, FileText, Keyboard, PanelTop, SlidersHorizontal, type IconType } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { Draw, Find, Playground, Sure } from '@/components/pages/Demos'
 import { SystemSwitch } from '@/components/pages/SystemSwitch'
@@ -7,14 +7,14 @@ import { Rise, Words } from '@/components/Rise'
 import { LinkPill } from '@/components/ui/Button'
 import { useSystem } from '@/lib/platform'
 
-const PARTS: [string, LucideIcon, string][] = [['live', AudioLines, 'Hears the question'], ['anywhere', Crop, 'Reads what you point at'], ['documents', FileText, 'Knows your notes'], ['overlay', PanelTop, 'Stays out of your way'], ['shortcuts', Keyboard, 'Shortcuts']]
+const PARTS: [string, IconType, string][] = [['live', AudioLines, 'Hears the question'], ['anywhere', Crop, 'Reads what you point at'], ['documents', FileText, 'Knows your notes'], ['overlay', PanelTop, 'Stays out of your way'], ['shortcuts', Keyboard, 'Shortcuts']]
 
 const KEYS: [string, string, string][] = [
   ['Start or stop listening', 'Ctrl Alt L', '⌃ ⌘ L'], ['Ask about the selected text', 'Ctrl Alt G', '⌃ ⌘ G'], ['Ask about a part of the screen', 'Ctrl Alt I', '⌃ ⌘ I'], ['Ask about the whole screen', 'Ctrl Alt 9', '⌃ ⌘ 9'],
   ['Earlier answer', 'Ctrl Alt ←', '⌃ ⌘ ←'], ['Later answer', 'Ctrl Alt →', '⌃ ⌘ →'], ['Keep answers open', 'Ctrl Alt P', '⌃ ⌘ P'], ['Show or hide the answer window', 'Ctrl Alt H', '⌃ ⌘ H'], ['Start a new topic', 'Ctrl Alt X', '⌃ ⌘ X'], ['Show this list', 'Ctrl Alt /', '⌃ ⌘ /'],
 ]
 
-const Top = ({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) => (
+const Top = ({ icon: Icon, title, children }: { icon: IconType; title: string; children: ReactNode }) => (
   <div><span className="grid size-12 place-items-center rounded-[15px] bg-brand/14 text-brand"><Icon size={23} /></span><Words className="h-two mt-6">{title}</Words><Rise className="lead mt-4 max-w-xl">{children}</Rise></div>
 )
 const Facts = ({ items, className = '' }: { items: [string, string][]; className?: string }) => <dl className={`grid gap-x-10 gap-y-5 ${className}`}>{items.map(([name, about], i) => <Rise key={name} i={i} className="border-t border-line pt-4"><dt className="font-[600]">{name}</dt><dd className="mt-0.5 text-[0.96rem] text-soft">{about}</dd></Rise>)}</dl>

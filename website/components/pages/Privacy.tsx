@@ -1,5 +1,5 @@
 'use client'
-import { AppWindow, AudioLines, FileText, KeyRound, Laptop, MessageCircle, Mic, Scan, Send, Target, UserRound, type LucideIcon } from 'lucide-react'
+import { AppWindow, AudioLines, FileText, KeyRound, Laptop, MessageCircle, Mic, Scan, Send, Target, UserRound, type IconType } from '@/components/icons'
 import { useState } from 'react'
 import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Rise, Words } from '@/components/Rise'
@@ -10,7 +10,7 @@ import { useSystem } from '@/lib/platform'
 import { OUT } from '@/lib/release'
 import { source } from '@/lib/site'
 
-const THINGS: { icon: LucideIcon; name: string; here: string; sent?: string }[] = [
+const THINGS: { icon: IconType; name: string; here: string; sent?: string }[] = [
   { icon: AudioLines, name: 'Sound', here: 'Turned into text on your computer, then thrown away.' },
   { icon: MessageCircle, name: 'Questions', here: 'Kept in your history, until you delete it or switch it off.', sent: 'The question in writing, with a few earlier answers.' },
   { icon: FileText, name: 'Documents', here: 'The files, and the index Dash searches.', sent: 'Only the parts that match a question.' },

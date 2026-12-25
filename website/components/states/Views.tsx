@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, Bell, Copy, FileText, History, Inbox, MessagesSquare, Pencil, Settings, Trash2 } from 'lucide-react'
+import { AudioLines, Bell, Copy, FileText, History, Inbox, MessagesSquare, Pencil, Settings, Trash2 } from '@/components/icons'
 import { useState } from 'react'
 import { Overlay } from '@/components/product/Overlay'
 import { Roll } from '@/components/Roll'

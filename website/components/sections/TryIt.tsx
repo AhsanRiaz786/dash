@@ -1,5 +1,5 @@
 'use client'
-import { AlignLeft, FileText, List, MessageCircle, Play, Square } from 'lucide-react'
+import { AlignLeft, FileText, List, MessageCircle, Play, Square } from '@/components/icons'
 import { motion } from 'motion/react'
 import { useRef, useState } from 'react'
 import { CallWindow } from '@/components/product/CallWindow'

@@ -1,5 +1,5 @@
 'use client'
-import { BellRing, Download, MessagesSquare, Search } from 'lucide-react'
+import { BellRing, Download, MessagesSquare, Search } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { OUT } from '@/lib/release'
 

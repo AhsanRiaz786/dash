@@ -1,10 +1,10 @@
 'use client'
-import type { LucideIcon } from 'lucide-react'
+import type { IconType } from '@/components/icons'
 import { motion } from 'motion/react'
 import { useId } from 'react'
 import { GLIDE, useStill } from '@/lib/motion'
 
-export type Place = { id: string; label: string; icon: LucideIcon }
+export type Place = { id: string; label: string; icon: IconType }
 type Props = { places: Place[]; value: string; onPick: (id: string) => void; label: string }
 
 export function Sidebar({ places, value, onPick, label }: Props) {

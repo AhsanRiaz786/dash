@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, ChevronDown, Crop, Download, MessagesSquare, Pencil, SearchX, Star, type LucideIcon } from 'lucide-react'
+import { AudioLines, ChevronDown, Crop, Download, MessagesSquare, Pencil, SearchX, Star, type IconType } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRef, useState } from 'react'
 import { Rich } from '@/components/product/Overlay'
@@ -13,7 +13,7 @@ import { saveFile } from '@/lib/file'
 import { csv, DAY, KINDS as NAMES, type Entry } from '@/lib/history'
 import { SOFT, useStill } from '@/lib/motion'
 
-const KINDS: Record<Entry['source'], [LucideIcon, string]> = { heard: [AudioLines, NAMES.heard], practice: [MessagesSquare, NAMES.practice], region: [Crop, NAMES.region], typed: [Pencil, NAMES.typed] }
+const KINDS: Record<Entry['source'], [IconType, string]> = { heard: [AudioLines, NAMES.heard], practice: [MessagesSquare, NAMES.practice], region: [Crop, NAMES.region], typed: [Pencil, NAMES.typed] }
 
 export function Afterwards() {
   const [words, setWords] = useState(''), [kind, setKind] = useState('all'), [only, setOnly] = useState(false), [open, setOpen] = useState(3), still = useStill(), panel = useRef<HTMLDivElement>(null)

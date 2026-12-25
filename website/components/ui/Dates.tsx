@@ -1,5 +1,5 @@
 'use client'
-import { CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Clock } from '@/components/icons'
 import { motion } from 'motion/react'
 import { Popover } from 'radix-ui'
 import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'

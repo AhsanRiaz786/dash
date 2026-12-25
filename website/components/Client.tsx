@@ -1,5 +1,5 @@
 'use client'
-import { Moon, Sun } from 'lucide-react'
+import { Moon, Sun } from '@/components/icons'
 import { useEffect, useState } from 'react'
 import { IconButton } from './ui/Button'
 import { Tip } from './ui/Over'

@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, FileText, KeyRound, MessagesSquare, type LucideIcon } from 'lucide-react'
+import { AudioLines, FileText, KeyRound, MessagesSquare, type IconType } from '@/components/icons'
 import Link from 'next/link'
 import { Shot } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
@@ -8,7 +8,7 @@ import { Compare, Tag, Timeline } from '@/components/ui/Show'
 import { OUT, RELEASE } from '@/lib/release'
 import { source } from '@/lib/site'
 
-const NEW: { icon: LucideIcon; title: string; text: string; href: string }[] = [
+const NEW: { icon: IconType; title: string; text: string; href: string }[] = [
   { icon: KeyRound, title: 'Set up by pressing buttons', text: 'Paste your key and press Test. Your computer keeps it with its other passwords.', href: '/setup/#key' },
   { icon: AudioLines, title: 'One press to listen', text: 'When Dash hears a question, the answer opens at the edge of your screen.', href: '/features/#live' },
   { icon: FileText, title: 'Answers from your own notes', text: 'Add your résumé, and questions about you use your real experience.', href: '/features/#documents' },

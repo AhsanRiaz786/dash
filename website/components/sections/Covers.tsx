@@ -1,5 +1,5 @@
 'use client'
-import { BookOpen, Check, Code, MessagesSquare, Mic, Users, type LucideIcon } from 'lucide-react'
+import { BookOpen, Check, Code, MessagesSquare, Mic, Users, type IconType } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Shot, soon, type ShotName } from '@/components/product/Shot'
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { useArrows } from '@/components/ui/Choice'
 import { GLIDE, onceSeen, useStill } from '@/lib/motion'
 
-type Use = { id: string; label: string; short: string; icon: LucideIcon; title: string; text: string; points: string[]; shot: ShotName; alt: string; href: string; more: string }
+type Use = { id: string; label: string; short: string; icon: IconType; title: string; text: string; points: string[]; shot: ShotName; alt: string; href: string; more: string }
 const USES: Use[] = [
   { id: 'practice', label: 'Practise alone', short: 'Alone', icon: Mic, title: 'Say it out loud before it counts.', text: 'Dash asks, you answer by voice or in writing, and it tells you what worked and what to change.', points: ['64 questions in eight topics', 'One sentence to try next time', 'Every round is kept in your history'], shot: 'practice', alt: 'Feedback in Dash: what worked, what to change, and a sentence to try', href: '/practice/', more: 'Practise a question here' },
   { id: 'mock', label: 'Mock interviews', short: 'Mock', icon: MessagesSquare, title: 'A full round, feedback at the end.', text: 'Paste the job description. Dash writes questions for that role and asks them one after another.', points: ['3, 5 or 8 questions in a row', 'Written for the job you want', 'Notes on every single answer'], shot: 'mock', alt: 'The second question of a mock interview in Dash', href: '/practice/#mock', more: 'Plan a mock interview' },
@@ -44,7 +44,7 @@ export function Covers() {
               <div>
                 <h3 className="text-[clamp(1.6rem,1.3rem+1.1vw,2.2rem)] tracking-[-0.03em]">{use.title}</h3>
                 <p className="mt-3.5 text-soft">{use.text}</p>
-                <ul className="mt-6 grid gap-2.5">{use.points.map(point => <li key={point} className="flex gap-3"><Check size={18} strokeWidth={2.6} className="mt-1 shrink-0 text-brand" />{point}</li>)}</ul>
+                <ul className="mt-6 grid gap-2.5">{use.points.map(point => <li key={point} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 text-brand" />{point}</li>)}</ul>
                 <div className="mt-8"><Button href={use.href} next>{use.more}</Button></div>
               </div>
               <Shot name={use.shot} alt={use.alt} />

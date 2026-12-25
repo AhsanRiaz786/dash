@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, Handshake, Laptop, Play, RotateCcw, Scale, Volume2 } from 'lucide-react'
+import { AudioLines, Handshake, Laptop, Play, RotateCcw, Scale, Volume2 } from '@/components/icons'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Main, NotOut } from '@/components/Get'
