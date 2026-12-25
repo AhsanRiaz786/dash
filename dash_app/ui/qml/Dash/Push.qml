@@ -11,6 +11,7 @@ Item {
     property bool next: false
     property bool busy: false
     property string wait: ""          // the words while it is busy; the button keeps its width
+    property string doing: "working"  // the kind of work it waits for, or nothing when something else shows it
     property bool small: false
     property var pal: Theme.c
     property alias hovered: mouse.containsMouse
@@ -22,13 +23,13 @@ Item {
     readonly property color ink: off ? pal.faint : kind === "main" ? pal.overBrand : kind === "warm" ? "#2B1204" : kind === "bad" ? pal.bad : pal.ink
 
     readonly property bool off: !enabled && kind !== "ghost"
-    implicitWidth: row.implicitWidth + (small ? 24 : 34) + (busy && wait ? Math.max(0, full.advanceWidth - label.implicitWidth) : 0)
+    implicitWidth: row.implicitWidth + (small ? 32 : 40) + (busy && wait ? Math.max(0, full.advanceWidth - label.implicitWidth) : 0)
     TextMetrics { id: full; text: root.text; font: label.font }
-    implicitHeight: small ? 32 : 40
+    implicitHeight: small ? 36 : 40
     opacity: enabled || off ? 1 : 0.6
     activeFocusOnTab: true
-    readonly property int round: pal.plump ? height / 2 : 11
-    scale: down && !pal.plump ? 0.965 : 1
+    readonly property real round: height / 2
+    scale: down && !pal.plump ? 0.96 : 1
     // A plump button is squeezed flat and springs back.
     property real squeeze: down && pal.plump ? 1 : 0
     Behavior on squeeze { enabled: Theme.motion; Spring { lively: true } }
@@ -52,7 +53,8 @@ Item {
         if (keyDown && !event.isAutoRepeat) { keyDown = false; event.accepted = true; press() }
     }
 
-    FocusRing { target: root; radius: root.round }
+    FocusRing { target: root; anchors.margins: -4; radius: height / 2; pal: root.pal }
+    Slow { id: slow; on: root.busy }
     Rectangle {
         id: face
         anchors.fill: parent
@@ -69,7 +71,7 @@ Item {
         }
         Rectangle {
             visible: !root.off && (root.kind === "main" || root.kind === "warm" || root.kind === "plain")
-            x: Math.max(10, root.round * 0.8); y: 1; width: parent.width - x * 2; height: 1
+            x: root.round; y: 1; width: parent.width - x * 2; height: 1      // it ends where the corners begin
             color: root.kind === "plain" ? root.pal.topLight : "#FFFFFF"
             opacity: root.kind === "plain" ? 0.9 : 0.28
         }
@@ -79,15 +81,16 @@ Item {
         anchors.centerIn: parent
         spacing: 8
         Item {
-            visible: root.busy || root.icon !== ""
+            visible: root.icon !== "" || slow.past && root.busy && root.doing !== ""
             width: 17; height: 17
             anchors.verticalCenter: parent.verticalCenter
-            LiveIcon { visible: !root.busy; name: root.icon; size: 17; color: root.ink; lively: root.hovered && root.enabled }
-            Working { anchors.centerIn: parent; visible: root.busy; color: root.ink }
+            readonly property bool ball: slow.past && root.busy && root.doing !== ""
+            LiveIcon { visible: opacity > 0; opacity: parent.ball ? 0 : root.busy ? 0.55 : 1; name: root.icon; size: 17; color: root.ink; lively: root.hovered && root.enabled; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } }
+            Orb { anchors.centerIn: parent; opacity: parent.ball ? 1 : 0; visible: opacity > 0; on: parent.ball; doing: root.doing || "working"; ink: root.ink; Behavior on opacity { NumberAnimation { duration: Theme.ms(220) } } }
         }
         Txt {
             id: label
-            text: root.busy && root.wait ? root.wait : root.text; kind: "strong"; color: root.ink; wrapMode: Text.NoWrap
+            text: root.busy && root.wait ? root.wait : root.text; kind: "strong"; font.weight: Font.Medium; color: root.ink; wrapMode: Text.NoWrap
             font.pixelSize: root.small ? 13 : 14
             anchors.verticalCenter: parent.verticalCenter
         }

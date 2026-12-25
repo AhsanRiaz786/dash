@@ -129,13 +129,13 @@ Rectangle {
         enabled: opacity > 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(floor.away ? 70 : 170) } }
-        Voice { visible: !root.narrow && Live.on; ink: Theme.c.fieldInk; hot: Theme.c.bold ? Theme.c.moon : Theme.c.warm; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 12; height: 30; bars: 21; thick: 2.4; level: Live.level; open: Live.on }
+        Doing { visible: !root.narrow && Live.on; anchors.horizontalCenter: parent.horizontalCenter; long_: true; busy: Live.on; doing: root.starting ? "connecting" : "listening"; ink: Theme.c.fieldInk; color: Theme.c.fieldSoft; text: root.starting ? "Getting ready" : Live.state === "hearing" ? "Hearing a voice" : "Listening" }
         Push {
             visible: !root.narrow
             width: parent.width
             text: root.starting ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Getting speech files" : "Get speech files"
             icon: root.sign
-            busy: !Live.on && Models.busy && !Models.ready
+            busy: !Live.on && Models.busy && !Models.ready; doing: ""
             onClicked: root.press()
         }
         IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: root.starting ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : "Get speech files"; on: Live.on; onClicked: root.press() }

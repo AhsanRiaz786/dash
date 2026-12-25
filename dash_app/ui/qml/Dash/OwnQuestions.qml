@@ -14,7 +14,7 @@ Panel {
         Area { id: words; width: parent.width; enabled: !Coach.making; name: "Job description or questions"; placeholder: "For example: We are looking for a shop manager who can lead a team of six and plan the week."; Component.onCompleted: text = Prefs.v.profile_goal }
         Row {
             spacing: 9
-            Push { text: "Write questions from this"; wait: "Writing questions"; icon: "pencil"; kind: "main"; busy: Coach.making; enabled: words.text.trim() !== "" && Accounts.ready; onClicked: Coach.make_own(words.text) }
+            Push { text: "Write questions from this"; wait: "Writing questions"; icon: "pencil"; kind: "main"; busy: Coach.making; doing: "composing"; enabled: words.text.trim() !== "" && Accounts.ready; onClicked: Coach.make_own(words.text) }
             Push { text: "Add each line as a question"; icon: "list"; enabled: words.text.trim() !== "" && !Coach.making; onClicked: { const n = Coach.add_own(words.text); Window.window.say(n ? n + (n === 1 ? " question added" : " questions added") : Coach.own.length >= 200 ? "Your list is full. Remove some first." : "Those are already in your list", n ? "check" : "info"); if (n) { Coach.pick("Yours"); root.added() } } }
         }
         Notice { width: parent.width; problem: Coach.own_busy ? { title: "Your earlier questions are busy", fix: "Another program is using their file. They are safe, and Dash keeps trying.", kind: "wait" } : null }

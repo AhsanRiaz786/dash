@@ -71,10 +71,7 @@ Tag 1.0 Tag.qml
 Toasts 1.0 Toasts.qml
 TopLight 1.0 TopLight.qml
 Txt 1.0 Txt.qml
-Voice 1.0 Voice.qml
 VoiceGlow 1.0 VoiceGlow.qml
 VoiceRing 1.0 VoiceRing.qml
 WindowPicture 1.0 WindowPicture.qml
-Working 1.0 Working.qml
-glow.svg 1.0 glow.svg.qml
-qmldir 1.0 qmldir.qml
+WorkCard 1.0 WorkCard.qml

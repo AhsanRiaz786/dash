@@ -24,7 +24,7 @@ Story {
             scale: s.t >= 0.49 && s.t < 0.54 ? 0.94 : 1 + 0.06 * s.swing(0.6)
             Behavior on scale { NumberAnimation { duration: 110 } }
             Txt { anchors.centerIn: parent; text: "Test"; kind: "heading"; color: "white"; wrapMode: Text.NoWrap; opacity: 1 - s.ramp(0.535, 0.55) }
-            Working { anchors.centerIn: parent; color: "white"; unit: 4; opacity: s.t > 0.55 && s.t < 0.6 ? 1 : 0; visible: s.live }
+            Orb { anchors.centerIn: parent; doing: "connecting"; ink: "#FFFFFF"; scale: 1.5; opacity: s.t > 0.55 && s.t < 0.6 ? 1 : 0; visible: s.live; on: opacity > 0 }
             Icon { anchors.centerIn: parent; name: "check"; size: 28; color: "#FFFFFF"; scale: s.pop(0.6) }
         }
     }
