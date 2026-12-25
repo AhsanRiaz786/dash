@@ -28,6 +28,10 @@ ANSWERS = {
         "a value usually takes the same short time however much you store. When two keys land in "
         "the same slot, that is a collision. Most tables keep a small list in that slot, or try "
         "the next free one. Lookups stay fast as long as the table grows before it gets crowded."),
+    r"leap year": (
+        "The Earth needs about six hours more than 365 days to go round the sun, so every fourth "
+        "year gets one more day. Without that day the calendar would slip by about a month every "
+        "hundred years, and the seasons would drift."),
     r"yourself|background": (
         "I run a busy neighbourhood shop with a team of six. I started behind the counter, so I know "
         "what a long queue feels like. Last spring I moved our orders online, and the lunch queue "
@@ -99,7 +103,8 @@ PLAN = (
 
 def pick(question: str, system: str) -> str:
     if "WORKED:" in system:
-        return PEOPLE_FEEDBACK if re.search(r"team|shop|customer", question, re.IGNORECASE) else FEEDBACK
+        people = r"team|shop|customer|yourself|proud|years|booking"
+        return PEOPLE_FEEDBACK if re.search(people, question, re.IGNORECASE) else FEEDBACK
     if "one question per line" in system:
         return PEOPLE_QUESTIONS if re.search(r"shop|manager", question, re.IGNORECASE) else QUESTIONS
     if "nothing is known about them" in system:
