@@ -126,7 +126,8 @@ Panel {
                 Txt {
                     visible: root.steps && !root.trouble && !root.editing && (root.local ? root.good : root.hint !== "")
                     width: parent.width; kind: "small"
-                    text: root.good ? (root.local ? "It is running. Press Continue." : "This key works. Press Continue.") : "This key is saved. Press Continue, or test it first."
+                    readonly property string go: root.bare ? "" : " Press Continue."      // only the setup has something to continue to
+                    text: root.good ? (root.local ? "It is running." : "This key works.") + go : root.bare ? "This key is saved. Press Test to see if it still works." : "This key is saved. Press Continue, or test it first."
                 }
                 Txt { visible: root.open && Accounts.elsewhere !== ""; width: parent.width; kind: "small"; text: "Your saved key belongs to " + Accounts.elsewhere + ", so Dash doesn't send it to this address." }
                 Row {

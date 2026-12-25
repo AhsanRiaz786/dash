@@ -46,3 +46,24 @@ def test_every_theme_can_be_read():
             if ratio(look[ink], look[on]) < least:
                 faults.append(f"{name}: {ink} on {on} is {ratio(look[ink], look[on]):.2f}, needs {least}")
     assert not faults, "\n".join(faults)
+
+
+def test_every_drawn_light_is_there():
+    """Each shader is compiled, used, and found from the file that names it."""
+    pages, used = QML.parent, set()
+    for file in pages.rglob("*.qml"):
+        text = file.read_text(encoding="utf-8")
+        names = re.findall(r'"([\w./]*shaders/\w+\.(?:frag|vert)\.qsb)"', text)
+        for name in names:
+            found = (file.parent / name).resolve()
+            assert found.exists(), f"{file.name} asks for {name}"
+            used.add(found)
+        if re.search(r"^ShaderEffect \{", text, re.M):  # otherwise looked for next to whoever uses the piece
+            assert names and text.count('Qt.resolvedUrl("shaders/') == len(names), file.name
+    sources = [one for kind in ("*.frag", "*.vert") for one in pages.rglob(kind)]
+    assert sources and used == {one.with_name(one.name + ".qsb").resolve() for one in sources}
+
+
+def test_every_piece_is_listed_and_there():
+    listed = re.findall(r"^(?:singleton )?(\w+) [\d.]+ (\w+\.qml)$", (QML / "qmldir").read_text(encoding="utf-8"), re.M)
+    assert {file for _name, file in listed} == {file.name for file in QML.glob("*.qml")}
