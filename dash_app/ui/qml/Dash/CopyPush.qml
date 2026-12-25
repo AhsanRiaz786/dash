@@ -8,8 +8,8 @@ IconPush {
     icon: done ? "check" : "copy"
     hint: done ? "Copied" : "Copy"
     ink: done ? pal.brand : pal.soft
-    size: 30
-    iconSize: 15
+    size: chip ? 36 : 30
+    iconSize: chip ? 16 : 15
     enabled: value !== ""
     onClicked: { Desk.copy(value); done = true; reset.restart() }
     Timer { id: reset; interval: 1600; onTriggered: root.done = false }

@@ -8,6 +8,7 @@ Area 1.0 Area.qml
 CaptureChoice 1.0 CaptureChoice.qml
 Cards 1.0 Cards.qml
 Chip 1.0 Chip.qml
+ChipFace 1.0 ChipFace.qml
 ChoiceCard 1.0 ChoiceCard.qml
 Chord 1.0 Chord.qml
 ChordField 1.0 ChordField.qml
@@ -41,6 +42,7 @@ ModelRow 1.0 ModelRow.qml
 Notice 1.0 Notice.qml
 Orb 1.0 Orb.qml
 OwnQuestions 1.0 OwnQuestions.qml
+Pane 1.0 Pane.qml
 Panel 1.0 Panel.qml
 Permissions 1.0 Permissions.qml
 Pick 1.0 Pick.qml

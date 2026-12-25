@@ -7,11 +7,12 @@ Item {
     property string hint: ""
     property bool on: false
     property bool bare: false
-    property int size: 34
-    property int iconSize: 17
+    property bool chip: false         // with the face of a chip, on everything the agent shows
+    property int size: chip ? 36 : 34
+    property int iconSize: chip ? 16 : 17
     property var pal: Theme.c
     property color ink: on ? pal.brand : pal.soft
-    property bool fill: false
+    property bool fill: icon === "square"
     property bool pressed_: false     // no tooltip over what the press just changed
     signal clicked()
 
@@ -19,8 +20,8 @@ Item {
     implicitHeight: size
     opacity: enabled ? 1 : 0.35
     activeFocusOnTab: true
-    scale: mouse.pressed ? 0.9 : 1
-    Behavior on scale { enabled: Theme.motion; NumberAnimation { duration: mouse.pressed ? 80 : 300; easing.type: Easing.OutBack } }
+    scale: mouse.pressed ? 0.96 : 1
+    Behavior on scale { NumberAnimation { duration: Theme.ms(150); easing.type: Easing.OutCubic } }
 
     Accessible.role: Accessible.Button
     Accessible.name: hint
@@ -28,10 +29,12 @@ Item {
     Keys.onSpacePressed: root.clicked()
     Keys.onReturnPressed: root.clicked()
 
-    FocusRing { target: root; radius: 11; pal: root.pal }
+    FocusRing { target: root; anchors.margins: -4; radius: height / 2; pal: root.pal }
+    ChipFace { visible: root.chip && !root.on; anchors.fill: parent; pal: root.pal; lit: mouse.containsMouse && root.enabled }
     Rectangle {
         anchors.fill: parent
-        radius: 10
+        radius: height / 2
+        visible: root.on || !root.chip
         color: root.on ? root.pal.tint : root.pal.ink
         opacity: root.on ? 1 : mouse.containsMouse ? 0.08 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }

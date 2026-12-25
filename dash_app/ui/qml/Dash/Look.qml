@@ -9,8 +9,16 @@ QtObject {
     property color ink; property color soft; property color faint
     property color brand; property color overBrand: "#FFFFFF"; property color tint
     property color warm: "#FF6A2B"; property color warmInk; property color warmTint; property color cool
+    property color done: brand           // the tick of something that went well
     property color good; property color bad; property color badTint
     property color topLight; property color shade
+    // Everything the agent shows: its container, and the small buttons on it.
+    readonly property color ring: dark ? Qt.rgba(44 / 255, 47 / 255, 54 / 255, 0.52) : Qt.rgba(0, 0, 0, 0.08)
+    readonly property color halo: dark ? Qt.rgba(1, 1, 1, 0.02) : Qt.rgba(0, 0, 0, 0.015)
+    property color chipHue: brand        // a bold theme warms its small buttons with it
+    readonly property color chip: dark ? Qt.rgba(1, 1, 1, 0.06) : bold ? Qt.alpha(chipHue, 0.08) : Qt.rgba(0, 0, 0, 0.04)
+    readonly property color chipLine: dark ? Qt.rgba(1, 1, 1, 0.04) : bold ? Qt.alpha(chipHue, 0.06) : Qt.rgba(0, 0, 0, 0.03)
+    readonly property color chipTop: dark ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(1, 1, 1, 0.6)
     // The side bar, and the row of the page you are on.
     property color field: panel; property color fieldInk: ink; property color fieldSoft: soft; property color fieldLine: line
     property color here: raised; property color hereInk: ink; property color hereMark: brand
