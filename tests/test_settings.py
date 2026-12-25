@@ -98,11 +98,23 @@ def test_env_file_is_previewed_then_applied(tmp_path):
     assert "gsk_real_key_123" not in json.dumps(paths.settings_file().read_text())
 
 
-def test_every_documented_env_name_has_a_home():
-    text = (paths.asset().parent.parent / ".env.example").read_text(encoding="utf-8")
+# Every name the settings file of the first version could hold.
+OLD_NAMES = """
+GROQ_API_KEY GROQ_API_KEY_FALLBACK GEMINI_API_KEY GEMINI_MODEL GEMINI_AUDIO_MODEL HOTKEY_PROVIDER
+GROQ_VISION_MODEL HOTKEY_MAX_TOKENS HOTKEY_TEXT HOTKEY_IMAGE HOTKEY_CLEAR DOUBLE_CMD_RECALL
+DOUBLE_CMD_WINDOW_S HOTKEY_BACK HOTKEY_FORWARD HOTKEY_PIN HOTKEY_SCREENSHOT IMAGE_CONTEXT_MAX
+HOTKEY_PROVIDER_GROQ HOTKEY_PROVIDER_GEMINI HOTKEY_HIDE HOTKEY_HELP MEMORY_MAX_TURNS MEMORY_PERSIST
+MEMORY_FILE MEMORY_SESSION_TTL_MINUTES ANONYMIZED_TELEMETRY CHROMA_PATH DATA_PATH MODELS_PATH
+WHISPER_MODEL EMBEDDER_MODEL LLM_MODEL OLLAMA_MODEL OLLAMA_URL AUDIO_CHUNK_SECONDS
+HINT_DISPLAY_SECONDS TOP_K_CHUNKS OVERLAY_SCREEN OVERLAY_DEMO_MODE MIN_CLASSIFIER_CONFIDENCE
+CLUTCH_INPUT_DEVICE MERGE_WINDOW_SECONDS QUESTION_LOG QUESTION_LOG_FILE
+"""
+
+
+def test_every_old_env_name_has_a_home():
     known = set(spec.BY_ENV) | set(envimport._KEYS) | {"CLUTCH_INPUT_DEVICE"}
     # Folders are fixed in the app; the last three never had an effect.
     gone = {"MEMORY_FILE", "QUESTION_LOG_FILE", "CHROMA_PATH", "DATA_PATH", "MODELS_PATH",
             "EMBEDDER_MODEL", "ANONYMIZED_TELEMETRY", "AUDIO_CHUNK_SECONDS"}
-    names = set(envimport._parse(text.replace("# CLUTCH", "CLUTCH")))
+    names = set(OLD_NAMES.split())
     assert names <= known | gone, names - known - gone
