@@ -14,8 +14,14 @@ Rectangle {
     property int over: -1
     readonly property string sign: Live.on ? "square" : Models.ready ? "play" : "download"
     function press() { if (Live.on || Models.ready) Live.toggle(); else { Models.start(); picked("session") } }
-    color: Theme.c.panel
-    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.line }
+    readonly property real mark: list.y + Math.max(0, at) * 42 + 20      // the height of the page you are on
+    color: Theme.c.field
+    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.fieldLine }
+    Item {
+        // A sun in the corner, cut by the edges, with the puff in it.
+        anchors.fill: parent; clip: true; visible: Theme.c.bold
+        Rectangle { readonly property real reach: root.narrow ? 62 : 104; x: (root.narrow ? 30 : 24) - reach; y: (root.narrow ? 14 : -6) - reach; width: reach * 2; height: width; radius: reach; color: Theme.c.moon }
+    }
 
     Row {
         x: root.narrow ? 16 : 17; y: 20
@@ -25,20 +31,20 @@ Rectangle {
     }
     Item {
         id: list
-        x: 12; y: 78; width: parent.width - 24; height: root.places.length * 42
+        x: 12; y: Theme.c.bold ? 112 : 78; width: parent.width - 24; height: root.places.length * 42
         Rectangle {
             // One highlight follows the pointer from row to row.
             y: Math.max(0, root.over) * 42; width: parent.width; height: 40; radius: 11
-            color: Theme.c.ink; opacity: root.over >= 0 && root.over !== root.at ? 0.055 : 0
+            color: Theme.c.fieldInk; opacity: root.over >= 0 && root.over !== root.at ? 0.055 : 0
             Behavior on y { enabled: Theme.motion; Spring {} }
             Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
         }
         Rectangle {
             y: Math.max(0, root.at) * 42; width: parent.width; height: 40; radius: 11
-            color: Theme.c.raised
-            border { width: 1; color: Theme.c.line }
+            color: Theme.c.here
+            border { width: Theme.c.bold ? 0 : 1; color: Theme.c.line }
             Behavior on y { enabled: Theme.motion; Spring {} }
-            Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: Theme.c.topLight }
+            Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: Theme.c.topLight; visible: !Theme.c.bold }
         }
         Repeater {
             id: rows
@@ -68,10 +74,10 @@ Rectangle {
                     Behavior on scale { NumberAnimation { duration: Theme.ms(130) } }
                     LiveIcon {
                         name: row.modelData.icon; size: 19; chosen: row.here; lively: press.containsMouse
-                        color: row.here ? Theme.c.brand : Theme.c.soft
+                        color: row.here ? Theme.c.hereMark : Theme.c.fieldSoft
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    Txt { visible: !root.narrow; text: row.modelData.label; kind: "strong"; font.weight: Font.Medium; color: row.here ? Theme.c.ink : Theme.c.soft; anchors.verticalCenter: parent.verticalCenter }
+                    Txt { visible: !root.narrow; text: row.modelData.label; kind: "strong"; font.weight: Font.Medium; color: row.here ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea {
                     id: press

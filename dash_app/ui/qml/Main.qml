@@ -12,6 +12,7 @@ Window {
     // The keyboard is in use, so show where it is.
     property bool keyboard: false
     property real lastPress: 0
+    property point lastSpot
 
     function open(name) {
         // During the welcome there is one place to choose who answers.
@@ -51,10 +52,14 @@ Window {
         z: 1000
         PointHandler {
             acceptedButtons: Qt.AllButtons
-            onActiveChanged: if (active) { root.lastPress = Date.now(); root.keyboard = false }
+            onActiveChanged: if (active) { root.lastPress = Date.now(); root.keyboard = false; root.lastSpot = point.scenePosition }
         }
     }
 
+    Item {
+    id: stage
+    anchors.fill: parent
+    Rectangle { anchors.fill: parent; color: Theme.c.bg }
     Loader { id: hello; anchors.fill: parent; active: root.welcome; source: "pages/Welcome.qml" }
     Timer {
         // Reads the other pages while nothing happens, so that the first press on one is quick too.
@@ -90,7 +95,16 @@ Window {
             active: !root.welcome && Prefs.v.app_seen_edition !== Desk.edition
             source: "news/WhatsNew.qml"
         }
+        Rectangle {
+            // The small circle of a bold theme marks the page you are on.
+            visible: Theme.c.bold && !news.active
+            x: side.width - width / 2; y: side.mark - height / 2
+            width: 18; height: 18; radius: 9; color: Theme.c.dot
+            Behavior on y { enabled: Theme.motion; Spring {} }
+        }
     }
+    }
+    Spread { id: spread; z: 900; stage: stage; Component.onCompleted: Theme.painter = () => { from = Date.now() - root.lastPress < 900 ? root.lastSpot : Qt.point(36, 38); change() } }
     Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 18 : 22; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
     Confirm { id: confirm }
 
@@ -101,8 +115,8 @@ Window {
         function onNotice(text, icon) { if (root.active) root.say(text, icon); else overlay.tell(text, icon) }
         function onPicking(box) { region.show(box) }
     }
-    readonly property string look: Theme.c.bg + " " + Theme.c.ink
+    readonly property string look: Theme.c.bg + " " + Theme.c.field + " " + Theme.c.ink
     onLookChanged: tint()
-    function tint() { Desk.tint(root, Theme.c.bg.toString(), Theme.c.ink.toString()) }
+    function tint() { Desk.tint(root, (Theme.c.bold ? Theme.c.field : Theme.c.bg).toString(), Theme.c.ink.toString()) }
     Component.onCompleted: { if (!Desk.start_hidden || !Prefs.v.app_welcomed) root.show(); tint(); if (Prefs.v.app_welcomed) Desk.look_again() }
 }

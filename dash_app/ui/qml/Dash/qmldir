@@ -56,6 +56,7 @@ ShortcutList 1.0 ShortcutList.qml
 Slide 1.0 Slide.qml
 SoundPicker 1.0 SoundPicker.qml
 Source 1.0 Source.qml
+Spread 1.0 Spread.qml
 Spring 1.0 Spring.qml
 Status 1.0 Status.qml
 Summary 1.0 Summary.qml
