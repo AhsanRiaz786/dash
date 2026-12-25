@@ -9,7 +9,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 
 import numpy as np
 
@@ -137,24 +137,33 @@ class Library:
             self._cache = self._listed = None
 
     def remove(self, ident: str) -> None:
-        with self._lock, self._db:
+        """Raises while another program holds the copy. The document then stays in the list."""
+        with self._lock:
             self._removed[ident] = self._removed.get(ident, 0) + 1
-            self._db.execute("DELETE FROM documents WHERE id=?", (ident,))
+            for kept in paths.documents_dir().glob(f"{ident}.*"):
+                kept.unlink(missing_ok=True)
+            with self._db:
+                self._db.execute("DELETE FROM documents WHERE id=?", (ident,))
             self._cache = self._listed = None
-        for kept in paths.documents_dir().glob(f"{ident}.*"):
-            kept.unlink(missing_ok=True)
 
     def clear(self) -> None:
-        """Raises when a copy or the file still holds something."""
+        """Raises when a copy or the file still holds something. What could not go stays in the list."""
         with self._lock:
             self._cleared += 1
             self._db = store.back_to_file(self._db, self._file, _SCHEMA)
-            with self._db:
-                self._db.execute("DELETE FROM documents")
-            self._cache = self._listed = None
+            held: Dict[str, OSError] = {}
             for kept in paths.documents_dir().iterdir():
-                kept.unlink(missing_ok=True)
+                try:
+                    kept.unlink(missing_ok=True)
+                except OSError as error:
+                    held[kept.stem] = error
+            with self._db:
+                self._db.executemany("DELETE FROM documents WHERE id=?", [
+                    (entry.id,) for entry in self.list() if entry.id not in held])
+            self._cache = self._listed = None
             self._db.execute("VACUUM")  # gives the space back
+            for error in held.values():
+                raise error
 
     def _load(self):
         with self._lock:
