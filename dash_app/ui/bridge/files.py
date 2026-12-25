@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from PySide6.QtCore import Property, QUrl, Signal, Slot
 
@@ -255,7 +255,17 @@ class Past(Bridge):
         super().__init__()
         self._history, self._memory = history, memory
         self._words, self._source, self._saved, self._limit = "", "", False, PAGE
-        self._gone: Any = None
+        self._gone: Dict[int, Any] = {}  # deleted a moment ago, by number
+        self._back = 0
+
+    @Property(int, notify=changed)
+    def back(self) -> int:
+        """The answer that was put back a moment ago, until `settled`."""
+        return self._back
+
+    @Slot()
+    def settled(self) -> None:
+        self._back = 0
 
     @Property("QVariant", notify=changed)
     def items(self) -> List[dict]:
@@ -301,24 +311,26 @@ class Past(Bridge):
     @Slot(int)
     def remove(self, ident: int) -> None:
         """Gone from the history, and from what later questions carry along."""
-        self._gone = self._history.remove(ident)
-        if self._gone:
-            self._memory.forget(self._gone.answer)
+        entry = self._history.remove(ident)
+        if entry:
+            self._gone[ident] = entry
+            self._memory.forget(entry.answer)
         self.changed.emit()
 
-    @Slot()
-    def undo(self) -> None:
-        """Put the answer that was deleted last back."""
-        if self._gone:
-            self._history.restore(self._gone)
-            self._gone = None
+    @Slot(int)
+    def undo(self, ident: int) -> None:
+        """Put an answer that was just deleted back."""
+        entry = self._gone.pop(ident, None)
+        if entry:
+            self._history.restore(entry)
+            self._back = ident
             self.changed.emit()
 
     @Slot()
     def clear(self) -> None:
         self._history.clear()
         self._memory.clear()
-        self._gone = None
+        self._gone.clear()
         self.changed.emit()
 
     @Slot(QUrl, result=int)

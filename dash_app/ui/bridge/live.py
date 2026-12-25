@@ -209,7 +209,8 @@ class Live(Bridge):
         after = (turn["question"], turn["text"]) if turn and turn["status"] == "done" \
             and turn["source"] != "screen" else None
         if text.strip():
-            self._session.ask(text.strip(), source="typed", after=after)
+            self._session.ask(text.strip(), source="typed", after=after,
+                              about=(turn.get("about") or turn["question"]) if after else "")
 
     @Slot()
     def ask_waiting(self) -> None:

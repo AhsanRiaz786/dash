@@ -213,9 +213,14 @@ class Session:
             self.ask(text, personal=kind == PERSONAL)
 
     def ask(self, text: str, personal: Optional[bool] = None, source: str = "voice",
-            after: Optional[Tuple[str, str]] = None) -> None:
-        """Answer in the background. `after` is the question and answer this one follows up on."""
-        self._run(source, text, lambda: self._question(text, personal, after))
+            after: Optional[Tuple[str, str]] = None, about: str = "") -> None:
+        """Answer in the background. `after` is the question and answer this one follows up on.
+
+        `about` is the question that began it, so a short follow-up still makes sense in the history.
+        """
+        title = f"{text.rstrip('?.! ')}: {about}" if about and len(text.split()) <= 4 else text
+        self._run(source, text, lambda: self._question(text, personal, after), title=title,
+                  about=about)
 
     def ask_selection(self, text: str) -> None:
         get = self.settings.get
@@ -264,17 +269,18 @@ class Session:
         self.settings.set("memory.since", time.time())
 
     def _run(self, source: str, question: str, build: Callable[[], list],
-             picture: Optional[tuple] = None) -> None:
+             picture: Optional[tuple] = None, title: str = "", about: str = "") -> None:
         with self._answer_lock:
             self._number += 1
             number = self._number
             cancel = self._running[number] = threading.Event()
-        self._emit("asked", {"id": number, "question": question, "source": source})
+        self._emit("asked", {"id": number, "question": question, "source": source,
+                             "about": about})
         threading.Thread(target=self._answer, name=f"answer-{number}", daemon=True,
-                         args=(number, source, question, build, picture, cancel)).start()
+                         args=(number, source, question, build, picture, cancel, title or question)).start()
 
     def _answer(self, number: int, source: str, question: str, build: Callable[[], list],
-                picture: Optional[tuple], cancel: threading.Event) -> None:
+                picture: Optional[tuple], cancel: threading.Event, title: str) -> None:
         purpose = {"screen": "image", "typed": "voice"}.get(source, source)
 
         def show(text: str) -> None:
@@ -300,5 +306,5 @@ class Session:
         else:
             self.memory.add(question, answer.text)
         if self.settings.get("history.save"):
-            self.history.add(source, question, answer.text, answer.provider, answer.seconds)
+            self.history.add(source, title, answer.text, answer.provider, answer.seconds)
         self._emit("answered", {"id": number, "answer": answer})

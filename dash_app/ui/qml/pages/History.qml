@@ -10,8 +10,10 @@ Item {
     property int going: -1            // the answer that is folding away
     function look() { Past.filter(find.text, source, saved) }
     function stay(work) { const y = list.contentY; work(); Qt.callLater(() => { list.forceLayout(); list.contentY = Math.max(0, Math.min(y, list.contentHeight - list.height + list.bottomMargin)) }) }
-    function remove(id) { going = id; leave.restart() }
-    Timer { id: leave; interval: Theme.ms(260) + 10; onTriggered: page.stay(() => { const window = page.Window.window; Past.remove(page.going); page.going = -1; window.say("Answer deleted", "trash-2", "Undo", () => Past.undo()) }) }
+    function remove(id) { finish(); going = id; leave.restart(); Window.window.say("Answer deleted", "trash-2", "Undo", () => Past.undo(id)) }
+    function finish() { if (going === -1) return; leave.stop(); const id = going; stay(() => { Past.remove(id); going = -1 }) }
+    Component.onDestruction: if (going !== -1) Past.remove(going)
+    Timer { id: leave; interval: Theme.ms(260) + 10; onTriggered: page.finish() }
     onSourceChanged: look()
     onSavedChanged: look()
     Component.onCompleted: look()
@@ -30,7 +32,7 @@ Item {
             anchors.right: parent.right
             spacing: 4
             IconPush { icon: "download"; hint: "Save as a spreadsheet"; enabled: Past.items.length > 0; onClicked: file.open() }
-            IconPush { icon: "trash-2"; hint: "Delete all history"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes. This cannot be undone.", "Delete all", () => { Past.clear(); Live.clear(); Window.window.say("History deleted", "check") }) }
+            IconPush { icon: "trash-2"; hint: "Delete all history"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { Past.clear(); Live.clear(); Window.window.say("History deleted", "check") }) }
         }
         Row {
             y: 60; width: parent.width; spacing: 10
@@ -55,15 +57,19 @@ Item {
             readonly property bool wide: page.open === modelData.id
             readonly property bool first: index === 0 || Past.items[index - 1]?.day !== modelData.day
             readonly property bool leaving: page.going === modelData.id
+            property bool shut: Theme.motion && Past.back === modelData.id      // it was just put back, so it unfolds
+            Component.onCompleted: if (shut) { Past.settled(); shut = false }
             width: list.width
             spacing: 8
-            opacity: leaving ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
-            Txt { visible: row.first; topPadding: row.index ? 12 : 0; text: row.modelData.day; kind: "label"; color: Theme.c.faint }
+            // The day stays when more answers of that day follow.
+            readonly property bool alone: first && Past.items[index + 1]?.day !== modelData.day
+            Txt { visible: row.first; opacity: row.alone && (row.leaving || row.shut) ? 0 : 1; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } topPadding: row.index ? 12 : 0; text: row.modelData.day; kind: "label"; color: Theme.c.faint }
             Panel {
                 id: box
                 width: parent.width; pad: 0
-                implicitHeight: row.leaving ? 0 : line.height + (row.wide ? reply.implicitHeight + 24 : 0)
+                opacity: row.leaving || row.shut ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
+                implicitHeight: row.leaving || row.shut ? 0 : line.height + (row.wide ? reply.implicitHeight + 24 : 0)
                 clip: true
                 Behavior on implicitHeight { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                 Item {
@@ -76,7 +82,7 @@ Item {
                     Keys.onSpacePressed: page.open = row.wide ? -1 : row.modelData.id
                     FocusRing { target: line; radius: Theme.radius; anchors.margins: 0 }
                     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.open = row.wide ? -1 : row.modelData.id }
-                    Chip { id: chip; x: 15; anchors.verticalCenter: parent.verticalCenter; name: ({ voice: "audio-lines", typed: "pencil", text: "mouse-pointer-2", screen: "scan", practice: "messages-square" })[row.modelData.source] ?? "info" }
+                    Chip { id: chip; x: 15; anchors.verticalCenter: parent.verticalCenter; name: ({ voice: "audio-lines", typed: "message-circle", text: "mouse-pointer-2", screen: "scan", practice: "messages-square" })[row.modelData.source] ?? "info" }
                     Txt { anchors { left: chip.right; leftMargin: 12; right: acts.left; rightMargin: 10; verticalCenter: parent.verticalCenter } text: row.modelData.question; kind: "strong"; font.weight: Font.Medium; maximumLineCount: 1; elide: Text.ElideRight }
                     Row {
                         id: acts
@@ -104,10 +110,12 @@ Item {
         }
     }
     Empty {
-        visible: Past.items.length === 0
+        readonly property bool none: Past.items.length === 0 || Past.items.length === 1 && page.going !== -1
+        opacity: none ? 1 : 0; visible: opacity > 0; enabled: none
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(240) } }
         anchors.centerIn: parent; width: parent.width - 80
         title: Past.filtered ? "Nothing matches" : "No answers yet"
-        note: Past.filtered ? "Try fewer words or another filter." : !Prefs.v.history_save ? "Saving is turned off, so answers are not kept." : "Questions and answers appear here. They stay on this computer."
+        note: Past.filtered ? "Try fewer words or another filter." : !Prefs.v.history_save ? "Saving is turned off, so answers are not kept." : "Your questions and answers appear here."
         Push { text: Past.filtered ? "Show everything" : !Prefs.v.history_save ? "Turn saving on" : "Try a practice question"; icon: Past.filtered ? "x" : !Prefs.v.history_save ? "check" : "messages-square"; onClicked: { if (Past.filtered) { find.text = ""; page.source = ""; page.saved = false; page.look() } else if (!Prefs.v.history_save) Prefs.set("history.save", true); else Window.window.open("practice") } }
     }
 }

@@ -83,6 +83,13 @@ class Desk(Bridge):
         self._damaged = []
         self.changed.emit()
 
+    @Slot()
+    def drop_damaged(self) -> None:
+        """Delete the copies of files that could not be read."""
+        self._damaged = []
+        store.drop_damaged(paths.data_dir())
+        self.changed.emit()
+
     @Property(str, constant=True)
     def about_system(self) -> str:
         return f"{platform.system()} {platform.release()}, {platform.machine()}"

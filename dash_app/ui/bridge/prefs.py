@@ -115,8 +115,10 @@ class Keys(Bridge):
             self._models[provider] = found
             if provider == "ollama":
                 self._settings.set("ollama.works", True)
-            if provider == "other" and found and self._settings.get("other.model") not in found:
-                self._settings.set("other.model", found[0])
+            if provider in ("other", "ollama") and found:
+                chosen = self._settings.get(f"{provider}.model")
+                if chosen not in found and f"{chosen}:latest" not in found:
+                    self._settings.set(f"{provider}.model", found[0])
             self._refresh()
             self.tested.emit(name, True, {"models": found})
 
