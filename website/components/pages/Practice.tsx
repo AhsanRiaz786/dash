@@ -25,12 +25,19 @@ function Try({ bank }: { bank: Bank }) {
   const move = (to: number, next = at) => { setTopic(to); setAt(next); setOpen(false); setHas([]) }
   const another = () => { move(topic, at + 1); if (said) say('Your answer stays with that question', 'plain', { label: 'Go back', run: () => move(topic, at) }) }
   // The points open below the button, so they are brought into view, and the keyboard goes along.
-  const arrive = (panel: HTMLDivElement | null) => { if (panel) { panel.focus({ preventScroll: true }); if (panel.getBoundingClientRect().bottom > innerHeight - 24) panel.scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }) } }
+  // The question stays readable below the header.
+  const top = useRef<HTMLParagraphElement>(null)
+  const arrive = (panel: HTMLDivElement | null) => {
+    if (!panel) return
+    panel.focus({ preventScroll: true })
+    const more = Math.min(panel.getBoundingClientRect().bottom - innerHeight + 24, top.current!.getBoundingClientRect().top - 96)
+    if (more > 0) scrollBy({ top: more, behavior: isStill() ? 'auto' : 'smooth' })
+  }
   return (
     <div className="card overflow-hidden">
       <div className="deep p-6 sm:p-9">
         <div className="grid gap-x-10 gap-y-4 md:grid-cols-[auto_1fr]">{GROUPS.map(([group, from, to]) => <div key={group}><p className="mb-2 text-[0.86rem] text-faint">{group}</p><div className="flex flex-wrap gap-2">{bank.slice(from, to).map(({ topic: name }, i) => <LinkPill key={name} chosen={from + i === topic} onClick={() => move(from + i, 0)}>{name}</LinkPill>)}</div></div>)}</div>
-        <p key={one.ask} className="appear mt-9 min-h-[2.3em] max-w-3xl font-display text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.03em]">{one.ask}</p>
+        <p key={one.ask} ref={top} className="appear mt-9 min-h-[2.3em] max-w-3xl font-display text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.03em]">{one.ask}</p>
       </div>
       <div className="grid gap-5 p-6 sm:p-9">
         <Area id="answer" aria-label="Your answer" placeholder="Say it out loud, then write down what you said." value={said} onChange={event => setDrafts({ ...drafts, [one.ask]: event.target.value })} note={count ? `${count} ${count === 1 ? 'word' : 'words'}. Spoken answers work best between 60 and 100.` : 'Nothing you write here leaves this page.'} />
@@ -88,7 +95,7 @@ function Plan() {
         <TimePicker label="Time" value={time} after={clock} onPick={to => { setTime(to); setWrong('') }} />
       </div>
       {wrong && <p role="alert" className="appear mt-2 text-[0.88rem] text-bad">{wrong}</p>}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4"><Segments size="small" label="Questions" value={size} onPick={setSize} options={['3', '5', '8'].map(id => ({ id, label: `${id} questions` }))} /><Button icon={CalendarPlus} onClick={save}>Add to calendar</Button></div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4"><span className="flex items-center gap-3"><span className="text-[0.94rem] text-soft">Questions</span><Segments label="Questions" value={size} onPick={setSize} options={['3', '5', '8'].map(id => ({ id, label: id }))} /></span><Button icon={CalendarPlus} onClick={save}>Add to calendar</Button></div>
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { Mark } from '@/components/Mark'
 import { Rise, Words } from '@/components/Rise'
 import { LinkPill } from '@/components/ui/Button'
 import type { Excerpt } from '@/lib/code'
-import { GLIDE, useMedia, useStill } from '@/lib/motion'
+import { GLIDE, hold, useMedia, useStill } from '@/lib/motion'
 import { OUT } from '@/lib/release'
 import { AUTHOR, REPO, source } from '@/lib/site'
 
@@ -42,7 +42,7 @@ export function Proof({ code }: { code: Excerpt[] }) {
             const on = at === i
             return (
               <li key={title}>
-                <button type="button" aria-expanded={on} aria-controls={wide ? 'evidence' : `evidence-${i}`} onClick={() => setAt(i)} className="group relative flex w-full items-start gap-4 rounded-[18px] p-4 text-left sm:p-5">
+                <button type="button" aria-expanded={on} aria-controls={wide ? 'evidence' : `evidence-${i}`} onClick={event => { if (!wide) hold(event.currentTarget); setAt(i) }} className="group relative flex w-full items-start gap-4 rounded-[18px] p-4 text-left sm:p-5">
                   {on && <motion.span layoutId="promise" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[18px] border border-line bg-panel shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}
                   <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] transition-colors duration-200 ${on ? 'bg-brand text-over' : 'bg-brand/12 text-brand'}`}><Icon size={19} className="transition-transform duration-300 ease-spring group-hover:scale-110 group-active:scale-90" /></span>
                   <span><span className="block text-[1.06rem] font-[600]">{title}</span><span className="mt-0.5 block text-[0.95rem] text-soft">{text}</span></span>
@@ -52,7 +52,7 @@ export function Proof({ code }: { code: Excerpt[] }) {
             )
           })}
         </ul>
-        <div id="evidence" className="hidden lg:grid">{wide && <Evidence key={at} check={CLAIMS[at].check} shown={code[at]} />}</div>
+        <div id="evidence" className="hidden lg:grid lg:[&>*]:col-start-1 lg:[&>*]:row-start-1">{wide && CLAIMS.map(({ title, check }, i) => <div key={title} inert={at !== i} className={`grid ${at === i ? '' : 'invisible'}`}><Evidence key={at === i ? 'on' : 'off'} check={check} shown={code[i]} /></div>)}</div>
       </Rise>
       <Rise className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-4 border-t border-line pt-7">
         <span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-[#17120f] text-[#f5f2f0]"><Mark size={28} /></span>
