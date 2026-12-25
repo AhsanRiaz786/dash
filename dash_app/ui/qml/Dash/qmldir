@@ -3,7 +3,6 @@ singleton Theme 1.0 Theme.qml
 AboutYou 1.0 AboutYou.qml
 Answer 1.0 Answer.qml
 Area 1.0 Area.qml
-Bone 1.0 Bone.qml
 CaptureChoice 1.0 CaptureChoice.qml
 Chip 1.0 Chip.qml
 ChoiceCard 1.0 ChoiceCard.qml
@@ -19,6 +18,7 @@ FirstTime 1.0 FirstTime.qml
 Flip 1.0 Flip.qml
 FocusRing 1.0 FocusRing.qml
 Group 1.0 Group.qml
+Bone 1.0 Bone.qml
 Hint 1.0 Hint.qml
 Icon 1.0 Icon.qml
 IconPush 1.0 IconPush.qml
@@ -46,3 +46,10 @@ Voice 1.0 Voice.qml
 Working 1.0 Working.qml
 glow.svg 1.0 glow.svg.qml
 qmldir 1.0 qmldir.qml
+VoiceRing 1.0 VoiceRing.qml
+VoiceGlow 1.0 VoiceGlow.qml
+Orb 1.0 Orb.qml
+Status 1.0 Status.qml
+CoachFace 1.0 CoachFace.qml
+Composer 1.0 Composer.qml
+Exchange 1.0 Exchange.qml
