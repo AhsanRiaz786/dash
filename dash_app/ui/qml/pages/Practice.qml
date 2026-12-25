@@ -107,7 +107,7 @@ Scroll {
                 x: 28; y: 28; width: parent.width - 56; spacing: 12
                 transform: Translate { id: lines }
                 Txt { id: topic; text: Coach.question.topic === "Yours" ? "Your question" : Coach.question.topic; kind: "label"; color: "#FF8A57" }
-                Txt { id: ask; width: parent.width - 84; text: Coach.question.text; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
+                Txt { id: ask; width: parent.width - 96; text: Coach.question.text; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
             }
         }
         Rectangle {
@@ -123,7 +123,7 @@ Scroll {
                 id: old
                 x: 28; y: 28; width: parent.width - 56; spacing: 12
                 Txt { text: gone.head; kind: "label"; color: "#FF8A57" }
-                Txt { width: parent.width - 84; text: gone.line; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
+                Txt { width: parent.width - 96; text: gone.line; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
             }
             Connections { target: ask; function onTextChanged() { if (Theme.motion && gone.line && !page.dealt) { deal.stop(); deal.start() } else page.keep() } }
             Component.onCompleted: page.keep()
@@ -153,10 +153,10 @@ Scroll {
                 ScriptAction { script: page.keep() }
             }
         }
-        CoachFace {
-            anchors { right: parent.right; top: parent.top; margins: 24 }
-            size: 58; level: Coach.level
-            mode: ({ recording: "listening", writing: "working", thinking: "working", feedback: "idle" })[Coach.phase] ?? "idle"
+        Puff {
+            anchors { right: parent.right; top: parent.top; margins: 18; rightMargin: 22 }
+            size: 76; level: Coach.level
+            mode: Coach.problem ? "worried" : ({ recording: "listening", writing: "thinking", thinking: "thinking" })[Coach.phase] ?? "idle"
         }
     }
     Item { width: 1; height: 2 }

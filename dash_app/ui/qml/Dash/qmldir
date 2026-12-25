@@ -10,7 +10,6 @@ Chip 1.0 Chip.qml
 ChoiceCard 1.0 ChoiceCard.qml
 Chord 1.0 Chord.qml
 ChordField 1.0 ChordField.qml
-CoachFace 1.0 CoachFace.qml
 Composer 1.0 Composer.qml
 Confirm 1.0 Confirm.qml
 CopyPush 1.0 CopyPush.qml

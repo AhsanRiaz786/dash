@@ -19,7 +19,7 @@ Column {
     Rectangle {
         width: parent.width; height: 112; radius: 20
         color: Theme.day.deep; border { width: 1; color: Theme.night.line }
-        CoachFace { id: face; anchors { left: parent.left; leftMargin: 26; verticalCenter: parent.verticalCenter } size: 62; mode: root.waiting || !root.visible ? "working" : "pleased" }
+        Puff { id: face; anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter } size: 78; mode: root.waiting || !root.visible ? "thinking" : root.given.length ? "success" : "idle" }
         Push { id: more; pal: Theme.night; anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } text: "Another round"; icon: "rotate-ccw"; onClicked: Coach.start_mock(Coach.mock_size) }
         Column {
             anchors { left: face.right; leftMargin: 20; right: more.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
