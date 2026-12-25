@@ -17,8 +17,11 @@ Window {
         if (name === "settings" || !name.includes(".")) page = name
         else { section = name.split(".")[1]; page = name.split(".")[0] }
     }
-    function say(text, icon) { toasts.say(text, icon) }
-    function ask(title, note, action, then) { confirm.ask(title, note, action, then) }
+    property alias answers: overlay
+    property real inset: 0               // the panel beside the page, so messages sit in the middle of the page
+    function say(text, icon, action, then) { toasts.say(text, icon, action, then) }
+    function hush() { toasts.clear() }
+    function ask(title, note, action, then, icon) { confirm.ask(title, note, action, then, icon) }
 
     width: 1060
     height: 740
@@ -32,9 +35,9 @@ Window {
     onActiveFocusItemChanged: if (Date.now() - lastPress > 180) keyboard = true
     onClosing: close => {
         if (quitting) return
-        if (Prefs.v.app_keep_running) {
-            if (Prefs.v.app_welcomed) Desk.notice("Dash keeps running " + Desk.tray_place + ".", "power")
-        } else Qt.callLater(Qt.quit)
+        // Closing the welcome means "not now", so nothing keeps running behind it.
+        if (Prefs.v.app_keep_running && !welcome) Desk.notice("Dash keeps running " + Desk.tray_place + ".", "power")
+        else Qt.callLater(Qt.quit)
     }
 
     Item {
@@ -64,6 +67,13 @@ Window {
             anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
             active: !root.welcome
             source: "pages/" + ({ session: "Session", practice: "Practice", history: "History", documents: "Documents", settings: "Settings" })[root.page] + ".qml"
+            transform: Translate { id: shift }
+            onSourceChanged: if (Theme.motion) arrive.restart()
+            ParallelAnimation {
+                id: arrive
+                NumberAnimation { target: view; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic }
+                NumberAnimation { target: shift; property: "y"; from: 12; to: 0; duration: 360; easing.type: Easing.OutCubic }
+            }
         }
         Loader {
             // Release cards, only for people who used an earlier version.
@@ -73,7 +83,7 @@ Window {
             source: "news/WhatsNew.qml"
         }
     }
-    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 94 : 22; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: root.welcome ? 130 : side.width / 2 } }
+    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 94 : 22; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
     Confirm { id: confirm }
 
     Overlay { id: overlay }

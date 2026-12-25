@@ -7,7 +7,11 @@ Item {
     property string source: ""
     property bool saved: false
     property int open: -1
+    property int going: -1            // the answer that is folding away
     function look() { Past.filter(find.text, source, saved) }
+    function stay(work) { const y = list.contentY; work(); Qt.callLater(() => { list.forceLayout(); list.contentY = Math.max(0, Math.min(y, list.contentHeight - list.height + list.bottomMargin)) }) }
+    function remove(id) { going = id; leave.restart() }
+    Timer { id: leave; interval: Theme.ms(260) + 10; onTriggered: page.stay(() => { const window = page.Window.window; Past.remove(page.going); page.going = -1; window.say("Answer deleted", "trash-2", "Undo", () => Past.undo()) }) }
     onSourceChanged: look()
     onSavedChanged: look()
     Component.onCompleted: look()
@@ -26,12 +30,12 @@ Item {
             anchors.right: parent.right
             spacing: 4
             IconPush { icon: "download"; hint: "Save as a spreadsheet"; enabled: Past.items.length > 0; onClicked: file.open() }
-            IconPush { icon: "trash-2"; hint: "Delete all history"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes. This cannot be undone.", "Delete all", () => { Past.clear(); Window.window.say("History deleted", "check") }) }
+            IconPush { icon: "trash-2"; hint: "Delete all history"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes. This cannot be undone.", "Delete all", () => { Past.clear(); Live.clear(); Window.window.say("History deleted", "check") }) }
         }
         Row {
             y: 60; width: parent.width; spacing: 10
-            Field { id: find; width: parent.width - kinds.width - star.width - 20; icon: "search"; placeholder: "Search"; clearable: true; onEdited: soon.restart() }
-            Segments { id: kinds; height: 42; name: "Show"; options: [{ id: "", label: "All" }, { id: "voice", label: "Heard" }, { id: "text", label: "Text" }, { id: "screen", label: "Screen" }, { id: "practice", label: "Practice" }]; value: page.source; onPicked: id => page.source = id }
+            Field { id: find; width: parent.width - kinds.width - star.width - 20; icon: "search"; placeholder: "Search"; clearable: true; onEdited: soon.restart(); Keys.onEscapePressed: { text = ""; page.look() } }
+            Segments { id: kinds; height: 42; name: "Show"; options: [{ id: "", label: "All" }, { id: "voice", label: "Heard" }, { id: "text", label: "Typed" }, { id: "screen", label: "Screen" }, { id: "practice", label: "Practice" }]; value: page.source; onPicked: id => page.source = id }
             IconPush { id: star; size: 42; icon: "star"; fill: page.saved; on: page.saved; hint: page.saved ? "Show everything" : "Only starred"; onClicked: page.saved = !page.saved }
         }
     }
@@ -43,19 +47,23 @@ Item {
         bottomMargin: 30
         boundsBehavior: Flickable.StopAtBounds
         model: Past.items
+        footer: Item { width: list.width; height: Past.more ? 62 : 0; visible: Past.more; Push { anchors.centerIn: parent; text: "Show older answers"; icon: "history"; onClicked: page.stay(() => Past.show_more()) } }
         delegate: Column {
             id: row
             required property var modelData
             required property int index
             readonly property bool wide: page.open === modelData.id
             readonly property bool first: index === 0 || Past.items[index - 1]?.day !== modelData.day
+            readonly property bool leaving: page.going === modelData.id
             width: list.width
             spacing: 8
+            opacity: leaving ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
             Txt { visible: row.first; topPadding: row.index ? 12 : 0; text: row.modelData.day; kind: "label"; color: Theme.c.faint }
             Panel {
                 id: box
                 width: parent.width; pad: 0
-                implicitHeight: line.height + (row.wide ? reply.implicitHeight + 24 : 0)
+                implicitHeight: row.leaving ? 0 : line.height + (row.wide ? reply.implicitHeight + 24 : 0)
                 clip: true
                 Behavior on implicitHeight { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                 Item {
@@ -74,7 +82,7 @@ Item {
                         id: acts
                         anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                         Txt { text: row.modelData.time; kind: "small"; font.features: { "tnum": 1 } anchors.verticalCenter: parent.verticalCenter; rightPadding: 8 }
-                        IconPush { size: 30; iconSize: 15; icon: "star"; fill: row.modelData.saved; ink: row.modelData.saved ? Theme.c.warm : Theme.c.faint; hint: row.modelData.saved ? "Remove star" : "Star"; onClicked: Past.save(row.modelData.id, !row.modelData.saved) }
+                        IconPush { size: 30; iconSize: 15; icon: "star"; fill: row.modelData.saved; ink: row.modelData.saved ? Theme.c.warm : Theme.c.faint; hint: row.modelData.saved ? "Remove star" : "Star"; onClicked: page.stay(() => Past.save(row.modelData.id, !row.modelData.saved)) }
                         Icon { name: "chevron-down"; size: 16; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter; rotation: row.wide ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Theme.ms(240); easing.type: Easing.OutBack } } }
                     }
                 }
@@ -89,7 +97,7 @@ Item {
                         spacing: 4
                         Txt { text: row.modelData.provider ? row.modelData.provider + ", " + row.modelData.seconds + " s" : ""; kind: "small"; anchors.verticalCenter: parent.verticalCenter; rightPadding: 8 }
                         CopyPush { value: row.modelData.answer }
-                        IconPush { size: 30; iconSize: 15; icon: "trash-2"; hint: "Delete this answer"; onClicked: { Past.remove(row.modelData.id); Window.window.say("Answer deleted", "trash-2") } }
+                        IconPush { size: 30; iconSize: 15; icon: "trash-2"; hint: "Delete this answer"; onClicked: page.remove(row.modelData.id) }
                     }
                 }
             }

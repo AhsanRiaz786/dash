@@ -4,10 +4,13 @@ import QtQuick
 Column {
     id: root
     spacing: 8
-    function say(text, icon) {
-        list.append({ words: text, icon: icon || "check", key: ++count })
+    property var jobs: ({})             // what the button of a message does
+    function say(text, icon, action, then) {
+        jobs[++count] = then
+        list.append({ words: text, icon: icon || "check", action: action || "", key: count })
         if (list.count > 3) list.remove(0)
     }
+    function clear() { list.clear() }
     property int count: 0
     ListModel { id: list }
     move: Transition { NumberAnimation { property: "y"; duration: Theme.ms(260); easing.type: Easing.OutBack } }
@@ -17,9 +20,10 @@ Column {
             id: toast
             required property string words
             required property string icon
+            required property string action
             required property int key
             anchors.horizontalCenter: parent.horizontalCenter
-            width: line.implicitWidth + 34; height: 42
+            width: line.implicitWidth + (action ? 25 : 34); height: 42
             opacity: 0
             scale: 0.9
             Accessible.role: Accessible.AlertMessage
@@ -28,17 +32,18 @@ Column {
             Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
             Behavior on scale { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutBack } }
             function leave() { for (let i = 0; i < list.count; i++) if (list.get(i).key === key) { list.remove(i); return } }
-            Timer { interval: hover.hovered ? 60000 : 3600; running: true; onTriggered: { toast.opacity = 0; gone.start() } }
+            Timer { interval: hover.hovered ? 60000 : toast.action ? 7000 : 3600; running: true; onTriggered: { toast.opacity = 0; gone.start() } }
             Timer { id: gone; interval: Theme.ms(180) + 1; onTriggered: toast.leave() }
             HoverHandler { id: hover }
             TapHandler { onTapped: toast.leave() }
             Lifted { anchors.fill: parent; radius: 21; pal: Theme.night }
             Row {
                 id: line
-                anchors.centerIn: parent
+                x: 17; anchors.verticalCenter: parent.verticalCenter
                 spacing: 9
                 Icon { name: toast.icon; size: 16; color: Theme.c.warm; anchors.verticalCenter: parent.verticalCenter }
                 Txt { text: toast.words; kind: "strong"; font.weight: Font.Medium; color: "#F5F0EC"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+                Push { visible: toast.action !== ""; text: toast.action; small: true; kind: "ghost"; icon: "rotate-ccw"; pal: Theme.night; anchors.verticalCenter: parent.verticalCenter; onClicked: { root.jobs[toast.key](); toast.leave() } }
             }
         }
     }

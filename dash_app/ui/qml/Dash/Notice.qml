@@ -5,10 +5,12 @@ Rectangle {
     id: root
     property var problem: null        // { title, fix, kind }
     property string action: ""
+    property string other: ""          // a second, quieter button
     property bool warm: false
     property bool closable: false
-    readonly property var icons: ({ offline: "wifi-off", bad_key: "key-round", no_key: "key-round", limit: "clock", timeout: "clock", no_models: "download", permission: "lock", info: "info" })
+    readonly property var icons: ({ offline: "wifi-off", bad_key: "key-round", no_key: "key-round", limit: "clock", timeout: "clock", no_models: "download", wait: "clock", document: "file-text", silent: "ear", permission: "lock", info: "info" })
     signal acted()
+    signal otherActed()
     signal closed()
 
     visible: !!problem
@@ -27,11 +29,12 @@ Rectangle {
     }
     Column {
         id: words
-        anchors { left: mark.right; leftMargin: 11; right: button.visible ? button.left : close.visible ? close.left : parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+        anchors { left: mark.right; leftMargin: 11; right: more.visible ? more.left : button.visible ? button.left : close.visible ? close.left : parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
         spacing: 1
         Txt { width: parent.width; text: root.problem?.title ?? ""; kind: "strong" }
         Txt { width: parent.width; text: root.problem?.fix ?? ""; kind: "small"; color: Theme.c.soft; visible: text !== "" }
     }
+    Push { id: more; visible: root.other !== ""; text: root.other; small: true; kind: "ghost"; anchors { right: button.visible ? button.left : parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } onClicked: root.otherActed() }
     Push {
         id: button
         visible: root.action !== ""

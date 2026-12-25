@@ -7,13 +7,15 @@ T.Popup {
     property string title: ""
     property string note: ""
     property string action: ""
+    property string icon: "trash-2"
     property var then: null
-    function ask(title, note, action, then) {
-        root.title = title; root.note = note; root.action = action; root.then = then; open()
+    function ask(title, note, action, then, icon) {
+        root.title = title; root.note = note; root.action = action; root.then = then; root.icon = icon || "trash-2"; open()
     }
     parent: T.Overlay.overlay
     anchors.centerIn: parent
-    width: 380
+    width: 408
+    implicitHeight: contentHeight + topPadding + bottomPadding
     modal: true
     focus: true
     padding: 24
@@ -35,8 +37,8 @@ T.Popup {
         Item { width: 1; height: 8 }
         Row {
             spacing: 8
-            Push { text: root.action; kind: "bad"; icon: "trash-2"; onClicked: { root.close(); root.then() } }
-            Push { id: keep; text: "Keep it"; icon: "x"; onClicked: root.close() }
+            Push { text: root.action; kind: "bad"; icon: root.icon; onClicked: { root.close(); root.then() } }
+            Push { id: keep; text: "Cancel"; icon: "x"; onClicked: root.close() }
         }
     }
 }
