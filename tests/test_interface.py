@@ -314,6 +314,34 @@ def test_files_wait_for_the_download_and_one_bad_file_stops_nothing(open_dash, a
     assert dash.docs.problem["title"] == "3 files were not added" and "bad.pdf: " in dash.docs.problem["fix"]
 
 
+def test_a_file_that_goes_leaves_no_empty_row(open_dash, app, tmp_path, monkeypatch):
+    from dash_app.engine import catalog
+
+    monkeypatch.setattr(catalog, "UNDERSTANDING", type("Ready", (), {"ready": True}))
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.library._embedder = WordVectors()
+    texts = {"one.txt": "I built a booking service for forty teams.", "two.txt": "The shop opens at eight."}
+    for name, text in texts.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    dash.docs.add([QUrl.fromLocalFile(str(tmp_path / name)) for name in texts])
+    assert spin(app, lambda: len(dash.docs.items) == 2 and not dash.docs.busy)
+    dash.window.setProperty("page", "documents")
+    assert spin(app, lambda: shown(dash, "Files_"))
+    files = shown(dash, "Files_")[0]
+
+    def rows(item):
+        for child in item.childItems():
+            yield from [child] if child.property("shut") is not None else rows(child)
+
+    assert spin(app, lambda: [row.height() for row in rows(files)] == [62, 62])
+    before = files.height()
+    files.setProperty("over", list(rows(files))[-1])     # the pointer rests on the last file
+    app.processEvents()
+    dash.docs.remove(dash.docs.items[-1]["id"])
+    assert spin(app, lambda: files.height() == before - 62, 2), (before, files.height())
+    assert files.property("over") is None
+
+
 def test_deleted_history_is_not_sent_again_and_one_answer_can_come_back(open_dash, app):
     keys.put("groq", "mock-good-key")
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})

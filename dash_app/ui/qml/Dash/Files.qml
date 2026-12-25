@@ -9,6 +9,7 @@ Frame {
     property var known: null
     property string going: ""
     property Item over: null
+    onFilesChanged: over = null
     visible: files.length > 0
     title: "Your files"; icon: "folder"
     aside: Txt { text: root.files.length === 1 ? "1 file" : root.files.length + " files"; kind: "small"; font.features: { "tnum": 1 } }
