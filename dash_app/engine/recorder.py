@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from typing import Callable, List
 
 import numpy as np
@@ -18,11 +19,18 @@ class Recorder:
         self._source: "Source | None" = None
         self._blocks: List[np.ndarray] = []
         self._lock = threading.Lock()
+        self._arrived = 0.0
         self.full = False  # the longest recording is reached and nothing more is kept
 
     @property
     def on(self) -> bool:
         return self._source is not None
+
+    @property
+    def lost(self) -> bool:
+        """The microphone stopped sending, so somebody probably pulled it out."""
+        source = self._source
+        return source is not None and source.steady and time.monotonic() - self._arrived > 3
 
     def start(self, source: Source, on_level: Callable[[float], None], keep: bool = True) -> str:
         """Returns the name of the device. With `keep` off it only measures the level."""
@@ -32,12 +40,14 @@ class Recorder:
         def received(block: np.ndarray) -> None:
             nonlocal count
             count += 1
+            self._arrived = time.monotonic()
             self.full = keep and count * len(block) >= LONGEST_MINUTES * 60 * RATE
             if keep and not self.full:
                 with self._lock:
                     self._blocks.append(block)
             on_level(loudness(block))
 
+        self._arrived = time.monotonic()
         source.start(received)
         self._source = source
         return source.label

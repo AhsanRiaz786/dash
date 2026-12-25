@@ -27,6 +27,7 @@ class Source:
     """Starts, pushes 16 kHz blocks from its own thread, and stops."""
 
     label = ""
+    steady = False  # True when blocks keep coming in silence, so a gap means the device is gone
 
     def start(self, on_block: OnBlock) -> None:
         raise NotImplementedError
@@ -38,15 +39,34 @@ class Source:
         """True when the system switched to another device and we should follow."""
         return False
 
+    def trouble(self) -> Optional[AudioError]:
+        """Why nothing can arrive any more, if that is so."""
+        return None
+
+
+_devices = threading.Lock()
+_open = 0  # microphones in use right now
+
+
+def _look_again() -> None:
+    """The sound library reads the devices once. Read them again while none is in use."""
+    import sounddevice
+
+    if not _open:
+        sounddevice._terminate()
+        sounddevice._initialize()
+
 
 def microphones() -> List[str]:
     """Names of the inputs people would recognise, without duplicates."""
     import sounddevice
 
     try:
-        hosts = sounddevice.query_hostapis()
+        with _devices:
+            _look_again()
+            hosts = sounddevice.query_hostapis()
+            devices = sounddevice.query_devices()
         preferred = next((h for h in hosts if "WASAPI" in h["name"]), hosts[0]) if hosts else None
-        devices = sounddevice.query_devices()
     except Exception as error:
         _log.warning("Could not list microphones: %s", type(error).__name__)
         return []
@@ -56,9 +76,12 @@ def microphones() -> List[str]:
 
 
 class Microphone(Source):
+    steady = True
+
     def __init__(self, name: str = "") -> None:
         self._name = name
         self._stream = None
+        self._used = ""
         self.label = name or "Default microphone"
 
     def _device(self) -> Optional[int]:
@@ -74,6 +97,7 @@ class Microphone(Source):
                          "Plug it in, or choose another microphone in Settings, Listening.")
 
     def start(self, on_block: OnBlock) -> None:
+        global _open
         import sounddevice
 
         # A Mac hands out silence instead of an error when the microphone is not allowed.
@@ -81,32 +105,55 @@ class Microphone(Source):
             raise AudioError("Dash is not allowed to use the microphone.", desktop.MICROPHONE_FIX,
                              "permission")
         try:
-            device = self._device()
-            info = sounddevice.query_devices(device, "input")
-            rate = int(info["default_samplerate"])
-            channels = min(2, int(info["max_input_channels"]))
-            converter = Converter(rate, channels)
+            with _devices:
+                _look_again()
+                device = self._device()
+                try:
+                    info = sounddevice.query_devices(device, "input")
+                except (ValueError, sounddevice.PortAudioError) as error:
+                    raise AudioError("No microphone is connected.",
+                                     "Plug one in, then try again.") from error
+                rate = int(info["default_samplerate"])
+                channels = min(2, int(info["max_input_channels"]))
+                converter = Converter(rate, channels)
 
-            def received(data, _frames, _time, _status) -> None:
-                for block in converter.feed(data):
-                    on_block(block)
+                def received(data, _frames, _time, _status) -> None:
+                    for block in converter.feed(data):
+                        on_block(block)
 
-            self._stream = sounddevice.InputStream(
-                device=device, samplerate=rate, channels=channels, dtype="float32",
-                blocksize=int(rate * 0.032), callback=received)
-            self._stream.start()
+                stream = sounddevice.InputStream(
+                    device=device, samplerate=rate, channels=channels, dtype="float32",
+                    blocksize=int(rate * 0.032), callback=received)
+                try:
+                    stream.start()
+                except Exception:
+                    stream.close()
+                    raise
+                self._stream, _open = stream, _open + 1
             self.label = info["name"]
+            self._used = "" if self._name else desktop.default_sound("input")
         except AudioError:
             raise
         except Exception as error:
             _log.warning("Microphone failed: %s", error)
             raise AudioError("Dash can't use the microphone.", desktop.MICROPHONE_FIX) from error
 
+    def moved(self) -> bool:
+        now = desktop.default_sound("input") if self._used else ""
+        return bool(now) and now != self._used
+
     def stop(self) -> None:
-        stream, self._stream = self._stream, None
-        if stream is not None:
-            stream.stop()
-            stream.close()
+        global _open
+        with _devices:
+            stream, self._stream = self._stream, None
+            if stream is None:
+                return
+            _open -= 1
+            try:
+                stream.stop()
+                stream.close()
+            except Exception as error:  # the device was pulled out
+                _log.warning("The microphone was already gone: %s", error)
 
 
 class WindowsSystemSound(Source):
@@ -116,7 +163,6 @@ class WindowsSystemSound(Source):
         self._audio = None
         self._stream = None
         self._speaker = ""
-        self._lock = threading.Lock()
         self.label = "Computer sound"
 
     @staticmethod
@@ -146,7 +192,7 @@ class WindowsSystemSound(Source):
                 format=wasapi.paFloat32, channels=channels, rate=rate, input=True,
                 input_device_index=loopback["index"], frames_per_buffer=int(rate * 0.032),
                 stream_callback=received)
-            self._speaker = speaker["name"]
+            self._speaker = desktop.default_sound("output")
             self.label = speaker["name"]
         except Exception as error:
             _log.warning("System sound failed: %s", error)
@@ -155,25 +201,24 @@ class WindowsSystemSound(Source):
                              "Check that speakers or headphones are connected and turned on.") from error
 
     def moved(self) -> bool:
-        import pyaudiowpatch as wasapi
+        now = desktop.default_sound("output")
+        return bool(now) and now != self._speaker
 
-        try:
-            # A new handle is needed: an open one keeps reporting the old device list.
-            with self._lock:
-                probe = wasapi.PyAudio()
-                try:
-                    return self._default_speaker(probe)["name"] != self._speaker
-                finally:
-                    probe.terminate()
-        except Exception:
-            return False
+    def trouble(self) -> Optional[AudioError]:
+        if self._speaker and not desktop.default_sound("output"):
+            return AudioError("The speakers or headphones are gone.",
+                              "Connect them again, then press Start listening.")
+        return None
 
     def stop(self) -> None:
         stream, self._stream = self._stream, None
         audio, self._audio = self._audio, None
         if stream is not None:
-            stream.stop_stream()
-            stream.close()
+            try:
+                stream.stop_stream()
+                stream.close()
+            except OSError as error:  # the device was pulled out
+                _log.warning("The speakers were already gone: %s", error)
         if audio is not None:
             audio.terminate()
 
@@ -204,6 +249,15 @@ class MacSystemSound(Source):
                 "Dash needs permission to hear this computer's sound.",
                 "Open System Settings, Privacy & Security, Screen & System Audio Recording, "
                 "turn Dash on, then open Dash again.", "permission")
+
+    def trouble(self) -> Optional[AudioError]:
+        if self._capture is not None and self._capture.stopped_by_person:
+            return AudioError("Listening was stopped from the menu bar.",
+                              "Press Start listening to go on.")
+        if self._capture is not None and self._capture.lost:
+            return AudioError("Dash lost this computer's sound.",
+                              "Press Start listening. If it does not come back, open Dash again.")
+        return None
 
     def stop(self) -> None:
         self._stop.set()

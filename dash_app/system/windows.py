@@ -53,6 +53,42 @@ def press_copy() -> None:
     user32.keybd_event(control, 0, up, 0)
 
 
+def default_sound(kind: str) -> str:
+    """The id of the speaker ("output") or microphone ("input") in use, asked afresh.
+
+    "" when nothing is connected. The sound libraries only read the devices once, so they
+    keep naming the one that was in use when Dash opened.
+    """
+    def guid(text: str):
+        value = (ctypes.c_byte * 16)()
+        ctypes.oledll.ole32.CLSIDFromString(text, value)
+        return value
+
+    def method(this: ctypes.c_void_p, index: int, *types):
+        table = ctypes.cast(this, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+        return ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *types)(table[index])
+
+    release = 2  # the place of Release in every COM object
+    ole32 = ctypes.windll.ole32
+    ole32.CoInitializeEx(None, 0)
+    devices, device, name = ctypes.c_void_p(), ctypes.c_void_p(), ctypes.c_void_p()
+    ctypes.oledll.ole32.CoCreateInstance(
+        guid("{BCDE0395-E52F-467C-8E3D-C4579291692E}"), None, 23,
+        guid("{A95664D2-9614-4F35-A746-DE8DB63617E6}"), ctypes.byref(devices))
+    try:
+        method(devices, 4, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)(
+            devices, 1 if kind == "input" else 0, 0, ctypes.byref(device))
+        method(device, 5, ctypes.c_void_p)(device, ctypes.byref(name))
+        return ctypes.wstring_at(name)
+    except OSError:
+        return ""
+    finally:
+        ole32.CoTaskMemFree(name)
+        for thing in (device, devices):
+            if thing:
+                method(thing, release)(thing)
+
+
 def tint_title_bar(window_id: int, background: str, text: str) -> None:
     """Windows 11 paints the title bar in the window's own colour."""
     def number(colour: str) -> ctypes.c_int:

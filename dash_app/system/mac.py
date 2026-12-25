@@ -54,6 +54,16 @@ def press_copy() -> None:
         Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
 
 
+def default_sound(kind: str) -> str:
+    """The id of the microphone in use, asked afresh. Computer sound follows by itself."""
+    import AVFoundation
+
+    if kind != "input":
+        return ""
+    device = AVFoundation.AVCaptureDevice.defaultDeviceWithMediaType_(AVFoundation.AVMediaTypeAudio)
+    return str(device.uniqueID()) if device is not None else ""
+
+
 def tint_title_bar(_window_id: int, _background: str, _text: str) -> None:
     """The title bar follows the system's light or dark look by itself."""
 

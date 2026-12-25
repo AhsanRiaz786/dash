@@ -20,6 +20,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import numpy as np
 
 from dash_app.core import log
+from dash_app.core.keys import KeyStoreError
 from dash_app.core.settings import Settings
 from dash_app.engine import prompts, sources
 from dash_app.engine.answers import Answerer
@@ -36,6 +37,7 @@ from dash_app.engine.transcribe import Transcriber
 _log = log.get("session")
 _SILENCE = np.zeros(BLOCK, np.float32)
 _QUIET_SECONDS, _AUDIBLE = 8, 0.2  # when to mention that nothing is coming in
+_CHECK, _GONE, _SLEPT = 3, 3, 20  # seconds between looks at the device, without a block from a microphone, and without a turn of the loop
 # Only for typed questions before the question model is on this computer.
 _ABOUT_YOU = re.compile(
     r"\b(yourself|have you|did you|are you|do you|would you say|(tell|describe|give) .*\btime|"
@@ -155,12 +157,14 @@ class Session:
 
     def _loop(self, stop: threading.Event, source: sources.Source, segmenter: Segmenter) -> None:
         parts: List[str] = []
-        quiet_since = time.monotonic()
+        quiet_since = arrived = before = time.monotonic()
+        reopened = 0.0
         checked = started = time.monotonic()
         audible = hinted = False
         while not stop.is_set():
             try:
                 blocks = [self._blocks.get(timeout=0.1)]
+                arrived = time.monotonic()
             except queue.Empty:
                 blocks = [_SILENCE] * 3  # Windows sends nothing at all while nothing plays
             segmenter.set_sensitivity(self.settings.get("audio.sensitivity"))  # it may just have moved
@@ -187,11 +191,22 @@ class Session:
             elif parts and now - quiet_since >= self.settings.get("question.pause"):
                 self._consider(parts)
                 parts = []
-            if now - checked > 3 and not segmenter.speaking:
+            slept, before = now - before > _SLEPT, now
+            if (now - checked > _CHECK and not segmenter.speaking) or slept:
                 checked = now
-                if source.moved():
+                gone = source.steady and now - arrived > _GONE
+                if gone and reopened and now - reopened < 20:
+                    raise sources.AudioError(
+                        f"Dash no longer hears {source.label or 'the microphone'}.",
+                        "Connect it again or choose another one in Settings, Listening.")
+                trouble = source.trouble()
+                if trouble:
+                    raise trouble
+                if gone or slept or source.moved():
+                    reopened = now if gone else reopened
                     source.stop()
                     source.start(self._receive)
+                    arrived = time.monotonic()
                     self._emit("source", source.label)
 
     # -- questions -----------------------------------------------------------
@@ -292,10 +307,13 @@ class Session:
                 self._emit("partial", {"id": number, "text": text})
 
         answer = problem = None
+        wiped = self.history.wiped
         try:
             answer = self.answerer.ask(build(), purpose, show, cancel)
         except AnswerError as error:
             problem = error
+        except KeyStoreError as error:
+            problem = AnswerError(error.kind, error.message, error.fix)
         except Exception:
             _log.exception("Answer failed")
             problem = AnswerError("fault", "Something went wrong while answering.", "Ask again.")
@@ -312,7 +330,8 @@ class Session:
         kept = True
         if self.settings.get("history.save"):
             try:
-                self.history.add(source, title, answer.text, answer.provider, answer.seconds)
+                self.history.add(source, title, answer.text, answer.provider, answer.seconds,
+                                 wiped)
             except (sqlite3.Error, OSError) as error:  # a full disk must not cost the answer
                 _log.warning("An answer could not be saved: %s", error)
                 kept = False

@@ -38,13 +38,18 @@ class History:
     def __init__(self, file: Optional[Path] = None) -> None:
         self._lock = threading.RLock()
         self._db = store.open_database(file or paths.database_file(), _SCHEMA)
+        self.wiped = 0  # how often everything was deleted
 
     def close(self) -> None:
         with self._lock:
             self._db.close()
 
-    def add(self, source: str, question: str, answer: str, provider: str, seconds: float) -> int:
+    def add(self, source: str, question: str, answer: str, provider: str, seconds: float,
+            wiped: Optional[int] = None) -> int:
+        """`wiped` is the count when the question was asked. What was deleted since stays away."""
         with self._lock, self._db:
+            if wiped is not None and wiped != self.wiped:
+                return 0
             return int(self._db.execute(
                 "INSERT INTO answers(asked, source, question, answer, provider, seconds) "
                 "VALUES(?,?,?,?,?,?)",
@@ -89,6 +94,8 @@ class History:
                 entry.seconds, int(entry.saved)))
 
     def clear(self) -> None:
+        with self._lock:
+            self.wiped += 1
         with self._lock, self._db:
             self._db.execute("DELETE FROM answers")
         with self._lock:

@@ -194,3 +194,56 @@ def test_a_file_without_readable_text_is_refused(tmp_path):
     wide = tmp_path / "notepad.txt"
     wide.write_text("A café that opened in spring, and its résumé.", encoding="utf-16")
     assert "café" in documents.read_text(wide)
+
+
+# -- sound ------------------------------------------------------------------------------
+
+
+class Deaf:
+    def probability(self, _block):
+        return 0.0
+
+
+class Pulled(sources.Source):
+    """A microphone that is pulled out after a moment, and perhaps comes back."""
+
+    label, steady = "Desk microphone", True
+
+    def __init__(self, returns):
+        self.starts, self.returns, self.on = 0, returns, threading.Event()
+
+    def start(self, on_block):
+        self.starts += 1
+        self.on = on = threading.Event()
+        if self.starts == 1 or self.returns:
+            def talk():
+                for _ in range(10 if self.starts == 1 else 10_000):
+                    if on.wait(0.01):
+                        return
+                    on_block(np.zeros(session_module.BLOCK, np.float32))
+            threading.Thread(target=talk, daemon=True).start()
+
+    def stop(self):
+        self.on.set()
+
+
+@pytest.mark.parametrize("returns", [True, False])
+def test_a_lost_microphone_is_opened_again_or_explained(settings, monkeypatch, returns):
+    monkeypatch.setattr(session_module, "_GONE", 0.4)
+    monkeypatch.setattr(session_module, "_CHECK", 0.1)
+    monkeypatch.setattr(session_module, "Detector", lambda: Deaf())
+    events = []
+    session = Session(settings, Library(None), History(), None, lambda *event: events.append(event))
+    source = Pulled(returns)
+    session.make_source, session.warm_up = lambda *_: source, lambda: None
+    session.start()
+    end = time.monotonic() + 5
+    while time.monotonic() < end and source.starts < 2:
+        time.sleep(0.02)
+    time.sleep(0.9)
+    problems = [value for name, value in events if name == "problem"]
+    assert source.starts >= 2 and session.state == ("listening" if returns else "off")
+    assert bool(problems) is not returns
+    if problems:
+        assert "Desk microphone" in problems[0].message and problems[0].fix
+    session.stop()
