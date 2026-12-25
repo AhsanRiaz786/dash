@@ -384,6 +384,9 @@ def _open(app: QApplication, hidden: bool) -> Shell:
 
 
 def main() -> int:
+    leaving = "--quit" in sys.argv  # the installer asks a running Dash to close
+    if leaving and not paths.place().exists():
+        return 0  # Dash never ran here, and asking must not leave a folder behind
     log.setup().info("Dash %s starting", dash_app.__version__)
     # An address may hold private words, so none of them is written down.
     qInstallMessageHandler(lambda _kind, _where, text: _log.warning("Qt: %s", re.sub(r"(?:https?:)?//(?!/)\S+", "(address)", text)))
@@ -391,7 +394,6 @@ def main() -> int:
     desktop.prepare_app()
     app = make_app()
     channel = "dash-" + "".join(c if c.isalnum() else "-" for c in str(paths.place()))[-80:]
-    leaving = "--quit" in sys.argv  # the installer asks a running Dash to close
     while True:
         try:
             lock = _only_one(channel, b"quit" if leaving else b"show")

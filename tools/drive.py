@@ -9,8 +9,10 @@ Data goes to a throwaway folder unless DASH_HOME is set.
 from __future__ import annotations
 
 import argparse
+import atexit
 import os
 import runpy
+import shutil
 import sys
 import tempfile
 import threading
@@ -135,6 +137,8 @@ def main() -> int:
     os.environ.setdefault("QSG_RENDER_LOOP", "basic")
     os.environ.setdefault("QT_D3D_NO_VBLANK_THREAD", "1")
     home = Path(os.environ.get("DASH_HOME") or tempfile.mkdtemp(prefix="dash-drive-"))
+    if not os.environ.get("DASH_HOME"):
+        atexit.register(shutil.rmtree, home, ignore_errors=True)
     os.environ["DASH_HOME"] = str(home)
     if options.models:
         (home / "models").mkdir(parents=True, exist_ok=True)

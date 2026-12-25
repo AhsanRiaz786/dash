@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,7 +85,11 @@ def check() -> int:
     program = DIST / ("Dash.app/Contents/MacOS/Dash" if sys.platform == "darwin" else "Dash/Dash.exe")
     report = BUILD / "check.json"
     report.unlink(missing_ok=True)
-    code = subprocess.run([str(program), "--self-test", str(report)], timeout=180).returncode
+    # In a folder of its own, so the check leaves nothing in the data folder of whoever builds.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
+        code = subprocess.run([str(program), "--self-test", str(report)], timeout=180,
+                              env={**os.environ, "DASH_HOME": home, "QML_DISABLE_DISK_CACHE": "1",
+                                   "QSG_RHI_DISABLE_DISK_CACHE": "1"}).returncode
     print(report.read_text(encoding="utf-8") if report.exists() else "Dash wrote no report")
     return code
 
@@ -105,7 +110,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     target = macos() if sys.platform == "darwin" else windows()
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
-    Path(f"{target}.sha256").write_text(f"{digest}  {target.name}\n", encoding="utf-8")
+    Path(f"{target}.sha256").write_text(f"{digest}  {target.name}\n", encoding="utf-8", newline="\n")
     print(f"{target}\n{target.stat().st_size / 1e6:.0f} MB, sha256 {digest}")
 
 

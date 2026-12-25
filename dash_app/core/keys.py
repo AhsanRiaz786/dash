@@ -74,6 +74,18 @@ def remove(name: str) -> None:
             raise KeyStoreError("Your computer did not let Dash remove the key.") from error
 
 
+def forget() -> int:
+    """`Dash --forget-keys`: the uninstaller asks for this when a person wants everything gone."""
+    use_native_store()
+    left = 0
+    for name in NAMES:
+        try:
+            remove(name)
+        except KeyStoreError:
+            left += 1
+    return min(left, 1)
+
+
 def hint(name: str) -> str:
     """A safe way to show which key is saved: only its last four characters."""
     value = get(name)

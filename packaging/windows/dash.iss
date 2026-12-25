@@ -84,21 +84,35 @@ begin
   Result := '';
 end;
 
-{ Settings, documents and speech files stay unless the person asks to remove them. }
+var
+  Everything: Boolean;
+
+{ Settings, documents, speech files and keys stay unless the person asks to remove them. }
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Data: String;
+  Code: Integer;
 begin
+  Data := ExpandConstant('{localappdata}\Dash');
   if Step = usUninstall then
+  begin
     CloseDash;
+    { Asked while Dash.exe is still there, because only Dash can remove its keys. }
+    if DirExists(Data) and not UninstallSilent then
+      Everything := MsgBox('Also delete what Dash kept on this computer?' + #13#10#13#10
+          + 'Your settings, documents, history, speech files and saved keys. This cannot be undone.',
+          mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+    if Everything then
+      if not Exec(ExpandConstant('{app}\Dash.exe'), '--forget-keys', '', SW_HIDE, ewWaitUntilTerminated, Code)
+          or (Code <> 0) then
+        MsgBox('Windows did not let Dash remove your saved keys.' + #13#10
+            + 'Open Credential Manager, Windows Credentials, and remove the entries that end with Dash.',
+            mbInformation, MB_OK);
+  end;
   if Step <> usPostUninstall then
     Exit;
-  Data := ExpandConstant('{localappdata}\Dash');
   DelTree(Data + '\cache', True, True, True);  { made by Dash, of no use without it }
   RemoveDir(Data);                              { only when nothing else is left in it }
-  if DirExists(Data) and not UninstallSilent then
-    if MsgBox('Also delete your Dash settings, documents, history and speech files?' + #13#10
-        + 'Saved keys stay in Windows Credential Manager until you remove them in Dash or there.',
-        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
-      DelTree(Data, True, True, True);
+  if Everything then
+    DelTree(Data, True, True, True);
 end;

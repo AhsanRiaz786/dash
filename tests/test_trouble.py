@@ -154,6 +154,29 @@ def test_a_key_that_stays_is_never_called_removed(monkeypatch):
     keys.remove("gemini")  # nothing was stored, so nothing is wrong
 
 
+def test_asking_a_dash_that_never_ran_to_close_leaves_nothing(monkeypatch, private_home):
+    from dash_app.ui import shell
+
+    monkeypatch.setattr(shell.sys, "argv", ["Dash.exe", "--quit"])
+    monkeypatch.setattr(shell.keys, "use_native_store", lambda: None)  # never the real store
+    assert shell.main() == 0 and not private_home.exists()
+
+
+def test_the_uninstaller_can_take_every_key_along(monkeypatch):
+    monkeypatch.setattr(keys, "use_native_store", lambda: None)  # never the real store
+    for name in keys.NAMES:
+        keys.put(name, "mock-good-key")
+    assert keys.forget() == 0 and not any(keys.get(name) for name in keys.NAMES)
+    assert keys.forget() == 0  # nothing was stored, so nothing is wrong
+    keys.put("gemini", "mock-good-key")
+
+    def refuse(_service, _name):
+        raise keys.PasswordDeleteError("not allowed")
+
+    monkeypatch.setattr(keys.keyring.get_keyring(), "delete_password", refuse)
+    assert keys.forget() == 1
+
+
 def test_what_the_key_store_says_reaches_the_person(monkeypatch, settings):
     def broken(_service, _name):
         raise OSError("credential manager is off")
