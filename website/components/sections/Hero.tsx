@@ -19,7 +19,7 @@ const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': 
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 const LIGHT: Record<Phase, LightMode> = { listening: 'listening', hearing: 'hearing', thinking: 'working', answering: 'rest', done: 'rest' }
 const MOOD: Record<Phase, Mood> = { listening: 'listening', hearing: 'hearing', thinking: 'thinking', answering: 'answering', done: 'success' }
-const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Sound stays here, only words go to the AI'], [Laptop, 'For Windows 10 and 11']] as const
+const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Only words go to the AI, never sound'], [Laptop, 'For Windows 10 and 11']] as const
 
 export function Hero() {
   const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), stage = useRef<HTMLDivElement>(null), answer = useRef<HTMLDivElement>(null)
@@ -42,7 +42,7 @@ export function Hero() {
           <span className="line-in"><span>Hear the question.</span></span>
           <span className="line-in"><span style={at(1)} className="text-brand">See the answer.</span></span>
         </h1>
-        <p className="lead appear mt-4 max-w-[45rem]" style={at(4)}>Dash listens to your computer, spots the question, and shows an answer built on your own notes. Use it to practise, to study, and in meetings where help is allowed.</p>
+        <p className="lead appear mt-4 max-w-[45rem]" style={at(4)}>Dash listens to your computer, spots the question, and shows an answer built on your own notes. Use it to practise for interviews, to study, and in meetings where help is allowed.</p>
         <div className="appear mt-6 flex flex-wrap justify-center gap-3" style={at(6)}>
           <Main />
           <Button href="#try" size="large" icon={MessageCircle}>Ask it something</Button>
@@ -54,7 +54,7 @@ export function Hero() {
       </div>
 
       <div ref={stage} className="appear mx-auto mt-7 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
-        <div className="deep relative isolate overflow-clip rounded-[30px] border border-line shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:rounded-[40px]">
+        <div className="deep hero-stage relative isolate overflow-clip rounded-[30px] border border-line shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:rounded-[40px]">
           <div data-depth aria-hidden style={layer(0.1, -12)} className="stage-light absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
           <div data-depth style={layer(wide ? 0.05 : 0, 12)} className="absolute inset-0 -z-10">
             <Light follow mode={!woken ? 'line' : waiting ? 'rest' : LIGHT[turn.phase]} radius={wide ? 142 : 84} x={wide ? 0.44 : 0.5} y={wide ? 0.4 : 0.5} className="absolute inset-x-0 top-0 h-[690px] w-full lg:h-full" />

@@ -149,6 +149,12 @@
 [data-theme='signature'] .deep { --bg: var(--night); --panel: #391b0f; --raised: #4a2718; --sunk: #210d06; --line: #573222; --soft: #d3bfb4; --faint: #b79f92; }
 [data-theme='cute'] .deep { --bg: var(--night); --panel: #673324; --raised: #7a4132; --sunk: #4e2418; --line: #8a5141; --ink: #fff6f0; --soft: #f0d9ce; --faint: #ebcdbf; --brand: #ffc3a6; --over: #3b1a12; --good: #a5e6c3; --bad: #ffd0dc; --bad-tint: #7a2e42; }
 [data-theme='festive'] :is(.deep, header [data-theme='dark']) { --bg: var(--night); --panel: #194436; --raised: #235545; --sunk: #0d2a21; --line: #2f6350; --ink: #fbf1e1; --soft: #bfd0c4; --faint: #b6c8bd; --brand: #f2c465; --over: #17281f; --good: #8fd6e0; --bad: #ffc391; --bad-tint: #43300f; }
+/* The soft theme keeps its first screen light: a peach stage, a clean line for the light, and a light answer window. */
+[data-theme='cute'] .hero-stage { --bg: #ffe3d6; --panel: #fffefc; --raised: #ffffff; --sunk: #ffd6c5; --line: #f3c6b2; --ink: #3b1a12; --soft: #5a2d20; --faint: #6b3a2b; --brand: #b5400e; --over: #ffffff; --warm: #e0622e; --gleam: rgb(255 255 255 / 0.7); --light-flat: 1; --light-one: #c2410c; --light-two: #e0622e; --light-three: #ff8a5c; }
+[data-theme='cute'] .hero-stage .answer-window { --bg: #fff8f2; --panel: #fffefc; --raised: #ffffff; --sunk: #fce6da; --line: #f6d8c8; --ink: #3b1a12; --soft: #6a4337; --faint: #79513f; --brand: #b5400e; color-scheme: light; background: #fffefc; box-shadow: inset 0 1px 0 #fff, 0 22px 44px -30px rgb(91 43 31 / 0.45); }
+/* The colours of the line of light. */
+[data-theme='signature'] { --light-one: #ff6a2b; --light-two: #ff9a6b; --light-three: #ffebdc; }
+[data-theme='festive'] { --light-one: #edb84f; --light-two: #f2d79a; --light-three: #fbf1e1; }
 /* The new colours grow from the switch. */
 .spreading::view-transition-old(root), .spreading::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .theme-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; background: linear-gradient(115deg, var(--warm) 50%, var(--bg) 50%); }
@@ -214,9 +220,9 @@
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .on-field { --ink: var(--on-field); --soft: var(--on-field-soft); --faint: var(--on-field-soft); color: var(--ink); }
 [data-theme='signature'] .on-field { --brand: var(--on-field); --over: #fff5ec; }
 [data-theme='cute'] .on-field { --brand: #a03a0c; }
-[data-theme='festive'] .on-field { --brand: #f2c465; --over: #17281f; --raised: #2b5f4a; --line: #3f7561; --gleam: rgb(255 255 255 / 0.1); }
-/* One small gold light is enough: the button. */
-[data-theme='festive'] .on-field :is(.h-hero .text-brand, li svg, p > svg.text-brand) { color: var(--on-field); }
+[data-theme='festive'] .on-field { --brand: #fbf1e1; --over: #17281f; --raised: #2b5f4a; --line: #3f7561; --gleam: rgb(255 255 255 / 0.1); }
+/* One small gold light is enough: the dot. */
+[data-theme='festive'] .hero-stage { --warm: #d5e4d7; --brand: #fbf1e1; }
 .scene { display: none; }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .page-top { margin-bottom: clamp(26px, 3.4vw, 48px); }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .bar { background: var(--panel); }
@@ -232,13 +238,15 @@
 .scene-first .spot { left: 84.4vw; top: 19.1vw; margin: calc(clamp(20px, 3vw, 44px) * -0.5) 0 0 calc(clamp(20px, 3vw, 44px) * -0.5); }
 @media (max-width: 1279px) { .scene-first .spot { display: none; } }
 @media (max-width: 639px) { .scene-first .sun { top: -196px; } }
-.scene-top .sun { width: max(38.2vw, 300px); right: max(-9vw, -150px); bottom: calc(max(38.2vw, 300px) * -0.62); }
-.scene-top .spot { right: 61.8%; bottom: calc(clamp(20px, 3vw, 44px) * -0.5); }
+.scene-top { --sun: max(38.2vw, 300px); --off: max(-9vw, -150px); --low: -0.62; }
+.scene-top .sun { width: var(--sun); right: var(--off); bottom: calc(var(--sun) * var(--low)); }
+/* The dot rides on the edge of the sun. */
+.scene-top .spot { right: calc(var(--off) + var(--sun) * 0.854); bottom: calc(var(--sun) * (var(--low) + 0.854)); translate: 50% 50%; }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .scene-end { background: var(--night); }
 .scene-end .sun { width: 61.8vw; left: -30.9vw; bottom: -30.9vw; background: var(--field); }
 .scene-end .spot { right: 12vw; top: 24%; background: var(--moon); }
 /* On a phone the sun and the dot keep clear of the words above them. */
-@media (max-width: 639px) { .scene-top .sun { width: 210px; right: -84px; bottom: -152px; } .scene-top .spot { right: 152px; bottom: 20px; } }
+@media (max-width: 639px) { .scene-top { --sun: 210px; --off: -84px; --low: -0.72; } }
 .scene-puff { display: none; }
 [data-theme='cute'] .scene-puff { display: block; position: absolute; right: clamp(8px, 7vw, 110px); bottom: 8px; width: clamp(92px, 12vw, 172px); height: auto; aspect-ratio: 1; }
 @media (max-width: 639px) { [data-theme='cute'] .scene-puff { display: none; } }

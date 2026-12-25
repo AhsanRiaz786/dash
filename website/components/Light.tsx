@@ -43,11 +43,12 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 at;
 out vec4 light;
-uniform float curl, level, clock, phase, thick, strength;
+uniform float curl, level, clock, phase, thick, strength, flat_;
+uniform vec3 one, two, three;
 vec3 around(float u) {
   vec3 w = 0.5 + 0.5 * cos(6.2831853 * (u - vec3(0.0, 0.3333, 0.6667)));
   w *= w * w;
-  return (vec3(1.0, 0.416, 0.169) * w.x + vec3(0.949, 0.282, 0.478) * w.y + vec3(0.612, 0.796, 1.0) * w.z) / (w.x + w.y + w.z);
+  return (one * w.x + two * w.y + three * w.z) / (w.x + w.y + w.z);
 }
 void main() {
   float d = abs(at.y * 2.0 - 1.0);
@@ -55,13 +56,20 @@ void main() {
   float bloom = pow(1.0 - d, 3.0) * 0.55 + exp(-d * 11.0) * 0.75;
   vec3 colour = around(at.x * (0.35 + 0.65 * curl) + clock * 0.045 + phase * 0.11);
   float ends = mix(smoothstep(0.0, 0.05, at.x) * smoothstep(0.0, 0.05, 1.0 - at.x), 1.0, smoothstep(0.9, 1.0, curl));
+  if (flat_ > 0.5) {
+    // Light can't be added to a light ground, so there it is a clean line of colour.
+    float line = (1.0 - smoothstep(1.7, 3.2, d * thick)) * (0.62 + 0.38 * strength) * ends;
+    light = vec4(colour * line, line);
+    return;
+  }
   vec3 sum = colour * bloom * (0.55 + level * 0.9) + mix(colour, vec3(1.0), 0.45) * core * 0.9;
   light = vec4(sum * ends * strength, 0.0);
 }`
 
 const STEPS = 260
 const STRANDS = [{ phase: 0.4, tilt: 0.16, size: 1, strength: 1 }, { phase: 2.5, tilt: 0.52, size: 0.97, strength: 0.72 }, { phase: 4.4, tilt: 0.74, size: 0.93, strength: 0.5 }]
-const NAMES = ['view', 'centre', 'curl', 'level', 'clock', 'phase', 'tilt', 'radius', 'thick', 'strength'] as const
+const NAMES = ['view', 'centre', 'curl', 'level', 'clock', 'phase', 'tilt', 'radius', 'thick', 'strength', 'flat_', 'one', 'two', 'three'] as const
+const COLOURS = [['one', '--light-one', '#ff6a2b'], ['two', '--light-two', '#f2487a'], ['three', '--light-three', '#9ccbff']] as const
 
 export type LightMode = 'line' | 'rest' | 'listening' | 'hearing' | 'working'
 
@@ -92,11 +100,21 @@ export function Light({ mode, radius, x = 0.5, y = 0.5, follow = false, classNam
     gl.enableVertexAttribArray(0)
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
     gl.enable(gl.BLEND)
-    gl.blendFunc(gl.ONE, gl.ONE)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
 
     const still = isStill()
     let curl = still && wish.current.mode !== 'line' ? 1 : 0, level = 0, pace = 0, clock = 2, touch = 0
-    let frame = 0, last = 0, shown = false
+    let frame = 0, last = 0, shown = false, worn = ''
+    // The colours belong to the theme and are read again only when it changes.
+    const dress = () => {
+      worn = document.documentElement.dataset.theme ?? 'light'
+      const css = getComputedStyle(element)
+      for (const [name, key, usual] of COLOURS) {
+        const hex = css.getPropertyValue(key).trim() || usual
+        gl.uniform3f(at[name], ...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number])
+      }
+      gl.uniform1f(at.flat_, css.getPropertyValue('--light-flat').trim() === '1' ? 1 : 0)
+    }
     const draw = () => {
       const share = Math.min(devicePixelRatio, 2), wide = element.clientWidth, tall = element.clientHeight
       if (element.width !== Math.round(wide * share) || element.height !== Math.round(tall * share)) {
@@ -104,6 +122,7 @@ export function Light({ mode, radius, x = 0.5, y = 0.5, follow = false, classNam
         element.height = Math.round(tall * share)
         gl.viewport(0, 0, element.width, element.height)
       }
+      if (worn !== document.documentElement.dataset.theme) dress()
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
       const { radius, x, y } = wish.current, round = curl * curl * (3 - 2 * curl)
@@ -144,6 +163,8 @@ export function Light({ mode, radius, x = 0.5, y = 0.5, follow = false, classNam
     seen.observe(element)
     const size = new ResizeObserver(() => { draw(); wake() })
     size.observe(element)
+    const themed = new MutationObserver(() => { draw(); wake() })
+    themed.observe(document.documentElement, { attributeFilter: ['data-theme'] })
     // The ring notices a pointer that comes close.
     const host = element.closest('section') ?? element
     const near = (event: Event) => {
@@ -158,6 +179,7 @@ export function Light({ mode, radius, x = 0.5, y = 0.5, follow = false, classNam
       cancelAnimationFrame(frame)
       seen.disconnect()
       size.disconnect()
+      themed.disconnect()
       host.removeEventListener('pointermove', near)
       wish.current.wake = () => {}
     }

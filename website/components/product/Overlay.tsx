@@ -51,7 +51,7 @@ const STATUS: Record<Phase, string> = { listening: 'Listening', hearing: 'Hearin
 export function Overlay({ phase, ask, heard = Infinity, answer, shown = Infinity, from, status, className = '', style }: { phase: Phase; ask: string; heard?: number; answer: string; shown?: number; from?: string; status?: string; className?: string; style?: CSSProperties }) {
   const early = phase === 'listening' || phase === 'hearing', words = ask.split(' '), still = useStill()
   return (
-    <div data-theme="dark" style={style} className={`relative overflow-hidden rounded-[22px] border border-line bg-[#1d1917]/96 text-[0.97rem] leading-[1.6] text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_30px_70px_-30px_rgb(0_0_0/0.8)] ${className}`}>
+    <div data-theme="dark" style={style} className={`answer-window relative overflow-hidden rounded-[22px] border border-line bg-[#1d1917]/96 text-[0.97rem] leading-[1.6] text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_30px_70px_-30px_rgb(0_0_0/0.8)] ${className}`}>
       <div className="flex h-[52px] items-center gap-2.5 pl-4 pr-3 text-soft">
         <Puff size={30} mood={phase === 'done' ? 'idle' : phase} className="-ml-1.5 shrink-0" />
         <span className={`flex-1 truncate text-[0.92rem] ${phase === 'thinking' ? 'shimmer' : ''}`}>{status ?? STATUS[phase]}</span>
