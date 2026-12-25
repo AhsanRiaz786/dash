@@ -1,0 +1,35 @@
+// The few facts and addresses the whole site shares.
+export const REPO = 'https://github.com/m-faizananwar/dash'
+export const AUTHOR = { name: 'Muhammad Faizan Anwar', url: 'https://github.com/m-faizananwar' }
+export const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3300'
+export const source = (path: string) => `${REPO}/blob/main/${path}`
+
+export const PROVIDERS = [
+  { name: 'Groq', url: 'https://console.groq.com/keys', line: 'The fastest to answer.' },
+  { name: 'Google Gemini', url: 'https://aistudio.google.com/apikey', line: 'Strong with pictures.' },
+  { name: 'Ollama', url: 'https://ollama.com/download', line: 'Runs on your own computer.' },
+  { name: 'Any other', url: '', line: 'OpenAI, OpenRouter, LM Studio and other servers with the same chat format.' },
+] as const
+
+export type NavItem = { href: string; title: string; line: string; icon: string }
+export const NAV: { title: string; href: string; items?: NavItem[] }[] = [
+  {
+    title: 'What it does', href: '/features/',
+    items: [
+      { href: '/features/#live', title: 'Live answers', line: 'Hears a question, shows an answer.', icon: 'AudioLines' },
+      { href: '/features/#anywhere', title: 'From any app', line: 'Ask about selected text or the screen.', icon: 'Crop' },
+      { href: '/features/#documents', title: 'Your documents', line: 'Answers built on your own notes.', icon: 'FileText' },
+      { href: '/practice/', title: 'Practice', line: 'Mock interviews with feedback.', icon: 'MessagesSquare' },
+    ],
+  },
+  { title: 'Practice', href: '/practice/' },
+  { title: 'Privacy', href: '/privacy/' },
+  {
+    title: 'Help', href: '/setup/',
+    items: [
+      { href: '/setup/', title: 'Set up Dash', line: 'From download to first answer.', icon: 'ListChecks' },
+      { href: '/questions/', title: 'Questions', line: 'Search, or ask a person.', icon: 'CircleHelp' },
+      { href: '/whats-new/', title: "What's new", line: 'Every change, in plain words.', icon: 'Sparkle' },
+    ],
+  },
+]

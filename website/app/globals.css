@@ -1,0 +1,174 @@
+@import 'tailwindcss';
+
+/* ---- colour ------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f3f4;
+  --panel: #fbfbfc;
+  --raised: #ffffff;
+  --sunk: #e8e8eb;
+  --line: #dbdadf;
+  --ink: #1a1613;
+  --soft: #57504c;
+  --faint: #706864;
+  --brand: #c43e08;
+  --over: #ffffff;
+  --tint: #ffe5d8;
+  --warm: #ff6a2b;
+  --warm-ink: #8a3a0c;
+  --cool: #2f6fb3;
+  --good: #1b7347;
+  --bad: #b0174b;
+  --bad-tint: #fbe4eb;
+  --graphite: #2a2421;
+  --gleam: rgb(255 255 255 / 0.9);
+  --low: 0 1px 1px rgb(26 22 19 / 0.03), 0 6px 18px -10px rgb(26 22 19 / 0.14);
+  --glow: rgb(255 106 43 / 0.13);
+}
+/* The night set. Dark sections use it on every page; the whole site does when asked to. */
+.deep,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #131010;
+  --panel: #1d1917;
+  --raised: #2a2421;
+  --sunk: #0f0c0b;
+  --line: #362f2b;
+  --ink: #f5f0ec;
+  --soft: #c2b8b1;
+  --faint: #a0958e;
+  --brand: #ff8a57;
+  --over: #260e03;
+  --tint: #3e2215;
+  --warm-ink: #ffb48f;
+  --cool: #9ccbff;
+  --good: #6fd3a0;
+  --bad: #ff8fae;
+  --bad-tint: #3d1522;
+  --graphite: #3a322e;
+  --gleam: rgb(255 255 255 / 0.07);
+  --low: 0 1px 1px rgb(0 0 0 / 0.2), 0 8px 22px -12px rgb(0 0 0 / 0.6);
+  --glow: rgb(255 138 87 / 0.13);
+}
+.deep { --bg: #17120f; background: var(--bg); color: var(--ink); }
+[data-theme='dark'] .deep { --bg: #0d0a09; }
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-over: var(--over);
+  --color-tint: var(--tint);
+  --color-warm: var(--warm);
+  --color-warm-ink: var(--warm-ink);
+  --color-cool: var(--cool);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-bad-tint: var(--bad-tint);
+  --color-graphite: var(--graphite);
+  --font-display: 'Host Grotesk Variable', 'Host Grotesk Fallback', system-ui, sans-serif;
+  --font-sans: 'Inter Tight Variable', 'Inter Tight Fallback', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --radius-card: 20px;
+  --ease-spring: linear(0, 0.008 1.1%, 0.031 2.2%, 0.129 4.8%, 0.257 7.2%, 0.671 14.2%, 0.789 16.5%, 0.881 18.6%, 0.957 20.7%, 1.019 22.9%, 1.063 25.1%, 1.094 27.7%, 1.114 30.8%, 1.112 34.5%, 1.018 49.9%, 0.99 59.1%, 0.995 81%, 1);
+  --ease-settle: linear(0, 0.026 2.6%, 0.098 5.4%, 0.5 15.8%, 0.688 21.5%, 0.823 27.6%, 0.916 34.3%, 0.969 41.9%, 0.994 51.6%, 1);
+}
+/* Same width as the web fonts, so nothing moves when they arrive. */
+@font-face { font-family: 'Host Grotesk Fallback'; src: local('Arial'); size-adjust: 98%; ascent-override: 98%; descent-override: 26%; line-gap-override: 0%; }
+@font-face { font-family: 'Inter Tight Fallback'; src: local('Arial'); size-adjust: 94%; ascent-override: 103%; descent-override: 26%; line-gap-override: 0%; }
+
+/* ---- page ---------------------------------------------------------------- */
+@layer base {
+  html { background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; scroll-padding-top: 96px; text-size-adjust: 100%; }
+  body { font-family: var(--font-sans); font-size: 17px; line-height: 1.55; overflow-x: clip; }
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.028em; line-height: 1.04; text-wrap: balance; }
+  h3, h4 { letter-spacing: -0.015em; line-height: 1.2; }
+  p, li, dd { text-wrap: pretty; }
+  button, summary, [role='tab'], [role='menuitem'], label { cursor: pointer; }
+  button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
+  ::selection { background: var(--warm); color: #260e03; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 8px; }
+  .grid > * { min-width: 0; }
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+}
+
+@utility wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: clamp(20px, 5vw, 44px); }
+@utility band { padding-block: clamp(76px, 10vw, 148px); }
+@utility h-hero { font-size: clamp(2.75rem, 1.25rem + 6.2vw, 6.1rem); line-height: 0.96; letter-spacing: -0.045em; }
+@utility h-one { font-size: clamp(2.3rem, 1.4rem + 3.9vw, 4.4rem); letter-spacing: -0.038em; }
+@utility h-two { font-size: clamp(1.95rem, 1.35rem + 2.5vw, 3.35rem); letter-spacing: -0.034em; }
+@utility lead { font-size: clamp(1.08rem, 1.02rem + 0.28vw, 1.25rem); line-height: 1.5; color: var(--soft); }
+@utility small { font-size: 0.9rem; line-height: 1.5; }
+@utility tnum { font-variant-numeric: tabular-nums; }
+
+/* ---- surfaces ------------------------------------------------------------- */
+@layer components {
+  .card { position: relative; border-radius: var(--radius-card); border: 1px solid var(--line); background: var(--panel); box-shadow: inset 0 1px 0 var(--gleam), var(--low); }
+  /* A soft light follows the pointer and the edge near it warms up. */
+  .lit::before, .lit::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s; }
+  .lit::before { background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--glow), transparent 70%); }
+  .lit::after { padding: 1px; background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), var(--warm), transparent 70%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .lit:hover::before { opacity: 1; }
+    .lit:hover::after { opacity: 0.55; }
+  }
+  .link { color: var(--brand); font-weight: 550; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand) 35%, transparent); text-underline-offset: 4px; transition: text-decoration-color 0.2s; }
+  .link:hover { text-decoration-color: var(--brand); }
+  kbd { font-family: var(--font-sans); font-size: 0.76rem; font-weight: 600; line-height: 1; min-width: 26px; padding: 6px 8px; text-align: center; display: inline-block; border-radius: 8px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--raised); color: var(--ink); }
+}
+
+/* ---- entrances ------------------------------------------------------------- */
+/* Everything is visible by default. A script marks what is still below the fold as waiting. */
+[data-rise='wait'] { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+[data-rise='in'] { opacity: 1; transform: none; filter: none; transition: opacity 0.42s ease-out, transform 0.56s var(--ease-settle), filter 0.42s ease-out; transition-delay: calc(var(--i, 0) * 34ms); }
+.line-in { display: block; overflow: clip; overflow-clip-margin: 0.14em; }
+.line-in > span { display: block; animation: line-in 0.58s var(--ease-settle) both; animation-delay: calc(var(--i, 0) * 80ms); }
+@keyframes line-in { from { transform: translateY(72%); } }
+@keyframes appear { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes dots { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(0.97); } }
+.appear { animation: appear 0.5s var(--ease-settle) both; animation-delay: calc(var(--i, 0) * 34ms); }
+.pop { transform-origin: var(--radix-popper-transform-origin, 50% 0); animation: pop 0.26s var(--ease-settle) both; }
+.pop[data-state='closed'] { animation: pop-out 0.12s ease-in both; }
+.shimmer { background: linear-gradient(100deg, var(--soft) 35%, var(--ink) 50%, var(--soft) 65%) 0 0 / 200% 100%; background-clip: text; color: transparent; animation: shimmer 1.6s linear infinite; }
+.bone { border-radius: 8px; background: linear-gradient(100deg, var(--sunk) 30%, var(--line) 50%, var(--sunk) 70%) 0 0 / 200% 100%; animation: shimmer 1.5s linear infinite; }
+
+/* Layers at different depths. The script only sets the three numbers. */
+[data-depth] { transform: translate3d(calc(var(--px, 0) * var(--reach, 0) * 1px), calc(var(--sy, 0) * var(--depth, 0) * 1px + var(--py, 0) * var(--reach, 0) * 0.7px), 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+  [data-rise] { opacity: 1 !important; transform: none !important; filter: none !important; }
+  .shimmer { color: var(--soft); background: none; }
+}
+
+/* Headings that come up word by word. */
+.word { display: inline-block; overflow: clip; overflow-clip-margin: 0.12em; vertical-align: bottom; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.word > span { display: inline-block; }
+[data-words='wait'] .word > span { transform: translateY(105%); opacity: 0; }
+[data-words='in'] .word > span { transition: transform 0.52s var(--ease-settle), opacity 0.2s; transition-delay: calc(var(--i, 0) * 32ms); }
+@keyframes veil { from { opacity: 0; } }
+@keyframes sheet { from { transform: translateX(100%); } }
+.receipt { border-radius: 16px 16px 0 0; box-shadow: var(--low); filter: drop-shadow(0 1px 0 var(--line)); mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 0 90deg, transparent 0) bottom / 18px 10px repeat-x; }
+
+/* The menu panel grows out of its button and changes shape between menus. */
+.nav-view { transition: width 0.36s var(--ease-settle), height 0.36s var(--ease-settle); }
+.nav-view[data-state='open'] { animation: pop 0.3s var(--ease-settle) both; }
+.nav-view[data-state='closed'] { animation: pop-out 0.14s ease-in both; }
+.nav-content[data-motion='from-end'] { animation: slide-in 0.32s var(--ease-settle) both; --from: 48px; }
+.nav-content[data-motion='from-start'] { animation: slide-in 0.32s var(--ease-settle) both; --from: -48px; }
+.nav-content[data-motion^='to-'] { animation: pop-out 0.12s ease-in both; }
+@keyframes slide-in { from { opacity: 0; transform: translateX(var(--from)); } }
+.foot { display: inline-block; padding-block: 5px; color: var(--soft); transition: color 0.2s, transform 0.3s var(--ease-spring); }
+.foot:hover { color: var(--ink); transform: translateX(3px); }
+@keyframes wave { from { transform: scaleY(calc(var(--tall) * 0.35)); } to { transform: scaleY(var(--tall)); } }
