@@ -179,14 +179,14 @@ class Docs(Bridge):
     def problem(self) -> Any:
         return self._problem
 
-    @Slot("QVariantList", str)
-    def add(self, urls: list, kind: str) -> None:
+    @Slot("QVariantList")
+    def add(self, urls: list) -> None:
         refused, queue = [], list(self._queue)
         for file in (Path(QUrl(url).toLocalFile()) for url in urls):
             try:
                 documents.check(file)
-                if (file, kind) not in queue:
-                    queue.append((file, kind))
+                if (file, "") not in queue:  # what it is, Dash sees when it reads it
+                    queue.append((file, ""))
             except documents.DocumentError as error:
                 refused.append((file.name, error))
         self._problem = _refused(refused)
@@ -249,6 +249,17 @@ class Docs(Bridge):
     @Slot()
     def forget_waiting(self) -> None:
         self._wait([])
+        self.changed.emit()
+
+    @Slot(str, str)
+    def sort(self, ident: str, kind: str) -> None:
+        """Say what a file is, when Dash guessed wrong."""
+        try:
+            self._library.set_kind(ident, kind)
+        except sqlite3.Error as error:
+            _log.warning("A document could not be changed: %s", error)
+            self._problem = {"title": "That could not be saved", "kind": "document",
+                             "fix": "Another program is using the file. Close it and try again."}
         self.changed.emit()
 
     @Slot(str)

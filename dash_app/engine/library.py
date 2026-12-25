@@ -64,10 +64,12 @@ class Library:
                 "SELECT id, name, kind, passages, added FROM documents ORDER BY added DESC")
             return [Document(*row) for row in rows]
 
-    def add(self, source: Path, kind: str,
+    def add(self, source: Path, kind: str = "",
             on_progress: Callable[[float], None] = lambda part: None) -> Document:
-        """Copy the file into Dash, read it and index it. Same content is replaced."""
-        if kind not in KINDS:
+        """Copy the file into Dash, read it and index it. Same content is replaced.
+
+        Without a kind, the name and the text decide."""
+        if kind and kind not in KINDS:
             raise ValueError(f"Unknown document kind: {kind}")
         cleared = self._cleared
         text = documents.read_text(source, lambda part: on_progress(part * 0.5))
@@ -75,7 +77,7 @@ class Library:
         kept = paths.documents_dir() / f"{ident}{source.suffix.lower()}"
         mark, new = (cleared, self._removed.get(ident, 0)), not kept.exists()
         try:
-            return self._index(ident, source.name, kind, text,
+            return self._index(ident, source.name, kind or documents.kind_of(source.name, text), text,
                                lambda part: on_progress(0.5 + part * 0.5), mark,
                                lambda: shutil.copyfile(source, kept) if new else None)
         except BaseException:  # stopped, deleted or failed: no copy may stay behind
@@ -122,6 +124,13 @@ class Library:
                 continue
         on_progress(1.0)
         return len(entries)
+
+    def set_kind(self, ident: str, kind: str) -> None:
+        if kind not in KINDS:
+            raise ValueError(f"Unknown document kind: {kind}")
+        with self._lock, self._db:
+            self._db.execute("UPDATE documents SET kind=? WHERE id=?", (kind, ident))
+            self._cache = None
 
     def remove(self, ident: str) -> None:
         with self._lock, self._db:

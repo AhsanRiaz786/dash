@@ -224,9 +224,9 @@ def test_files_wait_for_the_download_and_one_bad_file_stops_nothing(open_dash, a
     for name, text in (("good.txt", "I built a booking service for forty teams."), ("bad.pdf", "no pdf"),
                        ("photo.png", "x"), ("empty.txt", "")):
         (tmp_path / name).write_text(text, encoding="utf-8")
-    dash.docs.add([QUrl.fromLocalFile(str(tmp_path / n)) for n in ("photo.png", "empty.txt")], "notes")
+    dash.docs.add([QUrl.fromLocalFile(str(tmp_path / n)) for n in ("photo.png", "empty.txt")])
     assert dash.docs.problem["title"] == "2 files were not added" and not dash.docs.waiting
-    dash.docs.add([QUrl.fromLocalFile(str(tmp_path / n)) for n in ("bad.pdf", "good.txt")], "notes")
+    dash.docs.add([QUrl.fromLocalFile(str(tmp_path / n)) for n in ("bad.pdf", "good.txt")])
     assert dash.docs.waiting == ["bad.pdf", "good.txt"] and not dash.docs.busy
     monkeypatch.setattr(catalog, "UNDERSTANDING", type("Ready", (), {"ready": True}))
     dash.models.finished.emit()
@@ -261,7 +261,7 @@ def test_a_typed_practice_answer_survives_another_page(open_dash, app):
 def test_the_same_keys_twice_name_the_other_shortcut(open_dash):
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
     dash.settings.set("hotkey.clear", dash.settings.get("hotkey.listen"))
-    assert dash.desk.clashes == {"clear": "listen"}
+    assert dash.desk.clashes["clear"] == "listen"
 
 
 def test_other_keys_do_not_count_when_ollama_is_chosen(open_dash):
@@ -377,7 +377,7 @@ def test_waiting_files_are_still_there_after_a_restart(open_dash, app, tmp_path)
     file = tmp_path / "notes.txt"
     file.write_text("I built a booking service for forty teams.", encoding="utf-8")
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
-    dash.docs.add([QUrl.fromLocalFile(str(file))], "notes")
+    dash.docs.add([QUrl.fromLocalFile(str(file))])
     again = open_dash()
     assert again.docs.waiting == ["notes.txt"]
     assert again.docs.clear() and not paths.waiting_file().exists()

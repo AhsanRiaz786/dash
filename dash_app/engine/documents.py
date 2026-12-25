@@ -13,10 +13,27 @@ from dash_app.engine.errors import AnswerError
 TEXT_TYPES = (".txt", ".md", ".py", ".js", ".ts", ".tsx", ".jsx", ".java", ".c", ".h",
               ".cpp", ".cs", ".go", ".rs", ".rb", ".php", ".sql", ".html", ".css", ".json", ".csv")
 TYPES = (".pdf", ".docx") + TEXT_TYPES
+_PLAIN = (".pdf", ".docx", ".txt", ".md", ".csv")
 MAX_BYTES = 25 * 1024 * 1024
 _SIZE = 700      # characters per passage
 _OVERLAP = 90
 _WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+_RESUME = re.compile(r"r[eé]sum[eé]|curriculum|lebenslauf|(?<![a-z])cv(?![a-z])", re.IGNORECASE)
+_HEADINGS = {"experience", "work experience", "professional experience", "employment", "employment history",
+             "education", "skills", "technical skills", "key skills", "certifications", "languages",
+             "references", "profile", "summary", "projects", "achievements", "volunteering"}
+
+
+def kind_of(name: str, text: str) -> str:
+    """What a file most likely is: resume, notes or code. The person can change it."""
+    if Path(name).suffix.lower() not in _PLAIN:
+        return "code"
+    if _RESUME.search(Path(name).stem):
+        return "resume"
+    lines = {line.strip(" :#*-_\t").lower() for line in text.splitlines()}
+    return "resume" if len(lines & _HEADINGS) >= 3 else "notes"
 
 
 class DocumentError(AnswerError):

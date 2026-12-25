@@ -23,10 +23,11 @@ Scroll {
                     width: row.width; pad: 0; implicitHeight: 58
                     Chip { id: chip; x: 15; anchors.verticalCenter: parent.verticalCenter; name: ({ resume: "user-round", notes: "file-text", code: "code" })[row.modelData.kind] }
                     Column {
-                        anchors { left: chip.right; leftMargin: 12; right: bin.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        anchors { left: chip.right; leftMargin: 12; right: sort.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         Txt { width: parent.width; text: row.modelData.name; kind: "strong"; font.weight: Font.Medium; maximumLineCount: 1; elide: Text.ElideMiddle }
-                        Txt { text: ({ resume: "Résumé", notes: "Notes", code: "Code" })[row.modelData.kind] + ", added " + row.modelData.added; kind: "small" }
+                        Txt { text: "Added " + row.modelData.added; kind: "small" }
                     }
+                    Pick { id: sort; anchors { right: bin.left; rightMargin: 6; verticalCenter: parent.verticalCenter } width: 112; height: 34; name: "What this file is"; value: row.modelData.kind; options: [{ id: "resume", label: "Résumé", note: "For questions about you" }, { id: "notes", label: "Notes", note: "Lectures, papers, plans" }, { id: "code", label: "Code", note: "Your own programs" }]; onPicked: id => Docs.sort(row.modelData.id, id) }
                     IconPush { id: bin; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } icon: "trash-2"; hint: "Remove"; onClicked: { Docs.remove(row.modelData.id); Window.window.say("Removed from Dash. Your own file is untouched.", "check") } }
                 }
             }

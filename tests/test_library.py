@@ -51,6 +51,22 @@ def test_adds_searches_and_removes(library, tmp_path):
     assert b"resends lost packets" not in paths.database_file().read_bytes()
 
 
+def test_dash_sees_what_a_file_is_and_the_person_can_say_otherwise(library, tmp_path):
+    from dash_app.engine.documents import kind_of
+
+    page = "Sam Example\nWork Experience\nRan a shop for six years.\nEducation:\nCollege\nSKILLS\nPlanning"
+    assert kind_of("sam.pdf", page) == "resume"
+    assert [kind_of(name, "") for name in ("My CV 2026.docx", "Résumé.pdf", "cv_final.txt")] == ["resume"] * 3
+    assert kind_of("discovery.md", "# Skills\nOnly one such heading.") == "notes"
+    assert kind_of("shop.py", page) == "code"
+    added = library.add(write(tmp_path, "sam.txt", page))
+    assert added.kind == "resume" and library.search("ran a shop", 2, "resume")
+    library.set_kind(added.id, "notes")
+    assert library.list()[0].kind == "notes" and not library.search("ran a shop", 2, "resume")
+    with pytest.raises(ValueError):
+        library.set_kind(added.id, "poem")
+
+
 def test_the_same_file_is_not_added_twice(library, tmp_path):
     file = write(tmp_path, "a.txt", "Indexes speed up reads and slow down writes.")
     library.add(file, "notes")

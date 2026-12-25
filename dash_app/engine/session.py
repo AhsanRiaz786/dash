@@ -264,8 +264,8 @@ class Session:
         passages: List[str] = []
         if get("documents.use"):
             count = get("documents.passages")
-            passages = self.library.search(text, count + 2, "resume") if personal \
-                else self.library.search(text, count)
+            passages = personal and self.library.search(text, count + 2, "resume") \
+                or self.library.search(text, count)
         return prompts.question(
             text, personal=personal, passages=passages, about=get("profile.about"),
             goal=get("profile.goal"), history=self.memory.messages(last=after),

@@ -1,13 +1,12 @@
 import QtQuick
 import QtQuick.Dialogs
 
-// Choose what a file is, then drop it or browse for it.
+// Drop files here or browse for them. Dash sees by itself what they are.
 Item {
     id: root
-    property string kind: "resume"
-    implicitHeight: 168
-    FileDialog { id: files; title: "Choose files for Dash"; fileMode: FileDialog.OpenFiles; nameFilters: ["Documents (" + Docs.types.map(t => "*" + t).join(" ") + ")", "Everything (*)"]; onAccepted: Docs.add(selectedFiles, root.kind) }
-    DropArea { id: drop; anchors.fill: parent; keys: ["text/uri-list"]; onDropped: event => { Docs.add(event.urls, root.kind); event.accept() } }
+    implicitHeight: 156
+    FileDialog { id: files; title: "Choose files for Dash"; fileMode: FileDialog.OpenFiles; nameFilters: ["Documents (" + Docs.types.map(t => "*" + t).join(" ") + ")", "Everything (*)"]; onAccepted: Docs.add(selectedFiles) }
+    DropArea { id: drop; anchors.fill: parent; keys: ["text/uri-list"]; onDropped: event => { Docs.add(event.urls); event.accept() } }
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius
@@ -21,13 +20,9 @@ Item {
         anchors.centerIn: parent
         spacing: 13
         visible: !Docs.busy
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter; spacing: 11
-            Txt { text: "The next file is"; kind: "small"; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.NoWrap }
-            Segments { small: true; name: "The next file is"; options: [{ id: "resume", label: "Résumé", icon: "user-round" }, { id: "notes", label: "Notes", icon: "file-text" }, { id: "code", label: "Code", icon: "code" }]; value: root.kind; onPicked: id => root.kind = id }
-        }
+        Txt { anchors.horizontalCenter: parent.horizontalCenter; text: drop.containsDrag ? "Let go to add" : "Drop your résumé or notes here"; kind: "strong"; wrapMode: Text.NoWrap }
         Push { anchors.horizontalCenter: parent.horizontalCenter; text: "Choose files"; icon: "upload"; onClicked: files.open() }
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; text: drop.containsDrag ? "Let go to add" : "or drop them here. PDF, Word, text and code."; kind: "small"; wrapMode: Text.NoWrap }
+        Txt { anchors.horizontalCenter: parent.horizontalCenter; text: "PDF, Word, text and code"; kind: "small"; wrapMode: Text.NoWrap }
     }
     Column {
         anchors.centerIn: parent
