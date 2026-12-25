@@ -66,7 +66,7 @@ npm run dev      # http://localhost:3300
 npm run build    # plain files in website/out, for any host
 ```
 
-When a release is out, set `published` to `true` in `website/lib/release.ts`: the download
+When a release is out, build the website with `NEXT_PUBLIC_RELEASED=yes`: the download
 buttons start working. A film for the first page goes in `website/public/media` as
 `product-film.mp4`, with `product-film-poster.jpg` and `product-film.vtt`.
 

@@ -1,6 +1,18 @@
 'use client'
-import { Download, Search } from 'lucide-react'
+import { BellRing, Download, MessagesSquare, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { OUT } from '@/lib/release'
 
-export const GetDash = ({ children = 'Get Dash' }: { children?: string }) => <Button href="/download/" kind="main" size="large" icon={Download}>{children}</Button>
+/** The one thing to do next: get the app, or practise here while it is not out yet. */
+export const Main = ({ href = '/practice/' }: { href?: string }) => OUT
+  ? <Button href="/download/" kind="main" size="large" icon={Download}>Get Dash free</Button>
+  : <Button href={href} kind="main" size="large" icon={MessagesSquare}>Practise a question now</Button>
+export const Second = () => OUT
+  ? <Button href="/practice/" size="large" icon={MessagesSquare}>Practise a question</Button>
+  : <Button href="/download/" size="large" icon={BellRing}>Know when it is out</Button>
 export const SearchQuestions = () => <Button href="/questions/" icon={Search}>Search the questions</Button>
+
+/** Says plainly that the app cannot be downloaded yet. */
+export const NotOut = ({ className = '' }: { className?: string }) => OUT ? null : (
+  <p className={`inline-flex items-center gap-2.5 rounded-full border border-warm/40 bg-tint py-1.5 pl-3 pr-4 text-[0.9rem] text-warm-ink ${className}`}><span aria-hidden className="h-0.5 w-3.5 shrink-0 rounded-full bg-warm" /><span>Not out yet. The Windows version is built and tested.</span></p>
+)

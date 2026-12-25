@@ -6,7 +6,7 @@ import { Rise, Words } from '@/components/Rise'
 import { Button, CopyButton, LinkPill } from '@/components/ui/Button'
 import { Tag } from '@/components/ui/Show'
 import { useSystem } from '@/lib/platform'
-import { fileUrl, RELEASE, type Platform } from '@/lib/release'
+import { fileUrl, OUT, RELEASE, type Platform } from '@/lib/release'
 import { REPO } from '@/lib/site'
 
 const System = ({ id }: { id: Platform }) => <svg viewBox="0 0 24 24" width={22} height={22} fill="currentColor" aria-hidden><path d={id === 'windows' ? 'M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z' : siApple.path} /></svg>
@@ -20,9 +20,9 @@ function One({ id, mine }: { id: Platform; mine: boolean }) {
       <p className="mt-1 text-soft">{needs}</p>
       <p className="mt-3 flex gap-2.5 text-[0.95rem] text-soft"><Status size={17} strokeWidth={2.4} className={`mt-1 shrink-0 ${id === 'windows' ? 'text-good' : 'text-faint'}`} />{state}</p>
       <div className="mt-auto pt-7">
-        {RELEASE.published
+        {OUT && RELEASE.files[id].ready
           ? <Button href={fileUrl(id)} download kind={mine ? 'main' : 'plain'} icon={Down} className="w-full">{`Download ${RELEASE.version}${size ? `, ${size}` : ''}`}</Button>
-          : <Button disabled icon={Down} className="w-full">Not published yet</Button>}
+          : <Button disabled icon={Down} className="w-full">Not out yet</Button>}
       </div>
     </div>
   )
@@ -38,9 +38,9 @@ export function Download() {
   return (
     <>
       <section className="wrap pb-[clamp(76px,10vw,148px)]">
-        {!RELEASE.published && (
+        {!OUT && (
           <Rise className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-[20px] border border-warm/40 bg-tint px-6 py-5 text-warm-ink sm:px-7">
-            <p className="max-w-2xl"><strong className="font-[650]">Version {RELEASE.version} is ready but not published.</strong> The buttons start working on the day it comes out. Until then you can run Dash from its code, below.</p>
+            <p className="max-w-2xl"><strong className="font-[650]">Not out yet.</strong> The Windows version is built and tested. The Mac version waits for a test on a real Mac. Until then, you can practise all 64 questions here.</p>
             <Button href={`${REPO}/releases`} icon={Bell}>Watch for the release</Button>
           </Rise>
         )}
@@ -61,7 +61,7 @@ export function Download() {
           </Rise>
         </div>
       </section>
-      <section id="code" className="band wrap">
+      {OUT && <section id="code" className="band wrap">
         <div className="flex flex-wrap items-end justify-between gap-6"><div><Words className="h-two">Run it from the code.</Words><Rise className="lead mt-4 max-w-2xl">For people who know a terminal. You need Git and Python 3.12.</Rise></div><SystemSwitch /></div>
         <ol className="mt-9 grid gap-4 lg:grid-cols-3">
           {STEPS[system].map(([title, code], i) => (
@@ -73,7 +73,7 @@ export function Download() {
           ))}
         </ol>
         <Rise className="mt-6 flex flex-wrap gap-2.5"><LinkPill href={`${REPO}#build-the-installer`} icon={Hammer}>Build the installer yourself</LinkPill></Rise>
-      </section>
+      </section>}
     </>
   )
 }

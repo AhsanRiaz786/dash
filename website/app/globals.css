@@ -161,10 +161,11 @@
 @keyframes sheet { from { transform: translateX(100%); } }
 .receipt { border-radius: 16px 16px 0 0; box-shadow: var(--low); filter: drop-shadow(0 1px 0 var(--line)); mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 0 90deg, transparent 0) bottom / 18px 10px repeat-x; }
 
-/* The menu panel grows out of its button and changes shape between menus. */
+/* The menu panel changes shape between menus. Only its opacity moves when it opens: a scale here leaves its rows unpainted. */
 .nav-view { transition: width 0.36s var(--ease-settle), height 0.36s var(--ease-settle); }
-.nav-view[data-state='open'] { animation: pop 0.3s var(--ease-settle) both; }
-.nav-view[data-state='closed'] { animation: pop-out 0.14s ease-in both; }
+.nav-view[data-state='open'] { animation: veil 0.18s ease-out; }
+.nav-view[data-state='closed'] { animation: veil 0.12s ease-in reverse forwards; }
+.nav-content > div > * { animation: appear 0.36s var(--ease-settle) backwards; animation-delay: calc(var(--n, 0) * 32ms); }
 .nav-content[data-motion='from-end'] { animation: slide-in 0.32s var(--ease-settle) both; --from: 48px; }
 .nav-content[data-motion='from-start'] { animation: slide-in 0.32s var(--ease-settle) both; --from: -48px; }
 .nav-content[data-motion^='to-'] { animation: pop-out 0.12s ease-in both; }

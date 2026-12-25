@@ -5,7 +5,7 @@ import { Shot } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
 import { LinkPill } from '@/components/ui/Button'
 import { Compare, Tag, Timeline } from '@/components/ui/Show'
-import { RELEASE } from '@/lib/release'
+import { OUT, RELEASE } from '@/lib/release'
 import { source } from '@/lib/site'
 
 const NEW: { icon: LucideIcon; title: string; text: string; href: string }[] = [
@@ -49,7 +49,7 @@ export const News = () => (
         { title: 'The first Dash', note: 'A script for people who are at home in a terminal.' },
         { title: `Version ${RELEASE.version} for Windows`, note: 'Built, and tested on Windows 11.' },
         { title: 'Version for Mac', note: 'Written, and waiting for a test on a real Mac.', state: 'now' },
-        { title: 'Published', note: RELEASE.published ? 'Ready to download.' : 'The download buttons start working.', state: RELEASE.published ? 'done' : 'next' },
+        { title: 'Published', note: OUT ? 'Ready to download.' : 'The download buttons start working.', state: OUT ? 'done' : 'next' },
       ]} /></Rise>
     </section>
   </>
