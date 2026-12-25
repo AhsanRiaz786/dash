@@ -438,6 +438,9 @@ class Coach(Bridge):
             answer.provider, answer.seconds, wiped), lambda _n: self.kept.emit(), failed)
 
 
+SILENT_FOR = 7      # seconds before the sound check says that it heard nothing
+
+
 class SoundCheck(Bridge):
     """A level meter for choosing where to listen, without transcribing anything."""
 
@@ -450,6 +453,7 @@ class SoundCheck(Bridge):
         self._recorder = Recorder()
         self._on, self._turn, self._line = False, 0, threading.Lock()
         self._label, self._level, self._heard, self._problem = "", 0.0, False, None
+        self._silent = 0            # seconds without a sound since the check began
         self._watch = QTimer(self, interval=1000)
         self._watch.timeout.connect(self._still_there)
 
@@ -465,6 +469,11 @@ class SoundCheck(Bridge):
     def heard(self) -> bool:
         """Something louder than background noise arrived."""
         return self._heard
+
+    @Property(bool, notify=changed)
+    def quiet(self) -> bool:
+        """It has listened for a while and nothing arrived."""
+        return self._on and not self._heard and self._silent >= SILENT_FOR
 
     @Property(float, notify=level_changed)
     def level(self) -> float:
@@ -485,6 +494,10 @@ class SoundCheck(Bridge):
 
     def _still_there(self) -> None:
         """Somebody may pull the microphone out while the level is on the screen."""
+        if self._on and not self._heard:
+            self._silent += 1
+            if self._silent == SILENT_FOR:
+                self.changed.emit()
         if self._on and self._recorder.lost:
             label = self._label or "The microphone"
             self.stop()
@@ -499,6 +512,7 @@ class SoundCheck(Bridge):
         self._turn += 1
         turn, get = self._turn, self._settings.get
         self._on, self._heard, self._problem, self._label = True, False, None, ""
+        self._silent = 0
         self.changed.emit()
 
         def work() -> str:

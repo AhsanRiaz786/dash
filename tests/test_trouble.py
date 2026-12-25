@@ -369,6 +369,23 @@ def test_the_sound_check_notices_a_lost_microphone(settings, monkeypatch):
     check.close()
 
 
+def test_the_sound_check_says_when_it_hears_nothing(settings, monkeypatch):
+    from PySide6.QtCore import QCoreApplication
+    from dash_app.ui.bridge import coach
+
+    QCoreApplication.instance() or QCoreApplication([])
+    monkeypatch.setattr(sources, "create", lambda *_: Pulled(False))
+    check = coach.SoundCheck(settings)
+    check.start()
+    for _ in range(coach.SILENT_FOR):
+        assert not check.quiet
+        check._still_there()
+    assert check.quiet
+    check._moved(0.9)
+    assert check.heard and not check.quiet
+    check.close()
+
+
 def test_mac_capture_tries_again_and_leaves_nothing_running(monkeypatch):
     from dash_app.system import mac_sound
 

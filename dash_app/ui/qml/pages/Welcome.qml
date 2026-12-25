@@ -192,7 +192,7 @@ Item {
             Component.onCompleted: Desk.look_again()
             Head { title: "What should Dash listen to?"; note: "Speech becomes text on this computer. The sound itself is never saved or sent." }
             Item { width: 1; height: 2 }
-            SoundPicker { width: parent.width }
+            SoundPicker { width: parent.width; big: true }
         }
     }
     Component {
