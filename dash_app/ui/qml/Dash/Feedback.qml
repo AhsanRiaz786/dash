@@ -26,17 +26,16 @@ Item {
     Keys.onReturnPressed: menu.open()
     Keys.onSpacePressed: menu.open()
 
-    FocusRing { target: root; radius: root.pal.plump ? 23 : 14; pal: root.pal }
+    FocusRing { target: root; radius: 13; pal: root.pal }
     Rectangle {
-        anchors.fill: parent; radius: root.pal.plump ? height / 2 : 12
-        color: mouse.containsMouse || menu.opened ? Qt.tint(root.pal.tint, Qt.alpha(root.pal.warm, 0.16)) : root.pal.tint
-        border { width: 1; color: Qt.alpha(root.pal.warm, menu.opened ? 0.7 : 0.32) }
-        Behavior on color { ColorAnimation { duration: Theme.ms(160) } }
+        anchors.fill: parent; radius: 11; color: root.pal.fieldInk
+        opacity: menu.opened ? 0.11 : mouse.containsMouse ? 0.055 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
     }
     Row {
-        anchors.centerIn: parent; spacing: 9
-        LiveIcon { name: "megaphone"; size: 18; color: root.pal.warmInk; chosen: menu.opened; lively: mouse.containsMouse || menu.opened; anchors.verticalCenter: parent.verticalCenter }
-        Txt { visible: !root.narrow; text: "Feedback"; kind: "strong"; color: root.pal.warmInk; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+        x: root.narrow ? 11 : 12; anchors.verticalCenter: parent.verticalCenter; spacing: 11
+        LiveIcon { name: "megaphone"; size: 19; color: root.pal.fieldSoft; chosen: menu.opened; lively: mouse.containsMouse || menu.opened; anchors.verticalCenter: parent.verticalCenter }
+        Txt { visible: !root.narrow; text: "Feedback"; kind: "strong"; font.weight: Font.Medium; color: root.pal.fieldSoft; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.opened ? menu.close() : menu.open() }
     Hint { text: root.narrow ? "Feedback" : ""; shown: mouse.containsMouse && !menu.opened; x: root.width + 8; y: 4 }

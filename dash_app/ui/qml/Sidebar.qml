@@ -114,23 +114,21 @@ Rectangle {
         Txt { visible: !root.narrow; text: words.place.label; kind: "strong"; font.weight: Font.Medium; color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
     }
     Feedback {
-        // Sits on the floor of the bar, or on the listening button when that is there.
-        x: 14; width: parent.width - 28
-        y: parent.height - height - 14 - (floor.away ? 0 : floor.height + 10)
-        Behavior on y { enabled: Theme.motion; Spring {} }
+        // A quiet row on the floor of the bar. It keeps its place on every page.
+        id: tell
+        x: 12; width: parent.width - 24; y: parent.height - height - 12
         narrow: root.narrow; shown: root.Window.window?.calm ?? true
     }
     Column {
         id: floor
         // The Live page has its own large button while it is in view, and Practice records by itself.
         readonly property bool away: root.page === "session" && !(Live.on && root.Window.window?.adrift) || root.page === "practice" && !Live.on
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
+        anchors { left: parent.left; right: parent.right; bottom: tell.top; leftMargin: 14; rightMargin: 14; bottomMargin: 8 }
         spacing: 12
         opacity: away ? 0 : 1
         enabled: opacity > 0
         visible: opacity > 0
-        // It waits until the button above has moved up, and is gone before that comes down.
-        Behavior on opacity { SequentialAnimation { PauseAnimation { duration: Theme.ms(floor.away ? 0 : 190) } NumberAnimation { duration: Theme.ms(floor.away ? 60 : 160) } } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(floor.away ? 70 : 170) } }
         Voice { visible: !root.narrow && Live.on; ink: Theme.c.fieldInk; hot: Theme.c.bold ? Theme.c.moon : Theme.c.warm; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 12; height: 30; bars: 21; thick: 2.4; level: Live.level; open: Live.on }
         Push {
             visible: !root.narrow
