@@ -3,6 +3,7 @@ import '@fontsource-variable/inter-tight'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { PointerLight, THEME } from '@/components/Client'
+import { Feedback } from '@/components/Feedback'
 import { Footer } from '@/components/Footer'
 import { Nav } from '@/components/Nav'
 import { Notes } from '@/components/ui/Over'
@@ -34,6 +35,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Nav />
         <main id="main" tabIndex={-1} className="outline-none">{children}</main>
         <Footer />
+        <Feedback />
         <Notes />
         <PointerLight />
       </body>

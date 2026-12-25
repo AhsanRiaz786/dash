@@ -26,7 +26,7 @@ export function Player({ src, poster, words }: { src: string; poster?: string; w
   const seek = (to: number) => { video.current!.currentTime = to; setAt(to) }
   const running = state === 'playing' || state === 'waiting', Icon = running ? Pause : state === 'ended' ? RotateCcw : Play
   return (
-    <div ref={frame} role="group" aria-label="Product film" onKeyDown={event => { if (event.key === 'k' || (event.key === ' ' && event.target === event.currentTarget)) { event.preventDefault(); turn() } }} className="group relative overflow-hidden rounded-[30px] border border-line bg-[#17120f] shadow-[0_40px_90px_-50px_rgb(26_22_19/0.6)]">
+    <div ref={frame} role="group" aria-label="Product film" data-busy={running} onKeyDown={event => { if (event.key === 'k' || (event.key === ' ' && event.target === event.currentTarget)) { event.preventDefault(); turn() } }} className="group relative overflow-hidden rounded-[30px] border border-line bg-[#17120f] shadow-[0_40px_90px_-50px_rgb(26_22_19/0.6)]">
       <video ref={video} src={src} poster={poster} preload="none" playsInline onClick={turn} onPlaying={() => setState('playing')} onWaiting={() => setState('waiting')} onPause={() => setState(now => (now === 'ended' ? now : 'paused'))} onEnded={() => setState('ended')} onError={() => state !== 'still' && setState('failed')} onTimeUpdate={event => setAt(event.currentTarget.currentTime)} onLoadedMetadata={event => setLength(event.currentTarget.duration)} className="aspect-video w-full cursor-pointer object-cover">
         {words && <track kind="captions" src={words} srcLang="en" label="English" default />}
       </video>

@@ -85,7 +85,7 @@ function OnDisk() {
   )
 }
 
-const CONNECTIONS: [string, string][] = [['Your provider', 'For each answer, with your own key.'], ['Hugging Face', 'Once, to download the speech files from huggingface.co.'], ['A web page', 'Only when you press a link in Dash.']]
+const CONNECTIONS: [string, string][] = [['Your provider', 'For each answer, with your own key.'], ['Hugging Face', 'Once, to download the speech files from huggingface.co.'], ['A web page', 'Only when you press a link in Dash. The feedback page also learns the version and the screen you came from.']]
 
 export const Privacy = () => (
   <>
