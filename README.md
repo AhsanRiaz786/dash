@@ -73,7 +73,7 @@ npm run build:local    # plain files in website/out, to look at on this computer
 For the web, set `NEXT_PUBLIC_SITE_URL` to the address the site will have and use
 `npm run build`. When a release is out, also set `NEXT_PUBLIC_RELEASED=yes`: the download
 buttons start working. A film for the first page goes in `website/public/media` as
-`product-film.mp4`, with `product-film-poster.jpg` and `product-film.vtt`.
+`product-film.mp4`, with captions in `product-film.vtt`. Keep it under 25 MB.
 
 ## Test
 

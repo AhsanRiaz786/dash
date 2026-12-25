@@ -1,6 +1,7 @@
 # Builds the installers. Start it by hand from the Actions page to try a build, or push
-# a tag such as v1.0.0 to also prepare a draft release. A draft is only visible to the
-# repository's owners until someone presses Publish.
+# a tag such as v1.0.0 to prepare a draft release for Windows. A draft is only visible to
+# the repository's owners until someone presses Publish. The Mac app is built only by hand,
+# until it has been tried on a real Mac.
 name: Installers
 
 on:
@@ -16,14 +17,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        name: ${{ fromJSON(github.event_name == 'push' && '["windows"]' || '["windows", "macos-apple-silicon", "macos-intel"]') }}
         include:
-          - os: windows-latest
-            name: windows
-          - os: macos-latest
-            name: macos-apple-silicon
-          - os: macos-15-intel
-            name: macos-intel
-    runs-on: ${{ matrix.os }}
+          - name: windows
+            os: windows-latest
+    runs-on: ${{ matrix.os || (matrix.name == 'macos-intel' && 'macos-15-intel' || 'macos-latest') }}
     env:
       SIGNED: ${{ secrets.MACOS_CERTIFICATE != '' }}
     steps:
@@ -129,11 +127,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
+          name: windows
           path: files
-          merge-multiple: true
       - name: Prepare a draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --draft --title "Dash ${GITHUB_REF_NAME#v}" --notes "Pick the file for your computer. Setup steps are in the README."
+        run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --draft --title "Dash ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md
