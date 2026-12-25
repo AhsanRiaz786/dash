@@ -76,7 +76,7 @@ Item {
             readonly property real room: files.y - 372
             readonly property bool waiting: ["thinking", "writing"].includes(Live.turn?.status)
             property string moment: ""      // a short reaction before it settles again
-            visible: room > 84; looks: false
+            visible: room > 84; looks: false; rim: Theme.c.bold && Theme.c.moon.hslLightness < 0.5
             size: Math.min(root.slim ? 132 : 176, room)
             x: Theme.c.bold ? parent.width * (root.slim ? 0.46 : 0.36) - width / 2 : (parent.width - width) / 2 - size * 0.05
             y: Theme.c.bold ? files.y - height - 12 : 356 + (room - size) / 2
@@ -109,7 +109,6 @@ Item {
         width: 26; height: 26; radius: 13; color: Theme.c.dot
         Behavior on y { enabled: Theme.motion; Spring {} }
     }
-    Push { z: 5; visible: root.step > 0; anchors { right: parent.right; top: parent.top; margins: 16 } small: true; kind: "ghost"; text: "Report a problem"; icon: "bug"; onClicked: Window.window.feedback("problem") }
     Item {
         id: right
         anchors { left: aside.right; right: parent.right; top: parent.top; bottom: foot.top }
@@ -123,8 +122,11 @@ Item {
         anchors { left: aside.right; right: parent.right; bottom: parent.bottom }
         height: 78
         Rectangle { width: parent.width; height: 1; color: Theme.c.line }
-        Push { visible: root.step === 0; x: 23; anchors.verticalCenter: parent.verticalCenter; kind: "ghost"; text: "Report a problem"; icon: "bug"; onClicked: Window.window.feedback("problem") }
-        Push { visible: root.step > 0; x: 23; anchors.verticalCenter: parent.verticalCenter; text: "Back"; kind: "ghost"; icon: "chevron-left"; onClicked: root.go(root.step - 1) }
+        Row {
+            x: 23; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+            Push { visible: root.step > 0; text: "Back"; kind: "ghost"; icon: "chevron-left"; onClicked: root.go(root.step - 1) }
+            Push { text: "Report a problem"; kind: "ghost"; icon: "bug"; onClicked: Window.window.feedback("problem") }
+        }
         Row {
             anchors { right: parent.right; rightMargin: 40; verticalCenter: parent.verticalCenter }
             spacing: 9
@@ -152,20 +154,6 @@ Item {
         Scroll {
             side: 40; lead: root.short_ ? 26 : root.height < 800 ? 32 : 46; most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : 20
             FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { const all = Accounts.apply_env(); root.imported = true; Window.window.say(all ? "Brought in " + (f.keys + f.settings) + " settings" : "Your settings are in, but not your keys. Add them in the next step.", all ? "check" : "triangle-alert") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
-            Rectangle {
-                clip: true
-                width: parent.width; height: root.short_ ? 72 : root.height < 800 ? 132 : 164; radius: 20
-                color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
-                VoiceRing {
-                    id: line
-                    anchors.fill: parent; radius: root.short_ ? 17 : root.height < 800 ? 38 : 48
-                    // Plays once: the line opens, hears a voice, and settles.
-                    property int beat: 0
-                    mode: beat < 8 || beat > 74 ? "idle" : beat < 20 || beat > 58 ? "listening" : "hearing"
-                    level: 0.38 + 0.5 * Math.abs(Math.sin(beat * 0.5) * Math.sin(beat * 0.19))
-                    Timer { interval: 70; repeat: true; running: Theme.motion && line.beat < 76; onTriggered: line.beat++ }
-                }
-            }
             Head { title: "Say it better, with a little help"; note: "Dash hears the question, checks your notes and shows an answer to say your way." }
             Column {
                 width: parent.width; spacing: 2

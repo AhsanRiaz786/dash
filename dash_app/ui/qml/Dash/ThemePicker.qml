@@ -5,8 +5,8 @@ Item {
     id: root
     readonly property var options: [{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "system", label: "Same as my device" }, { id: "signature", label: "Signature" }, { id: "cute", label: "Cute" }, { id: "festive", label: "Festive" }]
     readonly property int at: options.findIndex(o => o.id === Prefs.v.app_theme)
-    readonly property int columns: width > 830 ? options.length : 3
-    readonly property real cell: Math.min(148, (width - 12 * (columns - 1)) / columns)
+    readonly property int columns: width > 690 ? options.length : 3
+    readonly property real cell: Math.min(138, (width - 12 * (columns - 1)) / columns)
     readonly property real tall: Math.round(cell * 0.62)
     implicitHeight: Math.ceil(options.length / columns) * (tall + 40) - 10
     Rectangle {
@@ -67,7 +67,7 @@ Item {
                 }
                 Rectangle { anchors.fill: parent; radius: 11; color: "transparent"; border { width: 1; color: Theme.c.line } }
             }
-            Txt { y: root.tall + 9; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: tile.modelData.label; kind: "label"; color: tile.chosen ? Theme.c.ink : Theme.c.soft; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+            Txt { x: -6; y: root.tall + 9; width: parent.width + 12; font.pixelSize: root.cell < 124 ? 12 : 13; horizontalAlignment: Text.AlignHCenter; text: tile.modelData.label; kind: "label"; color: tile.chosen ? Theme.c.ink : Theme.c.soft; wrapMode: Text.NoWrap; elide: Text.ElideRight }
             MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.set("app.theme", tile.modelData.id) }
         }
     }
