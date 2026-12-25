@@ -10,6 +10,7 @@ from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtSvg import QSvgRenderer
 
 from dash_app.core import paths
+from dash_app.ui import puff
 
 _SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="{fill}" '
         'stroke="{colour}" stroke-width="{width}" stroke-linecap="round" '
@@ -43,6 +44,17 @@ class IconProvider(QQuickImageProvider):
         colour = f"#{colour[-6:]}"
         return draw(_SVG.format(shape=self._shapes.get(name, ""), colour=colour, width=width,
                                 fill=colour if fill else "none"), QSize(side, side))
+
+
+class PuffProvider(QQuickImageProvider):
+    """The pieces of the puff, like image://puff/heart."""
+
+    def __init__(self) -> None:
+        super().__init__(QQuickImageProvider.ImageType.Image)
+
+    def requestImage(self, name: str, _size: QSize, wanted: QSize) -> QImage:
+        side = wanted.width() if wanted.width() > 0 else 256
+        return draw(puff.layer(name), QSize(side, side))
 
 
 class ShotProvider(QQuickImageProvider):

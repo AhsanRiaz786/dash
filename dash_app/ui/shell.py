@@ -61,6 +61,7 @@ class Shell(QObject):
 
         self.engine = QQmlApplicationEngine()
         self.engine.addImageProvider("icon", self._icons)
+        self.engine.addImageProvider("puff", icons.PuffProvider())
         self.engine.addImageProvider("shot", self._shots)
         self.engine.addImportPath(str(QML))
         context = self.engine.rootContext()

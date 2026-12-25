@@ -1,0 +1,185 @@
+import QtQuick
+import QtQuick.Shapes
+
+// Dash's puff. It rests, leans in to listen, looks up to think, talks, is glad, worries or sleeps.
+Item {
+    id: root
+    property string mode: "idle"    // idle, listening, thinking, answering, success, worried, asleep
+    property real level: 0          // how loud the voice is, 0 to 1
+    property int size: 56
+    property bool looks: true       // follows the pointer over the item it sits on
+    readonly property real u: size / 256
+    readonly property bool plain: size <= 44
+    readonly property var poses: ({
+        idle: {}, listening: { turn: 9, lift: 2, long: 1.14, look: [3, 0], wide: 7, drop: 8, big: 1.08 },
+        thinking: { turn: -5, long: 0.9, wag: -8, look: [5, -9], wide: 7, drop: 4 },
+        answering: { turn: 4, long: 1.05, look: [3, 1], gap: 1, drop: 20 },
+        success: { turn: 6, lift: -10, swell: 1.04, long: 1.1, wag: 8, eyes: -17, wide: 15, high: 14, gap: 1, drop: 24, blush: 1 },
+        worried: { turn: -6, long: 0.86, side: 0.45, droop: -14, look: [0, 2], brow: 1, wide: 8, high: 25, drop: -7 },
+        asleep: { lift: 8, squash: 0.06, long: 0.74, side: 0.4, droop: -16, eyes: 13, wide: 6, high: 19, drop: 6 }
+    })
+    readonly property var pose: Object.assign({ turn: 0, lift: 0, squash: 0, swell: 1, long: 1, side: 1, wag: 0, droop: 0, look: [0, 0], eyes: 0, big: 1, brow: 0, wide: 11, high: 18, drop: 13, gap: 0, blush: 0 }, poses[mode])
+    readonly property bool shut: pose.eyes !== 0 || lid < 0.3
+    property real lid: 1
+    property real talk: 1
+    property point eye: Qt.point(0, 0)
+    readonly property bool awake: visible && Theme.motion && (Window.window?.active ?? false)
+    width: size; height: size
+    Accessible.ignored: true
+
+    component Bounce: SpringAnimation { spring: 4.2; damping: 0.3; mass: 0.8 }
+    component Piece: Image {
+        required property string part
+        anchors.fill: parent; source: "image://puff/" + part; mipmap: true
+        sourceSize: Qt.size(Math.ceil(root.size * Screen.devicePixelRatio), Math.ceil(root.size * Screen.devicePixelRatio))
+    }
+    function blink() { if (Theme.motion && !root.pose.eyes) blinking.restart() }
+    function hop() { if (Theme.motion) hopping.restart() }
+    onModeChanged: { blink(); if (mode === "success") hop() }
+    Timer { running: root.awake && !root.pose.eyes; repeat: true; interval: 5200; onTriggered: { interval = 4200 + Math.random() * 5200; root.blink() } }
+    HoverHandler {
+        enabled: root.looks; parent: root.parent
+        onPointChanged: { const p = root.mapFromItem(parent, point.position.x, point.position.y); root.eye = Qt.point(Math.max(-1, Math.min(1, (p.x - root.size / 2) / 220)) * 7, Math.max(-1, Math.min(1, (p.y - root.size / 2) / 160)) * 6) }
+        onHoveredChanged: if (!hovered) root.eye = Qt.point(0, 0); else root.blink()
+    }
+    SequentialAnimation {
+        id: blinking
+        NumberAnimation { target: root; property: "lid"; to: 0; duration: 80 }
+        PauseAnimation { duration: 50 }
+        NumberAnimation { target: root; property: "lid"; to: 1; duration: 170; easing.type: Easing.OutBack }
+    }
+    SequentialAnimation {
+        id: hopping
+        NumberAnimation { target: hops; property: "y"; to: -22 * root.u; duration: 150; easing.type: Easing.OutQuad }
+        SpringAnimation { target: hops; property: "y"; to: 0; spring: 5; damping: 0.24; mass: 0.7 }
+    }
+    SequentialAnimation {
+        running: root.awake && root.mode === "answering"; loops: Animation.Infinite
+        onRunningChanged: if (!running) root.talk = 1
+        NumberAnimation { target: root; property: "talk"; to: 0.35; duration: 150 }
+        NumberAnimation { target: root; property: "talk"; to: 1; duration: 170 }
+        NumberAnimation { target: root; property: "talk"; to: 0.6; duration: 130 }
+        NumberAnimation { target: root; property: "talk"; to: 0.9; duration: 210 }
+    }
+    Item {
+        id: body
+        property real puffed: root.mode === "listening" ? 1.02 + Math.min(1, root.level) * 0.1 : root.pose.swell
+        width: root.size; height: root.size
+        transform: [
+            Scale { origin { x: 150 * root.u; y: 216 * root.u } xScale: 1 + sink.v; yScale: 1 - sink.v },
+            Rotation { origin { x: 150 * root.u; y: 190 * root.u } angle: root.pose.turn; Behavior on angle { enabled: Theme.motion; Bounce {} } },
+            Translate { y: root.pose.lift * root.u; Behavior on y { enabled: Theme.motion; Bounce {} } },
+            Translate { id: hops }
+        ]
+        QtObject { id: sink; property real v: root.pose.squash; Behavior on v { enabled: Theme.motion; Bounce {} } }
+        Behavior on puffed { enabled: Theme.motion; NumberAnimation { duration: 110 } }
+        Repeater {
+            // The trail: one long lock, and two that tuck in when the puff is worried or asleep.
+            model: ["sides", "middle"]
+            Piece {
+                id: lock
+                required property string modelData
+                required property int index
+                part: modelData
+                transform: [
+                    Scale { origin { x: 120 * root.u; y: 130 * root.u } xScale: root.pose.long * (lock.index ? 1 : root.pose.side); Behavior on xScale { enabled: Theme.motion; Bounce {} } },
+                    Rotation { origin { x: 120 * root.u; y: 130 * root.u } angle: root.pose.wag + (lock.index ? root.pose.droop : 0); Behavior on angle { enabled: Theme.motion; SpringAnimation { spring: 2.6; damping: 0.2; mass: 0.9 } } }
+                ]
+            }
+        }
+        Piece { part: "outer"; transform: Scale { origin { x: 150 * root.u; y: 130 * root.u } xScale: body.puffed; yScale: body.puffed } }
+        Piece { visible: !root.plain; part: "inner"; transform: Scale { origin { x: 150 * root.u; y: 130 * root.u } xScale: (1 + body.puffed) / 2; yScale: (1 + body.puffed) / 2 } }
+        Piece { part: root.plain ? "plain" : "heart" }
+        Item {
+            id: face
+            readonly property real k: root.u * (root.plain ? 1.16 : 1)
+            x: (163 + root.pose.look[0] + root.eye.x) * root.u; y: (131 + root.pose.look[1] + root.eye.y) * root.u
+            Behavior on x { enabled: Theme.motion; SpringAnimation { spring: 3; damping: 0.4 } }
+            Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 3; damping: 0.4 } }
+            Repeater {
+                model: [-1, 1]
+                Item {
+                    id: side
+                    required property int modelData
+                    x: modelData * 26 * face.k
+                    Rectangle {
+                        x: 18 * side.modelData * face.k - width / 2; y: 20 * face.k - height / 2; width: 21 * face.k; height: 13 * face.k; radius: height / 2
+                        color: "#FFC3A3"; opacity: root.pose.blush; Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+                    }
+                    Rectangle {
+                        // A round eye, stretched upright.
+                        id: round
+                        width: 23.2 * face.k * root.pose.big; height: width; radius: width / 2; x: -width / 2; y: -height / 2
+                        color: "#2B130A"; visible: !root.shut; antialiasing: true
+                        transform: Scale { origin.y: round.height / 2; yScale: 1.33 * Math.max(0.1, root.lid) }
+                    }
+                    Rectangle { visible: !root.shut; width: 7 * face.k; height: width; radius: width / 2; x: 3.8 * face.k - width / 2; y: -5.6 * face.k * root.lid - height / 2; color: "#FFFFFF"; antialiasing: true }
+                    Rectangle {
+                        width: 18 * face.k; height: 5 * face.k; radius: height / 2; color: "#2B130A"; antialiasing: true
+                        x: side.modelData * face.k - width / 2; y: (root.pose.brow ? -26 : -18) * face.k; rotation: side.modelData * 20; opacity: root.pose.brow
+                        Behavior on y { enabled: Theme.motion; Bounce {} }
+                        Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
+                    }
+                }
+            }
+            Shape {
+                id: lines
+                property real curve: root.pose.eyes || 7
+                property real wide: root.pose.wide
+                property real high: root.pose.high
+                property real drop: root.pose.drop
+                property real gap: root.pose.gap * root.talk
+                readonly property real top_: drop + (4 - drop) * gap
+                readonly property real low: top_ / 2 + (drop - top_ / 2) * gap
+                readonly property real out: wide * (0.5 + 0.4 * gap)
+                readonly property real thick: root.plain ? 6.4 : 5
+                Behavior on wide { enabled: Theme.motion; Bounce {} }
+                Behavior on high { enabled: Theme.motion; Bounce {} }
+                Behavior on drop { enabled: Theme.motion; Bounce {} }
+                preferredRendererType: Shape.CurveRenderer
+                transform: Scale { xScale: face.k; yScale: face.k }
+                component Lid: ShapePath {
+                    property real at: 0
+                    strokeColor: root.shut ? "#2B130A" : "transparent"; strokeWidth: lines.thick + 0.8; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                    startX: at - 11; startY: lines.curve < 0 ? 6 : 1
+                    PathQuad { relativeX: 22; relativeY: 0; relativeControlX: 11; relativeControlY: lines.curve }
+                }
+                Lid { at: -26 }
+                Lid { at: 26 }
+                ShapePath {
+                    // One closed line that opens into a mouth.
+                    strokeColor: "#2B130A"; strokeWidth: lines.thick; fillColor: lines.gap > 0.05 ? "#2B130A" : "transparent"
+                    capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                    startX: -lines.wide; startY: lines.high
+                    PathQuad { x: lines.wide; y: lines.high; controlX: 0; controlY: lines.high + lines.top_ }
+                    PathQuad { x: 0; y: lines.high + lines.low; controlX: lines.out; controlY: lines.high + lines.low }
+                    PathQuad { x: -lines.wide; y: lines.high; controlX: -lines.out; controlY: lines.high + lines.low }
+                }
+            }
+            Rectangle {
+                width: lines.wide * face.k; height: 0.4 * lines.drop * face.k; radius: height / 2; visible: lines.gap > 0.5
+                x: -width / 2; y: (lines.high + lines.low - 3) * face.k - height / 2; color: "#FF6A2B"; antialiasing: true
+            }
+        }
+    }
+    Repeater {
+        // Three thoughts, one after the other.
+        model: [[206, 30, 6], [226, 20, 8], [246, 9, 9]]
+        Rectangle {
+            id: thought
+            required property var modelData
+            required property int index
+            width: 2 * modelData[2] * root.u; height: width; radius: width / 2; color: "#FF6A2B"; antialiasing: true
+            x: modelData[0] * root.u - width / 2; y: modelData[1] * root.u - height / 2
+            scale: root.mode === "thinking" ? 1 : 0
+            Behavior on scale { enabled: Theme.motion; SequentialAnimation { PauseAnimation { duration: thought.index * 70 } Bounce {} } }
+            SequentialAnimation on opacity {
+                running: root.awake && root.mode === "thinking"; loops: Animation.Infinite
+                PauseAnimation { duration: thought.index * 160 }
+                NumberAnimation { to: 0.35; duration: 320 }
+                NumberAnimation { to: 1; duration: 320 }
+                PauseAnimation { duration: 480 - thought.index * 160 }
+            }
+        }
+    }
+}

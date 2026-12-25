@@ -286,3 +286,14 @@ def test_shortcuts_are_written_the_way_each_system_writes_them(monkeypatch):
     assert chords.pretty("Cmd+Shift+G") == "⇧⌘G" and chords.pretty("Ctrl+Cmd+Left") == "⌃⌘←"
     monkeypatch.setattr(chords.sys, "platform", "win32")
     assert chords.pretty("Ctrl+Alt+G") == "Ctrl+Alt+G"
+
+
+def test_every_piece_of_the_puff_draws():
+    from PySide6.QtCore import QSize
+    from dash_app.ui import puff
+    from dash_app.ui.icons import draw
+    pieces = [puff.layer(name) for name in puff.SHAPES] + [puff.mark(side) for side in (16, 32, 256)]
+    for picture in pieces:
+        image = draw(picture, QSize(64, 64))
+        filled = sum(image.pixelColor(x, y).alpha() > 200 for x in range(64) for y in range(64))
+        assert 100 < filled < 3900
