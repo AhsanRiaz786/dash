@@ -8,7 +8,7 @@ export const PROVIDERS = [
   { name: 'Groq', url: 'https://console.groq.com/keys', line: 'The fastest to answer.' },
   { name: 'Google Gemini', url: 'https://aistudio.google.com/apikey', line: 'Strong with pictures.' },
   { name: 'Ollama', url: 'https://ollama.com/download', line: 'Runs on your own computer.' },
-  { name: 'Any other', url: '', line: 'OpenAI, OpenRouter, LM Studio and other servers with the same chat format.' },
+  { name: 'Any other', url: '', line: 'OpenAI, OpenRouter, LM Studio and many others.' },
 ] as const
 
 export type NavItem = { href: string; title: string; line: string; icon: string }
@@ -29,7 +29,7 @@ export const NAV: { title: string; href: string; items?: NavItem[] }[] = [
     items: [
       { href: '/setup/', title: 'Set up Dash', line: 'From download to first answer.', icon: 'ListChecks' },
       { href: '/questions/', title: 'Questions', line: 'Search, or ask a person.', icon: 'CircleHelp' },
-      { href: '/whats-new/', title: "What's new", line: 'Every change, in plain words.', icon: 'Sparkle' },
+      { href: '/whats-new/', title: 'What’s new', line: 'Every change, in plain words.', icon: 'Sparkle' },
     ],
   },
 ]

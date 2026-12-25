@@ -3,7 +3,7 @@ import { PageTop } from '@/components/PageTop'
 import { Edition, News } from '@/components/pages/News'
 import { Close } from '@/components/sections/Close'
 
-export const metadata: Metadata = { title: "What's new", description: 'Dash is now an app you download and open. See what changed, and what is still missing.' }
+export const metadata: Metadata = { title: 'What’s new', description: 'Dash is now an app you download and open. See what changed, and what is still missing.' }
 
 export default function Page() {
   return (
