@@ -24,7 +24,7 @@ T.Popup {
         NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.ms(280); easing.type: Easing.OutBack; easing.overshoot: 1.2 }
     }
     exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(110) } }
-    T.Overlay.modal: Rectangle { color: "#8C06171A"; Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } } }
+    T.Overlay.modal: Rectangle { color: "#8C0D0A09"; Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } } }
     background: Lifted { radius: 20 }
     contentItem: Column {
         spacing: 8

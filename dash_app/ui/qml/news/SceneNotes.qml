@@ -4,7 +4,7 @@ import Dash
 // Drop a page in. It bends under the finger, then lies flat.
 Story {
     id: s
-    one: "#0C3336"; two: "#238577"; three: "#7CC4A4"
+    one: "#271318"; two: "#A63A4C"; three: "#FFB9A8"
     path: [[0.05, 480, 330], [0.18, 128, 190], [0.26, 128, 190], [0.50, 352, 186], [0.58, 352, 186], [0.76, 470, 300]]
     presses: [[0.20, 0.53]]
     lines: [[0, "Take your résumé"], [0.30, "Drop it into Dash"], [0.62, "Read on this computer"]]
@@ -27,12 +27,12 @@ Story {
             // The empty rim keeps the edge smooth while the sheet bends.
             anchors { fill: parent; margins: 8 }
             radius: 10; color: "#FFFFFF"
-            Rectangle { x: 16; y: 16; width: 30; height: 30; radius: 15; color: "#0B5C63" }
-            Rectangle { x: 56; y: 20; width: 56; height: 8; radius: 4; color: "#0E1B1F" }
-            Rectangle { x: 56; y: 34; width: 38; height: 6; radius: 3; color: "#9DB1B1" }
+            Rectangle { x: 16; y: 16; width: 30; height: 30; radius: 15; color: "#C43E08" }
+            Rectangle { x: 56; y: 20; width: 56; height: 8; radius: 4; color: "#1A1613" }
+            Rectangle { x: 56; y: 34; width: 38; height: 6; radius: 3; color: "#BDB3AD" }
             Column {
                 x: 16; y: 62; spacing: 9
-                Repeater { model: [98, 90, 96, 60, 98, 84, 92, 48]; Rectangle { required property int modelData; required property int index; width: modelData; height: 5; radius: 2.5; color: s.t > 0.60 + index * 0.014 ? "#FF9A5B" : "#C3D0CF"; Behavior on color { ColorAnimation { duration: Theme.ms(180) } } } }
+                Repeater { model: [98, 90, 96, 60, 98, 84, 92, 48]; Rectangle { required property int modelData; required property int index; width: modelData; height: 5; radius: 2.5; color: s.t > 0.60 + index * 0.014 ? "#FF6A2B" : "#D8D0CB"; Behavior on color { ColorAnimation { duration: Theme.ms(180) } } } }
             }
         }
     }

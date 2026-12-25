@@ -10,9 +10,9 @@ Item {
     property real t: 0
     property bool live: false
     readonly property real length: 6.4
-    property color one: "#0B2F35"
-    property color two: "#0E6E73"
-    property color three: "#3FA79C"
+    property color one: "#24140E"
+    property color two: "#C24A1B"
+    property color three: "#FFB58C"
     property color warm: "#FF8A45"
     property var path: []                // [[t, x, y], ...] where the finger goes
     property var presses: []             // [[down, up], ...]
@@ -76,9 +76,9 @@ Item {
         opacity: stage.opacity
         Behavior on width { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.42; mass: 0.7 } }
         Behavior on shown { enabled: Theme.motion; SequentialAnimation { NumberAnimation { target: label; property: "opacity"; to: 0; duration: 110 } PropertyAction {} NumberAnimation { target: label; property: "opacity"; to: 1; duration: 170 } } }
-        RectangularShadow { anchors.fill: parent; radius: 19; offset.y: 6; blur: 18; color: "#40061418" }
+        RectangularShadow { anchors.fill: parent; radius: 19; offset.y: 6; blur: 18; color: "#400D0A09" }
         Rectangle { anchors.fill: parent; radius: 19; color: "#FFFFFF" }
-        Txt { id: label; anchors.centerIn: parent; text: bubble.shown; kind: "strong"; color: "#0E1B1F"; wrapMode: Text.NoWrap }
+        Txt { id: label; anchors.centerIn: parent; text: bubble.shown; kind: "strong"; color: "#1A1613"; wrapMode: Text.NoWrap }
     }
     // The finger.
     Item {
@@ -88,7 +88,7 @@ Item {
         opacity: Math.min(root.ramp(0.03, 0.08), 1 - root.ramp(0.93, 0.97))
         scale: root.held ? 0.78 : 1
         Behavior on scale { NumberAnimation { duration: root.held ? 110 : 320; easing.type: root.held ? Easing.OutQuad : Easing.OutBack } }
-        RectangularShadow { anchors.fill: parent; radius: 15; offset.y: 4; blur: 14; color: "#66061418" }
+        RectangularShadow { anchors.fill: parent; radius: 15; offset.y: 4; blur: 14; color: "#660D0A09" }
         Rectangle { anchors.fill: parent; radius: 15; color: "#B8FFFFFF"; border { width: 3; color: root.held ? root.warm : "#FFFFFF" } Behavior on border.color { ColorAnimation { duration: 120 } } }
     }
 }

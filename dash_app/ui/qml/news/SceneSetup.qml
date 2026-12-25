@@ -4,22 +4,22 @@ import Dash
 // Paste a key, press the button, and it works.
 Story {
     id: s
-    one: "#0B3138"; two: "#0F7D80"; three: "#52B9AE"
+    one: "#2A1610"; two: "#C24A1B"; three: "#FFB58C"
     path: [[0.05, 470, 330], [0.20, 160, 176], [0.30, 160, 176], [0.46, 372, 176], [0.62, 372, 176], [0.80, 440, 300]]
     presses: [[0.22, 0.27], [0.49, 0.54]]
     lines: [[0, "Paste your key here"], [0.36, "Then press Test"], [0.60, "It works, and it's saved"]]
     heat: ease(0.5, 0.6) * (1 - ease(0.76, 0.92))
     readonly property int dots: Math.round(ramp(0.25, 0.37) * 16)
     Rectangle {
-        x: 50; y: 116; width: 420; height: 122; radius: 24; color: "#F7FBFA"
+        x: 50; y: 116; width: 420; height: 122; radius: 24; color: "#FDFBFA"
         Rectangle {
-            x: 20; y: 34; width: 262; height: 54; radius: 15; color: "#E6EEEC"
-            border { width: s.t > 0.22 && s.t < 0.52 ? 2.5 : 0; color: "#0B5C63" }
-            Row { x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 6; Repeater { model: 16; Rectangle { required property int index; width: 8; height: 8; radius: 4; color: "#0E1B1F"; scale: index < s.dots ? 1 : 0; Behavior on scale { NumberAnimation { duration: Theme.ms(140); easing.type: Easing.OutBack } } } } }
+            x: 20; y: 34; width: 262; height: 54; radius: 15; color: "#EFEAE7"
+            border { width: s.t > 0.22 && s.t < 0.52 ? 2.5 : 0; color: "#C43E08" }
+            Row { x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 6; Repeater { model: 16; Rectangle { required property int index; width: 8; height: 8; radius: 4; color: "#1A1613"; scale: index < s.dots ? 1 : 0; Behavior on scale { NumberAnimation { duration: Theme.ms(140); easing.type: Easing.OutBack } } } } }
         }
         Rectangle {
             x: 296; y: 34; width: 104; height: 54; radius: 15
-            color: s.pop(0.6) > 0.02 ? "#1B8A55" : "#0B5C63"
+            color: s.pop(0.6) > 0.02 ? "#1B8A55" : "#C43E08"
             Behavior on color { ColorAnimation { duration: Theme.ms(200) } }
             scale: s.t >= 0.49 && s.t < 0.54 ? 0.94 : 1 + 0.06 * s.swing(0.6)
             Behavior on scale { NumberAnimation { duration: 110 } }

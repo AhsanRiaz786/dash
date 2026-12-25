@@ -38,7 +38,7 @@ Column {
                 anchors.centerIn: parent
                 spacing: 9
                 Icon { name: toast.icon; size: 16; color: Theme.c.warm; anchors.verticalCenter: parent.verticalCenter }
-                Txt { text: toast.words; kind: "strong"; font.weight: Font.Medium; color: "#EAF2F0"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+                Txt { text: toast.words; kind: "strong"; font.weight: Font.Medium; color: "#F5F0EC"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }

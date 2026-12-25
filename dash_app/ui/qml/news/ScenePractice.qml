@@ -4,7 +4,7 @@ import Dash
 // Hold a conversation with yourself: record, stop, and see what worked.
 Story {
     id: s
-    one: "#10292F"; two: "#0F726C"; three: "#5AB5A0"
+    one: "#23150F"; two: "#B85518"; three: "#FFCB94"
     path: [[0.05, 40, 330], [0.18, 275, 253], [0.25, 275, 253], [0.32, 330, 290], [0.44, 330, 290], [0.51, 275, 253], [0.58, 275, 253], [0.72, 460, 310]]
     presses: [[0.20, 0.25], [0.52, 0.56]]
     lines: [[0, "Tap to answer out loud"], [0.27, "Say it your way"], [0.50, "Tap again to stop"], [0.62, "See what worked"]]
@@ -12,7 +12,7 @@ Story {
     readonly property bool on: t >= 0.24 && t < 0.55
     readonly property int count: Math.floor(Math.max(0, Math.min(1, (t - 0.24) / 0.31)) * 24)
     Rectangle {
-        x: 80; y: 86; width: 360; height: 104; radius: 26; color: "#F7FBFA"
+        x: 80; y: 86; width: 360; height: 104; radius: 26; color: "#FDFBFA"
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; y: 32; height: 40
             opacity: 1 - s.ease(0.56, 0.62)
@@ -27,7 +27,7 @@ Story {
                     Rectangle {
                         anchors.centerIn: parent
                         width: s.t < 0.24 ? 12.5 : 5; height: 5 + 44 * slot.voice; radius: s.t < 0.24 ? 0.5 : 2.5
-                        color: slot.far < 2.5 && slot.voice > 0.1 ? "#FF8A45" : "#0B5C63"
+                        color: slot.far < 2.5 && slot.voice > 0.1 ? "#FF8A45" : "#C43E08"
                         Behavior on height { NumberAnimation { duration: Theme.ms(90) } }
                         Behavior on width { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutBack } }
                     }
@@ -37,7 +37,7 @@ Story {
         Column {
             x: 26; anchors.verticalCenter: parent.verticalCenter; spacing: 13
             Repeater {
-                model: [["#1B8A55", 214], ["#FF9A5B", 176], ["#0B5C63", 240]]
+                model: [["#1B8A55", 214], ["#FF6A2B", 176], ["#C43E08", 240]]
                 Row {
                     id: line
                     required property var modelData
@@ -45,13 +45,13 @@ Story {
                     readonly property real here: s.pop(0.61 + index * 0.04)
                     spacing: 12; opacity: Math.min(1, here); scale: 0.7 + 0.3 * here; transformOrigin: Item.Left
                     Rectangle { width: 16; height: 16; radius: 8; color: line.modelData[0] }
-                    Rectangle { width: line.modelData[1] * s.ease(0.62 + line.index * 0.04, 0.72 + line.index * 0.04); height: 10; radius: 5; color: "#9DB1B1"; anchors.verticalCenter: parent.verticalCenter }
+                    Rectangle { width: line.modelData[1] * s.ease(0.62 + line.index * 0.04, 0.72 + line.index * 0.04); height: 10; radius: 5; color: "#BDB3AD"; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
     }
     Rectangle {
-        x: 260 - width / 2; y: 236 - height / 2; width: 68; height: 68; radius: 34; color: "#FF9A5B"
+        x: 260 - width / 2; y: 236 - height / 2; width: 68; height: 68; radius: 34; color: "#FF6A2B"
         scale: s.held ? 0.88 : 1 + 0.05 * s.swing(s.t < 0.5 ? 0.25 : 0.56)
         opacity: 1 - s.ease(0.6, 0.68)
         Behavior on scale { NumberAnimation { duration: 110 } }

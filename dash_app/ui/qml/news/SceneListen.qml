@@ -5,7 +5,7 @@ import Dash
 // Press once. The line hears a question and opens into an answer.
 Story {
     id: s
-    one: "#0A2A30"; two: "#17708C"; three: "#4DB3B8"
+    one: "#141826"; two: "#3D5F9F"; three: "#9CCBFF"
     path: [[0.05, 60, 330], [0.18, 274, 266], [0.34, 274, 266], [0.52, 430, 290]]
     presses: [[0.21, 0.26]]
     lines: [[0, "Press once to listen"], [0.29, "Someone asks a question"], [0.56, "Your answer opens"]]
@@ -17,7 +17,7 @@ Story {
         width: 200 + 170 * s.open; height: 62 + 112 * s.open
         x: (s.width - width) / 2; y: 104 - 14 * s.open
         radius: 31 - 5 * s.open
-        color: "#F7FBFA"
+        color: "#FDFBFA"
         Row {
             x: 28.5; y: 20; height: 22
             Repeater {
@@ -31,7 +31,7 @@ Story {
                     Rectangle {
                         anchors.centerIn: parent
                         width: s.t < 0.24 ? 11.5 : 5; height: 5 + 30 * slot.voice; radius: s.t < 0.24 ? 0.5 : 2.5
-                        color: slot.far < 1.5 && slot.voice > 0.1 ? "#FF8A45" : "#0B5C63"
+                        color: slot.far < 1.5 && slot.voice > 0.1 ? "#FF8A45" : "#C43E08"
                         Behavior on width { NumberAnimation { duration: Theme.ms(300); easing.type: Easing.OutBack } }
                     }
                 }
@@ -39,12 +39,12 @@ Story {
         }
         Column {
             x: 26; y: 62; spacing: 13; opacity: Math.min(1, s.open)
-            Repeater { model: [318, 296, 306, 190]; Rectangle { required property int modelData; required property int index; width: modelData * s.ease(0.57 + index * 0.035, 0.66 + index * 0.035); height: 10; radius: 5; color: index === 0 ? "#0E1B1F" : "#8FA5A6" } }
+            Repeater { model: [318, 296, 306, 190]; Rectangle { required property int modelData; required property int index; width: modelData * s.ease(0.57 + index * 0.035, 0.66 + index * 0.035); height: 10; radius: 5; color: index === 0 ? "#1A1613" : "#B3A9A3" } }
         }
     }
     Rectangle {
         x: 260 - width / 2; y: 250 - height / 2; width: 64; height: 64; radius: 32
-        color: "#FF9A5B"
+        color: "#FF6A2B"
         opacity: 1 - s.ease(0.46, 0.54)
         scale: s.held ? 0.88 : 1 + 0.05 * s.swing(0.26)
         Behavior on scale { NumberAnimation { duration: 110 } }

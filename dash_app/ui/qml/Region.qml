@@ -29,11 +29,11 @@ Window {
         Accessible.role: Accessible.Client
         Accessible.name: "Drag over the part of the screen to ask about. Escape cancels."
         Image { anchors.fill: parent; source: root.visible ? "image://shot/" + root.number : ""; cache: false }
-        Rectangle { color: "#73061316"; x: 0; y: 0; width: parent.width; height: root.drawn ? root.box.y : parent.height }
-        Rectangle { visible: root.drawn; color: "#73061316"; y: root.box.y + root.box.height; width: parent.width; height: parent.height - y }
-        Rectangle { visible: root.drawn; color: "#73061316"; y: root.box.y; width: root.box.x; height: root.box.height }
-        Rectangle { visible: root.drawn; color: "#73061316"; x: root.box.x + root.box.width; y: root.box.y; width: parent.width - x; height: root.box.height }
-        Rectangle { visible: root.drawn; x: root.box.x - 1; y: root.box.y - 1; width: root.box.width + 2; height: root.box.height + 2; color: "transparent"; border { width: 2; color: "#FF9A5B" } radius: 3 }
+        Rectangle { color: "#730D0A09"; x: 0; y: 0; width: parent.width; height: root.drawn ? root.box.y : parent.height }
+        Rectangle { visible: root.drawn; color: "#730D0A09"; y: root.box.y + root.box.height; width: parent.width; height: parent.height - y }
+        Rectangle { visible: root.drawn; color: "#730D0A09"; y: root.box.y; width: root.box.x; height: root.box.height }
+        Rectangle { visible: root.drawn; color: "#730D0A09"; x: root.box.x + root.box.width; y: root.box.y; width: parent.width - x; height: root.box.height }
+        Rectangle { visible: root.drawn; x: root.box.x - 1; y: root.box.y - 1; width: root.box.width + 2; height: root.box.height + 2; color: "transparent"; border { width: 2; color: "#FF6A2B" } radius: 3 }
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -52,8 +52,8 @@ Window {
                 anchors.centerIn: parent
                 spacing: 10
                 Icon { name: "crop"; size: 17; color: Theme.c.warm; anchors.verticalCenter: parent.verticalCenter }
-                Txt { text: "Drag over what you want to ask about"; kind: "strong"; color: "#EAF2F0"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
-                Txt { text: "Esc to cancel"; kind: "small"; color: "#8BA1A2"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+                Txt { text: "Drag over what you want to ask about"; kind: "strong"; color: "#F5F0EC"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+                Txt { text: "Esc to cancel"; kind: "small"; color: "#9C9089"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }

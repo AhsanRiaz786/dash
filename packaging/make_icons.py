@@ -14,7 +14,7 @@ from PySide6.QtGui import QGuiApplication, QImage, QPainter
 
 from dash_app.ui.icons import logo
 
-INK, BAR, PLATE = "#EFF3F2", "#FF9A5B", "#0B2226"
+INK, BAR, PLATE = "#F5F2F0", "#FF6A2B", "#17120F"
 
 
 def png(side: int, inset: float = 0.0) -> bytes:

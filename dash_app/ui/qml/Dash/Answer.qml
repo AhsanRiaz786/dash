@@ -34,9 +34,9 @@ Column {
                 width: parent.width
                 height: code.implicitHeight + 50
                 radius: 11
-                color: root.pal.dark ? "#081618" : "#0B2226"
-                border { width: 1; color: root.pal.dark ? root.pal.line : "#0B2226" }
-                Txt { x: 14; y: 10; text: piece.part.language || "code"; kind: "mono"; font.pixelSize: 12; color: "#8BA1A2" }
+                color: root.pal.dark ? "#0E0B0A" : "#17120F"
+                border { width: 1; color: root.pal.dark ? root.pal.line : "#17120F" }
+                Txt { x: 14; y: 10; text: piece.part.language || "code"; kind: "mono"; font.pixelSize: 12; color: "#9C9089" }
                 CopyPush { anchors { right: parent.right; top: parent.top; margins: 4 } value: piece.part.code ? piece.part.text : ""; pal: Theme.night }
                 Flickable {
                     anchors { fill: parent; leftMargin: 14; rightMargin: 14; topMargin: 36; bottomMargin: 12 }
@@ -47,7 +47,7 @@ Column {
                         id: code
                         text: piece.part.code ? piece.part.text : ""
                         textFormat: Text.PlainText
-                        color: "#DDEBE8"
+                        color: "#EFE8E3"
                         lineHeight: 1.4
                         font { family: Theme.mono; pixelSize: root.size - 1 }
                     }

@@ -21,7 +21,7 @@ Scroll {
             Column {
                 id: sample
                 x: 20; y: 18; width: parent.width - 40; spacing: 5
-                Txt { text: "What is a hash table?"; kind: "small"; color: "#8BA1A2" }
+                Txt { text: "What is a hash table?"; kind: "small"; color: "#9C9089" }
                 Answer {
                     width: parent.width; pal: Theme.night
                     readonly property var examples: ({

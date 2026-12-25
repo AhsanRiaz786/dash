@@ -6,7 +6,7 @@ Rectangle {
     property var pal: Theme.c
     implicitHeight: 9
     radius: 4.5
-    color: pal.dark ? "#24454C" : pal.sunk
+    color: pal.dark ? "#3A312C" : pal.sunk
     SequentialAnimation on opacity {
         running: root.visible && Theme.motion
         loops: Animation.Infinite

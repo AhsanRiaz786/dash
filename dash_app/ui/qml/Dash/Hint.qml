@@ -22,6 +22,6 @@ T.ToolTip {
         NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: Theme.ms(180); easing.type: Easing.OutBack }
     }
     exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(90) } }
-    contentItem: Txt { text: root.text; kind: "label"; color: "#EFF3F2"; wrapMode: Text.NoWrap }
-    background: Rectangle { radius: 8; color: root.pal.dark ? "#2A474D" : "#0B2226" }
+    contentItem: Txt { text: root.text; kind: "label"; color: "#F5F2F0"; wrapMode: Text.NoWrap }
+    background: Rectangle { radius: 8; color: root.pal.dark ? "#3A312C" : "#17120F" }
 }

@@ -138,8 +138,8 @@ class Shell(QObject):
 
     def _tray(self) -> None:
         self._images = {
-            "off": QIcon(QPixmap.fromImage(icons.logo(64, "#EFF3F2", "#EFF3F2", "#0B2226"))),
-            "on": QIcon(QPixmap.fromImage(icons.logo(64, "#EFF3F2", "#FF9A5B", "#0B2226")))}
+            "off": QIcon(QPixmap.fromImage(icons.logo(64, "#F5F2F0", "#F5F2F0", "#17120F"))),
+            "on": QIcon(QPixmap.fromImage(icons.logo(64, "#F5F2F0", "#FF6A2B", "#17120F")))}
         self.app.setWindowIcon(self._images["on"])
         self.tray = QSystemTrayIcon(self._images["off"], self)
         menu = self._menu = QMenu()
