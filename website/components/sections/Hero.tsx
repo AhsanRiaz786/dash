@@ -47,10 +47,10 @@ export function Hero() {
           <Main />
           <Button href="#try" size="large" icon={Play}>Ask it something</Button>
         </div>
-        <ul className="appear mt-5 flex flex-wrap justify-center gap-x-7 gap-y-1.5 text-[0.92rem] text-soft" style={at(8)}>
+        <ul className="appear mt-5 flex flex-col gap-x-7 gap-y-1.5 text-left text-[0.92rem] text-soft sm:flex-row sm:flex-wrap sm:justify-center" style={at(8)}>
           {PROOF.map(([Icon, text]) => <li key={text} className="flex items-center gap-2"><Icon size={16} className="shrink-0 text-brand" />{text}</li>)}
-          <li className="flex items-center gap-2"><Handshake size={16} className="shrink-0 text-brand" />In a real interview? Only if they agree.</li>
         </ul>
+        <p className="appear mt-3.5 inline-flex items-center gap-2 rounded-xl border border-warm/40 bg-tint px-3.5 py-1.5 text-[0.92rem] text-warm-ink" style={at(9)}><Handshake size={16} className="shrink-0" />In a real interview? Only if they agree.</p>
       </div>
 
       <div ref={stage} className="appear mx-auto mt-7 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
