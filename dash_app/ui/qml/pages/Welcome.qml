@@ -34,10 +34,10 @@ Item {
         color: Theme.c.stage
         Item {
             // The sun stands in the corner.
-            anchors.fill: parent; clip: true; visible: Theme.c.bold
+            anchors.fill: parent; clip: true; visible: Theme.c.bold || guide.visible && !root.slim
             Rectangle {
-                width: root.width * 0.618; height: width; radius: width / 2; color: Theme.c.moon
-                x: -width / 2; y: aside.height - height / 2 
+                width: Theme.c.bold ? root.width * 0.618 : 330; height: width; radius: width / 2; color: Theme.c.bold ? Theme.c.moon : Qt.tint(Theme.c.stage, Qt.alpha(Theme.c.warm, 0.13))
+                x: Theme.c.bold ? -width / 2 : (aside.width - width) / 2; y: Theme.c.bold ? aside.height - height / 2 : guide.y + guide.height * 0.62
             }
         }
         Row { x: 26; y: 26; spacing: Theme.c.bold ? 14 : 10; Mark { size: 40; seat: Theme.c.bold } Txt { text: "Dash"; kind: "title"; font.pixelSize: 24; color: Theme.c.stageInk; anchors.verticalCenter: parent.verticalCenter } }
@@ -182,13 +182,13 @@ Item {
         Scroll {
             id: choose
             side: 40; lead: root.short_ ? 28 : 46; most: 600; spacing: root.short_ ? 11 : 16
-            Head { title: "Who should answer?"; note: "Pick whose AI writes your answers. It runs on your own account with them." }
+            Head { title: "Who should answer?"; note: "Pick whose AI writes your answers. It gets your question and fitting notes, never sound." }
             Item { width: 1; height: 2 }
             Cards {
                 id: four
                 width: parent.width; columns: 2
                 Repeater {
-                    model: [["groq", "Groq", "The fastest. Free to start.", "Recommended"], ["gemini", "Google Gemini", "Free with a Google account."], ["ollama", "Ollama", "AI on your own computer. Free."], ["other", "Another provider", "If you already have one."]]
+                    model: [["groq", "Groq", "Fast and free. No bank card.", "Recommended"], ["gemini", "Google Gemini", "Free with a Google account."], ["ollama", "Ollama", "AI on your own computer. Free."], ["other", "Another provider", "If you already have one."]]
                     ChoiceCard { required property var modelData; width: four.share; height: four.tallest; maker: modelData[0] === "other" ? "" : modelData[0]; icon: "plug"; title: modelData[1]; note: modelData[2]; tag: modelData[3] ?? ""; chosen: Prefs.v.provider === modelData[0]; onPicked: Prefs.set("provider", modelData[0]) }
                 }
             }
