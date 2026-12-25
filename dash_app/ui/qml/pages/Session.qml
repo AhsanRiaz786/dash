@@ -5,10 +5,10 @@ Scroll {
     id: page
     readonly property var turn: Live.turn
     readonly property var headline: ({ off: Models.ready ? "Ready when you are" : Models.busy ? "Almost ready" : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
-    readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : (Live.source ? "Sound from " + Live.source : "Loading the speech files")
+    readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? "Loading the speech files" : "Waiting for a question. The answer opens at the edge of your screen. In an interview, only if they agree."
         : Models.busy && !Models.ready ? "Listening starts when the download ends: " + Models.detail + ". You can type a question now."
         : !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
-        : Prefs.v.audio_source === "system" ? "Dash hears what this computer plays. Use it where help is allowed." : "Dash will listen to your microphone. Use it where help is allowed.")
+        : Prefs.v.audio_source === "system" ? "Dash hears what this computer plays. In an interview, only if they agree." : "Dash will listen to your microphone. In an interview, only if they agree.")
     readonly property bool hushed: Window.window?.answers.dismissed ?? false
     readonly property bool small: height < 640
     readonly property bool taken: Desk.failed.includes("listen")
@@ -30,7 +30,7 @@ Scroll {
             color: Theme.c.hero
             border { width: 1; color: Theme.c.heroLine }
             clip: true
-            TopLight { light: "#3D342F"; corner: 20 }
+            TopLight { light: Theme.deep.topLight; corner: 20 }
             property real shift: page.talking ? 1 : 0      // 0 is the large stage, 1 the slim bar
             Behavior on shift { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
             VoiceRing {
@@ -162,7 +162,7 @@ Scroll {
                 property real tallest: 0     // all three as tall as the wordiest
                 width: parent.width; spacing: 12
                 Repeater {
-                    model: [["mouse-pointer-2", "Selected text", "Select a question or an error first.", "text"], ["crop", "Part of the screen", "Draw a box around anything.", "region"], ["panel-top", "The answer window", "Show or hide your answers.", "hide"]]
+                    model: [["mouse-pointer-2", "Selected text", "Ask about words you select.", "text"], ["crop", "Part of the screen", "Draw a box around a question.", "region"], ["panel-top", "The answer window", "Show or hide your answers.", "hide"]]
                     Panel {
                         id: way
                         required property var modelData
