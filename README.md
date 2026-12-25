@@ -74,7 +74,8 @@ buttons start working. A film for the first page goes in `website/public/media` 
 
 ```bash
 python -m pytest
-python tools/mock_provider.py    # a stand-in provider, no real key needed
+python tools/demo.py             # Dash with sample data, no real key needed
+python tools/mock_provider.py    # only the stand-in provider
 ```
 
 `classifier/` holds the training code for the question check and `eval/` measures search.
