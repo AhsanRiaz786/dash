@@ -28,7 +28,8 @@ export function PointerLight() {
 
 export const THEME = `try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}`
 
-export function ThemeButton() {
+/** `bare` leaves out the hint, where a word already stands beside it. */
+export function ThemeButton({ bare }: { bare?: boolean }) {
   const [dark, setDark] = useState(false)
   useEffect(() => setDark(document.documentElement.dataset.theme === 'dark'), [])
   const turn = () => {
@@ -38,5 +39,6 @@ export function ThemeButton() {
     setDark(next === 'dark')
   }
   const label = dark ? 'Use light colours' : 'Use dark colours'
-  return <Tip text={label}><IconButton key={String(dark)} icon={dark ? Sun : Moon} label={label} onClick={turn} className="[&>svg]:appear" /></Tip>
+  const button = <IconButton icon={dark ? Sun : Moon} label={label} onClick={turn} className="[&>svg]:appear" />
+  return bare ? button : <Tip text={label}>{button}</Tip>
 }

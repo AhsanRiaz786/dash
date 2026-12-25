@@ -52,8 +52,13 @@ export function Nav() {
   const path = usePathname(), dark = useOverDark(path), [menu, setMenu] = useState(''), drop = useRef<HTMLDivElement>(null), held = useRef(''), wide = useMedia('(min-width: 768px)')
   // The panel opens under its own button, and slides over when the pointer moves to the other one.
   const turn = (to: string) => {
-    const button = document.getElementById(`menu-${to}`), box = drop.current
-    if (button && box) { box.style.transition = menu ? 'transform .36s var(--ease-settle)' : 'none'; box.style.transform = `translateX(${button.offsetLeft}px)` }
+    const box = drop.current, bar = box?.parentElement, button = bar?.querySelector<HTMLElement>(`[data-menu="${to}"]`)
+    if (box && bar && button) {
+      // Never past the right edge of the window.
+      const size = NAV.find(one => one.title === to)!.items!.length > 3 ? 638 : 338, room = document.documentElement.clientWidth - 12 - bar.getBoundingClientRect().left - size
+      box.style.transition = menu ? 'transform .36s var(--ease-settle)' : 'none'
+      box.style.transform = `translateX(${Math.min(button.offsetLeft, room)}px)`
+    }
     if (!to) held.current = ''
     setMenu(to)
   }
@@ -88,7 +93,7 @@ export function Nav() {
               if (!items) return <N.Item key={title}><N.Link asChild active={here}><Link href={href} className={`${look} hover:bg-ink/[0.06]`}>{title}</Link></N.Link></N.Item>
               return (
                 <N.Item key={title} value={title}>
-                  <N.Trigger id={`menu-${title}`} onClick={event => press(event, title)} className={`group ${look}`}>{title}<ChevronDown size={15} className="transition-transform duration-300 ease-spring group-data-[state=open]:rotate-180" /></N.Trigger>
+                  <N.Trigger data-menu={title} onClick={event => press(event, title)} className={`group ${look}`}>{title}<ChevronDown size={15} className="transition-transform duration-300 ease-spring group-data-[state=open]:rotate-180" /></N.Trigger>
                   <N.Content className="nav-content absolute left-0 top-0 w-max p-2">
                     <div className={`isolate grid gap-0.5 ${items.length > 3 ? 'w-[620px] grid-cols-2' : 'w-[320px]'}`} onPointerLeave={() => setRow('')}>
                       {items.map(item => <Row key={item.href} item={item} on={row === item.href} onEnter={() => setRow(item.href)} />)}
@@ -115,7 +120,7 @@ export function Nav() {
             <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={path === href ? 'page' : undefined} className="appear flex items-center justify-between border-b border-line py-4 font-display text-[1.7rem] font-[600] tracking-[-0.03em] active:text-brand aria-[current]:text-brand" style={{ '--i': i + 1 } as React.CSSProperties}>{title}<ChevronRight size={22} className="text-faint" /></Link>
           ))}
           <div className="mt-auto grid gap-3 pt-10">
-            <div className="flex items-center justify-between text-soft"><span>Colours</span><ThemeButton /></div>
+            <div className="flex items-center justify-between text-soft"><span>Colours</span><ThemeButton bare /></div>
             <Button href={goal} kind="main" size="large" icon={OUT ? Download : MessagesSquare} onClick={() => { setOpen(false); begin() }}>{OUT ? 'Get Dash' : 'Practise now'}</Button>
             {OUT ? <Button href={REPO} size="large">See the source</Button> : <NotOut className="justify-self-center" />}
           </div>

@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { ArrowUp, Check, ChevronRight, Copy, ExternalLink, Square, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { say } from './Over'
 
 export type Kind = 'main' | 'plain' | 'ghost' | 'dark'
 const KINDS: Record<Kind, string> = {
@@ -38,7 +39,7 @@ export function Button({ kind = 'plain', size = 'normal', icon: Icon, next, busy
 export function IconButton({ icon: Icon, label, on, size = 40, className = '', ...rest }: { icon: LucideIcon; label: string; on?: boolean; size?: number } & Omit<ComponentProps<'button'>, 'children'>) {
   return (
     <button type="button" aria-label={label} aria-pressed={on} style={{ width: size, height: size }}
-      className={`group/b grid shrink-0 place-items-center rounded-[12px] transition-[transform,background-color,color] duration-200 hover:bg-ink/[0.07] active:scale-90 active:duration-75 disabled:pointer-events-none disabled:opacity-40 ${on ? 'text-brand' : 'text-soft hover:text-ink'} ${className}`} {...rest}>
+      className={`group/b grid shrink-0 place-items-center rounded-[12px] transition-[transform,background-color,color] duration-200 hover:bg-ink/[0.07] active:scale-90 active:duration-75 disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 ${on ? 'text-brand' : 'text-soft hover:text-ink'} ${className}`} {...rest}>
       <Icon size={Math.round(size * 0.44)} strokeWidth={2} fill={on ? 'currentColor' : 'none'} className="transition-transform duration-300 ease-spring group-hover/b:scale-110" />
     </button>
   )
@@ -57,11 +58,11 @@ export function CopyButton({ text, label = 'Copy', size = 'small', kind = 'plain
   const timer = useRef(0)
   useEffect(() => () => clearTimeout(timer.current), [])
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); setState('done') } catch { setState('failed') }
+    try { await navigator.clipboard.writeText(text); setState('done') } catch { setState('failed'); say('Your browser did not allow it. Select the text and copy it yourself.', 'bad') }
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setState(''), 1800)
   }
-  return <Button size={size} kind={kind} icon={state === 'done' ? Check : Copy} onClick={copy}><span aria-live="polite">{state === 'done' ? 'Copied' : state === 'failed' ? 'Press Ctrl C' : label}</span></Button>
+  return <Button size={size} kind={kind} icon={state === 'done' ? Check : Copy} onClick={copy}><span aria-live="polite">{state === 'done' ? 'Copied' : state === 'failed' ? 'Not copied' : label}</span></Button>
 }
 
 export function SendButton({ working, disabled, onClick, onStop }: { working?: boolean; disabled?: boolean; onClick?: () => void; onStop?: () => void }) {

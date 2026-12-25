@@ -19,6 +19,12 @@ export function Afterwards() {
   const [stars, setStars] = useState(() => new Set(DAY.filter(e => e.star).map(e => e.id)))
   const found = DAY.filter(e => (kind === 'all' || e.source === kind) && (!only || stars.has(e.id)) && `${e.ask} ${e.answer}`.toLowerCase().includes(words.trim().toLowerCase()))
   const star = (id: number) => setStars(now => { const next = new Set(now); if (!next.delete(id)) next.add(id); return next })
+  // In the starred view the row goes away with its star, so the keyboard moves to the next one.
+  const unstar = (button: HTMLElement, id: number) => {
+    const row = button.closest('li')!, near = row.nextElementSibling ?? row.previousElementSibling ?? panel.current!
+    if (only) near.querySelector<HTMLElement>('button[aria-pressed]')?.focus({ preventScroll: true })
+    star(id)
+  }
   const save = () => {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([csv(found)], { type: 'text/csv' }))
@@ -53,7 +59,7 @@ export function Afterwards() {
                       <span className="tnum hidden text-[0.86rem] text-faint sm:block">{time}</span>
                       <ChevronDown size={17} className={`shrink-0 text-faint transition-transform duration-300 ease-spring group-hover:text-ink ${on ? 'rotate-180' : ''}`} />
                     </button>
-                    <IconButton icon={Star} label={stars.has(id) ? 'Remove star' : 'Star'} size={38} on={stars.has(id)} onClick={() => star(id)} />
+                    <IconButton icon={Star} label={stars.has(id) ? 'Remove star' : 'Star'} size={38} on={stars.has(id)} onClick={event => stars.has(id) ? unstar(event.currentTarget, id) : star(id)} />
                   </div>
                   <div id={`past-${id}`} data-fold className="grid transition-[grid-template-rows,opacity] duration-300 ease-settle" style={{ gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0 }} inert={!on}><div className="overflow-hidden"><div className="pb-4 pl-12 pr-10 text-[0.95rem] text-soft"><Rich text={answer} /></div></div></div>
                 </motion.li>

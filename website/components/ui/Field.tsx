@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, Search, X, type LucideIcon } from 'lucide-rea
 import { useId, useRef, type ComponentProps, type ReactNode, type Ref } from 'react'
 
 export const BOX = 'rounded-[13px] border bg-raised shadow-[inset_0_1px_2px_rgb(26_22_19/0.04)] transition-[border-color,box-shadow] duration-200'
-export const edge = (error?: string, good?: string) => (error ? 'border-bad' : good ? 'border-good' : 'border-line hover:border-faint/50 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/12')
+export const edge = (error?: string, good?: string) => (error ? 'border-bad focus-within:ring-4 focus-within:ring-bad/15' : good ? 'border-good focus-within:ring-4 focus-within:ring-good/15' : 'border-line hover:border-faint/50 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/12')
 
 function Frame({ id, label, note, error, good, children }: { id: string; label?: string; note?: string; error?: string; good?: string; children: ReactNode }) {
   const said = error || good || note

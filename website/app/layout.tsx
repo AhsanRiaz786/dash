@@ -31,7 +31,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <noscript><style>{PLAIN}</style></noscript>
       </head>
       <body>
-        <noscript><p className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-[14px] border border-line bg-panel px-5 py-3 text-center text-[0.95rem] text-ink">All the text is here. The parts you can try need JavaScript.</p></noscript>
+        <noscript><p className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-[14px] border border-line bg-panel px-5 py-3 text-center text-[0.95rem] text-ink">Most of the text is here. The parts you can press or try need JavaScript.</p></noscript>
         <Nav />
         <main id="main" tabIndex={-1} className="outline-none">{children}</main>
         <Footer />

@@ -36,7 +36,7 @@ export function FileDrop({ kinds, limit = 25, files, onFiles }: { kinds: string[
               <li key={file.name} className="appear flex items-center gap-3 rounded-[14px] border border-line bg-panel py-2 pl-3.5 pr-2">
                 <Icon size={19} className={`shrink-0 ${file.state === 'ready' ? 'text-good' : file.state === 'refused' ? 'text-bad' : 'text-faint'}`} />
                 <span className="min-w-0 flex-1"><span className="block truncate text-[0.95rem] font-[550]">{file.name}</span><span className={`block text-[0.84rem] ${file.state === 'refused' ? 'text-bad' : file.state === 'reading' ? 'shimmer' : 'text-soft'}`}>{file.why ?? (file.state === 'reading' ? 'Reading it' : `${size(file.size)}, ready`)}</span></span>
-                <IconButton icon={Trash2} label={`Remove ${file.name}`} size={36} onClick={() => onFiles(now => now.filter(old => old.name !== file.name))} />
+                <IconButton icon={Trash2} label={`Remove ${file.name}`} size={36} onClick={() => { input.current?.focus({ preventScroll: true }); onFiles(now => now.filter(old => old.name !== file.name)) }} />
               </li>
             )
           })}

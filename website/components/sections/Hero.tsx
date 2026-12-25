@@ -74,7 +74,7 @@ export function Hero() {
           </div>
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 px-5 py-4 text-[0.86rem] text-faint sm:px-12">
             <span>A prepared example. Dash writes its own answers.</span>
-            <Button size="small" kind="ghost" icon={RotateCcw} disabled={turn.phase !== 'done'} onClick={() => turn.play()}>Play again</Button>
+            <Button size="small" kind="ghost" icon={RotateCcw} aria-disabled={turn.phase !== 'done'} onClick={() => { if (turn.phase === 'done') turn.play() }}>Play again</Button>
           </div>
         </div>
       </div>
