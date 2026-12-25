@@ -20,7 +20,7 @@ Column {
             radius: 18; color: root.pal.tint
             // The corner nearest the person is tighter, so it reads as something said.
             Rectangle { anchors { right: parent.right; bottom: parent.bottom } width: 18; height: 18; radius: 6; color: parent.color }
-            Icon { id: mark; x: 16; y: 14; name: ({ voice: "audio-lines", text: "mouse-pointer-2", screen: "scan", typed: "pencil" })[root.turn?.source] ?? "audio-lines"; size: 16; color: root.pal.brand }
+            Icon { id: mark; x: 16; y: 14; name: ({ voice: "audio-lines", text: "mouse-pointer-2", screen: "scan", typed: "message-circle" })[root.turn?.source] ?? "audio-lines"; size: 16; color: root.pal.brand }
             Txt { id: ask; anchors { left: mark.right; leftMargin: 11; right: parent.right; rightMargin: 18 } y: 12; pal: root.pal; text: root.turn?.question ?? ""; font.weight: Font.Medium; maximumLineCount: 6; elide: Text.ElideRight }
             Connections { target: root; function onTurnChanged() { if (Theme.motion && root.status === "thinking") arrive.restart() } }
             ParallelAnimation {
@@ -43,7 +43,14 @@ Column {
             }
         }
         Answer { width: parent.width; pieces: root.pieces; pal: root.pal; size: 15 }
-        Notice { width: parent.width; problem: root.status === "failed" ? root.turn.problem : null; action: root.turn?.source === "screen" ? "" : "Ask again"; onActed: Live.again(); other: ["bad_key", "no_key"].includes(problem?.kind) ? "Check the key" : problem?.kind === "offline" ? "" : "Switch provider"; onOtherActed: Desk.wanted("settings.accounts") }
+        Notice { width: parent.width; problem: root.status === "failed" ? root.turn.problem : null; 
+            readonly property bool locked: ["bad_key", "no_key", "no_model"].includes(problem?.kind)     // asking again cannot help
+            readonly property bool welcome: Window.window?.welcome ?? false
+            action: locked ? (welcome ? "Go back" : problem.kind === "no_key" ? "Add a key" : problem.kind === "no_model" ? "Choose a model" : "Check the key") : root.turn?.source === "screen" ? "" : "Ask again"
+            onActed: if (locked) Desk.wanted("settings.accounts"); else Live.again()
+            other: locked || problem?.kind === "offline" ? "" : welcome ? "Choose someone else" : "Switch provider"
+            onOtherActed: Desk.wanted("settings.accounts")
+        }
         Row {
             visible: root.tools && root.status === "done"
             x: -8; spacing: 2

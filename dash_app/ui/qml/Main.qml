@@ -14,6 +14,8 @@ Window {
     property real lastPress: 0
 
     function open(name) {
+        // During the welcome there is one place to choose who answers.
+        if (welcome) { if (name === "settings.accounts") hello.item?.go(1); return }
         if (name === "settings" || !name.includes(".")) page = name
         else { section = name.split(".")[1]; page = name.split(".")[0] }
     }
@@ -36,7 +38,7 @@ Window {
     onClosing: close => {
         if (quitting) return
         // Closing the welcome means "not now", so nothing keeps running behind it.
-        if (Prefs.v.app_keep_running && !welcome) Desk.notice("Dash keeps running " + Desk.tray_place + ".", "power")
+        if (Prefs.v.app_keep_running && !welcome) overlay.tell("Still open " + Desk.tray_place + ". " + (Live.on ? "Still listening." : "Not listening."), "power")
         else Qt.callLater(Qt.quit)
     }
 
@@ -49,7 +51,7 @@ Window {
         }
     }
 
-    Loader { anchors.fill: parent; active: root.welcome; source: "pages/Welcome.qml" }
+    Loader { id: hello; anchors.fill: parent; active: root.welcome; source: "pages/Welcome.qml" }
     Item {
         id: shell
         anchors.fill: parent
@@ -62,18 +64,11 @@ Window {
             page: root.page
             onPicked: id => root.page = id
         }
-        Loader {
+        Swap {
             id: view
             anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
             active: !root.welcome
-            source: "pages/" + ({ session: "Session", practice: "Practice", history: "History", documents: "Documents", settings: "Settings" })[root.page] + ".qml"
-            transform: Translate { id: shift }
-            onSourceChanged: if (Theme.motion) arrive.restart()
-            ParallelAnimation {
-                id: arrive
-                NumberAnimation { target: view; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic }
-                NumberAnimation { target: shift; property: "y"; from: 12; to: 0; duration: 360; easing.type: Easing.OutCubic }
-            }
+            source: Qt.resolvedUrl("pages/" + ({ session: "Session", practice: "Practice", history: "History", documents: "Documents", settings: "Settings" })[root.page] + ".qml")
         }
         Loader {
             // Release cards, only for people who used an earlier version.

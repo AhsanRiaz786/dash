@@ -3,6 +3,8 @@ import QtQuick
 
 // Names that more than one screen uses.
 QtObject {
+    readonly property string fresh: Prefs.v.history_save ? "New topic. Your earlier answers are in History." : "New topic. Ask anything."
+    readonly property var makers: ({ groq: "Groq", gemini: "Google", ollama: "Ollama", other: "the provider you added" })
     readonly property var shortcuts: [
         ["listen", "Start or stop listening"], ["text", "Ask about the selected text"], ["region", "Ask about part of the screen"],
         ["screen", "Ask about the whole screen"], ["back", "Earlier answer"], ["forward", "Later answer"], ["pin", "Keep answers open"],

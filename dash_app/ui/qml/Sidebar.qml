@@ -12,6 +12,8 @@ Rectangle {
         { id: "settings", label: "Settings", icon: "settings" }]
     readonly property int at: places.findIndex(p => p.id === page)
     property int over: -1
+    readonly property string sign: Live.on ? "square" : Models.ready ? "play" : "download"
+    function press() { if (Live.on || Models.ready) Live.toggle(); else { Models.start(); picked("session") } }
     color: Theme.c.panel
     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.line }
 
@@ -87,10 +89,11 @@ Rectangle {
         }
     }
     Column {
-        // The Live page has its own large button.
+        // The Live page has its own large button, and Practice records by itself.
+        readonly property bool away: root.page === "session" || root.page === "practice" && !Live.on
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
         spacing: 12
-        opacity: root.page === "session" ? 0 : 1
+        opacity: away ? 0 : 1
         enabled: opacity > 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
@@ -98,12 +101,11 @@ Rectangle {
         Push {
             visible: !root.narrow
             width: parent.width
-            text: Live.on ? "Stop listening" : "Start listening"
-            icon: Live.on ? "square" : "play"
-            kind: Live.on ? "plain" : "warm"
-            busy: Live.state === "starting"
-            onClicked: Live.toggle()
+            text: Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Getting speech files" : "Get speech files"
+            icon: root.sign
+            busy: Live.state === "starting" || Models.busy && !Models.ready
+            onClicked: root.press()
         }
-        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: Live.on ? "square" : "play"; hint: Live.on ? "Stop listening" : "Start listening"; on: Live.on; onClicked: Live.toggle() }
+        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: Live.on ? "Stop listening" : Models.ready ? "Start listening" : "Get speech files"; on: Live.on; onClicked: root.press() }
     }
 }

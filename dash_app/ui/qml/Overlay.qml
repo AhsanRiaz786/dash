@@ -31,11 +31,11 @@ Window {
 
     function tell(text, icon) { message = text; messageIcon = icon; quiet.restart() }
     function shortcut(name) {
-        if (name === "hide") { if (wanted) dismissed = true; else { dismissed = false; if (Live.count) reveal(); else if (!Live.on) tell("Nothing to show yet. Start listening first.", "info") } }
+        if (name === "hide") { if (wanted) dismissed = true; else { dismissed = false; if (Live.count) reveal(); else if (!Live.on) tell("No answer to show. Ask a question first.", "info") } }
         else if (name === "help") { help = !help; dismissed = false; open = help || open; if (help) fade.stop(); else hold() }
         else if (name === "pin") { Prefs.set("overlay.pinned", !pinned); tell(pinned ? "Answers now stay until you close them." : "Answers now close by themselves.", pinned ? "pin" : "pin-off") }
         else if (["back", "forward", "recall"].includes(name) && Live.count) reveal()
-        else if (name === "clear") { open = false; tell("New topic. Earlier answers no longer count.", "check") }
+        else if (name === "clear") { open = false; tell(Words.fresh, "check") }
         else if (name === "listen" && Live.on) dismissed = false
     }
     function reveal() { help = false; dismissed = false; open = true; hold() }
@@ -131,7 +131,7 @@ Window {
             id: pill
             x: 15; height: 44
             spacing: 11
-            readonly property string words: root.message || (Live.waiting ? "Press Ask to answer" : Live.heard) || ({ starting: "Getting ready", hearing: "Hearing you" })[Live.state] || "Listening"
+            readonly property string words: root.message || (Live.waiting ? "Press Ask to answer" : Live.heard) || ({ starting: "Getting ready", hearing: "Hearing a voice" })[Live.state] || "Listening"
             opacity: root.spread ? 0 : 1
             // Nothing to say while a card is opening by itself.
             visible: opacity > 0 && (Live.on || root.message !== "" || !root.wanted)
@@ -153,7 +153,7 @@ Window {
         Item {
             id: card
             anchors.fill: parent
-            implicitHeight: head.height + (root.help ? keys.implicitHeight + 28 : newer.height + asked.height + words.contentHeight + 32)
+            implicitHeight: head.height + (root.help ? keys.implicitHeight + 28 : newer.height + asked.height + words.contentHeight + 15)
             opacity: root.spread ? 1 : 0
             visible: opacity > 0
             clip: true
@@ -206,7 +206,9 @@ Window {
                 boundsBehavior: Flickable.StopAtBounds
                 property int seen: -1
                 readonly property int number: root.turn?.id ?? -1
-                onNumberChanged: contentY = 0
+                onNumberChanged: { contentY = 0; if (Theme.motion && root.spread) turnOver.restart() }
+                // Another answer fades in while the window takes its new size.
+                NumberAnimation { id: turnOver; targets: [reply, ask]; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutQuad }
                 Column {
                     id: reply
                     width: parent.width
@@ -222,8 +224,11 @@ Window {
                         Item { width: 1; height: 4 }
                         Row {
                             spacing: 6
-                            Push { visible: root.turn?.source !== "screen"; pal: root.pal; small: true; text: "Ask again"; icon: "refresh-cw"; onClicked: Live.again() }
-                            Push { readonly property string kind_: root.turn?.problem?.kind ?? ""; visible: kind_ !== "offline"; pal: root.pal; small: true; kind: "ghost"; text: ["bad_key", "no_key"].includes(kind_) ? "Check the key" : "Switch provider"; next: true; onClicked: Desk.wanted("settings.accounts") }
+                            id: ways
+                            readonly property string trouble: root.turn?.problem?.kind ?? ""
+                            readonly property bool locked: ["bad_key", "no_key", "no_model"].includes(trouble)
+                            Push { visible: !ways.locked && root.turn?.source !== "screen"; pal: root.pal; small: true; text: "Ask again"; icon: "refresh-cw"; onClicked: Live.again() }
+                            Push { visible: ways.trouble !== "offline"; pal: root.pal; small: true; kind: ways.locked ? "plain" : "ghost"; text: ({ bad_key: "Check the key", no_key: "Add a key", no_model: "Choose a model" })[ways.trouble] ?? "Switch provider"; next: true; onClicked: Desk.wanted("settings.accounts") }
                         }
                     }
                 }

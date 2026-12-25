@@ -16,16 +16,9 @@ Item {
         options: page.tabs; value: page.section
         onPicked: id => { page.Window.window.section = id }
     }
-    Loader {
+    Swap {
         id: view
         anchors { left: parent.left; right: parent.right; top: tabs_.bottom; bottom: parent.bottom; topMargin: 10 }
-        source: "../settings/" + page.section.replace(/^./, c => c.toUpperCase()) + ".qml"
-        opacity: 1
-        onSourceChanged: if (Theme.motion) enter.restart()
-        ParallelAnimation {
-            id: enter
-            NumberAnimation { target: view; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic }
-            NumberAnimation { target: view.anchors; property: "topMargin"; from: 22; to: 10; duration: 320; easing.type: Easing.OutCubic }
-        }
+        source: Qt.resolvedUrl("../settings/" + page.section.replace(/^./, c => c.toUpperCase()) + ".qml")
     }
 }
