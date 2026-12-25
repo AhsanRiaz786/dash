@@ -101,6 +101,15 @@
   }
 }
 
+/* ---- the film and its poster ------------------------------------------------ */
+.film-box { position: relative; overflow: hidden; aspect-ratio: 16 / 9; container-type: inline-size; border: 1px solid var(--line); border-radius: clamp(20px, 2.4vw, 30px); background: #17120f; box-shadow: var(--low); }
+.film-poster { position: absolute; inset: 0; background: var(--tint); color: var(--ink); }
+.film-big { position: absolute; left: 60cqw; top: 23cqw; width: 61.8cqw; aspect-ratio: 1; border-radius: 50%; background: var(--brand); }
+.film-puff { position: absolute; left: 70cqw; top: 3.5cqw; width: 25cqw; height: 25cqw; }
+.film-words { position: absolute; left: 6cqw; top: 6cqw; width: 48cqw; font-size: 6.2cqw; }
+.film-dash { display: block; width: 11cqw; height: max(3px, 0.5cqw); margin-top: 3.4cqw; border-radius: 99px; background: var(--warm); }
+.film-play { left: 6cqw; bottom: 6cqw; width: max(52px, 10cqw); aspect-ratio: 1; }
+
 /* ---- the feedback tab at the edge of the page ------------------------------- */
 .feedback { position: fixed; right: 0; top: 64svh; z-index: 30; display: flex; align-items: center; gap: 8px; writing-mode: vertical-rl; padding: 16px 9px; border: 1px solid color-mix(in srgb, var(--warm) 40%, transparent); border-right: 0; border-radius: 14px 0 0 14px; background: var(--tint); color: var(--warm-ink); font-size: 0.92rem; font-weight: 600; box-shadow: inset 0 1px 0 var(--gleam), 0 10px 26px -14px rgb(0 0 0 / 0.4); transform: translateX(2px); transition: transform .34s var(--ease-spring), opacity .18s, visibility .18s; }
 .feedback:hover, .feedback[data-state='open'] { transform: none; padding-right: 12px; }
