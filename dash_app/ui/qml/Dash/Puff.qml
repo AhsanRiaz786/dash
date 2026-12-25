@@ -7,6 +7,7 @@ Item {
     property string mode: "idle"    // idle, listening, thinking, answering, success, worried, asleep
     property real level: 0          // how loud the voice is, 0 to 1
     property int size: 56
+    property bool rim: false
     property bool looks: true       // follows the pointer over the item it sits on
     readonly property real u: size / 256
     readonly property bool plain: size <= 44
@@ -79,21 +80,30 @@ Item {
         ]
         QtObject { id: sink; property real v: root.pose.squash; Behavior on v { enabled: Theme.motion; Bounce {} } }
         Behavior on puffed { enabled: Theme.motion; NumberAnimation { duration: 110 } }
-        Repeater {
+        component Lock: Piece {
             // The trail: one long lock, and two that tuck in when the puff is worried or asleep.
-            model: ["sides", "middle"]
-            Piece {
-                id: lock
-                required property string modelData
-                required property int index
-                part: modelData
-                transform: [
-                    Scale { origin { x: 120 * root.u; y: 130 * root.u } xScale: root.pose.long * (lock.index ? 1 : root.pose.side); Behavior on xScale { enabled: Theme.motion; Bounce {} } },
-                    Rotation { origin { x: 120 * root.u; y: 130 * root.u } angle: root.pose.wag + (lock.index ? root.pose.droop : 0); Behavior on angle { enabled: Theme.motion; SpringAnimation { spring: 2.6; damping: 0.2; mass: 0.9 } } }
-                ]
+            id: lock
+            readonly property bool middle: part.startsWith("middle")
+            readonly property real off: -anchors.margins
+            transform: [
+                Scale { origin { x: 120 * root.u + lock.off; y: 130 * root.u + lock.off } xScale: root.pose.long * (lock.middle ? 1 : root.pose.side); Behavior on xScale { enabled: Theme.motion; Bounce {} } },
+                Rotation { origin { x: 120 * root.u + lock.off; y: 130 * root.u + lock.off } angle: root.pose.wag + (lock.middle ? root.pose.droop : 0); Behavior on angle { enabled: Theme.motion; SpringAnimation { spring: 2.6; damping: 0.2; mass: 0.9 } } }
+            ]
+        }
+        component Down: Piece { id: down; transform: Scale { origin { x: 150 * root.u - down.anchors.margins; y: 130 * root.u - down.anchors.margins } xScale: body.puffed; yScale: body.puffed } }
+        Loader {
+            // A cream edge all round, for a background as strong as the puff itself.
+            anchors.fill: parent; active: root.rim
+            sourceComponent: Item {
+                // Drawn on a board one sixteenth larger on every side, so the edge is not cut off.
+                Lock { part: "sides-rim"; anchors.margins: -root.size / 16 }
+                Lock { part: "middle-rim"; anchors.margins: -root.size / 16 }
+                Down { part: "outer-rim"; anchors.margins: -root.size / 16 }
             }
         }
-        Piece { part: "outer"; transform: Scale { origin { x: 150 * root.u; y: 130 * root.u } xScale: body.puffed; yScale: body.puffed } }
+        Lock { part: "sides" }
+        Lock { part: "middle" }
+        Down { part: "outer" }
         Piece { visible: !root.plain; part: "inner"; transform: Scale { origin { x: 150 * root.u; y: 130 * root.u } xScale: (1 + body.puffed) / 2; yScale: (1 + body.puffed) / 2 } }
         Piece { part: root.plain ? "plain" : "heart" }
         Item {

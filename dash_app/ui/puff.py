@@ -75,7 +75,14 @@ def board(inside: str) -> str:
 
 
 def layer(name: str) -> str:
-    """One piece of the puff by itself, for a window that moves the pieces."""
+    """One piece of the puff by itself, for a window that moves the pieces.
+
+    A name that ends in "-rim" gives the same piece in cream and a little larger, to stand behind it.
+    """
+    if name.endswith("-rim"):
+        return board(f'<path d="{SHAPES[name[:-4]][0]}" fill="{CREAM}" stroke="{CREAM}" '
+                     f'stroke-width="15" stroke-linejoin="round"/>').replace(
+                         'viewBox="0 0 256 256"', 'viewBox="-16 -16 288 288"')
     return board(_shape(*SHAPES[name]))
 
 
