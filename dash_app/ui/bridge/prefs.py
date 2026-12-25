@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import Any, Dict
 
@@ -73,6 +74,7 @@ class Keys(Bridge):
         self._hints: Dict[str, str] = {}
         self._models: Dict[str, list] = {}
         self._testing = ""
+        self._line, self._removed = threading.Lock(), 0  # how often a key was removed
         self._preview = None
         self._refresh()
 
@@ -134,16 +136,22 @@ class Keys(Bridge):
         provider = name.split("_")[0]
         self._testing = name
         self.changed.emit()
+        removed = self._removed
 
         def work() -> list:
             key = value or (keys.get(name) if name in keys.NAMES else "")
             found = providers.models(provider, self._settings.get(f"{provider}.url"), key)
             if name in keys.NAMES and value:
-                keys.put(name, value)
+                with self._line:
+                    if removed == self._removed:  # otherwise it has to stay away
+                        keys.put(name, value)
             return found
 
         def worked(found: list) -> None:
             self._testing = ""
+            if removed != self._removed:
+                self._refresh()
+                return
             self._models[provider] = found
             if provider == "ollama":
                 self._settings.set("ollama.works", True)
@@ -167,7 +175,9 @@ class Keys(Bridge):
     def remove(self, name: str) -> bool:
         """False when the computer refused, so that nobody believes the key is gone."""
         try:
-            keys.remove(name)
+            with self._line:
+                self._removed += 1
+                keys.remove(name)
             return True
         except keys.KeyStoreError as error:
             _log.warning("A key could not be removed: %s", error)
@@ -192,9 +202,16 @@ class Keys(Bridge):
         return {"ok": True, "keys": len(self._preview.keys),
                 "settings": len(self._preview.settings), "notes": list(self._preview.notes)}
 
-    @Slot()
-    def apply_env(self) -> None:
-        if self._preview is not None:
-            envimport.apply(self._preview, self._settings)
-            self._preview = None
+    @Slot(result=bool)
+    def apply_env(self) -> bool:
+        """False when the computer did not take the keys. The settings are in either way."""
+        preview, self._preview = self._preview, None
+        try:
+            if preview is not None:
+                envimport.apply(preview, self._settings)
+            return True
+        except keys.KeyStoreError as error:
+            _log.warning("The old keys could not be saved: %s", error)
+            return False
+        finally:
             self._refresh()

@@ -119,7 +119,7 @@ Item {
         id: hello
         Scroll {
             side: 40; lead: root.short_ ? 26 : root.height < 800 ? 32 : 46; most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : 20
-            FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { Accounts.apply_env(); root.imported = true; Window.window.say("Brought in " + (f.keys + f.settings) + " settings", "check") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
+            FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { const all = Accounts.apply_env(); root.imported = true; Window.window.say(all ? "Brought in " + (f.keys + f.settings) + " settings" : "Your settings are in, but not your keys. Add them in the next step.", all ? "check" : "triangle-alert") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
             Rectangle {
                 clip: true
                 width: parent.width; height: root.short_ ? 72 : root.height < 800 ? 132 : 164; radius: 20

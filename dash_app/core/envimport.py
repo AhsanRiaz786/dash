@@ -101,6 +101,7 @@ def _audio_source(value: str) -> Dict[str, Any]:
 
 
 def apply(preview: Preview, settings: Settings) -> None:
+    """The settings first, because the computer may refuse the keys."""
+    settings.update(preview.settings)
     for name, value in preview.keys.items():
         keys.put(name, value)
-    settings.update(preview.settings)

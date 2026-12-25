@@ -151,6 +151,36 @@ def test_importing_an_old_setup_asks_first(open_dash, app, tmp_path):
     assert keys.get("groq") == "mock-good-key"
 
 
+def test_a_key_removed_during_its_test_stays_away(open_dash, app, monkeypatch):
+    import threading
+    waiting, started = threading.Event(), threading.Event()
+
+    def slow(*_args):
+        started.set()
+        waiting.wait(5)
+        return ["model"]
+
+    dash = open_dash()
+    monkeypatch.setattr(providers, "models", slow)
+    dash.keys.check("groq", "mock-good-key")
+    assert started.wait(5) and dash.keys.forget_all()
+    waiting.set()
+    assert spin(app, lambda: dash.keys.testing == "") and keys.get("groq") == ""
+
+
+def test_an_old_setup_says_when_the_keys_were_refused(open_dash, monkeypatch, tmp_path):
+    dash = open_dash()
+    old = tmp_path / "old-settings.txt"
+    old.write_text("GROQ_API_KEY=mock-good-key\nMIN_CLASSIFIER_CONFIDENCE=70\n", encoding="utf-8")
+    dash.keys.preview_env(QUrl.fromLocalFile(str(old)))
+
+    def refuse(*_args):
+        raise keys.KeyStoreError("no")
+
+    monkeypatch.setattr(keys, "put", refuse)
+    assert dash.keys.apply_env() is False and dash.settings.get("question.confidence") == 70
+
+
 def test_practice_gives_feedback(open_dash, app):
     keys.put("groq", "mock-good-key")
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
