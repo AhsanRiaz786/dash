@@ -15,7 +15,7 @@ const STEPS: [string, string][] = [
 /** What Windows shows, drawn, with a ring round the thing to press. */
 function Seen({ at, still }: { at: number; still: boolean }) {
   const spring = still ? { duration: 0 } : { ...GLIDE, delay: 0.12 }
-  const Ring = () => <motion.span layoutId="press-here" transition={spring} className="absolute -inset-x-2 -inset-y-1.5 rounded-[9px] border-[3px] border-[#ffb893]" />
+  const Ring = () => <motion.span layoutId="press-here" transition={spring} className="absolute -inset-x-2 -inset-y-1.5 rounded-[9px] border-[3px] border-warm" />
   return (
     <div aria-hidden className="relative h-[268px] overflow-hidden rounded-[18px] border border-line bg-sunk text-[0.82rem]">
       <div className={`absolute inset-x-5 top-1/2 flex -translate-y-1/2 items-center gap-3 rounded-[13px] border border-line bg-raised p-3.5 text-ink transition-[opacity,transform] duration-300 ease-settle ${at ? 'pointer-events-none scale-95 opacity-0' : ''}`}>
@@ -49,7 +49,7 @@ export function Warning() {
             </button>
           </li>
         ))}
-        <li className="mt-3 flex gap-3.5 px-3 text-[0.9rem] text-soft"><Shield size={17} className="mt-0.5 shrink-0 text-brand" />Do this only for the file from our own download page.</li>
+        <li className="mt-3 flex gap-3.5 px-3 text-[0.9rem] text-soft"><Shield size={17} className="mx-[3.5px] mt-0.5 shrink-0 text-brand" />Do this only for the file from our own download page.</li>
       </ol>
       <Seen at={at} still={still} />
     </div>

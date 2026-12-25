@@ -7,7 +7,7 @@ import { Compare, Tag, Timeline } from '@/components/ui/Show'
 import { OUT, RELEASE } from '@/lib/release'
 
 const NEW: { icon: IconType; title: string; text: string; href: string }[] = [
-  { icon: KeyRound, title: 'Set up by pressing buttons', text: 'Paste your key and press Test. Your computer keeps it with its other passwords.', href: '/setup/#key' },
+  { icon: KeyRound, title: 'Set up by pressing buttons', text: 'Paste your key, the password to your AI account, and press Test. Your computer keeps it safe.', href: '/setup/#key' },
   { icon: AudioLines, title: 'One press to listen', text: 'When Dash hears a question, the answer opens at the edge of your screen.', href: '/features/#live' },
   { icon: FileText, title: 'Answers from your own notes', text: 'Add your résumé, and questions about you use your real experience.', href: '/features/#documents' },
   { icon: MessagesSquare, title: 'Practise out loud', text: 'Answer a question and see what worked and what to change.', href: '/practice/' },

@@ -38,7 +38,7 @@ function Key({ who, setWho }: { who: string; setWho: (who: string) => void }) {
   )
 }
 
-const Sound = <Steps items={['Choose Computer sound for calls and videos, or Microphone for people in the room.', 'Press Check and play something. The line moves when Dash hears it.']} />
+const Sound = <Steps items={['Choose Computer sound for calls and videos, or Microphone for people in the room.', 'Press Check the sound and play something. The ring moves when Dash hears it.']} />
 
 const PARTS: { id: string; icon: IconType; title: string; body: ReactNode; shot?: ShotName; alt?: string }[] = [
   { id: 'open', icon: PackageOpen, title: 'Open the installer', body: <Open /> },
@@ -56,7 +56,7 @@ export function Setup() {
       <nav aria-label="Steps" className="sticky top-[112px] hidden self-start lg:block">
         <div className="relative">
           <span aria-hidden className="absolute left-0 top-0 h-11 w-1 rounded-full bg-warm transition-transform duration-500 ease-settle" style={{ transform: `translateY(${number * 44}px)` }} />
-          <ol>{PARTS.map(({ id, title }, i) => <li key={id}><a href={`#${id}`} aria-current={at === id ? 'step' : undefined} className={`flex h-11 items-center gap-2.5 rounded-lg pl-5 transition-colors ${at === id ? 'font-[600] text-ink' : 'text-soft hover:text-ink'}`}>{title}{i < number && <Check size={15} className="appear text-brand" />}</a></li>)}</ol>
+          <ol>{PARTS.map(({ id, title }, i) => <li key={id}><a href={`#${id}`} aria-current={at === id ? 'step' : undefined} className={`flex h-11 items-center gap-2.5 rounded-lg pl-5 transition-colors ${at === id ? 'font-[600] text-ink' : 'text-soft hover:text-ink'}`}>{title}{i < number && <Check size={15} className="appear tick" />}</a></li>)}</ol>
         </div>
       </nav>
       <div>

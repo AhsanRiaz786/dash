@@ -62,9 +62,9 @@ function Try({ bank, wanted }: { bank: Bank; wanted?: { topic: number; at: numbe
   }, [open])
   return (
     <div className="card overflow-hidden">
-      <div className="deep p-6 sm:p-9">
+      <div className="deep stage p-6 sm:p-9">
         <div className="sm:hidden"><Select wide label="Topic" value={String(topic)} onPick={to => move(Number(to))} options={bank.map(({ topic: name }, i) => ({ id: String(i), label: name }))} /></div>
-        <div className="grid gap-x-10 gap-y-4 max-sm:hidden min-[900px]:grid-cols-[auto_1fr]">{GROUPS.map(([group, from, to]) => <div key={group}><p className="mb-2 text-[0.86rem] text-faint">{group}</p><div className="flex flex-wrap gap-2">{bank.slice(from, to).map(({ topic: name }, i) => <LinkPill key={name} chosen={from + i === topic} onClick={() => { if (from + i !== topic) move(from + i) }}>{name}</LinkPill>)}</div></div>)}</div>
+        <div className="grid gap-y-3 max-sm:hidden">{GROUPS.map(([group, from, to]) => <div key={group} className="grid grid-cols-[104px_1fr] items-baseline"><p className="text-[0.86rem] text-faint">{group}</p><div className="flex flex-wrap gap-2">{bank.slice(from, to).map(({ topic: name }, i) => <LinkPill key={name} chosen={from + i === topic} onClick={() => { if (from + i !== topic) move(from + i) }}>{name}</LinkPill>)}</div></div>)}</div>
         <div aria-live="polite"><p key={one.ask} ref={top} tabIndex={-1} className="appear mt-6 min-h-[2.3em] max-w-3xl font-display sm:mt-9 text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.03em] outline-none">{one.ask}</p></div>
       </div>
       <div className="grid gap-5 p-6 sm:p-9">
