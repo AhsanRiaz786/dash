@@ -88,7 +88,9 @@ Window {
     Item {
         id: body
         readonly property real pillWidth: Math.min(pill.implicitWidth + 30, root.width - root.edge * 2)
-        readonly property real goal: root.spread ? Math.min(root.bound, card.implicitHeight) : 44
+        // While an answer is written, the window stays one line ahead of the words.
+        readonly property real ahead: root.status === "writing" && !root.help ? Math.round(Prefs.v.overlay_text_size * 1.7) : 0
+        readonly property real goal: root.spread ? Math.min(root.bound, card.implicitHeight + ahead) : 44
         width: root.spread ? root.width - root.edge * 2 : pillWidth
         height: goal
         x: root.left ? root.edge : root.width - root.edge - width
@@ -207,7 +209,8 @@ Window {
                 boundsBehavior: Flickable.StopAtBounds
                 property int seen: -1
                 readonly property int number: root.turn?.id ?? -1
-                onNumberChanged: { contentY = 0; if (Theme.motion && root.spread) turnOver.restart() }
+                onNumberChanged: { contentY = 0; if (Theme.motion && root.spread) { turnOver.restart(); sure.restart() } }
+                Timer { id: sure; interval: 340; onTriggered: turnOver.complete() }      // the words never wait for a busy computer
                 // Another answer fades in while the window takes its new size.
                 NumberAnimation { id: turnOver; targets: [reply, ask]; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutQuad }
                 Column {
