@@ -256,23 +256,28 @@ class Desk(Bridge):
             before.setImageData(clipboard.image())
         number = desktop.clipboard_number()
         threading.Thread(target=desktop.press_copy, daemon=True).start()
-        tries = {"left": 24}
+        tries = {"left": 60}  # some programs take seconds to copy, and the clipboard must come back
         timer = QTimer(self, interval=50)
 
         def look() -> None:
             tries["left"] -= 1
             copied = desktop.clipboard_number() != number
+            if not copied and tries["left"] == 36:
+                self.notice.emit("Select some text first, then press the shortcut.", "mouse-pointer-2")
             if not copied and tries["left"]:
                 return
             timer.stop()
             timer.deleteLater()
-            text = clipboard.text().strip() if copied else ""
-            if copied:
-                clipboard.setMimeData(before)
+            if not copied:
+                return
+            files = any(url.isLocalFile() for url in clipboard.mimeData().urls())
+            text = "" if files else clipboard.text().strip()
+            clipboard.setMimeData(before)
             if text:
                 self.selected.emit(text[:12_000])
             else:
-                self.notice.emit("Select some text first, then press the shortcut.", "mouse-pointer-2")
+                self.notice.emit("That is a file. Add it under Documents instead." if files else
+                                 "Select some text first, then press the shortcut.", "mouse-pointer-2")
 
         timer.timeout.connect(look)
         timer.start()

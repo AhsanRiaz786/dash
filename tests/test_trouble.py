@@ -242,6 +242,30 @@ def test_a_refusal_is_named_and_nobody_else_is_asked(monkeypatch, settings):
 # -- documents --------------------------------------------------------------------------
 
 
+def test_word_headers_moved_text_and_strict_files(tmp_path):
+    w = 'xmlns:w="http://purl.oclc.org/ooxml/wordprocessingml/main"'
+    line = "<w:p><w:r><w:t>{}</w:t></w:r></w:p>"
+    body = (f"<w:moveFrom>{line.format('Ran the kitchen')}</w:moveFrom>" + line.format("Cook since 2015")
+            + f"<w:moveTo>{line.format('Ran the kitchen')}</w:moveTo>")
+    file = tmp_path / "strict.docx"
+    with zipfile.ZipFile(file, "w") as archive:
+        archive.writestr("word/document.xml", f"<w:document {w}><w:body>{body}</w:body></w:document>")
+        for number in (1, 2):
+            archive.writestr(f"word/header{number}.xml", f"<w:hdr {w}>{line.format('Sam Example')}</w:hdr>")
+    assert documents.read_text(file) == "Sam Example\n\nCook since 2015\nRan the kitchen"
+
+
+def test_stop_is_not_blamed_on_the_file(tmp_path, monkeypatch):
+    def stopped(_path, _progress):
+        raise documents.Stopped
+
+    monkeypatch.setattr(documents, "_read_pdf", stopped)
+    file = tmp_path / "long.pdf"
+    file.write_bytes(b"%PDF")
+    with pytest.raises(documents.Stopped):
+        documents.read_text(file)
+
+
 def test_word_tabs_breaks_and_text_boxes(tmp_path):
     w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
     mc = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"'
@@ -265,6 +289,9 @@ def test_a_file_without_readable_text_is_refused(tmp_path):
     wide = tmp_path / "notepad.txt"
     wide.write_text("A café that opened in spring, and its résumé.", encoding="utf-16")
     assert "café" in documents.read_text(wide)
+    joined = "می\u200cخواهم نامه\u200cای بنویسم و می\u200cروم"  # invisible letters that Persian needs
+    wide.write_text(joined, encoding="utf-8")
+    assert documents.read_text(wide) == joined
 
 
 # -- sound ------------------------------------------------------------------------------
@@ -318,6 +345,28 @@ def test_a_lost_microphone_is_opened_again_or_explained(settings, monkeypatch, r
     if problems:
         assert "Desk microphone" in problems[0].message and problems[0].fix
     session.stop()
+
+
+def test_the_sound_check_notices_a_lost_microphone(settings, monkeypatch):
+    from PySide6.QtCore import QCoreApplication
+    from dash_app.engine import recorder
+    from dash_app.ui.bridge.coach import SoundCheck
+
+    app = QCoreApplication.instance() or QCoreApplication([])
+    monkeypatch.setattr(sources, "create", lambda *_: Pulled(False))
+    clock = [0.0]
+    monkeypatch.setattr(recorder.time, "monotonic", lambda: clock[0])
+    check = SoundCheck(settings)
+    check.start()
+    for _ in range(200):
+        app.processEvents()
+        threading.Event().wait(0.01)
+        if check.label:
+            break
+    clock[0] = 10.0
+    check._still_there()
+    assert not check.on and "Desk microphone" in check.problem["title"]
+    check.close()
 
 
 def test_mac_capture_tries_again_and_leaves_nothing_running(monkeypatch):

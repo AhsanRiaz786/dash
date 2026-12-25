@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 import zipfile
 from pathlib import Path
 from typing import Callable, List
@@ -17,7 +18,6 @@ _PLAIN = (".pdf", ".docx", ".txt", ".md", ".csv")
 MAX_BYTES = 25 * 1024 * 1024
 _SIZE = 700      # characters per passage
 _OVERLAP = 90
-_WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
 _RESUME = re.compile(r"r[eé]sum[eé]|curriculum|lebenslauf|(?<![a-z])cv(?![a-z])", re.IGNORECASE)
@@ -101,31 +101,38 @@ def _read_pdf(path: Path, on_progress: Callable[[float], None]) -> str:
 
 
 def _read_docx(path: Path) -> str:
+    parts: List[str] = []
     with zipfile.ZipFile(path) as archive:
-        info = archive.getinfo("word/document.xml")
-        if info.file_size > MAX_BYTES * 4:
+        archive.getinfo("word/document.xml")
+        names = [one for one in archive.namelist() if _PART.fullmatch(one)]
+        if sum(archive.getinfo(one).file_size for one in names) > MAX_BYTES * 4:
             raise DocumentError("This Word file is too large to read.")
-        root = ElementTree.fromstring(archive.read(info))
-    out: List[str] = []
-    _walk_word(root, out)
-    return "".join(out)
+        for name in sorted(names, key=lambda one: ("header" not in one, "footer" in one, one)):
+            out: List[str] = []
+            _walk_word(ElementTree.fromstring(archive.read(name)), out)
+            text = "".join(out).strip()
+            if text and text not in parts:  # each section can repeat the same header
+                parts.append(text)
+    return "\n\n".join(parts)
 
 
-_MARKS = {f"{_WORD_NS}tab": "\t", f"{_WORD_NS}br": "\n", f"{_WORD_NS}cr": "\n"}
-# Tab stops and other formatting, and the copy of a text box that Word keeps for old versions.
-_SKIP = {f"{_WORD_NS}pPr", f"{_WORD_NS}rPr",
-         "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"}
+_PART = re.compile(r"word/(document|header\d*|footer\d*)\.xml")
+# By name only, because there are two families of Word files that spell the rest differently.
+_MARKS = {"tab": "\t", "br": "\n", "cr": "\n"}
+# Formatting, the copy of a text box for old versions, and where text was before it moved.
+_SKIP = {"pPr", "rPr", "Fallback", "moveFrom"}
 
 
 def _walk_word(node: ElementTree.Element, out: List[str]) -> None:
     for child in node:
-        if child.tag == f"{_WORD_NS}t":
+        name = child.tag.rpartition("}")[2]
+        if name == "t":
             out.append(child.text or "")
-        elif child.tag in _MARKS:
-            out.append(_MARKS[child.tag])
-        elif child.tag not in _SKIP:
+        elif name in _MARKS:
+            out.append(_MARKS[name])
+        elif name not in _SKIP:
             _walk_word(child, out)
-            if child.tag == f"{_WORD_NS}p":
+            if name == "p":
                 out.append("\n")
 
 
@@ -144,7 +151,7 @@ def _read_plain(path: Path) -> str:
             continue
     text = text or data.decode("utf-8", errors="replace")
     odd = sum(1 for letter in text[:20_000] if letter == "\ufffd" or
-              (not letter.isprintable() and not letter.isspace()))
+              (not letter.isspace() and unicodedata.category(letter) in ("Cc", "Cn", "Cs")))
     if odd > len(text[:20_000]) * 0.02:
         raise DocumentError("This file holds no readable text.")
     return text

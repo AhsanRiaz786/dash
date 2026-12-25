@@ -338,6 +338,8 @@ class Coach(Bridge):
             audio = self._recorder.stop()
             self._session.warm_up()
             text = self._session.transcriber.text(audio, 20) if len(audio) else ""
+            if not text and (note or {}).get("kind") == "audio":
+                raise AnswerError("audio", note["title"], "Connect it again, or type your answer.")
             if not text:
                 raise AnswerError("quiet", "Dash didn't catch that.",
                                   "Speak a little closer to the microphone, or type your answer.")
@@ -413,6 +415,8 @@ class SoundCheck(Bridge):
         self._recorder = Recorder()
         self._on, self._turn, self._line = False, 0, threading.Lock()
         self._label, self._level, self._heard, self._problem = "", 0.0, False, None
+        self._watch = QTimer(self, interval=1000)
+        self._watch.timeout.connect(self._still_there)
 
     @Property(bool, notify=changed)
     def on(self) -> bool:
@@ -444,6 +448,16 @@ class SoundCheck(Bridge):
             self._heard = True
             self.changed.emit()
 
+    def _still_there(self) -> None:
+        """Somebody may pull the microphone out while the level is on the screen."""
+        if self._on and self._recorder.lost:
+            label = self._label or "The microphone"
+            self.stop()
+            self._heard, self._problem = False, {
+                "title": f"{label} stopped.", "kind": "audio",
+                "fix": "Connect it again, or choose another one."}
+            self.changed.emit()
+
     @Slot()
     def start(self) -> None:
         """Opening a device can take a while, so it never holds up the window."""
@@ -463,6 +477,7 @@ class SoundCheck(Bridge):
         def started(label: str) -> None:
             if turn == self._turn:
                 self._label = label
+                self._watch.start()
                 self.changed.emit()
 
         def failed(error: Exception) -> None:
@@ -475,6 +490,7 @@ class SoundCheck(Bridge):
     @Slot()
     def stop(self) -> None:
         was, self._on = self._on, False
+        self._watch.stop()
         self._turn += 1
         self._level, self._problem = 0.0, None
         self.level_changed.emit()
