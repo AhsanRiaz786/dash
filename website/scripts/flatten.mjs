@@ -14,5 +14,10 @@ function walk(folder) {
     rmSync(path, { recursive: true })
   }
 }
-walk(join(import.meta.dirname, '..', 'out'))
+const out = join(import.meta.dirname, '..', 'out')
+walk(out)
 if (count) console.log(`${count} files renamed`)
+
+// Plain file hosts often refuse anything over 25 MB, so a film that is too large is noticed here.
+const large = files(out).filter(file => statSync(file).size > 25_000_000)
+if (large.length) { console.error(`Over 25 MB: ${large.map(file => relative(out, file)).join(', ')}`); process.exit(1) }
