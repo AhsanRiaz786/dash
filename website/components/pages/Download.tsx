@@ -5,6 +5,7 @@ import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Rise, Words } from '@/components/Rise'
 import { Button, CopyButton, LinkPill } from '@/components/ui/Button'
 import { Tag } from '@/components/ui/Show'
+import { useMedia } from '@/lib/motion'
 import { useSystem } from '@/lib/platform'
 import { fileUrl, OUT, RELEASE, type Platform } from '@/lib/release'
 import { REPO } from '@/lib/site'
@@ -34,30 +35,31 @@ const STEPS: Record<'windows' | 'mac', [string, string][]> = {
 }
 
 export function Download() {
-  const system = useSystem(), ids = Object.keys(RELEASE.files) as Platform[]
+  const system = useSystem(), phone = useMedia('(max-width: 639px) and (pointer: coarse)'), ids = Object.keys(RELEASE.files) as Platform[]
   return (
     <>
       <section className="wrap pb-[clamp(76px,10vw,148px)]">
         {!OUT && (
-          <Rise className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-[20px] border border-warm/40 bg-tint px-6 py-5 text-warm-ink sm:px-7">
-            <p className="max-w-2xl"><strong className="font-[650]">Not out yet.</strong> The Windows version is built and tested. The Mac version waits for a test on a real Mac. Until then, you can practise all 64 questions here.</p>
-            <Button href={`${REPO}/releases`} icon={Bell}>Watch for the release</Button>
+          <Rise className="mb-5 grid items-center gap-x-12 gap-y-6 rounded-[20px] border border-warm/40 bg-tint px-6 py-6 text-warm-ink sm:px-8 lg:grid-cols-[1.2fr_1fr]">
+            <div><p className="font-display text-[1.45rem] font-[600] leading-tight tracking-[-0.02em]">Not out yet.</p><p className="mt-1.5">The Windows version is built and tested. The Mac version waits for a test on a real Mac. Until then, practise all 64 questions here.</p><p className="mt-4"><Button href="/practice/" kind="main" next>Practise a question now</Button></p></div>
+            <div className="border-warm/30 max-lg:border-t max-lg:pt-5 lg:border-l lg:pl-10"><p className="font-[650]">Be told when it is out</p><p className="mt-1.5">Open the page on GitHub, press Watch, then Custom, then Releases. GitHub then tells you about each version. It needs a free account there.</p><p className="mt-4"><Button href={REPO} icon={Bell}>Open the page to watch</Button></p></div>
           </Rise>
         )}
         <div className="grid gap-4 lg:grid-cols-3">{ids.map((id, i) => <Rise key={id} i={i}><One id={id} mine={id === (system === 'mac' ? 'mac-arm' : 'windows')} /></Rise>)}</div>
         <Rise className="mt-5 grid gap-x-4 gap-y-2 text-[0.95rem] text-soft md:grid-cols-3"><p>Free space: about 700 MB, with the speech files.</p><p>Memory: 8 GB is comfortable. No graphics card needed.</p><p>Which Mac? Open the Apple menu, then About This Mac.</p></Rise>
+        {phone && <Rise className="card mt-5 px-6 py-5 text-soft"><strong className="font-[600] text-ink">You are on a phone.</strong> Dash runs on computers, so open this page on yours.</Rise>}
       </section>
       <section className="deep">
         <div className="band wrap grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
           <div>
             <Words className="h-two">Your computer will ask if you are sure.</Words>
-            <Rise className="lead mt-5">Dash is new and has no paid certificate yet, so Windows and macOS do not recognise it. The warning is expected. The setup guide shows what to press.</Rise>
+            <Rise className="lead mt-5">Dash has no paid certificate yet, so Windows says “Windows protected your PC” and macOS says it could not check the app. That is expected, once. The guide shows what to press.</Rise>
             <Rise className="mt-7"><Button href="/setup/#open" next>See what to press</Button></Rise>
           </div>
           <Rise i={2} className="card self-start p-6 sm:p-7">
-            <p className="flex items-center gap-3 font-[600]"><ShieldAlert size={20} className="text-brand" />Check that the file is the right one</p>
-            <p className="mt-2 text-soft">Each release lists a fingerprint for every file. Run this and compare.</p>
-            {(['windows', 'mac'] as const).map(on => on === system && <pre key={on} className="appear mt-4 overflow-x-auto rounded-[13px] border border-line bg-sunk p-4 font-mono text-[0.86rem]">{on === 'windows' ? `Get-FileHash .\\${RELEASE.files.windows.file}` : `shasum -a 256 ${RELEASE.files['mac-arm'].file}`}</pre>)}
+            <p className="flex items-center gap-3 font-[600]"><ShieldAlert size={20} className="text-brand" />Check the file yourself <span className="font-normal text-faint">(optional)</span></p>
+            <p className="mt-2 text-soft">For technical users. Each release lists a fingerprint for every file: run this and compare.</p>
+            {(['windows', 'mac'] as const).map(on => on === system && <pre key={on} className="appear mt-4 whitespace-pre-wrap break-all rounded-[13px] border border-line bg-sunk p-4 font-mono text-[0.86rem]">{on === 'windows' ? `Get-FileHash .\\${RELEASE.files.windows.file}` : `shasum -a 256 ${RELEASE.files['mac-arm'].file}`}</pre>)}
           </Rise>
         </div>
       </section>

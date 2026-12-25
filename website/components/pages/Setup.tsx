@@ -1,5 +1,5 @@
 'use client'
-import { Check, FileText, Headphones, KeyRound, PackageOpen, Play, type LucideIcon } from 'lucide-react'
+import { Check, FileText, Headphones, KeyRound, Keyboard, PackageOpen, Play, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Shot, type ShotName } from '@/components/product/Shot'
@@ -34,7 +34,7 @@ function Key() {
   const [who, setWho] = useState('Groq'), provider = PROVIDERS.find(p => p.name === who)!
   return (
     <>
-      <p className="text-soft">A provider is the company whose AI writes your answers. A key is a password that lets Dash use your account there.</p>
+      <p className="text-soft">A provider is the company whose AI writes your answers. A key is a password that lets Dash use your account there. There is no Dash account.</p>
       <div className="mt-5"><Segments label="Provider" value={who} onPick={setWho} options={Object.keys(KEYS).map(id => ({ id, label: id === 'Google Gemini' ? 'Gemini' : id }))} /></div>
       <Steps key={who} items={KEYS[who]} />
       <div className="mt-6"><Button href={provider.url}>{who === 'Ollama' ? 'Open the Ollama website' : `Open the ${who === 'Groq' ? 'Groq' : 'Gemini'} key page`}</Button></div>
@@ -55,8 +55,9 @@ const Sound = () => {
 const PARTS: { id: string; icon: LucideIcon; title: string; body: ReactNode; shot?: ShotName; alt?: string }[] = [
   { id: 'open', icon: PackageOpen, title: 'Open the installer', body: <Open /> },
   { id: 'key', icon: KeyRound, title: 'Choose who answers', body: <Key />, shot: 'step-key', alt: 'The step in Dash where a key is pasted and tested' },
-  { id: 'sound', icon: Headphones, title: 'Check the sound', body: <Sound />, shot: 'step-sound', alt: 'The step in Dash that checks the sound' },
-  { id: 'notes', icon: FileText, title: 'Add your notes, if you like', body: <Steps items={['Drop in your résumé, slides or notes. PDF, Word, text and code all work.', 'Write a line about yourself and what you are preparing for.', 'Or skip this. You can add them later under Documents.']} />, shot: 'step-notes', alt: 'The step in Dash where notes are added' },
+  { id: 'sound', icon: Headphones, title: 'Choose what it hears', body: <Sound />, shot: 'step-sound', alt: 'The step in Dash that checks the sound' },
+  { id: 'notes', icon: FileText, title: 'Tell it about you', body: <Steps items={['Drop in your résumé, slides or notes. PDF, Word, text and code all work.', 'Write a line about yourself and what you are preparing for.', 'Or skip this. You can add them later under Documents.']} />, shot: 'step-notes', alt: 'The step in Dash where notes are added' },
+  { id: 'controls', icon: Keyboard, title: 'Learn three shortcuts', body: <Steps items={['Read where answers appear: a small window at the edge of your screen.', 'Try the three shortcuts: listen, ask about selected text, and hide.', 'If one is taken by another app, click it and press new keys.']} />, shot: 'step-controls', alt: 'The step in Dash that shows where answers appear' },
   { id: 'try', icon: Play, title: 'Ask your first question', body: <Steps items={['Press one of the example questions. The answer opens at the edge of your screen.', 'Press Open Dash, then Start listening.', 'Play a video with a question in it. Dash answers when the question ends.']} />, shot: 'step-try', alt: 'The last step in Dash with a first answer' },
 ]
 
@@ -84,7 +85,7 @@ export function Setup() {
       <div>
         {PARTS.map(({ id, icon: Icon, title, body, shot, alt }, i) => (
           <section key={id} id={id} className="border-t border-line py-12 first:border-0 first:pt-0 sm:py-16">
-            <Rise className="flex items-center gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-brand/14 text-brand"><Icon size={23} /></span><span className="text-[0.95rem] text-faint">Step {i + 1} of {PARTS.length}</span></Rise>
+            <Rise className="flex items-center gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-brand/14 text-brand"><Icon size={23} /></span><span className="text-[0.95rem] text-faint">{i ? `Step ${i} of ${PARTS.length - 1} in the app` : 'Before the first step'}</span></Rise>
             <div className={`mt-5 grid gap-10 ${shot ? 'xl:grid-cols-[1fr_1.1fr]' : ''}`}>
               <div className="max-w-xl"><Words className="h-two">{title}</Words><div className="mt-4">{body}</div></div>
               {shot && <Rise i={2}><Shot name={shot} alt={alt!} /></Rise>}
