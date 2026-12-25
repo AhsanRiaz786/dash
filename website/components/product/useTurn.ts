@@ -1,0 +1,45 @@
+'use client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { isStill } from '@/lib/motion'
+import { countWords, type Phase } from './Overlay'
+
+/** Plays one question from the first sound to the full answer. */
+export function useTurn(ask: string, answer: string) {
+  const [phase, setPhase] = useState<Phase>('done'), [heard, setHeard] = useState(Infinity), [shown, setShown] = useState(Infinity)
+  const timers = useRef<number[]>([])
+  const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+  useEffect(() => clear, [])
+  const later = (ms: number, run: () => void) => { timers.current.push(window.setTimeout(run, ms)) }
+
+  const write = useCallback((text: string, start: number) => {
+    const words = countWords(text)
+    later(start, () => { setShown(0); setPhase('answering') })
+    for (let i = 1; i <= words; i++) later(start + i * 34, () => setShown(i))
+    later(start + words * 34 + 260, () => { setShown(Infinity); setPhase('done') })
+  }, [])
+
+  /** From the beginning: listen, hear, think, answer. */
+  const play = useCallback((q = ask, a = answer) => {
+    clear()
+    if (isStill()) { setPhase('done'); setHeard(Infinity); setShown(Infinity); return }
+    const words = q.split(' ').length
+    setPhase('listening'); setHeard(0)
+    later(520, () => setPhase('hearing'))
+    for (let i = 1; i <= words; i++) later(620 + i * 150, () => setHeard(i))
+    const end = 620 + words * 150 + 420
+    later(end, () => { setHeard(Infinity); setPhase('thinking') })
+    write(a, end + 1000)
+  }, [ask, answer, write])
+
+  /** Only the answer again, for a changed setting. */
+  const again = useCallback((a: string) => {
+    clear()
+    setHeard(Infinity)
+    if (isStill()) { setPhase('done'); return }
+    setPhase('thinking')
+    write(a, 620)
+  }, [write])
+
+  const stop = useCallback(() => { clear(); setHeard(Infinity); setShown(Infinity); setPhase('done') }, [])
+  return { phase, heard, shown, play, again, stop }
+}
