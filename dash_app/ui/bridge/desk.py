@@ -242,7 +242,11 @@ class Desk(Bridge):
         before = QMimeData()
         current = clipboard.mimeData()
         for kind in current.formats():
-            before.setData(kind, current.data(kind))
+            data = current.data(kind)
+            if not data.isEmpty():  # a picture has no bytes under its own name
+                before.setData(kind, data)
+        if current.hasImage():
+            before.setImageData(clipboard.image())
         number = desktop.clipboard_number()
         threading.Thread(target=desktop.press_copy, daemon=True).start()
         tries = {"left": 24}

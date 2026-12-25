@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import threading
 import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from PySide6.QtCore import Property, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QTimer, QUrl, Signal, Slot
 
 from dash_app.core import log, paths, store
 from dash_app.engine import catalog, documents, download
@@ -125,10 +126,31 @@ class Docs(Bridge):
     def __init__(self, library: Library, models: Models) -> None:
         super().__init__()
         self._library, self._models = library, models
-        self._queue: List[Tuple[Path, str]] = []
+        self._queue: List[Tuple[Path, str]] = self._left()
         self._cancel = threading.Event()
         self._busy, self._progress, self._problem = "", 0.0, None
         models.finished.connect(self._next)
+        QTimer.singleShot(0, self._next)
+
+    @staticmethod
+    def _left() -> List[Tuple[Path, str]]:
+        """What was still waiting when Dash closed."""
+        try:
+            kept = json.loads(paths.waiting_file().read_text(encoding="utf-8"))
+            return [(Path(file), kind) for file, kind in kept if Path(file).is_file()]
+        except (OSError, ValueError, TypeError):
+            return []
+
+    def _wait(self, queue: List[Tuple[Path, str]]) -> None:
+        self._queue = queue
+        try:
+            if queue:
+                paths.waiting_file().write_text(
+                    json.dumps([(str(file), kind) for file, kind in queue]), encoding="utf-8")
+            else:
+                paths.waiting_file().unlink(missing_ok=True)
+        except OSError as error:
+            _log.warning("The waiting files could not be noted: %s", error)
 
     @Property("QVariant", notify=changed)
     def items(self) -> List[dict]:
@@ -159,15 +181,16 @@ class Docs(Bridge):
 
     @Slot("QVariantList", str)
     def add(self, urls: list, kind: str) -> None:
-        refused = []
+        refused, queue = [], list(self._queue)
         for file in (Path(QUrl(url).toLocalFile()) for url in urls):
             try:
                 documents.check(file)
-                if (file, kind) not in self._queue:
-                    self._queue.append((file, kind))
+                if (file, kind) not in queue:
+                    queue.append((file, kind))
             except documents.DocumentError as error:
                 refused.append((file.name, error))
         self._problem = _refused(refused)
+        self._wait(queue)
         self.changed.emit()
         self._next()
 
@@ -175,7 +198,8 @@ class Docs(Bridge):
     def _next(self) -> None:
         if self._busy or not self._queue or not catalog.UNDERSTANDING.ready:
             return
-        jobs, self._queue = self._queue, []
+        jobs = self._queue
+        self._wait([])
 
         def work(step: Callable[[float], None]) -> list:
             refused = []
@@ -224,27 +248,30 @@ class Docs(Bridge):
 
     @Slot()
     def forget_waiting(self) -> None:
-        self._queue = []
+        self._wait([])
         self.changed.emit()
 
     @Slot(str)
     def remove(self, ident: str) -> None:
         self._delete(lambda: self._library.remove(ident))
 
-    @Slot()
-    def clear(self) -> None:
+    @Slot(result=bool)
+    def clear(self) -> bool:
         self._cancel.set()  # also what is being read right now
-        self._queue = []
-        self._delete(self._library.clear)
+        self._wait([])
+        return self._delete(self._library.clear)
 
-    def _delete(self, work: Callable[[], None]) -> None:
+    def _delete(self, work: Callable[[], None]) -> bool:
+        done = False
         try:
             work()
+            done = True
         except (sqlite3.Error, OSError) as error:
             _log.warning("A document could not be deleted: %s", error)
             self._problem = {"title": "Not everything could be deleted", "kind": "document",
                              "fix": "Another program is using the file. Close it and try again."}
         self.changed.emit()
+        return done
 
     @Slot()
     def reindex(self) -> None:

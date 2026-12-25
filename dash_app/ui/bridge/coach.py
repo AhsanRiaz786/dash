@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from typing import Any, Callable, Dict, List
 
-from PySide6.QtCore import Property, Signal, Slot
+from PySide6.QtCore import Property, QTimer, Signal, Slot
 
+from dash_app.core import log
 from dash_app.engine import practice, prompts, sources
 from dash_app.engine.catalog import needed
 from dash_app.engine.errors import AnswerError
 from dash_app.engine.recorder import LONGEST_MINUTES, Recorder
 from dash_app.engine.session import Session
 from dash_app.ui.bridge.base import Bridge, problem
+
+_log = log.get("coach")
 
 
 def _smooth(before: float, now: float) -> float:
@@ -24,10 +28,15 @@ class Coach(Bridge):
 
     changed = Signal()
     level_changed = Signal()
+    kept = Signal()          # an answer went into the history
+    unsaved = Signal(str)    # or could not, in words to show
 
     def __init__(self, session: Session) -> None:
         super().__init__()
         self._session = session
+        self._forgotten = 0  # how often everything was deleted, so nothing older comes back
+        self._watch = QTimer(self, interval=1000)
+        self._watch.timeout.connect(self._listen_for_it)
         self._own = practice.Own()
         self._deck = practice.Deck(self._own)
         self._making = False
@@ -133,6 +142,8 @@ class Coach(Bridge):
     @Slot()
     def forget(self) -> None:
         """Delete the person's own questions and what is on the page."""
+        self._forgotten += 1
+        self._making = False
         self._own.clear()
         self._deck.shuffle()
         if self._topic == practice.OWN:
@@ -147,6 +158,7 @@ class Coach(Bridge):
         self._making, self._problem = True, None
         self._session.settings.set("profile.goal", goal)
         self.changed.emit()
+        forgotten = self._forgotten
 
         def work() -> List[practice.Question]:
             answer = self._session.answerer.ask(prompts.questions(goal), "practice", lambda _t: None)
@@ -156,14 +168,17 @@ class Coach(Bridge):
             return found
 
         def made(found: List[practice.Question]) -> None:
+            if forgotten != self._forgotten:
+                return
             self._making = False
             self._own.add(found)
             self._deck.shuffle()
             self.pick(practice.OWN)
 
         def failed(error: Exception) -> None:
-            self._making = False
-            self._set("ready", problem(error))
+            if forgotten == self._forgotten:
+                self._making = False
+                self._set("ready", problem(error))
 
         self.run(work, made, failed)
 
@@ -190,10 +205,12 @@ class Coach(Bridge):
         self._go_on()
 
     def _ask_for_feedback(self, entry: Dict[str, Any]) -> None:
+        wiped = self._session.history.wiped
+
         def ended(answer: Any) -> None:
             entry.update(practice.feedback(answer.text), status="done")
-            self._save(entry["question"], entry["answer"], answer)
             self.changed.emit()
+            self._save(entry["question"], entry["answer"], answer, wiped)
 
         def failed(error: Exception) -> None:
             entry.update(status="failed", problem=problem(error))
@@ -247,6 +264,15 @@ class Coach(Bridge):
         self._answer, self._feedback = "", {}
         self._set("ready")
 
+    def _listen_for_it(self) -> None:
+        """Somebody may pull the microphone out in the middle of an answer."""
+        if self._phase != "recording":
+            self._watch.stop()
+        elif self._recorder.lost:
+            self._write_down({"title": "The microphone stopped.", "kind": "audio",
+                              "fix": "What you said before that is written down. "
+                                     "Connect it again and press Record more."})
+
     def _heard(self, level: float) -> None:
         self._level = _smooth(self._level, level)
         self.level_changed.emit()
@@ -297,6 +323,7 @@ class Coach(Bridge):
             self._set("ready", problem(error))
             return
         self._set("recording")
+        self._watch.start()
 
     def _write_down(self, note: Any = None) -> None:
         current = self._round
@@ -316,7 +343,8 @@ class Coach(Bridge):
                 self._answer = f"{self._answer} {text}".strip()
                 self._set("ready", note)
 
-        self.run(work, wrote, lambda error: self._set("ready", problem(error)))
+        self.run(work, wrote, lambda error: self._set("ready", problem(error))
+                 if current == self._round else None)
 
     @Slot(str)
     def submit(self, answer: str) -> None:
@@ -326,7 +354,8 @@ class Coach(Bridge):
         if self._mock_size:
             self._hand_in()
             return
-        current, question = self._round, self._question
+        current, question, said = self._round, self._question, self._answer
+        wiped = self._session.history.wiped
         self._set("thinking")
 
         def show(text: str) -> None:
@@ -338,8 +367,8 @@ class Coach(Bridge):
             if current != self._round:
                 return
             show(answer.text)
-            self._save(question.text, self._answer, answer)
             self._set("feedback")
+            self._save(question.text, said, answer, wiped)
 
         self._feedback_for(
             question.text, self._answer, show, ended,
@@ -352,12 +381,19 @@ class Coach(Bridge):
             prompts.practice(question, answer, goal), "practice",
             lambda text: self.later(show, text)), ended, failed)
 
-    def _save(self, question: str, said: str, answer: Any) -> None:
+    def _save(self, question: str, said: str, answer: Any, wiped: int) -> None:
+        """Off this thread, because the file may be busy. The feedback shows either way."""
         self._done += 1
-        if self._session.settings.get("history.save"):
-            self._session.history.add(
-                "practice", question, f"**You said**\n\n{said}\n\n**Feedback**\n\n{answer.text}",
-                answer.provider, answer.seconds)
+        if not self._session.settings.get("history.save"):
+            return
+
+        def failed(error: Exception) -> None:
+            _log.warning("Practice could not be saved: %s", error)
+            self.unsaved.emit("This feedback could not be saved in History")
+
+        self.run(lambda: self._session.history.add(
+            "practice", question, f"**You said**\n\n{said}\n\n**Feedback**\n\n{answer.text}",
+            answer.provider, answer.seconds, wiped), lambda _n: self.kept.emit(), failed)
 
 
 class SoundCheck(Bridge):
@@ -370,11 +406,12 @@ class SoundCheck(Bridge):
         super().__init__()
         self._settings = settings
         self._recorder = Recorder()
+        self._on, self._turn, self._line = False, 0, threading.Lock()
         self._label, self._level, self._heard, self._problem = "", 0.0, False, None
 
     @Property(bool, notify=changed)
     def on(self) -> bool:
-        return self._recorder.on
+        return self._on
 
     @Property(str, notify=changed)
     def label(self) -> str:
@@ -394,6 +431,8 @@ class SoundCheck(Bridge):
         return self._problem
 
     def _moved(self, level: float) -> None:
+        if not self._on:
+            return
         self._level = _smooth(self._level, level)
         self.level_changed.emit()
         if level > 0.35 and not self._heard:
@@ -402,19 +441,48 @@ class SoundCheck(Bridge):
 
     @Slot()
     def start(self) -> None:
-        self._heard, self._problem = False, None
-        try:
-            source = sources.create(self._settings.get("audio.source"),
-                                    self._settings.get("audio.device"))
-            self._label = self._recorder.start(
-                source, lambda level: self.later(self._moved, level), keep=False)
-        except sources.AudioError as error:
-            self._problem = problem(error)
+        """Opening a device can take a while, so it never holds up the window."""
+        self._turn += 1
+        turn, get = self._turn, self._settings.get
+        self._on, self._heard, self._problem, self._label = True, False, None, ""
         self.changed.emit()
+
+        def work() -> str:
+            with self._line:
+                if turn != self._turn:
+                    return ""
+                return self._recorder.start(
+                    sources.create(get("audio.source"), get("audio.device")),
+                    lambda level: self.later(self._moved, level), keep=False)
+
+        def started(label: str) -> None:
+            if turn == self._turn:
+                self._label = label
+                self.changed.emit()
+
+        def failed(error: Exception) -> None:
+            if turn == self._turn:
+                self._on, self._problem = False, problem(error)
+                self.changed.emit()
+
+        self.run(work, started, failed)
 
     @Slot()
     def stop(self) -> None:
-        self._recorder.stop()
+        was, self._on = self._on, False
+        self._turn += 1
         self._level, self._problem = 0.0, None
         self.level_changed.emit()
         self.changed.emit()
+        if was:
+            self.run(lambda: self._let_go(self._turn))
+
+    def _let_go(self, turn: int) -> None:
+        with self._line:
+            if turn == self._turn:  # otherwise a newer check has already taken over
+                self._recorder.stop()
+
+    def close(self) -> None:
+        """Dash is leaving, so wait until the device is free."""
+        self.stop()
+        self._let_go(self._turn)
