@@ -54,12 +54,12 @@ export function Calendar({ value, onPick, marks = [], earliest }: { value?: Date
 
 const PANEL = 'pop z-50 rounded-[18px] border border-line bg-panel p-4 text-ink shadow-[0_22px_50px_-20px_rgb(0_0_0/0.4)]'
 
-export function DatePicker({ value, onPick, label, error }: { value?: Date; onPick: (day: Date) => void; label: string; error?: string }) {
+export function DatePicker({ value, onPick, label, error, earliest }: { earliest?: Date; value?: Date; onPick: (day: Date) => void; label: string; error?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger aria-label={label} className={`inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge(error)}`}><CalendarDays size={17} className="text-faint" />{value ? long.format(value) : 'Pick a day'}</Popover.Trigger>
-      <Popover.Portal><Popover.Content sideOffset={8} align="start" className={PANEL}><Calendar value={value} onPick={day => { onPick(day); setOpen(false) }} /></Popover.Content></Popover.Portal>
+      <Popover.Portal><Popover.Content sideOffset={8} align="start" className={PANEL}><Calendar value={value} earliest={earliest} onPick={day => { onPick(day); setOpen(false) }} /></Popover.Content></Popover.Portal>
     </Popover.Root>
   )
 }

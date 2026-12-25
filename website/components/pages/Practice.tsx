@@ -8,8 +8,13 @@ import { Segments } from '@/components/ui/Choice'
 import { DatePicker, TimePicker } from '@/components/ui/Dates'
 import { Area, SearchBox } from '@/components/ui/Field'
 import { say } from '@/components/ui/Over'
+import { OUT } from '@/lib/release'
+import { SITE } from '@/lib/site'
 
 export type Bank = { topic: string; questions: { ask: string; cover: string }[] }[]
+
+/** The first four topics fit any job, the rest are for programmers. */
+const GROUPS: [string, number, number][] = [['Any job', 0, 4], ['Programming', 4, 8]]
 
 /** One real question from the app. The visitor answers and checks it against what a strong answer covers. */
 function Try({ bank }: { bank: Bank }) {
@@ -19,13 +24,13 @@ function Try({ bank }: { bank: Bank }) {
   return (
     <div className="card overflow-hidden">
       <div className="deep p-6 sm:p-9">
-        <div className="flex flex-wrap items-center gap-2">{bank.map(({ topic: name }, i) => <LinkPill key={name} chosen={i === topic} onClick={() => move(i, 0)}>{name}</LinkPill>)}</div>
+        <div className="grid gap-x-10 gap-y-4 md:grid-cols-[auto_1fr]">{GROUPS.map(([group, from, to]) => <div key={group}><p className="mb-2 text-[0.86rem] text-faint">{group}</p><div className="flex flex-wrap gap-2">{bank.slice(from, to).map(({ topic: name }, i) => <LinkPill key={name} chosen={from + i === topic} onClick={() => move(from + i, 0)}>{name}</LinkPill>)}</div></div>)}</div>
         <p key={one.ask} className="appear mt-9 min-h-[2.3em] max-w-3xl font-display text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.03em]">{one.ask}</p>
       </div>
       <div className="grid gap-5 p-6 sm:p-9">
         <Area aria-label="Your answer" placeholder="Say it out loud, then write down what you said." value={said} onChange={event => setSaid(event.target.value)} note={count ? `${count} ${count === 1 ? 'word' : 'words'}. Spoken answers work best between 60 and 100.` : 'Nothing you write here leaves this page.'} />
         <div className="flex flex-wrap gap-2.5">
-          <Button kind="main" icon={Eye} onClick={() => setOpen(true)} disabled={open}>Show a strong answer</Button>
+          <Button kind="main" icon={Eye} onClick={() => setOpen(true)} disabled={open}>Show what a strong answer covers</Button>
           <Button icon={Shuffle} onClick={() => move(topic, at + 1)}>Another question</Button>
           {said && <Button kind="ghost" icon={RotateCcw} onClick={() => move(topic)}>Start again</Button>}
         </div>
@@ -52,7 +57,7 @@ function Bank_({ bank }: { bank: Bank }) {
         <Words className="h-two">{`All ${total} questions, open to read.`}</Words>
         <Rise className="mt-8"><SearchBox label="Search the practice questions" value={words} onValue={setWords} count={`${found.length} found`} /></Rise>
         <Rise className="mt-4 flex flex-wrap gap-2"><LinkPill chosen={topic === 'all'} onClick={() => setTopic('all')}>All</LinkPill>{bank.map(b => <LinkPill key={b.topic} chosen={topic === b.topic} onClick={() => setTopic(b.topic)}>{b.topic}</LinkPill>)}</Rise>
-        <ul className="mt-6 grid gap-x-12 md:grid-cols-2">{(short ? bank.flatMap(b => b.questions.slice(0, 2)) : found).map(q => <li key={q.ask} className="appear border-t border-line py-4"><p className="font-[550]">{q.ask}</p><p className="mt-0.5 text-[0.92rem] text-soft">{q.cover}</p></li>)}</ul>
+        <ul className="mt-6 grid gap-x-12 md:grid-cols-2">{(short ? bank.flatMap(b => b.questions.slice(0, 2)) : found).map(q => <li key={q.ask} className="appear border-t border-line py-4"><p className="font-[550]">{q.ask}</p><p className="mt-0.5 text-[0.92rem] text-soft">{q.cover.replace(/\.$/, '')}</p></li>)}</ul>
         {short && <div className="mt-8 flex justify-center"><Button icon={ChevronsDown} onClick={() => setAll(true)}>{`Show all ${total}`}</Button></div>}
         {!found.length && <p className="py-14 text-center text-soft">No question mentions “{words}”. In the app you can add your own.</p>}
       </div>
@@ -67,7 +72,7 @@ function Plan() {
     const [hour, minute] = time.split(':').map(Number), from = new Date(day), stamp = (d: Date) => `${d.getFullYear()}${[d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('')}T${[d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join('')}00`
     from.setHours(hour, minute)
     const to = new Date(from.getTime() + Number(size) * 4 * 60_000)
-    const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dash//Mock interview//EN', 'BEGIN:VEVENT', `UID:${stamp(from)}-mock@dash`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(from)}`, `DTEND:${stamp(to)}`, `SUMMARY:Mock interview, ${size} questions`, 'DESCRIPTION:Open Dash, choose Practice, then Mock interview.', 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Mock interview in 15 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+    const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dash//Mock interview//EN', 'BEGIN:VEVENT', `UID:${stamp(from)}-mock@dash`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(from)}`, `DTEND:${stamp(to)}`, `SUMMARY:Mock interview, ${size} questions`, `DESCRIPTION:${OUT ? 'Open Dash, choose Practice, then Mock interview.' : `Answer ${size} questions out loud at ${SITE}/practice/`}`, 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Mock interview in 15 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }))
     link.download = 'mock-interview.ics'
@@ -79,11 +84,11 @@ function Plan() {
     <div className="card mt-9 p-6">
       <h3 className="text-[1.25rem]">Put one in your calendar</h3>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <DatePicker label="Day" value={day} onPick={to => { setDay(to); setMissing(false) }} error={missing ? 'Pick a day' : undefined} />
+        <DatePicker label="Day" earliest={new Date()} value={day} onPick={to => { setDay(to); setMissing(false) }} error={missing ? 'Pick a day' : undefined} />
         <TimePicker label="Time" value={time} onPick={setTime} />
       </div>
       {missing && <p role="alert" className="appear mt-2 text-[0.88rem] text-bad">Pick a day first.</p>}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4"><Segments size="small" label="Questions" value={size} onPick={setSize} options={['3', '5', '8'].map(id => ({ id, label: `${id} questions` }))} /><Button icon={CalendarPlus} onClick={save}>Save the date</Button></div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4"><Segments size="small" label="Questions" value={size} onPick={setSize} options={['3', '5', '8'].map(id => ({ id, label: `${id} questions` }))} /><Button icon={CalendarPlus} onClick={save}>Add to calendar</Button></div>
     </div>
   )
 }
