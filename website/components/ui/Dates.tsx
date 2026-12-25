@@ -68,27 +68,41 @@ export function Calendar({ value, onPick, marks = [], earliest }: { value?: Date
 
 const PANEL = 'pop z-50 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-[18px] border border-line bg-panel p-4 text-ink shadow-[0_22px_50px_-20px_rgb(0_0_0/0.4)]'
 
+/** A panel opened from a dark section wears its colours. */
+function usePanel() {
+  const trigger = useRef<HTMLButtonElement>(null), [open, show] = useState(false), [deep, setDeep] = useState(false)
+  const setOpen = (to: boolean) => { if (to) setDeep(!!trigger.current?.closest('.deep')); show(to) }
+  return { trigger, open, setOpen, panel: deep ? `deep ${PANEL}` : PANEL }
+}
+
 /** `id` names the button. A message about it carries the same id with `-wrong` behind it. */
 export function DatePicker({ id, value, onPick, label, error, earliest }: { id?: string; earliest?: Date; value?: Date; onPick: (day: Date) => void; label: string; error?: string }) {
-  const [open, setOpen] = useState(false)
+  const { trigger, open, setOpen, panel } = usePanel()
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger id={id} aria-label={`${label}: ${value ? long.format(value) : 'not chosen'}`} aria-describedby={error && id ? `${id}-wrong` : undefined} className={`inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge(error)}`}><CalendarDays size={17} className="text-faint" />{value ? long.format(value) : 'Pick a day'}</Popover.Trigger>
-      <Popover.Portal><Popover.Content aria-label={label} onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-day][tabindex="0"]')?.focus({ preventScroll: true }) }} sideOffset={8} collisionPadding={10} align="start" className={PANEL}><Calendar value={value} earliest={earliest} onPick={day => { onPick(day); setOpen(false) }} /></Popover.Content></Popover.Portal>
+      <Popover.Trigger ref={trigger} id={id} aria-label={`${label}: ${value ? long.format(value) : 'not chosen'}`} aria-describedby={error && id ? `${id}-wrong` : undefined} className={`inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge(error)}`}><CalendarDays size={17} className="text-faint" />{value ? long.format(value) : 'Pick a day'}</Popover.Trigger>
+      <Popover.Portal><Popover.Content aria-label={label} onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-day][tabindex="0"]')?.focus({ preventScroll: true }) }} sideOffset={8} collisionPadding={10} align="start" className={panel}><Calendar value={value} earliest={earliest} onPick={day => { onPick(day); setOpen(false) }} /></Popover.Content></Popover.Portal>
     </Popover.Root>
   )
 }
 
 export const TIMES = Array.from({ length: 24 }, (_, i) => `${String(8 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+const ACROSS = 4
 export function TimePicker({ value, onPick, label, after = '' }: { value: string; onPick: (time: string) => void; label: string; after?: string }) {
-  const [open, setOpen] = useState(false)
+  const { trigger, open, setOpen, panel } = usePanel(), free = TIMES.filter(time => time > after), stop = free.includes(value) ? value : free[0]
+  const keys = (event: KeyboardEvent<HTMLElement>, time: string) => {
+    const at = TIMES.indexOf(time), row = at % ACROSS, by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: ACROSS, ArrowUp: -ACROSS, Home: -row, End: ACROSS - 1 - row }[event.key]
+    if (by === undefined) return
+    event.preventDefault()
+    event.currentTarget.parentElement!.querySelector<HTMLElement>(`[data-time="${TIMES[at + by]}"]:enabled`)?.focus()
+  }
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger aria-label={`${label}: ${value || 'not chosen'}`} className={`tnum inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge()}`}><Clock size={17} className="text-faint" />{value || 'Pick a time'}</Popover.Trigger>
+      <Popover.Trigger ref={trigger} aria-label={`${label}: ${value || 'not chosen'}`} className={`tnum inline-flex h-11 w-full items-center gap-2.5 px-3.5 text-[0.98rem] active:scale-[0.99] ${value ? '' : 'text-faint'} ${BOX} ${edge()}`}><Clock size={17} className="text-faint" />{value || 'Pick a time'}</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content aria-label={label} sideOffset={8} collisionPadding={10} align="start" className={PANEL}>
-          <div className="grid max-h-60 grid-cols-4 gap-1.5 overflow-y-auto">
-            {TIMES.map(time => <button key={time} type="button" aria-pressed={time === value} disabled={time <= after} onClick={() => { onPick(time); setOpen(false) }} className={`tnum h-9 w-[62px] rounded-[10px] text-[0.9rem] transition active:scale-90 disabled:opacity-35 ${time === value ? 'bg-brand text-over' : 'hover:bg-sunk'}`}>{time}</button>)}
+        <Popover.Content aria-label={label} onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-time][tabindex="0"]')?.focus({ preventScroll: true }) }} sideOffset={8} collisionPadding={10} align="start" className={panel}>
+          <div role="group" aria-label={label} className="grid grid-cols-4 gap-1.5">
+            {TIMES.map(time => <button key={time} data-time={time} type="button" tabIndex={time === stop ? 0 : -1} onKeyDown={event => keys(event, time)} aria-pressed={time === value} disabled={time <= after} onClick={() => { onPick(time); setOpen(false) }} className={`tnum h-9 w-[62px] rounded-[10px] text-[0.9rem] transition active:scale-90 disabled:opacity-35 ${time === value ? 'bg-brand text-over' : 'hover:bg-sunk'}`}>{time}</button>)}
           </div>
         </Popover.Content>
       </Popover.Portal>
