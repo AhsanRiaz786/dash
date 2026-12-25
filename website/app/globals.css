@@ -158,6 +158,7 @@
   --moon: #a3203c;
   --spot: #edb84f;
   --night: #12352a;
+  --done: #17657a;
 }
 [data-theme='signature'] .deep, [data-theme='signature'] header [data-theme='dark'] { --bg: var(--night); --panel: #391b0f; --raised: #4a2718; --sunk: #210d06; --line: #573222; --soft: #d3bfb4; --faint: #b79f92; }
 [data-theme='cute'] .deep, [data-theme='cute'] header [data-theme='dark'] { --bg: var(--night); --panel: #673324; --raised: #7a4132; --sunk: #4e2418; --line: #8a5141; --ink: #fff6f0; --soft: #f0d9ce; --faint: #ebcdbf; --brand: #ffc3a6; --over: #3b1a12; --good: #a5e6c3; --bad: #ffd0dc; --bad-tint: #7a2e42; }
@@ -381,9 +382,11 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
 .folder::before { right: 100%; --at: 0; }
 .folder::after { left: 100%; --at: 100%; }
 /* Pictures of the app follow the theme they stand in. */
-.by-day { display: block; }
-.by-night, .deep .by-day, [data-theme='dark'] .by-day { display: none; }
-.deep .by-night, [data-theme='dark'] .by-night { display: block; }
+.tick { color: var(--done, var(--brand)); }
+.shot { display: none; }
+.by-light, .deep .by-dark, [data-theme='dark'] .by-dark { display: block; }
+.deep .by-light, [data-theme]:not([data-theme='light']) .by-light, :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .by-dark { display: none; }
+[data-theme='signature'] .by-signature, [data-theme='cute'] .by-cute, [data-theme='festive'] .by-festive { display: block; }
 
 /* ---- entrances ------------------------------------------------------------- */
 /* Everything is visible by default. A script marks what is still below the fold as waiting. */

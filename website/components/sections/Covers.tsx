@@ -25,13 +25,13 @@ export function Covers() {
     <section ref={here} className="band wrap">
       <Words>What you can use it for.</Words>
       <Rise className="mt-9 sm:mt-11">
-        <div role="tablist" aria-label="Uses" onKeyDown={onKeyDown} className="relative z-10 flex px-4 sm:px-6">
+        <div role="tablist" aria-label="Uses" onKeyDown={onKeyDown} className="relative z-10 flex px-4 sm:px-12">
           {USES.map(({ id: own, label, short, icon: Icon }, i) => {
             const on = own === id
             return (
               <button key={own} ref={keep(own)} type="button" role="tab" aria-selected={on} aria-controls="uses" aria-label={label} tabIndex={on ? 0 : -1} onClick={() => setId(own)}
                 className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 pb-2.5 pt-3 text-[0.76rem] font-[550] transition-colors duration-200 sm:h-[60px] sm:flex-row sm:gap-2 sm:py-0 sm:text-[0.94rem] lg:flex-none lg:gap-2.5 lg:px-5 lg:text-[0.98rem] ${on ? 'text-ink' : 'text-soft hover:text-ink'}`}>
-                {on && <motion.span layoutId="folder" transition={still ? { duration: 0 } : GLIDE} className={`folder absolute inset-x-0 -bottom-px top-0 -z-10 ${i ? '' : 'before:hidden'} ${i === USES.length - 1 ? 'max-lg:after:hidden' : ''}`} style={{ borderRadius: '18px 18px 0 0' }} />}
+                {on && <motion.span layoutId="folder" transition={still ? { duration: 0 } : GLIDE} className={`folder absolute inset-x-0 -bottom-px top-0 -z-10 ${i ? '' : 'max-sm:before:hidden'} ${i === USES.length - 1 ? 'max-sm:after:hidden' : ''}`} style={{ borderRadius: '18px 18px 0 0' }} />}
                 <Icon size={18} className={`transition-transform duration-300 ease-spring group-hover:scale-110 group-active:scale-90 ${on ? 'text-brand' : ''}`} />
                 <span className="lg:hidden">{short}</span><span className="hidden lg:inline">{label}</span>
               </button>
@@ -44,7 +44,7 @@ export function Covers() {
               <div>
                 <h3 className="text-[clamp(1.6rem,1.3rem+1.1vw,2.2rem)] tracking-[-0.03em]">{use.title}</h3>
                 <p className="mt-3.5 text-soft">{use.text}</p>
-                <ul className="mt-6 grid gap-2.5">{use.points.map(point => <li key={point} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 text-brand" />{point}</li>)}</ul>
+                <ul className="mt-6 grid gap-2.5">{use.points.map(point => <li key={point} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 tick" />{point}</li>)}</ul>
                 <div className="mt-8"><Button href={use.href} next>{use.more}</Button></div>
               </div>
               <Shot name={use.shot} alt={use.alt} />

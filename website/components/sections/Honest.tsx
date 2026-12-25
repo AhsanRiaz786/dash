@@ -73,7 +73,7 @@ export const Price = () => (
         <Words>Free, and it stays free.</Words>
         <Rise className="lead mt-5 max-w-xl">There is no trial, no paid version and nothing to cancel. The licence (MIT) lets anyone use, copy and change Dash, so it cannot become paid later.</Rise>
         <Rise as="ul" className="mt-7 grid gap-3">
-          {['Dash has no AI of its own, so it uses the one you choose', 'Groq and Google are AI companies. A free account with one is enough', 'Or Ollama, an AI that runs on your own computer, with no account'].map(text => <li key={text} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 text-brand" />{text}</li>)}
+          {['Dash has no AI of its own, so it uses the one you choose', 'Groq and Google are AI companies. A free account with one is enough', 'Or Ollama, an AI that runs on your own computer, with no account'].map(text => <li key={text} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 tick" />{text}</li>)}
         </Rise>
         <Rise className="mt-9"><Main /></Rise>
       </div>
