@@ -22,8 +22,13 @@ Column {
     Panel {
         width: parent.width; pad: 16
         Item {
-            width: parent.width; height: 46
-            Voice { id: line; anchors.verticalCenter: parent.verticalCenter; width: Math.min(220, parent.width * 0.4); height: 40; bars: 21; thick: 3; open: Sound.on; level: Sound.level }
+            width: parent.width; height: 72
+            Rectangle {
+                id: line
+                width: 72; height: 72; radius: 18; color: Theme.day.deep; border { width: 1; color: Theme.night.line }
+                clip: true
+                VoiceRing { anchors.fill: parent; radius: Sound.on ? 20 : 8; mode: !Sound.on ? "idle" : Sound.level > 0.05 ? "hearing" : "listening"; level: Sound.level; Behavior on radius { NumberAnimation { duration: Theme.ms(500); easing.type: Easing.InOutCubic } } }
+            }
             Column {
                 anchors { left: line.right; leftMargin: 18; right: go.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 Txt { width: parent.width; kind: "strong"; elide: Text.ElideRight; maximumLineCount: 1; text: !Sound.on ? "Check the sound" : Sound.heard ? "Dash can hear it" : "Waiting for sound" }

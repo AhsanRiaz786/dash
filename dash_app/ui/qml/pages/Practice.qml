@@ -27,14 +27,20 @@ Scroll {
         Repeater { model: 2; Rectangle { required property int index; x: 14 * (2 - index); width: parent.width - x * 2; height: 40; y: card.height - 40 + 7 * (2 - index); radius: Theme.radius + 4; color: Theme.c.panel; border { width: 1; color: Theme.c.line } } }
         Rectangle {
             id: card
-            width: parent.width; height: inside.implicitHeight + 58
+            width: parent.width; height: Math.max(118, inside.implicitHeight + 58)
             radius: 20; color: Theme.day.deep; border { width: 1; color: Theme.night.line }
             transform: [Translate { id: slide }, Rotation { id: tilt; origin.x: card.width / 2; origin.y: card.height * 2 }]
             Column {
                 id: inside
                 x: 28; y: 28; width: parent.width - 56; spacing: 12
-                Txt { text: Coach.question.topic; kind: "label"; color: "#7FD1C7" }
-                Txt { id: ask; width: parent.width; text: Coach.question.text; kind: "title"; color: "#EFF3F2"; font.pixelSize: 26 }
+                CoachFace {
+                    parent: card
+                    anchors { right: parent.right; top: parent.top; margins: 24 }
+                    size: 58; level: Coach.level
+                    mode: ({ recording: "listening", writing: "working", thinking: "working", feedback: "pleased" })[Coach.phase] ?? "idle"
+                }
+                Txt { text: Coach.question.topic; kind: "label"; color: "#FF8A57" }
+                Txt { id: ask; width: parent.width - 84; text: Coach.question.text; kind: "title"; color: "#F5F2F0"; font.pixelSize: 26 }
             }
             Connections { target: ask; function onTextChanged() { if (Theme.motion) deal.restart() } }
             SequentialAnimation {
@@ -60,10 +66,18 @@ Scroll {
             name: "Your answer"; placeholder: "Press Record and say it the way you would in the room, or type it here."
         }
         Panel {
+            id: recorder
             visible: Coach.phase === "recording"
             width: parent.width; height: 118
-            Voice { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top } width: Math.min(parent.width, 420); height: 52; bars: 33; thick: 3.4; open: true; level: Coach.level }
-            Txt { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom } text: "Recording. Nothing is saved as sound."; kind: "small" }
+            VoiceGlow { parent: recorder; anchors.fill: parent; corner: Theme.radius; reach: 60; on: Coach.phase === "recording"; level: Coach.level }
+            Row {
+                spacing: 11; anchors.verticalCenter: parent.verticalCenter
+                Icon { name: "mic"; size: 18; color: Theme.c.brand; anchors.verticalCenter: parent.verticalCenter }
+                Column {
+                    Txt { text: Coach.level > 0.06 ? "Hearing you" : "Go ahead, I'm listening"; kind: "strong" }
+                    Txt { text: "Take your time. The sound itself is not saved."; kind: "small" }
+                }
+            }
         }
     }
     Row {
