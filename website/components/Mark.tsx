@@ -1,8 +1,12 @@
-/** The logo: a dash that opens into a voice and closes again. */
-export const Mark = ({ size = 28, className = '' }: { size?: number; className?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className={`mark ${className}`}>
-    {[[0.6, 4.6, 3], [6.5, 3, 9], [10.5, 3, 17], [14.5, 3, 9], [18.8, 4.6, 3]].map(([x, wide, tall], i) => (
-      <rect key={x} x={x} y={12 - tall / 2} width={wide} height={tall} rx="1.5" fill={i === 2 ? 'var(--warm)' : 'currentColor'} style={{ transformOrigin: '12px 12px', transitionDelay: `${i * 30}ms` }} />
-    ))}
+import { MIDDLE, OUTER, PLAIN, SIDES } from './puff-shapes'
+
+/** The logo: the puff at rest. */
+export const Mark = ({ size = 36, className = '' }: { size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 256 256" aria-hidden className={`mark shrink-0 ${className}`}>
+    <path d={MIDDLE + SIDES} fill="#ff6a2b" className="mark-trail" />
+    <path d={OUTER} fill="#ff6a2b" />
+    <path d={PLAIN} fill="#fff5ec" />
+    {[135, 191].map(x => <g key={x}><ellipse cx={x} cy="131" rx="13.5" ry="18" fill="#2b130a" /><circle cx={x + 3.8} cy="125.4" r="4.3" fill="#fff" /></g>)}
+    <path d="M150 151q13 15 26 0" fill="none" stroke="#2b130a" strokeWidth="7.5" strokeLinecap="round" />
   </svg>
 )

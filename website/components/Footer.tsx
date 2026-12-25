@@ -13,7 +13,7 @@ export const Footer = () => (
   <footer className="deep overflow-clip border-t border-line">
     <div className="wrap grid grid-cols-2 gap-x-6 gap-y-10 pb-10 pt-16 md:grid-cols-[1.6fr_repeat(3,1fr)]">
       <div className="col-span-2 md:col-span-1">
-        <Link href="/" className="inline-flex items-center gap-2.5 rounded-lg"><Mark size={30} /><span className="font-display text-[1.35rem] font-[600] tracking-[-0.03em]">Dash</span></Link>
+        <Link href="/" className="group inline-flex items-center gap-2 rounded-lg"><Mark size={40} /><span className="font-display text-[1.35rem] font-[600] tracking-[-0.03em]">Dash</span></Link>
         <p className="mt-4 max-w-xs text-soft">A free desktop app that hears a question and shows an answer built on your own notes.</p>
       </div>
       {GROUPS.map(({ title, links }) => (

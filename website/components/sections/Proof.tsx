@@ -55,7 +55,7 @@ export function Proof({ code }: { code: Excerpt[] }) {
         <div id="evidence" className="hidden lg:grid lg:[&>*]:col-start-1 lg:[&>*]:row-start-1">{wide && CLAIMS.map(({ title, check }, i) => <div key={title} inert={at !== i} className={`grid ${at === i ? '' : 'invisible'}`}><Evidence key={at === i ? 'on' : 'off'} check={check} shown={code[i]} /></div>)}</div>
       </Rise>
       <Rise className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-4 border-t border-line pt-7">
-        <span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-[#17120f] text-[#f5f2f0]"><Mark size={28} /></span>
+        <span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-[#17120f] text-[#f5f2f0]"><Mark size={36} /></span>
         <p className="min-w-0 flex-[1_1_260px]"><span className="block font-[600]">Made by {AUTHOR.name}</span><span className="block text-[0.95rem] text-soft">{OUT ? 'Designed, built and looked after in the open.' : 'The code of the app goes public together with the download.'}</span></p>
         <LinkPill href={AUTHOR.url}>Profile on GitHub</LinkPill>{OUT && <LinkPill href={REPO} icon={Code}>All the source code</LinkPill>}
       </Rise>

@@ -1,3 +1,5 @@
+<img src="website/app/icon.svg" width="72" alt="Dash">
+
 # Dash
 
 Dash is a free desktop app that listens to your computer, notices when someone asks a

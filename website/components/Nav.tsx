@@ -82,8 +82,8 @@ export function Nav() {
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
       <a href="#main" className="pointer-events-auto absolute left-6 top-5 z-10 -translate-y-24 rounded-xl bg-brand px-4 py-2 text-over focus:translate-y-0">Skip to the page</a>
       <div data-theme={dark ? 'dark' : undefined} className={`pointer-events-auto relative mx-auto text-ink flex h-[60px] max-w-[1160px] items-center gap-2 rounded-[20px] border pl-4 pr-2 transition-[background-color,border-color,box-shadow,color] duration-300 ${moved ? 'border-line bg-panel/95 shadow-[inset_0_1px_0_var(--gleam),0_10px_30px_-18px_rgb(0_0_0/0.35)] backdrop-blur-xl' : 'border-line/70 bg-panel/80 backdrop-blur-xl'}`}>
-        <Link href="/" aria-label="Dash, home" className="group mr-3 flex items-center gap-2.5 rounded-lg [&_rect]:transition-transform [&_rect]:duration-500 [&_rect]:ease-spring hover:[&_rect:nth-child(2)]:scale-y-125 hover:[&_rect:nth-child(3)]:scale-y-75 hover:[&_rect:nth-child(4)]:scale-y-125">
-          <Mark size={29} /><span className="font-display text-[1.3rem] font-[600] tracking-[-0.03em]">Dash</span>
+        <Link href="/" aria-label="Dash, home" className="group mr-3 flex items-center gap-2 rounded-lg">
+          <Mark size={38} /><span className="font-display text-[1.3rem] font-[600] tracking-[-0.03em]">Dash</span>
         </Link>
         <N.Root value={menu} onValueChange={turn} delayDuration={60} className="relative hidden flex-1 md:block">
           <N.List className="flex gap-0.5">
