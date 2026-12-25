@@ -18,6 +18,7 @@ import urllib3
 from dash_app.engine import errors
 
 NAMES = {"groq": "Groq", "gemini": "Gemini", "ollama": "Ollama", "other": "Your provider"}
+CUT = " …"  # ends an answer that reached its length limit
 NEEDS_KEY = ("groq", "gemini")  # a server of your own may not ask for one
 OnText = Callable[[str], None]
 
@@ -65,6 +66,8 @@ def _events(reply: requests.Response, cancel: threading.Event) -> Iterator[dict]
             if not data.startswith(b"data:"):
                 continue
             data = data[5:].strip()
+            if data == b"[DONE]":
+                yield {"done": True}
             if data in (b"", b"[DONE]"):
                 continue
             try:
@@ -127,6 +130,17 @@ def _delta(provider: str, event: dict) -> str:
         return ""
 
 
+def _ending(provider: str, event: dict) -> Optional[str]:
+    """Why the provider stopped, "" while it goes on, or None if it never says."""
+    try:
+        if provider == "gemini":
+            return event["candidates"][0].get("finishReason") or ""
+        choice = event["choices"][0]
+        return choice["finish_reason"] or "" if "finish_reason" in choice else None
+    except (KeyError, IndexError, TypeError):
+        return ""
+
+
 def _headers(provider: str, key: str) -> Dict[str, str]:
     if not key:
         return {}
@@ -159,7 +173,7 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
         url = f"{base}/v1/chat/completions" if request.provider == "ollama" \
             else f"{base}/chat/completions"
         body = _chat_body(request, messages)
-    answer = ""
+    answer, ending, tells = "", "", request.provider != "other"
 
     def post() -> requests.Response:
         return requests.post(url, json=body, headers=_headers(request.provider, request.key),
@@ -183,6 +197,13 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
             for event in _events(reply, cancel):
                 if cancel.is_set():
                     break
+                if event.get("done"):
+                    ending = ending or "stop"
+                    continue
+                if event.get("error"):
+                    raise errors.halted(name)
+                reason = _ending(request.provider, event)
+                tells, ending = tells or reason is not None, reason or ending
                 piece = _delta(request.provider, event)
                 if piece:
                     answer += piece
@@ -196,7 +217,9 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
         raise (errors.timeout(name) if slow else errors.offline(name)) from error
     if not answer.strip() and not cancel.is_set():
         raise errors.empty(name)
-    return answer.strip()
+    if tells and not ending and not cancel.is_set():
+        raise errors.halted(name)  # the line went dead before the provider said it was finished
+    return answer.strip() + (CUT if ending.lower() in ("length", "max_tokens") else "")
 
 
 def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[str]:

@@ -172,7 +172,7 @@ Window {
                     pal: root.pal; kind: "label"; color: root.pal.soft; wrapMode: Text.NoWrap; elide: Text.ElideRight
                     width: tools.x - x - 8
                     text: root.message || (root.help ? "Shortcuts" : ({ thinking: "Thinking", writing: "Answering", failed: "No answer", stopped: "Stopped",
-                        done: (root.turn?.provider ?? "") + ", " + (root.turn?.seconds ?? 0) + " s" })[root.status] ?? "")
+                        done: (root.turn?.provider ?? "") + (root.turn?.cut ? ", length limit" : ", " + (root.turn?.seconds ?? 0) + " s") })[root.status] ?? "")
                 }
                 Row {
                     id: tools

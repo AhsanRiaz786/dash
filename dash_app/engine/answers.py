@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import ipaddress
 import threading
 import time
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence
+from urllib.parse import urlsplit
 
 from dash_app.core import keys, log
 from dash_app.core.settings import Settings
@@ -23,6 +25,27 @@ class Answer:
     seconds: float
     fell_back: str = ""   # the provider that failed first, if any
 
+    @property
+    def cut(self) -> bool:
+        """It reached the length limit before it was finished."""
+        return self.text.endswith(providers.CUT)
+
+
+def _nearby(address: str) -> bool:
+    """A server on this computer or on the network at home or at work."""
+    host = (urlsplit(address if "//" in address else f"//{address}").hostname or "").lower()
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return host == "localhost" or host.endswith((".local", ".lan", ".home.arpa")) or \
+            bool(host) and "." not in host
+
+
+def stays_here(settings: Settings) -> bool:
+    """Questions go to a machine of the person's own, so no company may ever get them instead."""
+    first = settings.get("provider")
+    return first == "ollama" or first == "other" and _nearby(settings.get("other.url"))
+
 
 class Answerer:
     def __init__(self, settings: Settings) -> None:
@@ -31,8 +54,11 @@ class Answerer:
     def ready(self) -> bool:
         """At least one provider has what it needs."""
         first = self._settings.get("provider")
-        return (first == "ollama" and self._settings.get("ollama.works")) or (first == "other" and bool(self._settings.get("other.model"))) \
-            or any(keys.get(name) for name in ("groq", "groq_backup", "gemini"))
+        works = {"ollama": self._settings.get("ollama.works"),
+                 "other": bool(self._settings.get("other.model"))}
+        if stays_here(self._settings):
+            return bool(works[first])
+        return bool(works.get(first)) or any(keys.get(name) for name in ("groq", "groq_backup", "gemini"))
 
     def _requests(self, provider: str, purpose: str) -> List[Request]:
         """The ways to ask one provider. Groq can have a second key in reserve."""
@@ -53,8 +79,7 @@ class Answerer:
 
     def _order(self) -> List[str]:
         first = self._settings.get("provider")
-        # With Ollama nothing leaves the computer, so nobody else is asked when it fails.
-        if first == "ollama" or not self._settings.get("provider.fallback"):
+        if stays_here(self._settings) or not self._settings.get("provider.fallback"):
             return [first]
         others = [name for name in ("groq", "gemini", "other") if name != first and keys.get(name)
                   and (name != "other" or self._settings.get("other.model"))]

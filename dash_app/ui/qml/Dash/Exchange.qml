@@ -39,7 +39,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 pal: root.pal; busy: root.status === "thinking" || root.status === "writing"
                 color: busy ? root.pal.soft : root.pal.faint
-                text: root.words[root.status] ?? (root.turn?.provider ?? "") + " answered in " + (root.turn?.seconds ?? 0) + " s"
+                text: root.words[root.status] ?? (root.turn?.provider ?? "") + (root.turn?.cut ? " reached its length limit" : " answered in " + (root.turn?.seconds ?? 0) + " s")
             }
         }
         Answer { width: parent.width; pieces: root.pieces; pal: root.pal; size: 15 }

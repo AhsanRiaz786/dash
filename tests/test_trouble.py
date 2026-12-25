@@ -112,3 +112,57 @@ def test_a_key_that_stays_is_never_called_removed(monkeypatch):
         keys.remove("groq")
     assert error.value.message and error.value.fix
     keys.remove("gemini")  # nothing was stored, so nothing is wrong
+
+
+def test_what_the_key_store_says_reaches_the_person(monkeypatch, settings):
+    def broken(_service, _name):
+        raise OSError("credential manager is off")
+
+    monkeypatch.setattr(keys.keyring.get_keyring(), "get_password", broken)
+    with pytest.raises(keys.KeyStoreError) as error:
+        answers.Answerer(settings).ask([Message("user", "Hi")], "voice", lambda _t: None)
+    assert "did not let Dash" in error.value.message
+
+
+# -- answers ----------------------------------------------------------------------------
+
+
+def streamed(monkeypatch, *events, done=True):
+    lines = [f"data: {json.dumps(event)}\n\n".encode() for event in events]
+    lines += [b"data: [DONE]\n\n"] if done else []
+
+    class Reply:
+        status_code, headers = 200, {}
+        __enter__ = lambda self: self
+        __exit__ = lambda self, *_: False
+
+    monkeypatch.setattr(providers, "_blocks", lambda _reply: iter(lines))
+    monkeypatch.setattr(providers.requests, "post", lambda *_a, **_k: Reply())
+    return lambda who="groq": providers.stream(
+        Request(who, "http://x/v1", "model", "key"), [Message("user", "Hi")], lambda _t: None)
+
+
+def said(text, reason=None):
+    return {"choices": [{"delta": {"content": text}, "finish_reason": reason}]}
+
+
+def test_an_answer_that_stops_early_is_not_called_finished(monkeypatch):
+    assert streamed(monkeypatch, said("All of it."), said("", "stop"))() == "All of it."
+    assert streamed(monkeypatch, said("Too lo"), said("", "length"))().endswith(providers.CUT)
+    for ask in (streamed(monkeypatch, said("Half an"), done=False),
+                streamed(monkeypatch, said("Half an"), {"error": {"message": "overloaded"}})):
+        with pytest.raises(errors.AnswerError) as error:
+            ask()
+        assert "middle of the answer" in error.value.message
+    simple = streamed(monkeypatch, {"choices": [{"delta": {"content": "Plain."}}]}, done=False)
+    assert simple("other") == "Plain."  # a small server that never says when it is finished
+
+
+@pytest.mark.parametrize("address, private", [
+    ("http://localhost:1234/v1", True), ("http://127.0.0.1:8080", True), ("http://192.168.1.20/v1", True),
+    ("http://studio.local/v1", True), ("nas:8080", True), ("https://api.openai.com/v1", False)])
+def test_a_server_of_ones_own_never_hands_questions_on(settings, address, private):
+    keys.put("groq", "mock-good-key")
+    settings.update({"provider": "other", "other.url": address, "other.model": "m"})
+    assert answers.stays_here(settings) is private
+    assert answers.Answerer(settings)._order() == (["other"] if private else ["other", "groq"])
