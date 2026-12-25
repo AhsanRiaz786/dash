@@ -22,6 +22,12 @@ def no_model(name: str) -> AnswerError:
                        "Pick one in Settings, Keys.")
 
 
+def no_local_model(name: str = "") -> AnswerError:
+    """Ollama is open, but has nothing to answer with."""
+    title = f"Ollama does not have the model {name} yet." if name else "Ollama is open but has no model yet."
+    return AnswerError("no_model", title, "Download one in Ollama, or choose another provider.")
+
+
 def offline(name: str) -> AnswerError:
     if name == "Ollama":
         return AnswerError("offline", "Ollama is not running.",

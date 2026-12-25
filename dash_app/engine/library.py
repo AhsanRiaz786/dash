@@ -105,6 +105,8 @@ class Library:
     def clear(self) -> None:
         for entry in self.list():
             self.remove(entry.id)
+        with self._lock:
+            self._db.execute("VACUUM")  # gives the space back
 
     def _load(self):
         with self._lock:

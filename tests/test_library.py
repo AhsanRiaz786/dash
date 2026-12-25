@@ -45,6 +45,8 @@ def test_adds_searches_and_removes(library, tmp_path):
     library.remove(added.id)
     assert [doc.name for doc in library.list()] == ["me.txt"]
     assert len(list(paths.documents_dir().iterdir())) == 1
+    # Nothing of a deleted document may linger in the file.
+    assert b"resends lost packets" not in paths.database_file().read_bytes()
 
 
 def test_the_same_file_is_not_added_twice(library, tmp_path):
@@ -65,6 +67,8 @@ def test_word_files_and_problem_files(tmp_path):
     for name, text in (("a.exe", "x" * 40), ("empty.txt", "  "), ("bad.pdf", "not a pdf" * 9)):
         with pytest.raises(documents.DocumentError):
             documents.read_text(write(tmp_path, name, text))
+    with pytest.raises(documents.DocumentError, match="older Word file"):
+        documents.check(write(tmp_path, "cv.doc", "x" * 40))
 
 
 def test_passages_keep_all_the_words():

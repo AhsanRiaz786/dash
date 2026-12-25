@@ -156,3 +156,26 @@ def test_a_web_page_and_an_odd_key_are_explained(provider):
     with pytest.raises(AnswerError) as problem:
         providers.models("groq", f"{provider}/openai/v1", "mock-good\nkey")
     assert problem.value.kind == "bad_key"
+
+
+def test_ollama_without_a_model_says_what_to_do(monkeypatch):
+    class Reply:
+        status_code = 200
+
+        def __init__(self, data):
+            self.data = data
+
+        def json(self):
+            return {"object": "list", "data": self.data}
+
+    for nothing in ([], None):
+        monkeypatch.setattr(providers.requests, "get", lambda *_a, _d=nothing, **_k: Reply(_d))
+        with pytest.raises(AnswerError) as problem:
+            providers.models("ollama", "http://localhost:11434")
+        assert problem.value.kind == "no_model" and "Download one" in problem.value.fix
+
+
+def test_a_missing_ollama_model_is_named(provider):
+    with pytest.raises(AnswerError) as problem:
+        providers.stream(Request("ollama", provider, "retired-1"), ASK, lambda _t: None)
+    assert problem.value.kind == "no_model" and "retired-1" in problem.value.message

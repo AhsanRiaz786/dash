@@ -26,6 +26,8 @@ class DocumentError(AnswerError):
 
 def check(path: Path) -> None:
     """Refuse what Dash could never read, before anything is copied or downloaded."""
+    if path.suffix.lower() == ".doc":
+        raise DocumentError("This is an older Word file. Save it as .docx or PDF, then add that one.")
     if path.suffix.lower() not in TYPES:
         raise DocumentError("Dash can read PDF, Word, text and code files, but not this kind.")
     try:

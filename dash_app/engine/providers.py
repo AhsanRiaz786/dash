@@ -162,6 +162,8 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
             reply = post()
         with reply:
             if reply.status_code != 200:
+                if request.provider == "ollama" and reply.status_code == 404:
+                    raise errors.no_local_model(request.model)
                 raise errors.from_status(name, reply.status_code, _detail(reply))
             if "text/html" in reply.headers.get("Content-Type", ""):
                 raise errors.wrong_address()
@@ -204,9 +206,12 @@ def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[st
         raise errors.wrong_address() from error
     if not isinstance(data, dict):
         raise errors.wrong_address()
+    found = data.get("models" if provider == "gemini" else "data") or []
+    if provider == "ollama" and not found:
+        raise errors.no_local_model()
     if provider == "gemini":
-        return sorted(m["name"].removeprefix("models/") for m in data.get("models", [])
+        return sorted(m["name"].removeprefix("models/") for m in found
                       if "generateContent" in m.get("supportedGenerationMethods", []))
     skip = ("whisper", "guard", "orpheus", "tts", "embed")
-    return sorted(m["id"] for m in data.get("data", [])
+    return sorted(m["id"] for m in found
                   if not any(word in m["id"].lower() for word in skip))

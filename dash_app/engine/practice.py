@@ -64,6 +64,10 @@ class Own:
     def remove(self, index: int) -> None:
         self._keep([q for at, q in enumerate(self.questions) if at != index])
 
+    def clear(self) -> None:
+        self.questions = []
+        paths.own_questions_file().unlink(missing_ok=True)
+
     def _keep(self, questions: List[Question]) -> None:
         self.questions = questions
         file = paths.own_questions_file()

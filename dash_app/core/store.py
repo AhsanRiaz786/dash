@@ -25,12 +25,22 @@ def set_aside(file: Path, what: str) -> None:
     damaged.append(what)
 
 
+def drop_damaged(folder: Path) -> int:
+    """Delete the copies that were set aside. Returns how many there were."""
+    kept = [file for file in folder.glob("*-damaged-*") if file.is_file()]
+    for file in kept:
+        file.unlink(missing_ok=True)
+    damaged.clear()
+    return len(kept)
+
+
 def open_database(file: Path, schema: str) -> sqlite3.Connection:
     """A working database, new if the old one cannot be read."""
     for last in (False, True):
         database = sqlite3.connect(file, check_same_thread=False, timeout=10)
         try:
             database.execute("PRAGMA foreign_keys=ON")
+            database.execute("PRAGMA secure_delete=ON")  # what is deleted is also wiped from the file
             if database.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok":
                 raise sqlite3.DatabaseError("The database is damaged")
             database.executescript(schema)
