@@ -33,12 +33,11 @@ Item {
         width: root.slim ? 200 : Theme.c.bold ? Math.round(root.width * 0.382) : 300; height: parent.height
         color: Theme.c.stage
         Item {
-            // The sun stands in the corner and rises a little with every step.
+            // The sun stands in the corner.
             anchors.fill: parent; clip: true; visible: Theme.c.bold
             Rectangle {
                 width: root.width * 0.618; height: width; radius: width / 2; color: Theme.c.moon
-                x: -width / 2; y: aside.height - height / 2 + (2 - root.step) * 14
-                Behavior on y { enabled: Theme.motion; Spring {} }
+                x: -width / 2; y: aside.height - height / 2 
             }
         }
         Row { x: 26; y: 26; spacing: Theme.c.bold ? 14 : 10; Mark { size: 40; seat: Theme.c.bold } Txt { text: "Dash"; kind: "title"; font.pixelSize: 24; color: Theme.c.stageInk; anchors.verticalCenter: parent.verticalCenter } }
@@ -121,14 +120,15 @@ Item {
         id: foot
         anchors { left: aside.right; right: parent.right; bottom: parent.bottom }
         height: 78
+        readonly property real edge: Math.max(40, (width - 600) / 2)      // the same edge as the words above
         Rectangle { width: parent.width; height: 1; color: Theme.c.line }
         Row {
-            x: 23; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+            x: foot.edge - 17; anchors.verticalCenter: parent.verticalCenter; spacing: 4
             Push { visible: root.step > 0; text: "Back"; kind: "ghost"; icon: "chevron-left"; onClicked: root.go(root.step - 1) }
             Push { text: "Report a problem"; kind: "ghost"; icon: "bug"; onClicked: Window.window.feedback("problem") }
         }
         Row {
-            anchors { right: parent.right; rightMargin: 40; verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; rightMargin: foot.edge; verticalCenter: parent.verticalCenter }
             spacing: 9
             Push { visible: (root.step === 1 && !root.passed) || root.step === 3 && Docs.items.length + Docs.waiting.length === 0 && !Docs.busy; text: root.step === 1 ? "Do this later" : "Add them later"; kind: "ghost"; onClicked: root.go(root.step + 1) }
             Push {
@@ -152,7 +152,7 @@ Item {
     Component {
         id: hello
         Scroll {
-            side: 40; lead: root.short_ ? 26 : root.height < 800 ? 32 : 46; most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : 20
+            side: 40; lead: root.short_ ? 28 : 46; most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : 20
             FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { const all = Accounts.apply_env(); root.imported = true; Window.window.say(all ? "Brought in " + (f.keys + f.settings) + " settings" : "Your settings are in, but not your keys. Add them in the next step.", all ? "check" : "triangle-alert") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
             Head { title: "Say it better, with a little help"; note: "Dash hears the question, checks your notes and shows an answer to say your way." }
             Column {
@@ -172,7 +172,7 @@ Item {
                     }
                 }
             }
-            Notice { width: parent.width; warm: true; problem: ({ title: "Ask before you use it live", fix: "Many interviews and exams do not allow help, and some places require everyone's consent to be listened to. Follow their rules and the law where you are.", kind: "info" }) }
+            Notice { width: parent.width; warm: true; problem: ({ title: "Ask before you use it live", fix: "Many interviews and exams do not allow help, and some places require everyone's consent to be listened to. Follow their rules and the law.", kind: "info" }) }
             Txt { width: parent.width; kind: "small"; text: Models.ready ? "Dash understands English only for now." : "Next, Dash downloads its speech files once: " + root.size + " MB. It understands English only for now." }
             Push { x: -12; small: true; kind: "ghost"; text: root.imported ? "Settings brought in" : "I used Dash before: bring my settings"; icon: root.imported ? "check" : "folder"; enabled: !root.imported; onClicked: env.open() }
         }
@@ -181,7 +181,7 @@ Item {
         id: answers
         Scroll {
             id: choose
-            side: 40; lead: root.short_ ? 22 : 46; most: 600; spacing: root.short_ ? 11 : 16
+            side: 40; lead: root.short_ ? 28 : 46; most: 600; spacing: root.short_ ? 11 : 16
             Head { title: "Who should answer?"; note: "Pick whose AI writes your answers. It runs on your own account with them." }
             Item { width: 1; height: 2 }
             Cards {
@@ -208,9 +208,9 @@ Item {
     Component {
         id: sound
         Scroll {
-            side: 40; lead: root.short_ ? 32 : 46; most: 600
+            side: 40; lead: root.short_ ? 28 : 46; most: 600
             Component.onCompleted: Desk.look_again()
-            Head { title: "What should Dash listen to?"; note: "Speech becomes text on this computer. The sound itself is never saved or sent." }
+            Head { title: "What should Dash listen to?"; note: "Speech becomes text on this computer. The sound is never saved or sent." }
             Item { width: 1; height: 2 }
             SoundPicker { width: parent.width; big: true }
         }
@@ -218,7 +218,7 @@ Item {
     Component {
         id: you
         Scroll {
-            side: 40; lead: root.short_ ? 32 : 46; most: 600
+            side: 40; lead: root.short_ ? 28 : 46; most: 600
             Head { title: "Help Dash sound like you"; note: "Add your résumé or notes and answers use your own experience. You can skip this." }
             Item { width: 1; height: 2 }
             DocumentDrop { width: parent.width; height: 146; loud: false }
@@ -233,7 +233,7 @@ Item {
     Component {
         id: controls
         Scroll {
-            side: 40; lead: root.short_ ? 32 : 46; most: 600
+            side: 40; lead: root.short_ ? 28 : 46; most: 600
             Head { title: "Where answers appear"; note: "In a small answer window at the edge of your screen. It sits above other apps and never takes the keyboard from you." }
             WindowPicture { width: parent.width; height: root.short_ ? 124 : 158 }
             Item { width: 1; height: 2 }
@@ -252,7 +252,7 @@ Item {
         id: trying
         Scroll {
             id: page
-            side: 40; lead: root.short_ ? 32 : 46; most: 600
+            side: 40; lead: root.short_ ? 28 : 46; most: 600
             readonly property var turn: Live.turn
             readonly property bool done: turn?.status === "done"
             readonly property string unread: Docs.waiting.length ? (Docs.waiting.length === 1 ? Docs.waiting[0] : Docs.waiting.length + " files") : Docs.busy
