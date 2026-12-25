@@ -9,10 +9,11 @@ import { Segments } from '@/components/ui/Choice'
 import { SearchBox } from '@/components/ui/Field'
 import { say } from '@/components/ui/Over'
 import { Empty } from '@/components/ui/Show'
-import { csv, DAY, type Entry } from '@/lib/history'
+import { saveFile } from '@/lib/file'
+import { csv, DAY, KINDS as NAMES, type Entry } from '@/lib/history'
 import { SOFT, useStill } from '@/lib/motion'
 
-const KINDS: Record<Entry['source'], [LucideIcon, string]> = { heard: [AudioLines, 'Heard'], practice: [MessagesSquare, 'Practice'], region: [Crop, 'Screen'], typed: [Pencil, 'Typed'] }
+const KINDS: Record<Entry['source'], [LucideIcon, string]> = { heard: [AudioLines, NAMES.heard], practice: [MessagesSquare, NAMES.practice], region: [Crop, NAMES.region], typed: [Pencil, NAMES.typed] }
 
 export function Afterwards() {
   const [words, setWords] = useState(''), [kind, setKind] = useState('all'), [only, setOnly] = useState(false), [open, setOpen] = useState(3), still = useStill(), panel = useRef<HTMLDivElement>(null)
@@ -26,12 +27,7 @@ export function Afterwards() {
     star(id)
   }
   const save = () => {
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([csv(found)], { type: 'text/csv' }))
-    link.download = 'dash-history-sample.csv'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-    say(`${found.length} ${found.length === 1 ? 'answer' : 'answers'} saved as a table`, 'good')
+    if (saveFile('dash-history-sample.csv', csv(found), 'text/csv')) say(`${found.length} ${found.length === 1 ? 'answer' : 'answers'} saved as a table`, 'good')
   }
   return (
     <section className="band wrap grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">

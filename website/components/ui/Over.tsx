@@ -101,7 +101,8 @@ const change = (next: Note[]) => { notes = next; heard.forEach(tell => tell()) }
 const drop = (id: number) => change(notes.filter(note => note.id !== id))
 export function say(text: string, tone: Note['tone'] = 'plain', action?: Note['action']) {
   const id = ++count
-  change([...notes, { id, text, tone, action }].slice(-3))
+  // The same words twice are one message, shown a little longer.
+  change([...notes.filter(note => note.text !== text), { id, text, tone, action }].slice(-3))
   setTimeout(() => drop(id), action ? 7000 : 4200)
 }
 
