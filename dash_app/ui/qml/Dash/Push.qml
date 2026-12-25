@@ -57,13 +57,13 @@ Item {
         id: face
         anchors.fill: parent
         radius: root.round
-        color: root.off ? root.pal.sunk : root.fills[root.kind]
+        color: root.off ? "transparent" : root.fills[root.kind]
         border.width: root.kind === "plain" || root.off ? 1 : 0
         border.color: root.pal.line
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: root.kind === "main" || root.kind === "warm" ? "#FFFFFF" : root.pal.ink
+            color: root.kind === "main" || root.kind === "warm" ? "#FFFFFF" : root.pal.plump ? root.pal.warm : root.pal.ink
             opacity: root.down ? 0.12 : root.hovered && root.enabled ? 0.065 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
         }

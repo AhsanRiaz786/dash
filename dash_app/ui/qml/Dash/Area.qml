@@ -13,7 +13,7 @@ Rectangle {
 
     implicitHeight: Math.min(most, Math.max(least, input.contentHeight + 28))
     implicitWidth: 320
-    radius: 12
+    radius: Theme.c.plump ? 20 : 12
     color: Theme.c.raised
     border.width: input.activeFocus ? 2 : 1
     border.color: input.activeFocus ? Theme.c.brand : Theme.rim
