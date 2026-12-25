@@ -89,6 +89,14 @@ Window {
             color: Qt.alpha(root.pal.panel, Prefs.v.overlay_opacity / 100)
             Behavior on radius { NumberAnimation { duration: Theme.ms(200) } }
         }
+        VoiceGlow {
+            // A voice lifts the light. When an answer takes a while, the light travels instead.
+            anchors.fill: parent
+            corner: root.open ? 18 : 22; reach: root.open ? 46 : 26
+            on: Live.on && Live.state !== "starting" && !working; level: Live.level
+            working: root.open && root.status === "thinking" && slow.done
+            Timer { id: slow; property bool done: false; interval: 3000; running: root.status === "thinking"; onRunningChanged: if (running) done = false; onTriggered: done = true }
+        }
         HoverHandler { id: hover; onHoveredChanged: root.hold() }
         DragHandler {
             target: null
@@ -105,10 +113,11 @@ Window {
             opacity: root.open ? 0 : 1
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
-            Voice { anchors.verticalCenter: parent.verticalCenter; width: 38; height: 20; bars: 9; thick: 2.2; level: Live.level; open: Live.on; ink: root.pal.brand; busy: Live.state === "starting" }
+            Orb { visible: root.message === ""; anchors.verticalCenter: parent.verticalCenter; side: 20; ink: root.pal.brand; mode: Live.state === "starting" ? "thinking" : Live.heard && !Live.waiting ? "writing" : "rest" }
             Icon { visible: root.message !== ""; name: root.messageIcon; size: 16; color: root.pal.warm; anchors.verticalCenter: parent.verticalCenter }
-            Txt {
+            Status {
                 anchors.verticalCenter: parent.verticalCenter
+                busy: root.message === "" && Live.state === "starting"
                 width: Math.min(implicitWidth, root.width - root.edge * 2 - 84)
                 elide: Text.ElideRight; wrapMode: Text.NoWrap
                 pal: root.pal; kind: "strong"; font.weight: Font.Medium; font.pixelSize: 13
@@ -129,9 +138,10 @@ Window {
             Item {
                 id: head
                 width: parent.width; height: 46
-                Voice { x: 16; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 18; bars: 9; thick: 2.2; level: Live.level; open: Live.on; ink: root.pal.brand; busy: root.status === "thinking" }
-                Txt {
-                    x: 66; anchors.verticalCenter: parent.verticalCenter
+                Orb { x: 18; anchors.verticalCenter: parent.verticalCenter; side: 22; ink: root.pal.brand; mode: root.help ? "rest" : ({ thinking: "thinking", writing: "writing" })[root.status] ?? "rest" }
+                Status {
+                    busy: !root.help && root.message === "" && (root.status === "thinking" || root.status === "writing")
+                    x: 51; anchors.verticalCenter: parent.verticalCenter
                     pal: root.pal; kind: "label"; color: root.pal.soft; wrapMode: Text.NoWrap; elide: Text.ElideRight
                     width: tools.x - x - 8
                     text: root.message || (root.help ? "Shortcuts" : ({ thinking: "Thinking", writing: "Answering", failed: "No answer", stopped: "Stopped",
@@ -160,7 +170,7 @@ Window {
                 visible: !root.help
                 anchors { left: parent.left; right: parent.right; top: asked.bottom; bottom: parent.bottom; leftMargin: 18; rightMargin: 18; bottomMargin: 16 }
                 clip: true
-                contentHeight: Math.max(reply.implicitHeight, 24)
+                contentHeight: reply.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
                 property int seen: -1
                 readonly property int number: root.turn?.id ?? -1
@@ -169,13 +179,6 @@ Window {
                     id: reply
                     width: parent.width
                     spacing: 10
-                    Column {
-                        visible: root.status === "thinking"
-                        width: parent.width
-                        spacing: 9
-                        topPadding: 5
-                        Repeater { model: [0.96, 0.82, 0.55]; Bone { required property real modelData; width: reply.width * modelData; pal: root.pal } }
-                    }
                     Answer { width: parent.width; pieces: Live.pieces; pal: root.pal; size: Prefs.v.overlay_text_size }
                     Txt { visible: !!root.turn?.fell_back; width: parent.width; pal: root.pal; kind: "small"; text: (root.turn?.fell_back ?? "").replace(/^./, c => c.toUpperCase()) + " did not answer, so Dash asked the next one." }
                     Column {
