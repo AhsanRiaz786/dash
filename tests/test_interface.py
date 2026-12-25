@@ -157,3 +157,28 @@ def test_practice_gives_feedback(open_dash, app):
     assert spin(app, lambda: dash.coach.phase == "feedback"), dash.coach.phase
     assert all(dash.coach.feedback.values())
     assert providers  # the mock speaks the same protocol as the real providers
+
+
+def test_leaving_really_leaves_even_when_closing_only_hides(open_dash, app):
+    from PySide6.QtCore import QEvent
+
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.window.close()
+    assert not dash.window.isVisible() and dash.window.property("quitting") is False
+    dash.show()
+    assert dash.eventFilter(app, QEvent(QEvent.Type.Quit)) is False
+    assert dash.window.property("quitting") is True
+
+
+def test_starting_with_the_computer_keeps_the_window_away(app, settings):
+    from dash_app.ui import shell as module
+
+    settings.update({"app.welcomed": True, "app.seen_edition": "desktop", "hotkey.double_tap": False})
+    dash = module.Shell(app, hidden=True)
+    try:
+        assert not dash.window.isVisible() and dash.live.on is False
+        dash.show()
+        assert dash.window.isVisible()
+    finally:
+        dash._quitting()
+        dash.close()
