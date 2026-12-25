@@ -22,7 +22,7 @@ function remind() {
 }
 
 const Waiting = () => (
-  <Rise className="mb-5 grid items-center gap-x-12 gap-y-6 rounded-[20px] border border-warm/40 bg-tint px-6 py-6 text-warm-ink sm:px-8 lg:grid-cols-[1.1fr_1fr]">
+  <Rise className="mb-5 grid items-center gap-x-12 gap-y-6 rounded-[20px] border border-edge bg-tint px-6 py-6 text-warm-ink sm:px-8 lg:grid-cols-[1.1fr_1fr]">
     <div><p className="font-display text-[1.45rem] font-[600] leading-tight tracking-[-0.02em]">Not out yet.</p><p className="mt-1.5">The Windows version is built and tested. Until it is out, practise all 64 questions here.</p><p className="mt-4"><Button href="/practice/" kind="main" next>Practise a question now</Button></p></div>
     <div className="grid gap-5 border-warm/30 max-lg:border-t max-lg:pt-5 lg:border-l lg:pl-10">
       <div><p className="font-[650]">Be told by GitHub</p><p className="mt-1">With a free GitHub account: open the page, press Watch at the top, choose Custom, and tick Releases.</p><p className="mt-3"><Button size="small" href={REPO} icon={Bell}>Open the page to watch</Button></p></div>
