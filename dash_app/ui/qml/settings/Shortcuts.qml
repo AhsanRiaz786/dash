@@ -3,11 +3,15 @@ import Dash
 
 Scroll {
     lead: 16; spacing: 26
-    ShortcutList { id: names; visible: false; width: 1 }
-    Notice { width: parent.width; warm: true; problem: Desk.failed.length ? { title: Desk.failed.length === 1 ? "One shortcut is used by another app" : Desk.failed.length + " shortcuts are used by other apps", fix: "They are outlined in red. Click one and press something else.", kind: "info" } : null }
+    readonly property var twins: Object.keys(Desk.clashes)
+    Notice {
+        width: parent.width; warm: true
+        problem: !Desk.failed.length ? null : twins.length ? { title: "Two shortcuts have the same keys", fix: "“" + Words.shortcut(twins[0]) + "” does not work, because “" + Words.shortcut(Desk.clashes[twins[0]]) + "” already has them.", kind: "info" } :
+            { title: Desk.failed.length === 1 ? "One shortcut is used by another app" : Desk.failed.length + " shortcuts are used by other apps", fix: "Click the ones marked In use and press something else.", kind: "info" }
+    }
     Group {
         title: "Work in any app"; icon: "keyboard"
-        Repeater { model: names.all; SettingRow { required property var modelData; required property int index; title: modelData[1]; last: index === names.all.length - 1; ChordField { name: parent.parent.modelData[0]; title: parent.parent.modelData[1] } } }
+        Repeater { model: Words.shortcuts; SettingRow { required property var modelData; required property int index; title: modelData[1]; last: index === Words.shortcuts.length - 1; ChordField { name: parent.parent.modelData[0]; title: parent.parent.modelData[1] } } }
     }
     Group {
         visible: Desk.mac

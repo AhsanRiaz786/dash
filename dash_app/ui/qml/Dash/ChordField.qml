@@ -8,8 +8,9 @@ Item {
     property bool waiting: false
     property string message: ""
     readonly property string chord: Prefs.v["hotkey_" + name]
-    readonly property bool taken: Desk.failed.includes(name)
-    implicitWidth: 176
+    readonly property bool taken: chord !== "" && Desk.failed.includes(name)
+    readonly property string twin: Desk.clashes[name] ?? ""     // the other shortcut with the same keys
+    implicitWidth: taken && !waiting ? 236 : 176
     implicitHeight: 36
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -18,6 +19,9 @@ Item {
     function start() { waiting = true; message = ""; forceActiveFocus(); Desk.release() }
     function stop() { if (waiting) { waiting = false; Desk.claim() } }
     onActiveFocusChanged: if (!activeFocus) stop()
+    // Every shortcut is let go while a new one is typed, so always take them back.
+    Component.onDestruction: if (waiting) Desk.claim()
+    Connections { target: root.Window.window; function onVisibleChanged() { root.stop() } function onActiveChanged() { if (!root.Window.window.active) root.stop() } }
     Keys.onPressed: event => {
         if (!waiting) { if (event.key === Qt.Key_Return || event.key === Qt.Key_Space) { start(); event.accepted = true } return }
         event.accepted = true
@@ -35,7 +39,8 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.ms(140) } }
     }
     Txt { visible: root.waiting || root.chord === ""; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } kind: "label"; color: root.waiting ? Theme.c.brand : Theme.c.faint; text: root.waiting ? root.message || "Press the new keys" : "Off" }
-    Chord { visible: !root.waiting && root.chord !== ""; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } chord: root.chord; struck: root.taken }
+    Chord { visible: !root.waiting && root.chord !== ""; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } chord: root.chord }
+    Tag { visible: root.taken && !root.waiting; x: 9; anchors.verticalCenter: parent.verticalCenter; tone: "bad"; text: root.twin ? "Twice" : "In use" }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.waiting ? root.stop() : root.start() }
-    Hint { text: root.taken ? "Another app uses this shortcut. Choose a different one." : "Click to change. Backspace turns it off."; shown: mouse.containsMouse && !root.waiting }
+    Hint { text: root.taken ? (root.twin ? "Dash already uses these keys for: " + Words.shortcut(root.twin) + "." : "Another app uses this shortcut. Choose a different one.") : "Click to change. Backspace turns it off."; shown: mouse.containsMouse && !root.waiting }
 }

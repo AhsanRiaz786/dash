@@ -100,7 +100,7 @@ Rectangle {
             width: parent.width
             text: Live.on ? "Stop listening" : "Start listening"
             icon: Live.on ? "square" : "play"
-            kind: Live.on ? "plain" : "main"
+            kind: Live.on ? "plain" : "warm"
             busy: Live.state === "starting"
             onClicked: Live.toggle()
         }
