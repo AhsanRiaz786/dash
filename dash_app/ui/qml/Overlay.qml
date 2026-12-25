@@ -145,7 +145,7 @@ Window {
             visible: opacity > 0 && (Live.on || root.message !== "" || !root.wanted)
             Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
             Binding { target: said; property: "text"; value: pill.words; when: root.wanted; delayed: true; restoreMode: Binding.RestoreNone }
-            Orb { visible: root.message === ""; anchors.verticalCenter: parent.verticalCenter; side: 20; ink: root.pal.brand; mode: Live.state === "starting" ? "thinking" : Live.heard && !Live.waiting ? "writing" : "rest" }
+            Puff { visible: root.message === ""; anchors.verticalCenter: parent.verticalCenter; size: 26; looks: false; mode: Live.state === "starting" ? "thinking" : Live.on ? "listening" : "idle" }
             Icon { visible: root.message !== ""; name: root.messageIcon; size: 16; color: root.pal.warm; anchors.verticalCenter: parent.verticalCenter }
             Status {
                 id: said
@@ -171,7 +171,7 @@ Window {
             Item {
                 id: head
                 width: parent.width; height: 46
-                Orb { x: 18; anchors.verticalCenter: parent.verticalCenter; side: 22; ink: root.pal.brand; mode: root.help ? "rest" : ({ thinking: "thinking", writing: "writing" })[root.status] ?? "rest" }
+                Puff { x: 14; anchors.verticalCenter: parent.verticalCenter; size: 28; looks: false; mode: root.help ? "idle" : ({ thinking: "thinking", writing: "answering", failed: "worried" })[root.status] ?? "idle" }
                 Status {
                     busy: !root.help && root.message === "" && (root.status === "thinking" || root.status === "writing")
                     x: 51; anchors.verticalCenter: parent.verticalCenter

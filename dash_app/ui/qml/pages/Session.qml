@@ -34,6 +34,7 @@ Scroll {
             property real shift: page.talking ? 1 : 0      // 0 is the large stage, 1 the slim bar
             Behavior on shift { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
             VoiceRing {
+                id: ring
                 // One movement: the line shrinks into the corner while the words follow it.
                 readonly property real tall: page.small ? 150 : 190
                 y: -4 * (1 - hero.shift)
@@ -42,6 +43,16 @@ Scroll {
                 radius: 21 + ((page.small ? 44 : 56) - 21) * (1 - hero.shift)
                 mode: ({ off: "idle", starting: "working", hearing: "hearing" })[Live.state] ?? "listening"
                 level: Live.level
+            }
+            Puff {
+                // It rests on the line, and sits inside the ring while Dash listens.
+                size: page.small ? 78 : 92
+                scale: 1 - 0.6 * hero.shift
+                transformOrigin: Item.Center
+                x: ring.x + ring.width / 2 - size / 2 - 0.086 * size * scale
+                y: ring.y + ring.height / 2 - size / 2 - (0.012 + 0.13 * (1 - ring.curl) * (1 - hero.shift)) * size
+                level: Live.level
+                mode: page.way ? "worried" : page.turn?.status === "thinking" || Live.state === "starting" ? "thinking" : page.turn?.status === "writing" ? "answering" : Live.on ? "listening" : "idle"
             }
             Column {
                 id: told
