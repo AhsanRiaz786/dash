@@ -33,6 +33,12 @@ def pieces(text: str) -> List[dict]:
     return out
 
 
+def _names(files: List[str]) -> str:
+    """The documents that went along, in few words."""
+    shown = files if len(files) < 3 else [files[0], f"{len(files) - 1} more files"]
+    return " and ".join(shown)
+
+
 class Live(Bridge):
     state_changed = Signal()
     level_changed = Signal()
@@ -101,7 +107,7 @@ class Live(Bridge):
 
     def _on_asked(self, turn: dict) -> None:
         turn.update(text="", status="thinking", provider="", seconds=0.0, fell_back="", cut=False,
-                    problem=None, started=time.monotonic())
+                    problem=None, notes="", started=time.monotonic())
         limit = self._session.settings.get("overlay.cards")
         self._turns = [*self._turns, turn][-limit:]
         self._index = len(self._turns) - 1
@@ -125,7 +131,7 @@ class Live(Bridge):
         self._turn(value["id"]).update(text=answer.text, status="done", provider=NAMES[answer.provider],
                                        seconds=round(answer.seconds, 1), fell_back=NAMES.get(answer.fell_back, ""),
                                        unsaved=not value.get("kept", True), cut=answer.cut,
-                                       own=answer.own)
+                                       own=answer.own, notes=_names(value.get("used", [])))
         self.turn_changed.emit()
         self.answered.emit()
 

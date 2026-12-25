@@ -51,6 +51,7 @@ Column {
             other: locked || problem?.kind === "offline" ? "" : welcome ? "Choose someone else" : "Switch provider"
             onOtherActed: Desk.wanted("settings.accounts")
         }
+        Source { visible: root.status === "done" && file !== ""; file: root.turn?.notes ?? ""; widest: parent.width; pal: root.pal }
         Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
         Row {
             visible: root.tools && root.status === "done"

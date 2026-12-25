@@ -144,10 +144,14 @@ class History:
                 when = time.strftime("%Y-%m-%d %H:%M", time.localtime(entry.asked))
                 answer = _BOLD.sub(r"\1", entry.answer)  # a table has no bold
                 writer.writerow([_plain(cell) for cell in (
-                    when, entry.source, entry.question, answer, entry.provider)])
+                    when, _SAID.get(entry.source, entry.source), entry.question, answer,
+                    entry.provider)])
         return len(entries)
 
 
+# The words that the History page uses.
+_SAID = {"voice": "Heard", "typed": "Typed", "text": "Selected text", "screen": "Screen",
+         "practice": "Practice"}
 # Marks around whole words only, so that a**2 in code stays as it is.
 _BOLD = re.compile(r"(?<![\w*])\*\*(\S(?:.*?\S)?)\*\*(?![\w*])")
 

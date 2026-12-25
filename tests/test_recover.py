@@ -119,3 +119,17 @@ def test_a_follow_up_at_a_company_leaves_a_private_answer_out(open_dash, app):  
     assert len(mock_provider.Handler.requests) == asked
     dash.live.ask("And the next year?")
     assert done(3) and "My private question" not in str(mock_provider.Handler.requests[-1]["body"])
+
+
+def test_an_answer_names_the_document_it_was_looked_up_in(open_dash, app, monkeypatch):  # noqa: F811
+    from dash_app.ui.bridge.live import _names
+    assert _names(["One.md", "Two.md"]) == "One.md and Two.md"
+    assert _names(["One.md", "Two.md", "Three.md"]) == "One.md and 2 more files"
+    keys.put("groq", "mock-good-key")
+    dash = open_dash(READY)
+    monkeypatch.setattr(dash.library, "find", lambda *_: [("Back within 30 days.", "Refund rules.docx")] * 2)
+    dash.live.ask("How long do refunds take?")
+    assert spin(app, lambda: dash.live.turn and dash.live.turn["status"] == "done")
+    assert dash.live.turn["notes"] == "Refund rules.docx"
+    seen = [one.property("file") for one in shown(dash, "Source")]
+    assert "Refund rules.docx" in seen

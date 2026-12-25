@@ -11,7 +11,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -204,7 +204,10 @@ class Library:
             return self._cache
 
     def search(self, query: str, count: int, kind: str = "") -> List[str]:
-        """The passages closest in meaning, nudged up when they share key words."""
+        return [text for text, _name in self.find(query, count, kind)]
+
+    def find(self, query: str, count: int, kind: str = "") -> List[Tuple[str, str]]:
+        """The passages closest in meaning, nudged up when they share key words, with their file names."""
         rows, vectors = self._load()
         if not rows:
             return []
@@ -217,4 +220,4 @@ class Library:
             scores = np.where([row[1] == kind for row in rows], scores, -1.0)
         order = np.argsort(-scores)[:count]
         floor = 0.0 if kind else _MIN_MATCH  # a resume always helps a personal question
-        return [rows[i][0] for i in order if scores[i] > floor]
+        return [(rows[i][0], rows[i][2]) for i in order if scores[i] > floor]

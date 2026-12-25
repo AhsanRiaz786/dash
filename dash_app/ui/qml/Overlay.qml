@@ -5,6 +5,7 @@ import Dash
 Window {
     id: root
     objectName: "overlay"
+    readonly property bool thin: Prefs.v.overlay_opacity < 85       // quiet greys would not be readable any more
     readonly property QtObject pal: Prefs.v.overlay_theme === "light" ? Theme.day : Prefs.v.overlay_theme === "dark" ? Theme.night : Theme.c
     readonly property string corner: Prefs.v.overlay_corner
     readonly property bool low: corner.startsWith("bottom")
@@ -174,7 +175,7 @@ Window {
                 Status {
                     busy: !root.help && root.message === "" && (root.status === "thinking" || root.status === "writing")
                     x: 51; anchors.verticalCenter: parent.verticalCenter
-                    pal: root.pal; kind: "label"; color: root.pal.soft; wrapMode: Text.NoWrap; elide: Text.ElideRight
+                    pal: root.pal; kind: "label"; color: root.thin ? root.pal.ink : root.pal.soft; wrapMode: Text.NoWrap; elide: Text.ElideRight
                     width: tools.x - x - 8
                     text: root.message || (root.help ? "Shortcuts" : ({ thinking: "Thinking", writing: "Answering", failed: "No answer", stopped: "Stopped",
                         done: (root.turn?.provider ?? "") + (root.turn?.cut ? ", length limit" : ", " + (root.turn?.seconds ?? 0) + " s") })[root.status] ?? "")
@@ -203,7 +204,7 @@ Window {
                 visible: !root.help
                 x: 18; y: head.height - 2 + newer.height; width: parent.width - 36
                 height: ask.implicitHeight + 9
-                Txt { id: ask; width: parent.width; pal: root.pal; kind: "small"; color: root.pal.faint; maximumLineCount: 2; elide: Text.ElideRight; text: root.turn?.question ?? "" }
+                Txt { id: ask; width: parent.width; pal: root.pal; kind: "small"; color: root.thin ? root.pal.ink : root.pal.faint; maximumLineCount: 2; elide: Text.ElideRight; text: root.turn?.question ?? "" }
             }
             Flickable {
                 id: words
@@ -223,6 +224,7 @@ Window {
                     width: parent.width
                     spacing: 10
                     Answer { width: parent.width; pieces: root.sampling ? [{ code: false, text: "A year is about six hours longer than 365 days. Every fourth year gets one more day, so the seasons stay in the same months." }] : Live.pieces; pal: root.pal; size: Prefs.v.overlay_text_size }
+                    Source { visible: !root.sampling && root.status === "done" && file !== ""; file: root.turn?.notes ?? ""; widest: parent.width; pal: root.pal; ink: root.thin ? root.pal.ink : root.pal.soft }
                     Txt { visible: !!root.turn?.fell_back; width: parent.width; pal: root.pal; kind: "small"; text: (root.turn?.fell_back ?? "") + " did not answer, so Dash asked the next one." }
                     Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
                     Column {

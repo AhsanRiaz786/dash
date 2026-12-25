@@ -107,7 +107,7 @@ def test_history_finds_saves_exports_and_clears(tmp_path):
     out = tmp_path / "out.csv"
     assert history.export(out) == 2
     rows = list(csv.reader(out.open(encoding="utf-8-sig")))
-    assert rows[1][3] == "'=Sorted copy"
+    assert rows[1][3] == "'=Sorted copy" and [row[1] for row in rows[1:]] == ["Selected text", "Heard"]
     history.add("text", "Marks?", "**Best:** `a**2 + b**2` and **one more thing**.", "groq", 1.0)
     history.export(out)
     rows = list(csv.reader(out.open(encoding="utf-8-sig")))
