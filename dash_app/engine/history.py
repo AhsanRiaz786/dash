@@ -37,7 +37,8 @@ class Entry:
 class History:
     def __init__(self, file: Optional[Path] = None) -> None:
         self._lock = threading.RLock()
-        self._db = store.open_database(file or paths.database_file(), _SCHEMA)
+        self._file = file or paths.database_file()
+        self._db = store.open_database(self._file, _SCHEMA)
         self.wiped = 0  # how often everything was deleted
 
     def close(self) -> None:
@@ -94,8 +95,10 @@ class History:
                 entry.seconds, int(entry.saved)))
 
     def clear(self) -> None:
+        """Raises when the file still holds something."""
         with self._lock:
             self.wiped += 1
+            self._db = store.back_to_file(self._db, self._file, _SCHEMA)
         with self._lock, self._db:
             self._db.execute("DELETE FROM answers")
         with self._lock:

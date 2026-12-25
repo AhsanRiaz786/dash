@@ -54,6 +54,46 @@ def test_a_busy_database_is_not_mistaken_for_a_damaged_one():
     assert store.closed and not store.damaged and paths.database_file().exists()
 
 
+def test_nothing_is_called_deleted_while_the_file_still_has_it():
+    History().add("typed", "Private", "Yes.", "groq", 1.0)
+    holder = sqlite3.connect(paths.database_file())
+    holder.execute("BEGIN EXCLUSIVE")
+    history = History()  # works in memory, because the file is busy
+    history.add("typed", "Later", "Yes.", "groq", 1.0)
+    with pytest.raises(sqlite3.Error):
+        history.clear()
+    holder.close()
+    assert len(History().find()) == 1
+    history.clear()
+    assert history.find() == [] == History().find()
+
+
+def test_a_damaged_letter_does_not_stop_dash(settings):
+    history = History()
+    number = history.add("typed", "Kept", "abcdef", "groq", 1.0)
+    with history._db:
+        history._db.execute("UPDATE answers SET answer=CAST(x'61ff62' AS TEXT) WHERE id=?", (number,))
+    assert History().find()[0].answer == "a\ufffdb"
+    Session(settings, Library(None), History(), None, lambda *_: None)
+
+
+def test_own_questions_that_cannot_be_written(monkeypatch):
+    own = practice.Own()
+    own.add(practice.read_questions("What makes a good soup?"))
+    file = paths.own_questions_file()
+
+    def held(self, *_args, **_more):
+        raise PermissionError(str(self))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(type(file), "replace", held)
+        assert own.add(practice.read_questions("What makes a good stew?")) == 1 and own.unsaved
+        assert not file.with_suffix(".part").exists()
+        patch.setattr(type(file), "unlink", held)
+        assert own.clear() is False
+    assert file.exists() and own.clear() and not file.exists()
+
+
 def test_a_settings_file_in_use_is_waited_for_and_never_replaced(monkeypatch):
     Settings().set("profile.about", "A cook.")
     before, tries = paths.settings_file().read_text(encoding="utf-8"), []

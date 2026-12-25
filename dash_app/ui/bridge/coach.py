@@ -127,28 +127,33 @@ class Coach(Bridge):
     @Slot(str, result=int)
     def add_own(self, text: str) -> int:
         added = self._own.add(practice.read_questions(text))
-        self._deck.shuffle()
-        self.changed.emit()
+        self._changed_own()
         return added
+
+    def _changed_own(self) -> None:
+        self._deck.shuffle()
+        if self._own.unsaved:
+            self.unsaved.emit("Your questions could not be saved. They stay until you close Dash.")
+        self.changed.emit()
 
     @Slot(int)
     def remove_own(self, index: int) -> None:
         self._own.remove(index)
-        self._deck.shuffle()
         if self._topic == practice.OWN and not self._own.questions:
             self._topic = ""
-        self.changed.emit()
+        self._changed_own()
 
-    @Slot()
-    def forget(self) -> None:
-        """Delete the person's own questions and what is on the page."""
+    @Slot(result=bool)
+    def forget(self) -> bool:
+        """Delete the person's own questions and what is on the page. False when the file stays."""
         self._forgotten += 1
         self._making = False
-        self._own.clear()
+        gone = self._own.clear()
         self._deck.shuffle()
         if self._topic == practice.OWN:
             self._topic = ""
         self.leave_mock()
+        return gone
 
     @Slot(str)
     def make_own(self, goal: str) -> None:
@@ -172,7 +177,7 @@ class Coach(Bridge):
                 return
             self._making = False
             self._own.add(found)
-            self._deck.shuffle()
+            self._changed_own()
             self.pick(practice.OWN)
 
         def failed(error: Exception) -> None:

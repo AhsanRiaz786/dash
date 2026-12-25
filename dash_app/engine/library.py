@@ -47,8 +47,9 @@ class Library:
     def __init__(self, embedder: Embedder, file: Optional[Path] = None) -> None:
         self._embedder = embedder
         self._lock = threading.RLock()
-        self._db = store.open_database(file or paths.database_file(), _SCHEMA)
-        self._cache = None
+        self._file = file or paths.database_file()
+        self._db = store.open_database(self._file, _SCHEMA)
+        self._cache = self._listed = None
         self._cleared, self._removed = 0, {}  # how often, so that a slow reader notices
 
     def _mark(self, ident: str) -> tuple:
@@ -59,10 +60,13 @@ class Library:
             self._db.close()
 
     def list(self) -> List[Document]:
+        """Newest first. Reads the file only after a change."""
         with self._lock:
-            rows = self._db.execute(
-                "SELECT id, name, kind, passages, added FROM documents ORDER BY added DESC")
-            return [Document(*row) for row in rows]
+            if self._listed is None:
+                rows = self._db.execute(
+                    "SELECT id, name, kind, passages, added FROM documents ORDER BY added DESC")
+                self._listed = [Document(*row) for row in rows]
+            return list(self._listed)
 
     def add(self, source: Path, kind: str = "",
             on_progress: Callable[[float], None] = lambda part: None) -> Document:
@@ -106,7 +110,7 @@ class Library:
             self._db.executemany("INSERT INTO passages VALUES(?,?,?,?)", [
                 (ident, position, passage, stacked[position].tobytes())
                 for position, passage in enumerate(passages)])
-            self._cache = None
+            self._cache = self._listed = None
         return document
 
     def reindex(self, on_progress: Callable[[float], None] = lambda part: None) -> int:
@@ -130,22 +134,24 @@ class Library:
             raise ValueError(f"Unknown document kind: {kind}")
         with self._lock, self._db:
             self._db.execute("UPDATE documents SET kind=? WHERE id=?", (kind, ident))
-            self._cache = None
+            self._cache = self._listed = None
 
     def remove(self, ident: str) -> None:
         with self._lock, self._db:
             self._removed[ident] = self._removed.get(ident, 0) + 1
             self._db.execute("DELETE FROM documents WHERE id=?", (ident,))
-            self._cache = None
+            self._cache = self._listed = None
         for kept in paths.documents_dir().glob(f"{ident}.*"):
             kept.unlink(missing_ok=True)
 
     def clear(self) -> None:
+        """Raises when a copy or the file still holds something."""
         with self._lock:
             self._cleared += 1
+            self._db = store.back_to_file(self._db, self._file, _SCHEMA)
             with self._db:
                 self._db.execute("DELETE FROM documents")
-            self._cache = None
+            self._cache = self._listed = None
             for kept in paths.documents_dir().iterdir():
                 kept.unlink(missing_ok=True)
             self._db.execute("VACUUM")  # gives the space back

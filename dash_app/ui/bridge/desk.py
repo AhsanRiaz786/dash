@@ -11,12 +11,14 @@ from PySide6.QtCore import (Property, QMimeData, QObject, QPoint, QRect, Qt, QTi
 from PySide6.QtGui import QAccessible, QCursor, QDesktopServices, QGuiApplication, QKeySequence, QRegion
 
 import dash_app
-from dash_app.core import paths, spec, store
+from dash_app.core import log, paths, spec, store
 from dash_app.engine import sources
 from dash_app.system import chords, desktop
 from dash_app.system.hotkeys import Hotkeys
 from dash_app.ui.bridge.base import Bridge
 from dash_app.ui.icons import ShotProvider
+
+_log = log.get("desk")
 
 # Change this only when there is something new to tell. Each person sees it once.
 EDITION = "desktop"
@@ -88,12 +90,17 @@ class Desk(Bridge):
         self._damaged = []
         self.changed.emit()
 
-    @Slot()
-    def drop_damaged(self) -> None:
-        """Delete the copies of files that could not be read."""
-        self._damaged = []
-        store.drop_damaged(paths.data_dir())
+    @Slot(result=bool)
+    def drop_damaged(self) -> bool:
+        """Delete the copies of files that could not be read. False when one is still there."""
+        try:
+            store.drop_damaged(paths.data_dir())
+            self._damaged = []
+        except OSError as error:
+            _log.warning("A damaged file could not be deleted: %s", error)
+            return False
         self.changed.emit()
+        return True
 
     @Property(str, constant=True)
     def about_system(self) -> str:

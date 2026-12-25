@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import random
 import re
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
-from dash_app.core import paths, store
+from dash_app.core import log, paths, store
 
+_log = log.get("practice")
 OWN = "Yours"
 MOST = 200  # of the person's own questions
 _MARKS = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
@@ -44,6 +46,7 @@ class Own:
 
     def __init__(self) -> None:
         self.questions: List[Question] = []
+        self.unsaved = False  # True while the file does not have the newest questions
         try:
             saved = json.loads(paths.own_questions_file().read_text(encoding="utf-8"))
             self.questions = [Question(OWN, str(q["ask"]), str(q["cover"])) for q in saved]
@@ -64,17 +67,32 @@ class Own:
     def remove(self, index: int) -> None:
         self._keep([q for at, q in enumerate(self.questions) if at != index])
 
-    def clear(self) -> None:
-        self.questions = []
-        paths.own_questions_file().unlink(missing_ok=True)
+    def clear(self) -> bool:
+        """False when the file is still there."""
+        self.questions, self.unsaved = [], False
+        file = paths.own_questions_file()
+        try:
+            file.with_suffix(".part").unlink(missing_ok=True)
+            file.unlink(missing_ok=True)
+        except OSError as error:
+            _log.warning("The own questions could not be deleted: %s", error)
+            return False
+        return True
 
     def _keep(self, questions: List[Question]) -> None:
         self.questions = questions
         file = paths.own_questions_file()
         part = file.with_suffix(".part")
-        part.write_text(json.dumps([{"ask": q.text, "cover": q.listen_for} for q in questions],
-                                   ensure_ascii=False, indent=1), encoding="utf-8")
-        part.replace(file)
+        try:
+            part.write_text(json.dumps([{"ask": q.text, "cover": q.listen_for} for q in questions],
+                                       ensure_ascii=False, indent=1), encoding="utf-8")
+            part.replace(file)
+            self.unsaved = False
+        except OSError as error:
+            _log.warning("The own questions could not be saved: %s", error)
+            self.unsaved = True
+            with contextlib.suppress(OSError):
+                part.unlink(missing_ok=True)
 
 
 class Deck:

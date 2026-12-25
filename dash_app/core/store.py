@@ -26,17 +26,22 @@ def set_aside(file: Path, what: str) -> None:
     damaged.append(what)
 
 
-def drop_damaged(folder: Path, what: str = "") -> int:
-    """Delete the copies that were set aside, or only those of one file. Returns how many there were."""
-    kept = [file for file in folder.glob(f"{what}*-damaged-*") if file.is_file()]
-    for file in kept:
-        file.unlink(missing_ok=True)
+def drop_damaged(folder: Path, what: str = "") -> None:
+    """Delete the copies that were set aside, or only those of one file. Raises when one stays."""
+    held = None
+    for file in folder.glob(f"{what}*-damaged-*"):
+        try:
+            file.unlink(missing_ok=True)
+        except OSError as error:
+            held = error
+    if held:
+        raise held
     damaged.clear()
-    return len(kept)
 
 
 def _open(file: "Path | str", schema: str) -> sqlite3.Connection:
     database = sqlite3.connect(file, check_same_thread=False, timeout=1)
+    database.text_factory = lambda raw: raw.decode("utf-8", "replace")  # a damaged letter is no reason to stop
     try:
         database.execute("PRAGMA foreign_keys=ON")
         database.execute("PRAGMA secure_delete=ON")  # what is deleted is also wiped from the file
@@ -71,3 +76,12 @@ def open_database(file: Path, schema: str) -> sqlite3.Connection:
             return _open(":memory:", schema)
     set_aside(file, "history and documents")
     return _open(file if not file.exists() else ":memory:", schema)
+
+
+def back_to_file(database: sqlite3.Connection, file: Path, schema: str) -> sqlite3.Connection:
+    """The file itself instead of a stand-in in memory. Raises while it still cannot be written to."""
+    if database.execute("PRAGMA database_list").fetchone()[2]:
+        return database
+    real = _open(file, schema)
+    database.close()
+    return real

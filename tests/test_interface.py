@@ -327,8 +327,9 @@ def test_everything_about_a_person_can_go(open_dash, app):
     (paths.data_dir() / "dash-damaged-20260101-000000.db").write_text("old")
     dash.window.setProperty("page", "settings")
     dash.window.setProperty("section", "privacy")
-    for step in (dash.past.clear, dash.docs.clear, dash.coach.forget, dash.desk.drop_damaged):
-        step()
+    assert all([dash.coach.forget(), dash.prefs.forget(), dash.past.clear(), dash.docs.clear(),
+                dash.keys.forget_all(), dash.desk.drop_damaged()])
+    assert dash.settings.get("profile.about") == ""
     assert dash.coach.own == [] and not paths.own_questions_file().exists()
     assert not list(paths.data_dir().glob("*-damaged-*"))
     assert b"very private" not in paths.database_file().read_bytes()
