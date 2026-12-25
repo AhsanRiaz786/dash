@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/Button'
 import { excerpt } from '@/lib/code'
 import { QUESTIONS } from '@/lib/questions'
 
-const CODE = [excerpt('dash_app/engine/transcribe.py', 'def text(', 15), excerpt('dash_app/core/keys.py', 'def put(', 11), excerpt('dash_app/engine/prompts.py', '_BASE = ', 13), excerpt('dash_app/engine/download.py', 'def _host(', 11)]
+const CODE = [excerpt('dash_app/engine/transcribe.py', 'def text(', 15), excerpt('dash_app/core/keys.py', 'def put(', 14), excerpt('dash_app/engine/prompts.py', '_BASE = ', 13), excerpt('dash_app/engine/download.py', 'def _host(', 11)]
 const FIRST = ['When can I download Dash?', 'Can I use Dash in a real interview?', 'What does Dash cost?', 'Is my voice sent anywhere?', 'Which apps does it work with?', 'Why does my computer warn me about the installer?']
 
 export default function Home() {

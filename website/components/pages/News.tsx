@@ -36,7 +36,7 @@ export const News = () => (
         ))}
       </ul>
       <div className="mt-[clamp(64px,8vw,112px)] grid items-center gap-x-16 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
-        <div><Words className="h-two">Nine lines, or three steps.</Words><Rise className="lead mt-4">The first Dash was set up by typing commands. Drag the handle to compare the two.</Rise></div>
+        <div><Words className="h-two">Nine typed lines, or one window.</Words><Rise className="lead mt-4">The first Dash was set up by typing commands. Drag the handle to compare the two.</Rise></div>
         <Rise><Compare start={80} label="Compare the old setup with the new one" names={['Before', 'Now']} before={<Terminal />} after={<Shot name="step-key" alt="Pasting a key in the welcome of Dash" className="h-full rounded-none border-0 shadow-none" />} /></Rise>
       </div>
     </section>
