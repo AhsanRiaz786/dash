@@ -10,8 +10,8 @@ from typing import Callable, List, Optional, Sequence
 from dash_app.core import keys, log
 from dash_app.core.address import nearby
 from dash_app.core.settings import Settings
-from dash_app.engine import providers
-from dash_app.engine.errors import AnswerError, no_key
+from dash_app.engine import errors, providers
+from dash_app.engine.errors import AnswerError
 from dash_app.engine.providers import Message, Request
 
 _log = log.get("answers")
@@ -91,6 +91,10 @@ class Answerer:
                         first_problem, first_provider = problem, provider
                     if problem.kind == "blocked":  # a refusal is an answer, so nobody else is asked
                         raise
+                except Exception as fault:  # an odd reply must not keep the next one from trying
+                    _log.warning("%s sent something odd: %s", provider, type(fault).__name__)
+                    if first_problem is None:
+                        first_problem, first_provider = errors.odd(providers.NAMES[provider]), provider
                 if cancel is not None and cancel.is_set():
                     return Answer("", provider, time.perf_counter() - started)
-        raise first_problem or no_key("provider")
+        raise first_problem or errors.no_key("provider")

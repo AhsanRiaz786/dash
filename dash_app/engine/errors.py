@@ -62,6 +62,11 @@ def empty(name: str) -> AnswerError:
     return AnswerError("empty", f"{name} sent back an empty answer.", "Ask again.")
 
 
+def odd(name: str) -> AnswerError:
+    return AnswerError("empty", f"{name} sent back something Dash can't read.",
+                       "Ask again, or pick another model in Settings, Keys.")
+
+
 def blocked(name: str) -> AnswerError:
     return AnswerError("blocked", f"{name} did not want to answer this.",
                        "Its own safety rules stopped it. Ask in another way.")

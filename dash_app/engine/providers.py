@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from dataclasses import dataclass
 from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import requests
 import urllib3
 
+from dash_app.core.address import nearby
 from dash_app.engine import errors
 
 NAMES = {"groq": "Groq", "gemini": "Gemini", "ollama": "Ollama", "other": "Your provider"}
@@ -22,6 +24,7 @@ _REFUSED = ("content_filter", "safety", "prohibited_content", "blocklist", "reci
 CUT = " …"  # ends an answer that reached its length limit
 NEEDS_KEY = ("groq", "gemini")  # a server of your own may not ask for one
 OnText = Callable[[str], None]
+_DIRECT = {"http": None, "https": None, "all": None}  # past any proxy the computer has set
 
 
 @dataclass(frozen=True)
@@ -64,10 +67,11 @@ def _lines(reply: requests.Response) -> Iterator[bytes]:
 
 
 def _events(reply: requests.Response, cancel: threading.Event) -> Iterator[dict]:
-    """Decode server-sent events as UTF-8, as soon as each line arrives."""
+    """Decode server-sent events as UTF-8, as soon as each line arrives. Empty when nothing was said."""
     for line in _lines(reply):
         if cancel.is_set():
             return
+        yield {}
         if line:
             data = line.strip()
             if not data.startswith(b"data:"):
@@ -134,21 +138,34 @@ def _delta(provider: str, event: dict) -> str:
         if provider == "gemini":
             parts = event["candidates"][0]["content"]["parts"]
             return "".join(part.get("text", "") for part in parts if not part.get("thought"))
-        return event["choices"][0]["delta"].get("content") or ""
-    except (KeyError, IndexError, TypeError):
+        said = event["choices"][0]["delta"]["content"]
+        if isinstance(said, list):  # some servers send their text in parts
+            said = "".join(part.get("text") or "" for part in said)
+        return said if isinstance(said, str) else ""
+    except (KeyError, IndexError, TypeError, AttributeError):
         return ""
+
+
+def _alive(provider: str, event: dict) -> bool:
+    """The model is at work, also while it only thinks. A server that merely keeps the line open is not."""
+    try:
+        if provider == "gemini":
+            return bool(event["candidates"][0])
+        return any(value for name, value in event["choices"][0]["delta"].items() if name != "role")
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return False
 
 
 def _ending(provider: str, event: dict) -> Optional[str]:
     """Why the provider stopped, "" while it goes on, or None if it never says."""
-    if (event.get("promptFeedback") or {}).get("blockReason"):
-        return "safety"
     try:
+        if (event.get("promptFeedback") or {}).get("blockReason"):
+            return "safety"
         if provider == "gemini":
             return event["candidates"][0].get("finishReason") or ""
         choice = event["choices"][0]
         return choice["finish_reason"] or "" if "finish_reason" in choice else None
-    except (KeyError, IndexError, TypeError):
+    except (KeyError, IndexError, TypeError, AttributeError):
         return ""
 
 
@@ -166,6 +183,11 @@ def _headers(provider: str, key: str) -> Dict[str, str]:
     if not key.isascii() or any(letter.isspace() for letter in key):
         raise errors.odd_key()
     return {"x-goog-api-key": key} if provider == "gemini" else {"Authorization": f"Bearer {key}"}
+
+
+def _way(url: str) -> Optional[dict]:
+    """A machine of the person's own is asked directly, so that no proxy reads along."""
+    return dict(_DIRECT) if nearby(url) else None
 
 
 def _detail(reply: requests.Response) -> str:
@@ -196,7 +218,7 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
 
     def post() -> requests.Response:
         return requests.post(url, json=body, headers=_headers(request.provider, request.key),
-                             timeout=(8, request.timeout), stream=True)
+                             timeout=(8, request.timeout), stream=True, proxies=_way(url))
 
     try:
         reply = post()
@@ -213,9 +235,16 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
                 raise errors.from_status(name, reply.status_code, _detail(reply))
             if "text/html" in reply.headers.get("Content-Type", ""):
                 raise errors.wrong_address()
+            moved = time.monotonic()
             for event in _events(reply, cancel):
                 if cancel.is_set():
                     break
+                if _alive(request.provider, event):
+                    moved = time.monotonic()
+                elif time.monotonic() - moved > request.timeout:
+                    raise requests.Timeout("nothing but signs of life")
+                if not event:
+                    continue
                 if event.get("done"):
                     ending = ending or "stop"
                     continue
@@ -255,7 +284,7 @@ def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[st
     params = {"pageSize": 200} if provider == "gemini" else None
     try:
         reply = requests.get(path, params=params, headers=_headers(provider, key),
-                             timeout=(8, timeout))
+                             timeout=(8, timeout), proxies=_way(path))
     except requests.Timeout as error:
         raise errors.timeout(name) from error
     except requests.RequestException as error:
