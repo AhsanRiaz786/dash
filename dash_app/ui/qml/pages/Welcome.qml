@@ -268,15 +268,14 @@ Item {
             }
             Item { visible: !!page.turn; width: 1; height: 4 }
             Exchange { visible: !!page.turn; width: parent.width; turn: page.turn; pieces: Live.pieces; tools: false; onAbout: root.go(3) }
-            Rectangle {
+            Pane {
                 // Where the answer will be, so the page does not end in nothing.
                 visible: !page.turn && Accounts.ready
-                width: parent.width; height: root.short_ ? 118 : 158; radius: 20
-                color: Theme.c.panel; border { width: 1; color: Theme.c.line }
+                width: parent.width; height: root.short_ ? 124 : 164
                 Column {
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 24 }
                     spacing: 12
-                    Row { spacing: 10; Orb { mode: "rest"; side: 22; ink: Theme.c.brand } Txt { text: "Your first answer arrives here"; kind: "strong"; anchors.verticalCenter: parent.verticalCenter } }
+                    Row { spacing: 10; Puff { size: 32; looks: false } Txt { text: "Your first answer arrives here"; kind: "strong"; anchors.verticalCenter: parent.verticalCenter } }
                     Repeater { model: root.short_ ? [0.92, 0.6] : [0.92, 0.84, 0.5]; Rectangle { required property real modelData; width: (parent?.width ?? 0) * modelData; height: 9; radius: 4.5; color: Theme.c.sunk } }
                 }
             }

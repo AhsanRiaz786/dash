@@ -1,6 +1,6 @@
 import QtQuick
 
-// One question and its answer, laid out as a conversation.
+// One question and its answer, laid out as a conversation: the person on the right, Dash with its face on the left.
 Column {
     id: root
     property var turn: null
@@ -9,20 +9,19 @@ Column {
     property bool tools: true
     signal about()                  // add something about yourself
     readonly property string status: turn?.status ?? ""
-    readonly property var words: ({ thinking: turn?.source === "screen" ? "Looking at the picture" : "Thinking", writing: "Answering", failed: "No answer", stopped: "Stopped" })
-    spacing: 18
+    readonly property bool still: status === "thinking" || !pieces?.length && ["writing", "stopped"].includes(status)      // no words of an answer yet
+    readonly property bool over: status === "done" || status === "stopped" && !still
+    spacing: 16
 
     Item {
         width: parent.width; height: said.height
         Rectangle {
             id: said
             anchors.right: parent.right
-            width: Math.min(ask.implicitWidth + mark.width + 45, parent.width * 0.86); height: ask.height + 24
-            radius: 18; color: root.pal.tint
-            // The corner nearest the person is tighter, so it reads as something said.
-            Rectangle { anchors { right: parent.right; bottom: parent.bottom } width: 18; height: 18; radius: 6; color: parent.color }
-            Icon { id: mark; x: 16; y: 14; name: ({ voice: "audio-lines", text: "mouse-pointer-2", screen: "scan", typed: "message-circle" })[root.turn?.source] ?? "audio-lines"; size: 16; color: root.pal.brand }
-            Txt { id: ask; anchors { left: mark.right; leftMargin: 11; right: parent.right; rightMargin: 18 } y: 12; pal: root.pal; text: root.turn?.question ?? ""; font.weight: Font.Medium; maximumLineCount: 6; elide: Text.ElideRight }
+            width: Math.min(Math.ceil(ask.implicitWidth) + 26, parent.width * 0.82); height: ask.height + 18
+            radius: 16; bottomRightRadius: 4         // the corner nearest the person is tighter
+            color: root.pal.chip; border { width: 1; color: root.pal.ring }
+            Txt { id: ask; x: 13; y: 9; width: parent.width - 26; pal: root.pal; text: root.turn?.question ?? ""; maximumLineCount: 6; elide: Text.ElideRight }
             Connections { target: root; function onTurnChanged() { if (Theme.motion && root.status === "thinking") arrive.restart() } }
             ParallelAnimation {
                 id: arrive
@@ -31,42 +30,50 @@ Column {
             }
         }
     }
-    Column {
-        width: parent.width; spacing: 9
-        Row {
-            height: 30; spacing: 11
-            Orb { mode: ({ thinking: "thinking", writing: "writing" })[root.status] ?? "rest"; side: 24; ink: root.pal.brand; anchors.verticalCenter: parent.verticalCenter }
-            Status {
-                anchors.verticalCenter: parent.verticalCenter
-                pal: root.pal; busy: root.status === "thinking" || root.status === "writing"
-                color: busy ? root.pal.soft : root.pal.faint
-                text: root.words[root.status] ?? (root.turn?.provider ?? "") + (root.turn?.cut ? " reached its length limit" : " answered in " + (root.turn?.seconds ?? 0) + " s")
+    Item {
+        width: parent.width; height: Math.max(32, body.height)
+        Puff { size: 32; looks: false; mode: ({ thinking: "thinking", writing: "answering", failed: "worried" })[root.status] ?? "idle" }
+        Column {
+            id: body
+            x: 42; width: parent.width - 42
+            topPadding: root.still ? 0 : 6
+            spacing: 12
+            Item {
+                visible: root.still
+                width: parent.width; height: 32
+                Doing {
+                    anchors.verticalCenter: parent.verticalCenter
+                    pal: root.pal; widest: parent.width; busy: root.still && root.status !== "stopped"
+                    doing: root.turn?.source === "screen" ? "searching" : "breathing"
+                    text: root.status === "stopped" ? "Stopped" : root.turn?.source === "screen" ? "Looking at the picture" : "Thinking"
+                }
             }
-        }
-        Answer { width: parent.width; pieces: root.pieces; pal: root.pal; size: 15 }
-        Notice { width: parent.width; problem: root.status === "failed" ? root.turn.problem : null; 
-            readonly property bool locked: ["bad_key", "no_key", "no_model"].includes(problem?.kind)     // asking again cannot help
-            readonly property bool welcome: Window.window?.welcome ?? false
-            action: locked ? (welcome ? "Go back" : problem.kind === "no_key" ? "Add a key" : problem.kind === "no_model" ? "Choose a model" : "Check the key") : "Ask again"
-            onActed: if (locked) Desk.wanted("settings.accounts"); else Live.again()
-            other: locked || problem?.kind === "offline" ? "" : welcome ? "Choose someone else" : "Switch provider"
-            onOtherActed: Desk.wanted("settings.accounts")
-        }
-        Source { visible: root.status === "done" && file !== ""; file: root.turn?.notes ?? ""; widest: parent.width; pal: root.pal }
-        Notice {
-            width: parent.width; warm: true
-            problem: root.status === "done" && root.turn.stranger ? { title: "Dash knows nothing about you yet", fix: "Add your résumé or a few lines about you, and answers use your own experience.", kind: "info" } : null
-            action: "Add it"; onActed: root.about()
-        }
-        Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
-        Txt { visible: !!root.turn?.unread; width: parent.width; pal: root.pal; kind: "small"; text: Words.unread }
-        Row {
-            visible: root.tools && root.status === "done"
-            x: -8; spacing: 2
-            CopyPush { value: root.turn?.text ?? "" }
-            IconPush { icon: "refresh-cw"; hint: "Ask again"; size: 32; iconSize: 15; onClicked: Live.again() }
-            IconPush { visible: Live.count > 1; icon: "chevron-left"; hint: "Earlier answer"; size: 32; enabled: Live.index > 0; onClicked: Live.move(-1) }
-            IconPush { visible: Live.count > 1; icon: "chevron-right"; hint: "Later answer"; size: 32; enabled: Live.index < Live.count - 1; onClicked: Live.move(1) }
+            Answer { visible: !root.still && root.status !== "failed"; width: parent.width; pieces: root.pieces; pal: root.pal; size: 15 }
+            Notice { width: parent.width; problem: root.status === "failed" ? root.turn.problem : null; 
+                readonly property bool locked: ["bad_key", "no_key", "no_model"].includes(problem?.kind)     // asking again cannot help
+                readonly property bool welcome: Window.window?.welcome ?? false
+                action: locked ? (welcome ? "Go back" : problem.kind === "no_key" ? "Add a key" : problem.kind === "no_model" ? "Choose a model" : "Check the key") : "Ask again"
+                onActed: if (locked) Desk.wanted("settings.accounts"); else Live.again()
+                other: locked || problem?.kind === "offline" ? "" : welcome ? "Choose someone else" : "Switch provider"
+                onOtherActed: Desk.wanted("settings.accounts")
+            }
+            Source { visible: root.status === "done" && file !== ""; file: root.turn?.notes ?? ""; widest: parent.width; pal: root.pal }
+            Notice {
+                width: parent.width; warm: true
+                problem: root.status === "done" && root.turn.stranger ? { title: "Dash knows nothing about you yet", fix: "Add your résumé or a few lines about you, and answers use your own experience.", kind: "info" } : null
+                action: "Add it"; onActed: root.about()
+            }
+            Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
+            Txt { visible: !!root.turn?.unread; width: parent.width; pal: root.pal; kind: "small"; text: Words.unread }
+            Row {
+                visible: root.over
+                height: root.tools ? 36 : 20; spacing: 8
+                CopyPush { visible: root.tools; chip: true; pal: root.pal; value: root.turn?.text ?? "" }
+                IconPush { visible: root.tools; chip: true; pal: root.pal; icon: "refresh-cw"; hint: "Ask again"; onClicked: Live.again() }
+                IconPush { visible: root.tools && Live.count > 1; chip: true; pal: root.pal; icon: "chevron-left"; hint: "Earlier answer"; enabled: Live.index > 0; onClicked: Live.move(-1) }
+                IconPush { visible: root.tools && Live.count > 1; chip: true; pal: root.pal; icon: "chevron-right"; hint: "Later answer"; enabled: Live.index < Live.count - 1; onClicked: Live.move(1) }
+                Txt { anchors.verticalCenter: parent.verticalCenter; leftPadding: root.tools ? 4 : 0; pal: root.pal; kind: "small"; wrapMode: Text.NoWrap; text: root.status === "stopped" ? "Stopped" : (root.turn?.provider ?? "") + (root.turn?.cut ? " reached its length limit" : " answered in " + (root.turn?.seconds ?? 0) + " s") }
+            }
         }
     }
 }
