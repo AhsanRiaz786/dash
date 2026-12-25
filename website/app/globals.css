@@ -53,6 +53,51 @@
 .deep { --bg: #17120f; background: var(--bg); color: var(--ink); }
 [data-theme='dark'] .deep { --bg: #0d0a09; }
 
+/* ---- the bold themes ------------------------------------------------------- */
+[data-theme='signature'] {
+  color-scheme: light;
+  --bg: #fff4ea;
+  --panel: #ffffff;
+  --raised: #ffffff;
+  --sunk: #fbe3d3;
+  --line: #efd3c1;
+  --ink: #2b130a;
+  --soft: #5f4133;
+  --faint: #77574a;
+  --brand: #bc3a06;
+  --over: #ffffff;
+  --tint: #ffdcc8;
+  --warm: #ff6a2b;
+  --warm-ink: #8a3208;
+  --cool: #2f6fb3;
+  --good: #1b7347;
+  --bad: #b0174b;
+  --bad-tint: #fbe0e8;
+  --graphite: #2b130a;
+  --gleam: rgb(255 255 255 / 0.9);
+  --low: 0 1px 1px rgb(43 19 10 / 0.04), 0 8px 20px -12px rgb(43 19 10 / 0.2);
+  --glow: rgb(255 106 43 / 0.13);
+  --field: #ff6a2b;
+  --on-field: #2b130a;
+  --on-field-soft: #3f1c0e;
+  --moon: #ffebdc;
+  --spot: #2b130a;
+  --night: #2b130a;
+  --night-sun: #4a2012;
+}
+[data-theme='signature'] .deep { --bg: var(--night); --panel: #391b0f; --raised: #4a2718; --sunk: #210d06; --line: #573222; --soft: #d3bfb4; --faint: #b79f92; }
+/* The new colours grow from the switch. */
+.spreading::view-transition-old(root), .spreading::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.theme-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; background: linear-gradient(115deg, var(--warm) 50%, var(--bg) 50%); }
+.mini-side { position: absolute; inset: 0 70% 0 0; background: var(--field, var(--panel)); border-right: 1px solid var(--line); }
+.mini-sun, .mini-spot { display: none; }
+[data-theme='signature'] > :is(.mini-side) { right: 61.8%; border: 0; }
+[data-theme='signature'] > .mini-sun { display: block; position: absolute; left: -31%; bottom: -50%; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--moon); clip-path: inset(0 0 0 0); }
+[data-theme='signature'] > .mini-spot { display: block; position: absolute; left: 33.5%; top: 25%; width: 9%; aspect-ratio: 1; border-radius: 50%; background: var(--spot); }
+.mini-line { position: absolute; left: 48%; top: 24%; width: 32%; height: 5px; border-radius: 9px; }
+.mini-line + .mini-line { top: 46%; width: 42%; height: 4px; }
+.mini-line + .mini-line + .mini-line { top: 70%; width: 22%; height: 7px; }
+
 @theme inline {
   --color-*: initial;
   --color-white: #fff;
@@ -104,7 +149,7 @@
 /* ---- the film and its poster ------------------------------------------------ */
 .film-box { position: relative; overflow: hidden; aspect-ratio: 16 / 9; container-type: inline-size; border: 1px solid var(--line); border-radius: clamp(20px, 2.4vw, 30px); background: #17120f; box-shadow: var(--low); }
 .film-poster { position: absolute; inset: 0; background: var(--tint); color: var(--ink); }
-.film-big { position: absolute; left: 60cqw; top: 23cqw; width: 61.8cqw; aspect-ratio: 1; border-radius: 50%; background: var(--brand); }
+.film-big { position: absolute; left: 60cqw; top: 23cqw; width: 61.8cqw; aspect-ratio: 1; border-radius: 50%; background: var(--field, var(--brand)); }
 .film-puff { position: absolute; left: 70cqw; top: 3.5cqw; width: 25cqw; height: 25cqw; }
 .film-words { position: absolute; left: 6cqw; top: 6cqw; width: 48cqw; font-size: 6.2cqw; }
 .film-dash { display: block; width: 11cqw; height: max(3px, 0.5cqw); margin-top: 3.4cqw; border-radius: 99px; background: var(--warm); }
@@ -159,7 +204,7 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
 
 @utility wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: clamp(20px, 5vw, 44px); }
 @utility band { padding-block: clamp(76px, 10vw, 148px); }
-@utility h-hero { font-size: min(clamp(2.75rem, 1.25rem + 6.2vw, 5.7rem), max(2.75rem, 11svh)); line-height: 0.96; letter-spacing: -0.045em; }
+@utility h-hero { font-size: min(clamp(2.3rem, 0.9rem + 6.6vw, 5.7rem), max(2.5rem, 11svh)); line-height: 0.96; letter-spacing: -0.045em; }
 @utility h-one { font-size: clamp(2.3rem, 1.4rem + 3.9vw, 4.4rem); letter-spacing: -0.038em; }
 @utility h-two { font-size: clamp(1.95rem, 1.35rem + 2.5vw, 3.35rem); letter-spacing: -0.034em; }
 @utility lead { font-size: clamp(1.08rem, 1.02rem + 0.28vw, 1.25rem); line-height: 1.5; color: var(--soft); }

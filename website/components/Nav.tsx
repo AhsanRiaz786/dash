@@ -8,10 +8,10 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { GLIDE, useMedia, useStill } from '@/lib/motion'
 import { NAV, REPO, type NavItem } from '@/lib/site'
 import { OUT } from '@/lib/release'
-import { ThemeButton } from './Client'
 import { NotOut } from './Get'
 import { FeedbackLink } from './Feedback'
 import { Mark } from './Mark'
+import { ThemeMenu, ThemePicker } from './ThemeMenu'
 import { Button, IconButton } from './ui/Button'
 import { Sheet } from './ui/Over'
 
@@ -113,7 +113,7 @@ export function Nav() {
           </div>
         </N.Root>
         <div className="ml-auto flex items-center gap-1">
-          <span className="needs-js hidden sm:block"><ThemeButton /></span>
+          <span className="needs-js hidden sm:block"><ThemeMenu /></span>
           {OUT && <span className="hidden lg:block"><Button href={REPO} kind="ghost" size="small">Source</Button></span>}
           <Button href={goal} onClick={begin} kind="main" icon={OUT ? Download : MessagesSquare} size="small" className="h-10! rounded-[13px]!">{OUT ? 'Get Dash' : 'Practise now'}</Button>
           <IconButton icon={MenuIcon} label="Open the menu" size={44} className="needs-js md:hidden" onClick={() => setOpen(true)} aria-expanded={open} />
@@ -126,7 +126,7 @@ export function Nav() {
           ))}
           <FeedbackLink kind="idea" onClick={() => setOpen(false)} className="appear flex items-center justify-between border-b border-line py-4 font-display text-[1.7rem] font-[600] tracking-[-0.03em] active:text-brand">Feedback<Megaphone size={22} className="text-faint" /></FeedbackLink>
           <div className="mt-auto grid gap-3 pt-10">
-            <div className="flex items-center justify-between text-soft"><span>Colours</span><ThemeButton bare /></div>
+            <div className="mb-2"><p className="mb-2 text-soft">Colours</p><ThemePicker id="menu" /></div>
             <Button href={goal} kind="main" size="large" icon={OUT ? Download : MessagesSquare} onClick={() => { setOpen(false); begin() }}>{OUT ? 'Get Dash' : 'Practise now'}</Button>
             {OUT ? <Button href={REPO} size="large">See the source</Button> : <NotOut className="justify-self-center" />}
           </div>

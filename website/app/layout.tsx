@@ -2,12 +2,13 @@ import '@fontsource-variable/geist-mono'
 import '@fontsource-variable/inter-tight'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
-import { PointerLight, THEME } from '@/components/Client'
+import { PointerLight } from '@/components/Client'
 import { Feedback } from '@/components/Feedback'
 import { Footer } from '@/components/Footer'
 import { Nav } from '@/components/Nav'
 import { Notes } from '@/components/ui/Over'
 import { SITE } from '@/lib/site'
+import { FIRST } from '@/lib/theme'
 import './globals.css'
 
 const line = 'Dash is a free desktop app that listens to your computer, spots the question and shows an answer built on your own notes. For practice, study and meetings where help is allowed.'
@@ -27,7 +28,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME }} />
+        <script dangerouslySetInnerHTML={{ __html: FIRST }} />
         <noscript><style>{PLAIN}</style></noscript>
       </head>
       <body>
