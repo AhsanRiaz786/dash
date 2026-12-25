@@ -49,7 +49,7 @@ export function Afterwards() {
                   <div className="flex items-center gap-1">
                     <button type="button" aria-expanded={on} aria-controls={`past-${id}`} onClick={() => setOpen(on ? 0 : id)} className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl py-3 text-left">
                       <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-brand/12 text-brand" title={label}><Icon size={17} /></span>
-                      <span className="min-w-0 flex-1 truncate font-[550]">{ask}</span>
+                      <span className="min-w-0 flex-1 text-balance font-[550] leading-snug">{ask}</span>
                       <span className="tnum hidden text-[0.86rem] text-faint sm:block">{time}</span>
                       <ChevronDown size={17} className={`shrink-0 text-faint transition-transform duration-300 ease-spring group-hover:text-ink ${on ? 'rotate-180' : ''}`} />
                     </button>

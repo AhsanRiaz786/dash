@@ -1,5 +1,5 @@
 'use client'
-import { AppWindow, AudioLines, FileText, KeyRound, Laptop, MessageCircle, Scan, Send, UserRound, type LucideIcon } from 'lucide-react'
+import { AppWindow, AudioLines, FileText, KeyRound, Laptop, MessageCircle, Mic, Scan, Send, Target, UserRound, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { SystemSwitch } from '@/components/pages/SystemSwitch'
 import { Rise, Words } from '@/components/Rise'
@@ -7,6 +7,7 @@ import { CopyButton, LinkPill } from '@/components/ui/Button'
 import { Segments, Toggle } from '@/components/ui/Choice'
 import { Tag } from '@/components/ui/Show'
 import { useSystem } from '@/lib/platform'
+import { OUT } from '@/lib/release'
 import { source } from '@/lib/site'
 
 const THINGS: { icon: LucideIcon; name: string; here: string; sent?: string }[] = [
@@ -14,6 +15,8 @@ const THINGS: { icon: LucideIcon; name: string; here: string; sent?: string }[] 
   { icon: MessageCircle, name: 'Questions', here: 'Kept in your history, until you delete it or switch it off.', sent: 'The question in writing, with a few earlier answers.' },
   { icon: FileText, name: 'Documents', here: 'The files, and the index Dash searches.', sent: 'Only the parts that match a question.' },
   { icon: UserRound, name: 'About you', here: 'What you wrote about yourself.', sent: 'Only with questions about you.' },
+  { icon: Target, name: 'What you prepare for', here: 'The job description or topic you pasted.', sent: 'With every question.' },
+  { icon: Mic, name: 'Practice answers', here: 'Your words and the feedback, in your history.', sent: 'What you said, in writing, to get feedback.' },
   { icon: Scan, name: 'Screenshots', here: 'Never saved to a file.', sent: 'The picture, when you press the shortcut.' },
   { icon: KeyRound, name: 'Keys', here: 'In the key store of your system.', sent: 'Each key, to its own provider only.' },
 ]
@@ -23,7 +26,7 @@ function Where() {
   const [who, setWho] = useState('online'), local = who === 'local'
   return (
     <section className="wrap pb-[clamp(76px,10vw,148px)]">
-      <Rise className="flex flex-wrap items-center justify-between gap-4"><p className="font-[600]">Who writes your answers?</p><Segments label="Who writes your answers?" value={who} onPick={setWho} options={[{ id: 'online', label: 'Groq, Gemini or another' }, { id: 'local', label: 'Ollama' }]} /></Rise>
+      <Rise className="flex flex-wrap items-center justify-between gap-4"><p className="font-[600]">Who writes your answers?</p><Segments label="Who writes your answers?" value={who} onPick={setWho} options={[{ id: 'online', label: 'An online provider' }, { id: 'local', label: 'Ollama' }]} /></Rise>
       <Rise className="card mt-5 overflow-hidden">
         <div className="hidden grid-cols-[0.8fr_1.2fr_1.2fr] gap-6 border-b border-line px-7 py-4 text-[0.9rem] text-faint md:grid"><span /><span className="flex items-center gap-2"><Laptop size={16} />Stays on your computer</span><span className="flex items-center gap-2"><Send size={16} />Goes to your provider</span></div>
         {THINGS.map(({ icon: Icon, name, here, sent }) => (
@@ -39,16 +42,16 @@ function Where() {
   )
 }
 
-const ASK = 'What did you change about the booking service?'
+const ASK = 'What changed after you moved orders online?'
 /** The real request, put together from the same pieces the app uses. */
 function Sent() {
   const [notes, setNotes] = useState(true), [about, setAbout] = useState(true), [before, setBefore] = useState(true), [goal, setGoal] = useState(false)
   const blocks = [
     { who: 'Instructions', text: 'Answer the question they were asked, so they can understand it and reply in their own words. Get the facts right. Never invent experience…', on: true },
-    { who: 'What you prepare for', text: 'Operations lead at a coworking company.', on: goal },
-    { who: 'About you', text: 'I run the front desk and built our room booking service.', on: about },
-    { who: 'From your documents', text: '“Booking service, used by 40 teams. Rooms are held for two minutes while the form is open.”', on: notes },
-    { who: 'Earlier answer', text: '“I built a booking service that forty teams now use every day…”', on: before },
+    { who: 'What you prepare for', text: 'Shop manager at a larger store.', on: goal },
+    { who: 'About you', text: 'I manage a shop with a team of six, and moved our orders online.', on: about },
+    { who: 'From your documents', text: '“Moved orders online last spring; the lunch queue disappeared within a month.”', on: notes },
+    { who: 'Earlier answer', text: '“Last spring I moved our shop’s orders online…”', on: before },
     { who: 'Question', text: ASK, on: true },
   ].filter(block => block.on)
   const flips = [['Documents', notes, setNotes], ['About you', about, setAbout], ['Earlier answers', before, setBefore], ['What you prepare for', goal, setGoal]] as const
@@ -59,7 +62,7 @@ function Sent() {
           <Words className="h-two">See exactly what is sent.</Words>
           <Rise className="lead mt-5">Switch things off and watch the message change. The app has the same switches.</Rise>
           <Rise className="mt-8 grid gap-1">{flips.map(([label, on, set]) => <div key={label} className="flex min-h-12 items-center justify-between gap-6 border-t border-line py-2"><span>{label}</span><Toggle label={label} on={on} onSet={set} /></div>)}</Rise>
-          <Rise className="mt-7"><LinkPill href={source('dash_app/engine/prompts.py')}>Read the full wording</LinkPill></Rise>
+          {OUT && <Rise className="mt-7"><LinkPill href={source('dash_app/engine/prompts.py')}>Read the full wording</LinkPill></Rise>}
         </div>
         <Rise i={2} className="card self-start p-5 sm:p-7">
           <div className="flex items-center justify-between gap-4"><p className="font-[600]">One question, on its way</p><CopyButton text={blocks.map(b => `${b.who}\n${b.text}`).join('\n\n')} /></div>
@@ -98,7 +101,7 @@ export const Privacy = () => (
         </div>
         <div>
           <Words className="h-two">Others can see it when you share.</Words>
-          <Rise className="mt-8 flex gap-4 border-t border-line pt-5"><AppWindow size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-soft">The answer window is an ordinary window. People see it when you share your whole screen or record it. On a Mac you can leave it out of most recordings in Settings. That is a display setting. Dash does not hide from exam or monitoring software.</p></Rise>
+          <Rise className="mt-8 flex gap-4 border-t border-line pt-5"><AppWindow size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-soft">Assume that others can see the answer window when you share or record your screen. A setting on the Mac keeps it out of some recordings, but not out of monitoring software. Dash does not hide from it.</p></Rise>
           <Rise i={1} className="mt-6 flex gap-4 border-t border-line pt-5"><AudioLines size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-soft">Dash writes down questions other people ask. In some places everyone has to agree to that. Tell them, and check the law where you are.</p></Rise>
         </div>
       </div>

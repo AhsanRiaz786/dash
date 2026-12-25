@@ -1,7 +1,7 @@
 'use client'
 import { AudioLines, Cloud, Laptop, MessageCircle, Trash2, Type } from 'lucide-react'
-import { motion, useMotionValue, useScroll, useTransform, type MotionValue } from 'motion/react'
-import { useEffect, useRef } from 'react'
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import { Wave } from '@/components/product/Wave'
 import { Button } from '@/components/ui/Button'
 import { useMedia, useStill } from '@/lib/motion'
@@ -9,11 +9,12 @@ import { useMedia, useStill } from '@/lib/motion'
 const PARTS = [
   { icon: AudioLines, title: 'Sound comes in', text: 'Dash hears what your computer plays, or your microphone.' },
   { icon: Type, title: 'It becomes text, here', text: 'Speech is understood on your own computer. The sound is thrown away.' },
-  { icon: MessageCircle, title: 'Only the question leaves', text: 'The text and any fitting notes go to the provider you chose. The answer comes back.' },
+  { icon: MessageCircle, title: 'Only text leaves', text: 'The text, and any notes that fit it, go to the company you chose. The answer comes back.' },
 ]
 
 function Part({ i, at, still, dim, ...part }: (typeof PARTS)[number] & { i: number; at: MotionValue<number>; still: boolean; dim: number }) {
-  const from = i / 3, lit = useTransform(at, now => { const off = Math.max(i ? from - now : 0, i < 2 ? now - from - 0.32 : 0); return 1 - (1 - dim) * Math.max(0, Math.min(1, off / 0.06)) }), fill = useTransform(at, [from, Math.min(1, from + 0.33)], [0, 1]), Icon = part.icon
+  // Where only one fits, each is gone before the next arrives.
+  const from = i / 3, last = dim ? 0.32 : 0.27, lit = useTransform(at, now => { const off = Math.max(i ? from - now : 0, i < 2 ? now - from - last : 0); return 1 - (1 - dim) * Math.max(0, Math.min(1, off / 0.06)) }), fill = useTransform(at, [from, Math.min(1, from + 0.33)], [0, 1]), Icon = part.icon
   return (
     <motion.li style={{ opacity: still ? 1 : lit }} className="relative pt-4">
       <span className="absolute inset-x-0 top-0 h-0.5 overflow-hidden rounded-full bg-line"><motion.span style={{ scaleX: still ? 1 : fill }} className="block h-full origin-left bg-warm" /></span>
@@ -30,7 +31,7 @@ export function Journey() {
   useEffect(() => {
     const measure = () => {
       const a = here.current, b = there.current
-      if (a && b) way.set({ x: b.offsetLeft + b.offsetWidth / 2 - a.offsetLeft - a.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2 - a.offsetTop - a.offsetHeight / 2 })
+      if (a && b) way.set({ x: b.offsetLeft + b.offsetWidth / 2 - a.offsetLeft - a.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2 - a.offsetTop - a.offsetHeight / 2 + (b.offsetTop > a.offsetTop ? 14 : 0) })
     }
     const size = new ResizeObserver(measure)
     size.observe(here.current!)
@@ -42,6 +43,9 @@ export function Journey() {
   const slip = useTransform(at, [0.36, 0.45], [0, 1]), slipSize = useTransform(at, [0.36, 0.46], [0.88, 1])
   const travel = useTransform(() => { const t = Math.max(0, Math.min(1, (at.get() - 0.64) / 0.15)), eased = t * t * (3 - 2 * t), to = way.get(); return `translate(${to.x * eased}px, ${to.y * eased}px)` })
   const provider = useTransform(at, [0.58, 0.68], [0.45, 1]), back = useTransform(at, [0.84, 0.92], [0, 1]), backAt = useTransform(at, [0.84, 0.94], [wide ? 60 : 16, 0])
+  // The bars only move while there is something to hear.
+  const [loud, setLoud] = useState(false)
+  useMotionValueEvent(at, 'change', now => setLoud(now > 0 && now < 0.38))
   const show = <T,>(value: MotionValue<T>, end: T) => (still ? end : value)
   return (
     <section ref={ref} className="deep relative" style={{ height: still ? 'auto' : '320vh' }}>
@@ -52,19 +56,20 @@ export function Journey() {
             <h2 className="h-two">What stays, and what leaves.</h2>
             <span className="hidden pb-1 sm:block"><Button href="/privacy/" next>Read the privacy page</Button></span>
           </div>
-          <motion.div aria-hidden style={{ y: show(room, 0) }} className="relative mt-8 grid h-[372px] gap-4 max-[899px]:grid-rows-[1.5fr_1fr] sm:mt-12 min-[900px]:h-[360px] min-[900px]:grid-cols-[1.5fr_1fr] min-[900px]:gap-20">
+          <motion.div aria-hidden style={{ y: show(room, 0) }} className="relative mt-8 grid h-[372px] gap-4 max-[899px]:grid-rows-[1.3fr_1fr] sm:mt-12 min-[900px]:h-[360px] min-[900px]:grid-cols-[1.5fr_1fr] min-[900px]:gap-20">
             <div ref={here} className="relative rounded-[28px] border border-line bg-white/[0.045] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]">
               <p className="flex items-center gap-2 px-6 pt-5 text-[0.94rem] text-soft"><Laptop size={17} />Your computer<motion.span style={{ opacity: show(gone, 1) }} className="ml-auto flex items-center gap-1.5 text-[0.88rem] text-faint"><Trash2 size={15} />Sound deleted</motion.span></p>
-              <motion.div style={{ opacity: show(sound, 0), x: show(soundAt, 0) }} className="absolute inset-x-8 top-1/2 -translate-y-1/2 sm:inset-x-16"><Wave on={!still} className="h-20" /></motion.div>
-              <motion.div style={{ opacity: show(back, 1), x: show(backAt, 0) }} className="absolute inset-x-5 top-1/2 -translate-y-1/2 rounded-[18px] border border-line bg-panel px-5 py-4 sm:inset-x-14"><span className="block text-[0.86rem] text-faint">The answer is back</span><span className="mt-0.5 block">A key becomes a position, so finding a value stays fast.</span></motion.div>
+              <motion.div style={{ opacity: show(sound, 0), x: show(soundAt, 0) }} className="absolute inset-x-8 top-1/2 -translate-y-1/2 sm:inset-x-16"><Wave on={loud && !still} className="h-20" /></motion.div>
+              <motion.div style={{ opacity: show(back, 1), x: show(backAt, 0) }} className="absolute inset-x-5 top-1/2 -translate-y-1/2 rounded-[18px] border border-line bg-panel px-5 py-4 sm:inset-x-14"><span className="block text-[0.86rem] text-faint">The answer is back</span><span className="mt-0.5 block">Five days at most, back to the same card.</span></motion.div>
             </div>
             <motion.div ref={there} style={{ opacity: show(provider, 1) }} className="relative rounded-[28px] border border-line">
-              <p className="flex items-center gap-2 px-6 pt-5 text-[0.94rem] text-soft"><Cloud size={17} />The provider you chose</p>
+              <p className="flex items-center gap-2 px-6 pt-5 text-[0.94rem] text-soft"><Cloud size={17} />The company you chose</p>
+              {still && <p className="mx-6 mt-5 rounded-[16px] bg-[#f5f0ec] px-5 py-3.5 font-[550] text-[#1a1613]">How long do refunds take?</p>}
               <p className="absolute inset-x-0 bottom-5 px-6 text-[0.88rem] text-faint max-[899px]:hidden">Groq, Gemini or your own</p>
             </motion.div>
-            <motion.div style={{ opacity: show(slip, 1), scale: show(slipSize, 1) }} className="pointer-events-none absolute inset-x-0 top-0 grid h-[calc(60%-10px)] place-items-center min-[900px]:h-full min-[900px]:w-[calc((100%-80px)*0.6)]">
-              <motion.p style={{ transform: still ? `translate(${way.get().x}px, ${way.get().y}px)` : travel }} className="rounded-[16px] bg-[#f5f0ec] px-5 py-3.5 font-[550] text-[#1a1613] shadow-[0_24px_50px_-18px_rgb(0_0_0/0.8)] sm:text-[1.1rem]">What is a hash table?</motion.p>
-            </motion.div>
+            {!still && <motion.div style={{ opacity: slip, scale: slipSize }} className="pointer-events-none absolute inset-x-0 top-0 grid h-[calc(56.5%-9px)] place-items-center min-[900px]:h-full min-[900px]:w-[calc((100%-80px)*0.6)]">
+              <motion.p style={{ transform: travel }} className="rounded-[16px] bg-[#f5f0ec] px-5 py-3.5 font-[550] text-[#1a1613] shadow-[0_24px_50px_-18px_rgb(0_0_0/0.8)] sm:text-[1.1rem]">How long do refunds take?</motion.p>
+            </motion.div>}
           </motion.div>
           <ol className={`mt-10 grid gap-x-8 gap-y-6 min-[900px]:grid-cols-3 ${still ? '' : 'max-[899px]:[&>li]:col-start-1 max-[899px]:[&>li]:row-start-1'}`}>{PARTS.map((part, i) => <Part key={part.title} {...part} i={i} at={at} still={still} dim={wide ? 0.42 : 0} />)}</ol>
         </div>

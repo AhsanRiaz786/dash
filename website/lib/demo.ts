@@ -4,11 +4,11 @@ export type Ask = { id: string; topic: string; ask: string; notes?: string; answ
 
 /** The one the first screen plays. */
 export const HERO: Ask = {
-    id: 'project', topic: 'About you', ask: 'Tell me about a project you are proud of.', notes: 'Résumé: booking service, 40 teams',
+    id: 'project', topic: 'About you', ask: 'Tell me about a project you are proud of.', notes: 'Résumé: shop orders moved online',
     answers: {
-      spoken: "I built a booking service that forty teams now use every day. People kept reserving the same room twice, so I watched how they worked before writing anything. The fix was to hold a room for two minutes while someone fills in the form. Double bookings stopped, and I learned to look at the habit before the code.",
-      points: '- **What:** a booking service, used by 40 teams\n- **Problem:** the same room reserved twice\n- **What I did:** held a room for two minutes while the form is open\n- **What I learned:** watch how people work first',
-      detailed: "**In short:** I built a booking service that 40 teams rely on.\n\n**The problem:** two people could reserve one room, because the check ran only when the form was sent.\n\n**What I did:** I sat with three teams, then added a two-minute hold when a form opens.\n\n**What came of it:** double bookings stopped. I would add a visible countdown sooner next time.",
+      spoken: "Last spring I moved our shop's orders online. The queue at the counter was the real problem, so I started with collection orders only and trained two people each week. After a month the queue was gone at lunch, and the team asked to add deliveries. I'm proud that they run it now.",
+      points: "- **What:** our shop's orders, moved online\n- **Problem:** a long queue at the counter\n- **What I did:** collection first, two people trained each week\n- **What came of it:** no queue at lunch after a month",
+      detailed: "**In short:** I moved our shop's orders online, and the team runs it now.\n\n**The problem:** people gave up when they saw the queue at lunch.\n\n**What I did:** I began with collection orders only, and trained two people each week.\n\n**What came of it:** after a month the queue was gone, and the team asked for deliveries.",
     },
     without: {
       spoken: "Pick something you finished and still use as an example. Say what was wrong before, what you did yourself, and what changed afterwards. One number helps, such as how many people use it. Add your résumé to Dash and the answer will use your own work.",
@@ -19,11 +19,11 @@ export const HERO: Ask = {
 
 export const ASKS: Ask[] = [
   {
-    id: 'guest', topic: 'Any job', ask: 'How do you deal with an upset customer?', notes: 'Notes: front desk, busy days',
+    id: 'guest', topic: 'Any job', ask: 'How do you deal with an upset customer?', notes: 'Notes: refund rules, busy days',
     answers: {
-      spoken: "I let them finish first, then I say what I heard so they know I listened. Last May a guest found her room already taken. I moved her to a free one within five minutes and checked on her later that day. She still books with us.",
-      points: '- **Let them finish**, then repeat what you heard\n- **Example:** a guest whose room was already taken\n- **What I did:** a free room within five minutes, and a visit later\n- **What came of it:** she still books with us',
-      detailed: "**In short:** I listen until they are done, name the problem, and fix one thing at once.\n\n**An example:** last May a guest arrived to a room that was already in use.\n\n**What I did:** I moved her within five minutes, then checked on her that afternoon.\n\n**What came of it:** she still books with us, and we now hold rooms while a form is open.",
+      spoken: "I let them finish first, then I say what I heard so they know I listened. Last May a customer's order was given to someone else. I packed it again within five minutes and called her that evening. She still orders every week.",
+      points: "- **Let them finish**, then repeat what you heard\n- **Example:** an order that was given to someone else\n- **What I did:** packed it again in five minutes, and called that evening\n- **What came of it:** she still orders every week",
+      detailed: "**In short:** I listen until they are done, name the problem, and fix one thing at once.\n\n**An example:** last May an order was handed to the wrong person.\n\n**What I did:** I packed it again within five minutes, then called the customer that evening.\n\n**What came of it:** she still orders every week, and we now read the name out loud at the counter.",
     },
     without: {
       spoken: "Start with one real moment. Say what the person was upset about, what you did in the first minute, and how it ended. Listening before explaining is what most people want to hear. Add your notes to Dash and the answer will use your own example.",
