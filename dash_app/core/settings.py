@@ -9,7 +9,7 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from dash_app.core import log, paths, spec
+from dash_app.core import log, paths, spec, store
 
 _log = log.get("settings")
 Listener = Callable[[str, Any], None]
@@ -36,10 +36,7 @@ class Settings:
         except (OSError, ValueError) as error:
             _log.warning("Settings could not be read, using defaults: %s", error)
             self.recovered = True
-            try:
-                os.replace(self._file, self._file.with_suffix(".damaged.json"))
-            except OSError:
-                pass
+            store.set_aside(self._file, "settings")
             return
         for key, value in raw.items():
             entry = spec.BY_KEY.get(key)

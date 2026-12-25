@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import sqlite3
 import threading
 import time
 from collections import deque
@@ -11,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Deque, List, Optional, Tuple
 
-from dash_app.core import paths
+from dash_app.core import paths, store
 from dash_app.engine.providers import Message
 
 _SCHEMA = """
@@ -38,8 +37,7 @@ class Entry:
 class History:
     def __init__(self, file: Optional[Path] = None) -> None:
         self._lock = threading.RLock()
-        self._db = sqlite3.connect(file or paths.database_file(), check_same_thread=False)
-        self._db.executescript(_SCHEMA)
+        self._db = store.open_database(file or paths.database_file(), _SCHEMA)
 
     def add(self, source: str, question: str, answer: str, provider: str, seconds: float) -> int:
         with self._lock, self._db:
@@ -73,9 +71,18 @@ class History:
         with self._lock, self._db:
             self._db.execute("UPDATE answers SET saved=? WHERE id=?", (int(saved), ident))
 
-    def remove(self, ident: int) -> None:
+    def remove(self, ident: int) -> Optional[Entry]:
+        """Returns what was removed, so it can be put back."""
         with self._lock, self._db:
+            row = self._db.execute(f"SELECT {_COLUMNS} FROM answers WHERE id=?", (ident,)).fetchone()
             self._db.execute("DELETE FROM answers WHERE id=?", (ident,))
+        return Entry(*row[:7], bool(row[7])) if row else None
+
+    def restore(self, entry: Entry) -> None:
+        with self._lock, self._db:
+            self._db.execute(f"INSERT OR IGNORE INTO answers({_COLUMNS}) VALUES(?,?,?,?,?,?,?,?)", (
+                entry.id, entry.asked, entry.source, entry.question, entry.answer, entry.provider,
+                entry.seconds, int(entry.saved)))
 
     def clear(self) -> None:
         with self._lock, self._db:
@@ -115,10 +122,11 @@ class Memory:
             self._turns = deque(self._turns, maxlen=turns)
             self._images = deque(self._images, maxlen=images)
 
-    def resume(self, history: History, minutes: int) -> int:
-        """Pick up where the last session stopped, if it was recent."""
+    def resume(self, history: History, minutes: int, since: float = 0.0) -> int:
+        """Pick up where the last session stopped, if it was recent and not cleared `since`."""
+        oldest = max(since, time.time() - minutes * 60)
         recent = [entry for entry in history.find(limit=self._turns.maxlen or 0)
-                  if time.time() - entry.asked < minutes * 60 and entry.source != "practice"]
+                  if entry.asked > oldest and entry.source != "practice"]
         with self._lock:
             self._turns.extend((entry.question, entry.answer) for entry in reversed(recent))
         return len(recent)
@@ -136,13 +144,24 @@ class Memory:
             self._turns.clear()
             self._images.clear()
 
+    def forget(self, answer: str) -> None:
+        """Leave one answer out of every later question."""
+        with self._lock:
+            self._turns = deque((turn for turn in self._turns if turn[1] != answer),
+                                maxlen=self._turns.maxlen)
+            self._images = deque((one for one in self._images if one[2] != answer),
+                                 maxlen=self._images.maxlen)
+
     def __len__(self) -> int:
         return len(self._turns) + len(self._images)
 
-    def messages(self, images: bool = False) -> List[Message]:
+    def messages(self, images: bool = False,
+                 last: Optional[Tuple[str, str]] = None) -> List[Message]:
+        """`last` is the answer a follow-up is about, when it is not the newest one."""
         with self._lock:
             out: List[Message] = []
-            for question, answer in self._turns:
+            turns = [turn for turn in self._turns if turn != last] + ([last] if last else [])
+            for question, answer in turns:
                 out += [Message("user", question), Message("assistant", answer)]
             if images:
                 for mime, data, answer in self._images:

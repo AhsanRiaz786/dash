@@ -8,9 +8,10 @@ import re
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
-from dash_app.core import paths
+from dash_app.core import paths, store
 
 OWN = "Yours"
+MOST = 200  # of the person's own questions
 _MARKS = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
 _LINE = re.compile(r"^\**(WORKED|IMPROVE|TRY)\**\s*:\**\s*(.+)$", re.IGNORECASE)
 
@@ -46,14 +47,19 @@ class Own:
         try:
             saved = json.loads(paths.own_questions_file().read_text(encoding="utf-8"))
             self.questions = [Question(OWN, str(q["ask"]), str(q["cover"])) for q in saved]
-        except (OSError, ValueError, KeyError, TypeError):
+        except OSError:
             pass
+        except (ValueError, KeyError, TypeError):
+            store.set_aside(paths.own_questions_file(), "own questions")
 
     def add(self, more: List[Question]) -> int:
-        known = {q.text.casefold() for q in self.questions}
-        fresh = [q for q in more if q.text.casefold() not in known]
-        self._keep([*self.questions, *fresh][:200])
-        return len(fresh)
+        """Returns how many were new and fitted in."""
+        before = len(self.questions)
+        known = {q.text.casefold(): q for q in self.questions}
+        for question in more:
+            known.setdefault(question.text.casefold(), question)
+        self._keep(list(known.values())[:MOST])
+        return len(self.questions) - before
 
     def remove(self, index: int) -> None:
         self._keep([q for at, q in enumerate(self.questions) if at != index])
@@ -94,6 +100,16 @@ class Deck:
             random.shuffle(pool)
             self._left[topic] = pool
         return pool.pop()
+
+    def deal(self, topic: str, count: int) -> List[Question]:
+        """Different questions for one interview, from other topics when this one is too small."""
+        mine = list(self.own.questions) if self.own else []
+        first = mine if topic == OWN else list(self._bank.get(topic, []))
+        rest = [q for questions in self._bank.values() for q in questions if q not in first]
+        rest += [] if topic else mine
+        random.shuffle(first)
+        random.shuffle(rest)
+        return [*first, *rest][:count]
 
 
 def feedback(text: str) -> Dict[str, str]:

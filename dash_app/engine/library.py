@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import re
 import shutil
-import sqlite3
 import threading
 import time
 from dataclasses import dataclass
@@ -14,7 +13,7 @@ from typing import Callable, List, Optional
 
 import numpy as np
 
-from dash_app.core import paths
+from dash_app.core import paths, store
 from dash_app.engine import documents
 from dash_app.engine.embed import Embedder
 
@@ -44,9 +43,7 @@ class Library:
     def __init__(self, embedder: Embedder, file: Optional[Path] = None) -> None:
         self._embedder = embedder
         self._lock = threading.RLock()
-        self._db = sqlite3.connect(file or paths.database_file(), check_same_thread=False)
-        self._db.execute("PRAGMA foreign_keys=ON")
-        self._db.executescript(_SCHEMA)
+        self._db = store.open_database(file or paths.database_file(), _SCHEMA)
         self._cache = None
 
     def list(self) -> List[Document]:
@@ -69,6 +66,7 @@ class Library:
 
     def _index(self, ident: str, name: str, kind: str, text: str,
                on_progress: Callable[[float], None]) -> Document:
+        on_progress(0.02)
         passages = documents.split(text)
         vectors = []
         for start in range(0, len(passages), 16):

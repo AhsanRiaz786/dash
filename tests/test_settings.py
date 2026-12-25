@@ -2,8 +2,10 @@ import json
 
 import pytest
 
-from dash_app.core import envimport, keys, log, paths, spec
+from dash_app.core import envimport, keys, log, paths, spec, store
 from dash_app.core.settings import Settings
+from dash_app.engine.history import History
+from dash_app.engine.practice import OWN, Deck, Own, read_questions
 
 
 def test_defaults_then_saved_values_survive_a_restart():
@@ -25,7 +27,35 @@ def test_a_damaged_file_is_set_aside_and_defaults_are_used():
     paths.settings_file().write_text("{not json", encoding="utf-8")
     settings = Settings()
     assert settings.recovered and settings.get("provider") == "groq"
-    assert paths.settings_file().with_suffix(".damaged.json").exists()
+    assert len(list(paths.data_dir().glob("settings-damaged-*.json"))) == 1
+    assert store.damaged[-1] == "settings"
+
+
+def test_a_damaged_database_is_set_aside_and_a_new_one_works():
+    paths.database_file().write_bytes(b"not a database at all" * 200)
+    history = History()
+    history.add("typed", "Does it open?", "Yes.", "groq", 0.1)
+    assert len(history.find("open")) == 1
+    assert len(list(paths.data_dir().glob("dash-damaged-*.db"))) == 1
+
+
+def test_damaged_own_questions_are_kept_aside():
+    paths.own_questions_file().write_text("[{broken", encoding="utf-8")
+    own = Own()
+    assert own.questions == [] and own.add(read_questions("Why this company?")) == 1
+    assert "[{broken" in next(paths.data_dir().glob("my-questions-damaged-*.json")).read_text()
+
+
+def test_no_more_questions_are_counted_than_kept():
+    own = Own()
+    assert own.add(read_questions("\n".join(f"Question number {n}?" for n in range(250)))) == 200
+
+
+def test_an_interview_never_repeats_a_question():
+    own = Own()
+    own.add(read_questions("Why do you want this job?"))
+    dealt = Deck(own).deal(OWN, 5)
+    assert dealt[0].topic == OWN and len({q.text for q in dealt}) == 5
 
 
 def test_reset_keeps_what_describes_the_person():
