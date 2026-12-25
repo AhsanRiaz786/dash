@@ -26,9 +26,9 @@ Item {
     Keys.onReturnPressed: menu.open()
     Keys.onSpacePressed: menu.open()
 
-    FocusRing { target: root; radius: 14; pal: root.pal }
+    FocusRing { target: root; radius: root.pal.plump ? 23 : 14; pal: root.pal }
     Rectangle {
-        anchors.fill: parent; radius: 12
+        anchors.fill: parent; radius: root.pal.plump ? height / 2 : 12
         color: mouse.containsMouse || menu.opened ? Qt.tint(root.pal.tint, Qt.alpha(root.pal.warm, 0.16)) : root.pal.tint
         border { width: 1; color: Qt.alpha(root.pal.warm, menu.opened ? 0.7 : 0.32) }
         Behavior on color { ColorAnimation { duration: Theme.ms(160) } }

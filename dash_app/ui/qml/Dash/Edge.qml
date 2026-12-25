@@ -14,7 +14,7 @@ Item {
         opacity: root.lit ? 1 : 0; visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         property real radius: root.radius
-        property real inner: root.pal.dark ? 0.09 : 0.1
+        property real inner: root.pal.bold ? 0 : root.pal.dark ? 0.09 : 0.1
         property real reach: 120
         property size size: Qt.size(width, height)
         property point point: Qt.point(hover.point.position.x, hover.point.position.y)

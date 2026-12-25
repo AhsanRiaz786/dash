@@ -4,7 +4,14 @@ import QtQuick
 Item {
     id: root
     readonly property var options: [{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "system", label: "Same as my device" }, { id: "signature", label: "Signature" }, { id: "cute", label: "Cute" }, { id: "festive", label: "Festive" }]
-    readonly property int at: options.findIndex(o => o.id === Prefs.v.app_theme)
+    readonly property string kept: Prefs.v.app_theme
+    property string picked: kept
+    onKeptChanged: picked = kept
+    // The frame glides first and the colours follow, so the change starts from a finished choice.
+    function choose(id) { picked = id; soon.restart() }
+    Timer { id: soon; interval: Theme.ms(190); onTriggered: Prefs.set("app.theme", root.picked) }
+    Component.onDestruction: if (picked !== kept) Prefs.set("app.theme", picked)
+    readonly property int at: options.findIndex(o => o.id === picked)
     readonly property int columns: width > 690 ? options.length : 3
     readonly property real cell: Math.min(138, (width - 12 * (columns - 1)) / columns)
     readonly property real tall: Math.round(cell * 0.62)
@@ -33,9 +40,9 @@ Item {
             Accessible.role: Accessible.RadioButton
             Accessible.name: "Theme: " + modelData.label
             Accessible.checked: chosen
-            Accessible.onPressAction: Prefs.set("app.theme", modelData.id)
-            Keys.onSpacePressed: Prefs.set("app.theme", modelData.id)
-            Keys.onReturnPressed: Prefs.set("app.theme", modelData.id)
+            Accessible.onPressAction: root.choose(modelData.id)
+            Keys.onSpacePressed: root.choose(modelData.id)
+            Keys.onReturnPressed: root.choose(modelData.id)
             Keys.onRightPressed: tiles.itemAt((index + 1) % tiles.count).forceActiveFocus()
             Keys.onLeftPressed: tiles.itemAt((index + tiles.count - 1) % tiles.count).forceActiveFocus()
             FocusRing { target: tile; radius: 16; anchors.margins: -7 }
@@ -68,7 +75,7 @@ Item {
                 Rectangle { anchors.fill: parent; radius: 11; color: "transparent"; border { width: 1; color: Theme.c.line } }
             }
             Txt { x: -6; y: root.tall + 9; width: parent.width + 12; font.pixelSize: root.cell < 124 ? 12 : 13; horizontalAlignment: Text.AlignHCenter; text: tile.modelData.label; kind: "label"; color: tile.chosen ? Theme.c.ink : Theme.c.soft; wrapMode: Text.NoWrap; elide: Text.ElideRight }
-            MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.set("app.theme", tile.modelData.id) }
+            MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.choose(tile.modelData.id) }
         }
     }
 }
