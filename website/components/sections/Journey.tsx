@@ -12,11 +12,11 @@ const PARTS = [
   { icon: MessageCircle, title: 'Only text leaves', text: 'The text, and any notes that fit it, go to the company you chose. The answer comes back.' },
 ]
 
-function Part({ i, at, still, dim, ...part }: (typeof PARTS)[number] & { i: number; at: MotionValue<number>; still: boolean; dim: number }) {
-  // Where only one fits, each is gone before the next arrives.
-  const from = i / 3, last = dim ? 0.32 : 0.24, span = dim ? 0.06 : 0.04, lit = useTransform(at, now => { const off = Math.max(i ? from - now : 0, i < 2 ? now - from - last : 0); return 1 - (1 - dim) * Math.max(0, Math.min(1, off / span)) }), fill = useTransform(at, [from, Math.min(1, from + 0.33)], [0, 1]), Icon = part.icon
+/** `alone` is for a phone, where only one fits: the others wait unseen, and change over by themselves. */
+function Part({ i, at, still, now, alone, ...part }: (typeof PARTS)[number] & { i: number; at: MotionValue<number>; still: boolean; now: number; alone: boolean }) {
+  const from = i / 3, fill = useTransform(at, [from, Math.min(1, from + 0.33)], [0, 1]), Icon = part.icon, on = still || (alone ? i === now : i <= now)
   return (
-    <motion.li style={{ opacity: still ? 1 : lit }} className="relative pt-4">
+    <motion.li aria-hidden={alone && !on} initial={false} animate={{ opacity: on ? 1 : alone ? 0 : 0.66, y: alone && !on ? (i < now ? -8 : 8) : 0 }} transition={still ? { duration: 0 } : { duration: on ? 0.28 : 0.14, delay: alone && on ? 0.1 : 0 }} className="relative pt-4">
       <span className="absolute inset-x-0 top-0 h-0.5 overflow-hidden rounded-full bg-line"><motion.span style={{ scaleX: still ? 1 : fill }} className="block h-full origin-left bg-warm" /></span>
       <h3 className="flex items-center gap-2.5 text-[1.2rem]"><Icon size={19} className="shrink-0 text-warm" />{part.title}</h3>
       <p className="mt-1.5 text-[0.97rem] text-soft">{part.text}</p>
@@ -44,10 +44,10 @@ export function Journey() {
   const along = (from: number, long: number) => { const t = Math.max(0, Math.min(1, (at.get() - from) / long)); return t * t * (3 - 2 * t) }
   const travel = useTransform(() => { const now = along(0.62, 0.14), to = way.get(); return `translate(${to.x * now}px, ${to.y * now}px)` })
   const home = useTransform(() => { const left = 1 - along(0.8, 0.14), to = way.get(); return `translate(${to.x * left}px, ${to.y * left}px) scale(${1 - 0.3 * left})` })
-  const provider = useTransform(at, [0.58, 0.68], [0.45, 1]), back = useTransform(at, [0.79, 0.83], [0, 1]), asked = useTransform(at, [0.77, 0.81], [1, 0])
+  const provider = useTransform(at, [0.58, 0.68], [0.45, 1]), back = useTransform(at, [0.795, 0.825], [0, 1]), asked = useTransform(at, [0.765, 0.79], [1, 0])
   // The bars only move while there is something to hear.
-  const [loud, setLoud] = useState(false)
-  useMotionValueEvent(at, 'change', now => setLoud(now > 0 && now < 0.38))
+  const [loud, setLoud] = useState(false), [step, setStep] = useState(0)
+  useMotionValueEvent(at, 'change', now => { setLoud(now > 0 && now < 0.38); setStep(Math.min(2, Math.floor(now * 3))) })
   const show = <T,>(value: MotionValue<T>, end: T) => (still ? end : value)
   return (
     <section ref={ref} className="tale deep relative" style={{ height: still ? 'auto' : '320vh' }}>
@@ -73,7 +73,7 @@ export function Journey() {
               <motion.div style={{ transform: travel, opacity: asked }} className="grid justify-items-start gap-2"><p className="rounded-[16px] bg-[#f5f0ec] px-5 py-3.5 font-[550] text-[#1a1613] shadow-[0_24px_50px_-18px_rgb(0_0_0/0.8)] sm:text-[1.1rem]">How long do refunds take?</p><p className="ml-3 flex items-center gap-2 rounded-full border border-warm/40 bg-[#3e2215] px-3 py-1 text-[0.84rem] text-[#ffb48f]"><FileText size={14} />One line from Refund rules</p></motion.div>
             </motion.div>}
           </motion.div>
-          <ol className={`mt-[clamp(24px,4.4svh,40px)] grid gap-x-8 gap-y-6 min-[900px]:grid-cols-3 ${still ? '' : 'max-[899px]:[&>li]:col-start-1 max-[899px]:[&>li]:row-start-1'}`}>{PARTS.map((part, i) => <Part key={part.title} {...part} i={i} at={at} still={still} dim={wide ? 0.42 : 0} />)}</ol>
+          <ol className={`mt-[clamp(24px,4.4svh,40px)] grid gap-x-8 gap-y-6 min-[900px]:grid-cols-3 ${still ? '' : 'max-[899px]:[&>li]:col-start-1 max-[899px]:[&>li]:row-start-1'}`}>{PARTS.map((part, i) => <Part key={part.title} {...part} i={i} at={at} still={still} now={step} alone={!wide} />)}</ol>
         </div>
       </div>
     </section>
