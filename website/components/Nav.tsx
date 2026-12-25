@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, ChevronDown, ChevronRight, CircleHelp, Crop, Download, FileText, ListChecks, Menu as MenuIcon, MessagesSquare, Sparkle, type IconType } from '@/components/icons'
+import { AudioLines, ChevronDown, ChevronRight, CircleHelp, Crop, Download, FileText, ListChecks, Megaphone, Menu as MenuIcon, MessagesSquare, Sparkle, type IconType } from '@/components/icons'
 import { motion } from 'motion/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -10,6 +10,7 @@ import { NAV, REPO, type NavItem } from '@/lib/site'
 import { OUT } from '@/lib/release'
 import { ThemeButton } from './Client'
 import { NotOut } from './Get'
+import { FeedbackLink } from './Feedback'
 import { Mark } from './Mark'
 import { Button, IconButton } from './ui/Button'
 import { Sheet } from './ui/Over'
@@ -49,7 +50,7 @@ function useOverDark(path: string) {
 }
 
 export function Nav() {
-  const path = usePathname(), dark = useOverDark(path), [menu, setMenu] = useState(''), drop = useRef<HTMLDivElement>(null), held = useRef(''), wide = useMedia('(min-width: 768px)')
+  const path = usePathname(), dark = useOverDark(path), still = useStill(), [menu, setMenu] = useState(''), drop = useRef<HTMLDivElement>(null), held = useRef(''), wide = useMedia('(min-width: 768px)')
   // The panel opens under its own button, and slides over when the pointer moves to the other one.
   const turn = (to: string) => {
     const box = drop.current, bar = box?.parentElement, button = bar?.querySelector<HTMLElement>(`[data-menu="${to}"]`)
@@ -97,6 +98,10 @@ export function Nav() {
                   <N.Content className="nav-content absolute left-0 top-0 w-max p-2">
                     <div className={`isolate grid gap-0.5 ${items.length > 3 ? 'w-[620px] grid-cols-2' : 'w-[320px]'}`} onPointerLeave={() => setRow('')}>
                       {items.map(item => <Row key={item.href} item={item} on={row === item.href} onEnter={() => setRow(item.href)} />)}
+                      {title === 'Help' && <N.Link asChild><FeedbackLink kind="problem" onPointerEnter={() => setRow('feedback')} onFocus={() => setRow('feedback')} className="group relative col-span-2 flex items-center gap-3.5 rounded-[14px] p-3">
+                        {row === 'feedback' && <motion.span aria-hidden layoutId="nav-row" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[14px] bg-sunk" />}
+                        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand/12 text-brand"><Megaphone size={19} /></span><span><span className="font-[600]">Report a problem</span><span className="block text-[0.9rem] text-soft">Opens the feedback page. Your note goes to the maker.</span></span>
+                      </FeedbackLink></N.Link>}
                     </div>
                   </N.Content>
                 </N.Item>
@@ -119,6 +124,7 @@ export function Nav() {
           {[{ title: 'What it does', href: '/features/' }, { title: 'Practice', href: '/practice/' }, { title: 'Privacy', href: '/privacy/' }, { title: 'Set up Dash', href: '/setup/' }, { title: 'Questions', href: '/questions/' }, { title: 'What’s new', href: '/whats-new/' }, { title: 'Get Dash', href: '/download/' }].map(({ title, href }, i) => (
             <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={path === href ? 'page' : undefined} className="appear flex items-center justify-between border-b border-line py-4 font-display text-[1.7rem] font-[600] tracking-[-0.03em] active:text-brand aria-[current]:text-brand" style={{ '--i': i + 1 } as React.CSSProperties}>{title}<ChevronRight size={22} className="text-faint" /></Link>
           ))}
+          <FeedbackLink kind="idea" onClick={() => setOpen(false)} className="appear flex items-center justify-between border-b border-line py-4 font-display text-[1.7rem] font-[600] tracking-[-0.03em] active:text-brand">Feedback<Megaphone size={22} className="text-faint" /></FeedbackLink>
           <div className="mt-auto grid gap-3 pt-10">
             <div className="flex items-center justify-between text-soft"><span>Colours</span><ThemeButton bare /></div>
             <Button href={goal} kind="main" size="large" icon={OUT ? Download : MessagesSquare} onClick={() => { setOpen(false); begin() }}>{OUT ? 'Get Dash' : 'Practise now'}</Button>

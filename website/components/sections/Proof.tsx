@@ -2,6 +2,7 @@
 import { Check, Code, Cpu, Download, KeyRound, MessageCircle, type IconType } from '@/components/icons'
 import { motion } from 'motion/react'
 import { useState } from 'react'
+import { FeedbackButton } from '@/components/Feedback'
 import { Mark } from '@/components/Mark'
 import { Rise, Words } from '@/components/Rise'
 import { LinkPill } from '@/components/ui/Button'
@@ -34,7 +35,8 @@ export function Proof({ code }: { code: Excerpt[] }) {
     <section className="band wrap">
       <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1fr_0.8fr]">
         <Words>No reviews yet. Check us instead.</Words>
-        <Rise className="lead">Dash is new, and we won&rsquo;t make up quotes. Here are four promises, how to check each one, and the lines in the app that keep it.</Rise>
+        <div><Rise className="lead">Dash is new, and we won&rsquo;t make up quotes. Here are four promises, how to check each one, and the lines in the app that keep it.</Rise>
+        <Rise i={1} className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3"><FeedbackButton kind="review" size="small">Leave the first review</FeedbackButton><span className="text-[0.9rem] text-soft">Opens the feedback page. Your note goes to the maker.</span></Rise></div>
       </div>
       <Rise className="mt-11 grid gap-4 lg:grid-cols-[0.8fr_1.2fr] lg:gap-6">
         <ul className="isolate grid content-start gap-1">

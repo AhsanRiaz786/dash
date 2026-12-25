@@ -1,11 +1,12 @@
 import { OUT } from '@/lib/release'
 import { AUTHOR, REPO, source } from '@/lib/site'
 import Link from 'next/link'
+import { FeedbackLink } from './Feedback'
 import { Mark } from './Mark'
 
 const GROUPS = [
   { title: 'Dash', links: [['What it does', '/features/'], ['Practice', '/practice/'], ['Get Dash', '/download/'], ['What’s new', '/whats-new/']] },
-  { title: 'Help', links: [['Set up Dash', '/setup/'], ['Questions', '/questions/'], ['Report a problem', `${REPO}/issues`]] },
+  { title: 'Help', links: [['Set up Dash', '/setup/'], ['Questions', '/questions/'], ['Report a problem', '#problem'], ['Suggest an idea', '#idea'], ['Leave a review', '#review']] },
   { title: 'Trust', links: [['Privacy', '/privacy/'], ...(OUT ? [['Source code', REPO]] : []), ['Licence', source('LICENSE')], ['Built with', '/licences.txt']] },
 ]
 
@@ -21,7 +22,7 @@ export const Footer = () => (
           <p className="text-[0.88rem] text-faint">{title}</p>
           <ul className="mt-3 grid gap-1">
             {links.map(([label, href]) => (
-              <li key={label}>{/^http|\.txt$/.test(href) ? <a href={href} target="_blank" rel="noreferrer" className="foot">{label}</a> : <Link href={href} className="foot">{label}</Link>}</li>
+              <li key={label}>{href[0] === '#' ? <FeedbackLink kind={href.slice(1) as 'problem' | 'idea' | 'review'} className="foot">{label}</FeedbackLink> : /^http|\.txt$/.test(href) ? <a href={href} target="_blank" rel="noreferrer" className="foot">{label}</a> : <Link href={href} className="foot">{label}</Link>}</li>
             ))}
           </ul>
         </nav>
