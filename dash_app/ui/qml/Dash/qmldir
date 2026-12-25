@@ -15,6 +15,7 @@ Confirm 1.0 Confirm.qml
 CopyPush 1.0 CopyPush.qml
 CornerPicker 1.0 CornerPicker.qml
 DocumentDrop 1.0 DocumentDrop.qml
+Edge 1.0 Edge.qml
 Empty 1.0 Empty.qml
 Exchange 1.0 Exchange.qml
 Feedback 1.0 Feedback.qml

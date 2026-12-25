@@ -35,6 +35,7 @@ Item {
         border { width: root.chosen ? 2 : 1; color: root.chosen ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
         Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
     }
+    Edge { }
     Chip { id: chip; x: 16; y: 16; name: root.icon; on: root.chosen; maker: root.maker; visible: root.marked }
     Column {
         id: words
