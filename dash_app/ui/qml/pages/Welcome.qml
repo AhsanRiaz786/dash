@@ -188,7 +188,7 @@ Item {
                 id: four
                 width: parent.width; columns: 2
                 Repeater {
-                    model: [["groq", "Groq", "The fastest. Free to start.", "Recommended"], ["gemini", "Google Gemini", "Free with a Google account."], ["ollama", "Ollama", "Free, private, big download."], ["other", "Another provider", "If you already have one."]]
+                    model: [["groq", "Groq", "The fastest. Free to start.", "Recommended"], ["gemini", "Google Gemini", "Free with a Google account."], ["ollama", "Ollama", "AI on your own computer. Free."], ["other", "Another provider", "If you already have one."]]
                     ChoiceCard { required property var modelData; width: four.share; height: four.tallest; maker: modelData[0] === "other" ? "" : modelData[0]; icon: "plug"; title: modelData[1]; note: modelData[2]; tag: modelData[3] ?? ""; chosen: Prefs.v.provider === modelData[0]; onPicked: Prefs.set("provider", modelData[0]) }
                 }
             }

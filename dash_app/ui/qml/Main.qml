@@ -98,7 +98,7 @@ Window {
     }
     }
     Spread { id: spread; z: 900; stage: stage; Component.onCompleted: Theme.painter = () => { from = Date.now() - root.lastPress < 900 ? root.lastSpot : Qt.point(36, 38); change() } }
-    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 18 : 22; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
+    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
     Confirm { id: confirm }
 
     Overlay { id: overlay }

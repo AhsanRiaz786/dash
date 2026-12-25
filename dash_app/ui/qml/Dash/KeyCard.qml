@@ -122,6 +122,11 @@ Panel {
                     Push { id: save; height: 42; text: "Test and save"; icon: "plug"; kind: key.text ? "main" : "plain"; enabled: key.text !== "" || (root.open && address.text.trim() !== ""); busy: root.busy; onClicked: Accounts.check(root.which, key.text) }
                     Push { id: stop; visible: root.editing; height: 42; text: "Cancel"; icon: "x"; onClicked: { root.editing = false; key.text = ""; root.trouble = null } }
                 }
+                Txt {
+                    visible: root.steps && !root.trouble && !root.editing && (root.local ? root.good : root.hint !== "")
+                    width: parent.width; kind: "small"
+                    text: root.good ? (root.local ? "It is running. Press Continue." : "This key works. Press Continue.") : "This key is saved. Press Continue, or test it first."
+                }
                 Txt { visible: root.open && Accounts.elsewhere !== ""; width: parent.width; kind: "small"; text: "Your saved key belongs to " + Accounts.elsewhere + ", so Dash doesn't send it to this address." }
                 Row {
                     visible: root.local
