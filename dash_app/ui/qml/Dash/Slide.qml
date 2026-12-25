@@ -12,7 +12,10 @@ Item {
     readonly property bool dragging: mouse.pressed
     property real held: value
     readonly property real shown: dragging ? held : value
-    readonly property real part: (shown - low) / (high - low)
+    // A share is drawn from 0 to 100, so the knob stands where the number says.
+    readonly property real first: unit === "%" ? 0 : low
+    readonly property real last: unit === "%" ? 100 : high
+    readonly property real part: (shown - first) / (last - first)
     signal moved(real value)
 
     function write(v) { return (step < 1 ? v.toFixed(step < 0.1 ? 2 : 1) : Math.round(v)) + unit }
@@ -58,7 +61,7 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             preventStealing: true
-            function at(x) { return root.snap(root.low + (x - 9) / (width - 18) * (root.high - root.low)) }
+            function at(x) { return root.snap(root.first + (x - 9) / (width - 18) * (root.last - root.first)) }
             onPressed: event => root.held = at(event.x)
             onPositionChanged: event => { if (pressed) root.held = at(event.x) }
             onReleased: root.moved(root.held)

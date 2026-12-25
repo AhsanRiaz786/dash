@@ -6,7 +6,7 @@ Image {
     property string name: ""
     property int size: 18
     property color color: Theme.c.ink
-    property bool fill: false      // solid, for what is kept or running
+    property bool fill: name === "square"      // solid, for what is kept or running, and for stop
     property bool chosen: false    // a soft area behind the lines
     property string drawn: ""
     property bool filled: false
