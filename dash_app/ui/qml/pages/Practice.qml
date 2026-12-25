@@ -180,13 +180,13 @@ Scroll {
             width: parent.width; visible: Coach.phase !== "recording"; enabled: !page.working
             name: "Your answer"; placeholder: "Press Record and say it the way you would in the room, or type it here."; onEdited: Coach.draft(text)
         }
-        Panel {
+        Pane {
             id: recorder
             visible: Coach.phase === "recording"
-            width: parent.width; height: 118
-            VoiceGlow { parent: recorder; anchors.fill: parent; corner: Theme.radius; reach: 60; on: Coach.phase === "recording"; level: Coach.level }
+            width: parent.width; height: say.height; color: Theme.c.raised
+            VoiceGlow { anchors.fill: parent; surface: recorder.color; on: Coach.phase === "recording"; level: Coach.level }
             Row {
-                spacing: 11; anchors.verticalCenter: parent.verticalCenter
+                x: 16; y: 20; spacing: 11
                 Icon { name: "mic"; size: 18; color: Theme.c.brand; anchors.verticalCenter: parent.verticalCenter }
                 Column {
                     Txt { text: Coach.level > 0.06 ? "Hearing you" : "Go ahead, I'm listening"; kind: "strong" }

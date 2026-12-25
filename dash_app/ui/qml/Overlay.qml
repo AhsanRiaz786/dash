@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Dash
 
 // The small window above other apps. A pill while it listens, a card when there is an answer.
@@ -108,21 +109,19 @@ Window {
         // Clicks next to the pill belong to the app below it.
         Timer { id: place; interval: 60; onTriggered: Desk.shape(root, body.x - root.edge, body.y - root.edge, body.width + root.edge * 2, body.height + root.edge * 2) }
 
-        Lifted {
+        RectangularShadow { anchors.fill: parent; offset.y: 10; blur: 30; spread: -6; radius: ground.radius; color: root.pal.shade }
+        Pane {
+            id: ground
             anchors.fill: parent
-            radius: root.spread ? 18 : 22
+            radius: root.spread ? 20 : 22
             pal: root.pal
             color: Qt.alpha(root.pal.panel, Prefs.v.overlay_opacity / 100)
             Behavior on radius { NumberAnimation { duration: Theme.ms(200) } }
         }
-        VoiceGlow {
-            // A voice lifts the light. When an answer takes a while, the light travels instead.
-            anchors.fill: parent
-            corner: root.spread ? 18 : 22; reach: root.spread ? 46 : 26
-            on: Live.on && Live.state !== "starting" && !working; level: Live.level
-            working: root.spread && root.status === "thinking" && slow.done
-            Timer { id: slow; property bool done: false; interval: 3000; running: root.status === "thinking"; onRunningChanged: if (running) done = false; onTriggered: done = true }
-        }
+        // A voice lifts the light at the lower edge. When an answer takes a while, a light goes round the card instead.
+        VoiceGlow { anchors.fill: parent; corner: ground.radius; small: !root.spread; surface: root.pal.panel; on: Live.on && Live.state !== "starting" && !round.on; level: Live.level }
+        Beam { id: round; corner: ground.radius; surface: root.pal.panel; on: root.spread && root.status === "thinking" && slow.past }
+        Slow { id: slow; on: root.status === "thinking"; interval: 3000 }
         HoverHandler { id: hover; onHoveredChanged: root.hold() }
         DragHandler {
             target: null
