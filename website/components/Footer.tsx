@@ -3,9 +3,9 @@ import Link from 'next/link'
 import { Mark } from './Mark'
 
 const GROUPS = [
-  { title: 'Dash', links: [['What it does', '/features/'], ['Practice', '/practice/'], ['Get Dash', '/download/'], ["What's new", '/whats-new/']] },
+  { title: 'Dash', links: [['What it does', '/features/'], ['Practice', '/practice/'], ['Get Dash', '/download/'], ['What’s new', '/whats-new/']] },
   { title: 'Help', links: [['Set up Dash', '/setup/'], ['Questions', '/questions/'], ['Report a problem', `${REPO}/issues`]] },
-  { title: 'Trust', links: [['Privacy', '/privacy/'], ['Source code', REPO], ['Licence', source('LICENSE')]] },
+  { title: 'Trust', links: [['Privacy', '/privacy/'], ['Source code', REPO], ['Licence', source('LICENSE')], ['Built with', '/licences.txt']] },
 ]
 
 export const Footer = () => (
@@ -20,7 +20,7 @@ export const Footer = () => (
           <p className="text-[0.88rem] text-faint">{title}</p>
           <ul className="mt-3 grid gap-1">
             {links.map(([label, href]) => (
-              <li key={label}>{href.startsWith('http') ? <a href={href} target="_blank" rel="noreferrer" className="foot">{label}</a> : <Link href={href} className="foot">{label}</Link>}</li>
+              <li key={label}>{/^http|\.txt$/.test(href) ? <a href={href} target="_blank" rel="noreferrer" className="foot">{label}</a> : <Link href={href} className="foot">{label}</Link>}</li>
             ))}
           </ul>
         </nav>

@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "licences": "node scripts/licences.mjs",
+    "predev": "npm run licences",
     "dev": "next dev -p 3300",
+    "prebuild": "npm run licences",
     "build": "next build",
     "start": "serve out -l 3300",
     "check": "tsc --noEmit"
