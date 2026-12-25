@@ -80,7 +80,7 @@ class Desk(Bridge):
         """Files that could not be read when Dash opened. A copy of each was kept."""
         return self._damaged
 
-    @Property(bool, constant=True)
+    @Property(bool, notify=changed)
     def read_only(self) -> bool:
         """The history file cannot be written to, so this visit is kept in memory only."""
         return bool(store.closed)

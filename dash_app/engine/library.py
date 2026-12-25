@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import re
 import shutil
+import sqlite3
 import threading
 import time
 from dataclasses import dataclass
@@ -51,13 +53,36 @@ class Library:
         self._db = store.open_database(self._file, _SCHEMA)
         self._cache = self._listed = None
         self._cleared, self._removed = 0, {}  # how often, so that a slow reader notices
+        self._loose: List[Path] = []  # copies that only the stand-in in memory knows about
 
     def _mark(self, ident: str) -> tuple:
         return self._cleared, self._removed.get(ident, 0)
 
     def close(self) -> None:
+        """A copy that no list knows about would stay for ever, so it goes."""
         with self._lock:
+            for kept in self._loose:
+                with contextlib.suppress(OSError):
+                    kept.unlink(missing_ok=True)
             self._db.close()
+
+    def rejoin(self) -> bool:
+        """Move documents from memory into the file. Raises while the file is still busy."""
+        if not store.in_memory(self._db):
+            return False
+        real = store.reopen(self._file, _SCHEMA)
+        with self._lock:
+            def carry(real: sqlite3.Connection) -> None:
+                for table, marks in (("documents", "?,?,?,?,?"), ("passages", "?,?,?,?")):
+                    rows = self._db.execute(f"SELECT * FROM {table}").fetchall()
+                    if table == "documents":
+                        real.executemany("DELETE FROM documents WHERE id=?", [row[:1] for row in rows])
+                    real.executemany(f"INSERT INTO {table} VALUES({marks})", rows)
+
+            self._db = store.move(self._db, real, carry)
+            self._cache = self._listed = None
+            self._loose.clear()
+            return True
 
     def list(self) -> List[Document]:
         """Newest first. Reads the file only after a change."""
@@ -104,6 +129,8 @@ class Library:
             if self._mark(ident) != mark:
                 raise Removed
             keep()
+            if store.in_memory(self._db):
+                self._loose.extend(paths.documents_dir().glob(f"{ident}.*"))
             self._db.execute("DELETE FROM documents WHERE id=?", (ident,))
             self._db.execute("INSERT INTO documents VALUES(?,?,?,?,?)",
                              (ident, name, kind, len(passages), document.added))

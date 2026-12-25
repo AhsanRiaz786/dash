@@ -136,10 +136,11 @@ class Docs(Bridge):
 
     @staticmethod
     def _left() -> List[Tuple[Path, str]]:
-        """What was still waiting when Dash closed."""
+        """What was still waiting when Dash closed. Looking for the files can take long on a network,
+        so that is left to the reading, which also says when one is gone."""
         try:
             kept = json.loads(paths.waiting_file().read_text(encoding="utf-8"))
-            return [(Path(file), kind) for file, kind in kept if Path(file).is_file()]
+            return [(Path(file), str(kind)) for file, kind in kept]
         except (OSError, ValueError, TypeError):
             return []
 
@@ -370,7 +371,7 @@ class Past(Bridge):
     @Property(bool, notify=changed)
     def stuck(self) -> bool:
         self._find()
-        return self._stuck
+        return self._stuck or bool(store.closed)
 
     def _find(self) -> List[Any]:
         """One more than `items` shows, read once per change. The last known while the file is busy."""

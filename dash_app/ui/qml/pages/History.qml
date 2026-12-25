@@ -115,7 +115,7 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.ms(240) } }
         anchors.centerIn: parent; width: parent.width - 80
         title: Past.stuck ? "Your history is busy" : Past.filtered ? "Nothing matches" : "No answers yet"
-        note: Past.stuck ? "Another program is using its file. Nothing is lost, and Dash keeps trying." : Past.filtered ? "Try fewer words or another filter." : !Prefs.v.history_save ? "Saving is turned off, so answers are not kept." : "Your questions and answers appear here."
+        note: Past.stuck ? "Another program is using its file. What you saved is safe, and Dash keeps trying." : Past.filtered ? "Try fewer words or another filter." : !Prefs.v.history_save ? "Saving is turned off, so answers are not kept." : "Your questions and answers appear here."
         Push { visible: !Past.stuck; text: Past.filtered ? "Show everything" : !Prefs.v.history_save ? "Turn saving on" : "Try a practice question"; icon: Past.filtered ? "x" : !Prefs.v.history_save ? "check" : "messages-square"; onClicked: { if (Past.filtered) { find.text = ""; page.source = ""; page.saved = false; page.look() } else if (!Prefs.v.history_save) Prefs.set("history.save", true); else Window.window.open("practice") } }
     }
 }

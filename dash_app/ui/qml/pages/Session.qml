@@ -90,7 +90,7 @@ Scroll {
     }
     Notice {
         width: parent.width; warm: true
-        problem: Desk.read_only ? { title: "Dash can't save anything right now", fix: "Its history file is read-only, or another program is using it. Nothing is lost. Close that program and open Dash again.", kind: "document" } : null
+        problem: Desk.read_only ? { title: "Dash can't save anything right now", fix: "Its history file is read-only, or another program is using it. Dash keeps trying. Until then, new answers and documents last only while Dash is open.", kind: "document" } : null
         action: "Open the folder"; onActed: Desk.open("data")
     }
     Notice { width: parent.width; problem: page.way; closable: true; onClosed: Live.dismiss(); action: "Check the sound"; onActed: Window.window.open("settings.listening") }

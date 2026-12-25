@@ -60,6 +60,21 @@ class History:
         with self._lock:
             self._db.close()
 
+    def rejoin(self) -> bool:
+        """Move answers from memory into the file. Raises while the file is still busy."""
+        if not store.in_memory(self._db):
+            return False
+        real = store.reopen(self._file, _SCHEMA)
+        with self._lock:
+            def carry(real: sqlite3.Connection) -> None:
+                _complete(real)
+                names = _COLUMNS.partition(", ")[2]  # the file has numbers of its own
+                rows = self._db.execute(f"SELECT {names} FROM answers ORDER BY id").fetchall()
+                real.executemany(f"INSERT INTO answers({names}) VALUES(?,?,?,?,?,?,?,?)", rows)
+
+            self._db = store.move(self._db, real, carry)
+            return True
+
     def add(self, source: str, question: str, answer: str, provider: str, seconds: float,
             wiped: Optional[int] = None, own: bool = False) -> int:
         """`wiped` is the count when the question was asked. What was deleted since stays away."""

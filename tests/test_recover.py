@@ -1,0 +1,121 @@
+"""The open window, while a file, a folder or a microphone is not there."""
+
+import sqlite3
+import threading
+import time
+
+from test_interface import app, open_dash, shown, spin  # noqa: F401  the same window for every test
+
+from dash_app.core import keys, paths, store
+from dash_app.engine.history import History
+
+READY = {"app.welcomed": True, "app.seen_edition": "desktop"}
+
+
+def said(dash):
+    heard = []
+    dash.desk.notice.connect(lambda text, _icon: heard.append(text))
+    return heard
+
+
+def test_a_busy_history_comes_back_while_dash_is_open(open_dash, app):  # noqa: F811
+    History().add("typed", "Before", "Yes.", "groq", 1.0)
+    holder = sqlite3.connect(paths.database_file())
+    holder.execute("BEGIN EXCLUSIVE")
+    dash = open_dash(READY)
+    heard = said(dash)
+    dash.history.add("typed", "Meanwhile", "Yes.", "groq", 1.0)
+    assert dash.desk.read_only and dash.past.stuck
+    holder.close()
+    assert spin(app, lambda: not store.closed, 12) and spin(app, lambda: heard)
+    assert not dash.desk.read_only and not dash.past.stuck and "Nothing was lost" in heard[0]
+    assert [one["question"] for one in dash.past.items] == ["Meanwhile", "Before"]
+    assert len(History().find()) == 2
+
+
+def test_undo_waits_for_a_busy_history(open_dash, app):  # noqa: F811
+    dash = open_dash(READY)
+    ident = dash.history.add("typed", "Kept", "Yes.", "groq", 1.0)
+    dash.past.remove(ident)
+    holder = sqlite3.connect(paths.database_file())
+    holder.execute("BEGIN EXCLUSIVE")
+    problems = []
+    dash.past.failed.connect(problems.append)
+    dash.past.undo(ident)
+    assert len(problems) == 1
+    holder.close()
+    assert spin(app, lambda: [one["question"] for one in dash.past.items] == ["Kept"], 12)
+
+
+def test_a_table_from_a_busy_history_says_so(open_dash, app, tmp_path, monkeypatch):  # noqa: F811
+    from PySide6.QtCore import QUrl
+    dash = open_dash(READY)
+    monkeypatch.setattr(dash.history, "export", lambda _file: (_ for _ in ()).throw(sqlite3.OperationalError("busy")))
+    assert dash.past.export(QUrl.fromLocalFile(str(tmp_path / "all.csv"))) == -2
+
+
+def test_a_recording_survives_a_look_at_another_page(open_dash, app, monkeypatch):  # noqa: F811
+    from dash_app.ui.bridge import coach as module
+    dash = open_dash(READY)
+
+    class Quiet:
+        label = "Mic"
+        start = stop = lambda *_: None
+
+    monkeypatch.setattr(module, "needed", lambda _model: ())
+    monkeypatch.setattr(module.sources, "create", lambda *_: Quiet())
+    finished = []
+    monkeypatch.setattr(dash.coach, "_write_down", lambda: finished.append(1) or dash.coach._set("ready"))
+    dash.show()
+    dash.window.setProperty("page", "practice")
+    spin(app, lambda: False, 0.6)
+    dash.coach.record()
+    assert spin(app, lambda: dash.coach.phase == "recording")
+    dash.window.setProperty("page", "history")
+    assert spin(app, lambda: finished == [1])
+
+
+def test_a_slow_microphone_does_not_hold_the_window(open_dash, app, monkeypatch):  # noqa: F811
+    from dash_app.ui.bridge import coach as module
+    dash, gate, closed = open_dash(READY), threading.Event(), []
+
+    class Slow:
+        label = "Mic"
+        start = lambda self, _on: gate.wait(5)
+        stop = lambda self: closed.append(1)
+
+    monkeypatch.setattr(module, "needed", lambda _model: ())
+    monkeypatch.setattr(module.sources, "create", lambda *_: Slow())
+    before = time.monotonic()
+    dash.coach.record()
+    assert time.monotonic() - before < 0.5 and dash.coach.phase == "opening"
+    dash.coach.finish()  # the person looks elsewhere before it is open
+    gate.set()
+    assert spin(app, lambda: closed) and dash.coach.phase == "ready"
+
+
+def test_a_file_that_waits_on_a_missing_folder_is_named(open_dash, app):  # noqa: F811
+    paths.waiting_file().parent.mkdir(parents=True, exist_ok=True)
+    paths.waiting_file().write_text('[["Z:/gone/notes.txt", "notes"]]', encoding="utf-8")
+    before = time.monotonic()
+    dash = open_dash(READY)
+    assert time.monotonic() - before < 6
+    assert dash.docs.waiting == ["notes.txt"]  # until the download that reading needs
+
+
+def test_a_follow_up_at_a_company_leaves_a_private_answer_out(open_dash, app):  # noqa: F811
+    import mock_provider
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({**READY, "provider": "ollama", "ollama.model": "mock-small", "ollama.works": True})
+    done = lambda number: spin(app, lambda: dash.live.turn and dash.live.turn["id"] == number
+                               and dash.live.turn["status"] in ("done", "failed"))
+    dash.live.ask("My private question")
+    assert done(1) and dash.live.turn["own"]
+    dash.settings.set("provider", "groq")
+    asked = len(mock_provider.Handler.requests)
+    dash.live.refine("Make it shorter")
+    assert done(2) and dash.live.turn["status"] == "failed"
+    assert dash.live.turn["problem"]["title"] == "That answer stayed on your own computer."
+    assert len(mock_provider.Handler.requests) == asked
+    dash.live.ask("And the next year?")
+    assert done(3) and "My private question" not in str(mock_provider.Handler.requests[-1]["body"])

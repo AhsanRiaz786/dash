@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -15,7 +17,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication, QMenu, QMenuBar, QMessageBox, QSystemTrayIcon
 
 import dash_app
-from dash_app.core import keys, log, paths
+from dash_app.core import keys, log, paths, store
 from dash_app.core.settings import Settings, Unreadable
 from dash_app.engine.embed import Embedder
 from dash_app.engine.history import History
@@ -76,6 +78,37 @@ class Shell(QObject):
         self._connect()
         self.desk.claim()
         self.desk.look_again()
+        # Files that were busy come back by themselves as soon as they are free.
+        self._mending = QTimer(self, singleShot=True, interval=4000)
+        self._mending.timeout.connect(self._mend)
+        self.coach.unsaved.connect(lambda _text: self._mending.start())
+        if store.closed or self.coach.broken():
+            self._mending.start()
+        if self.coach.own_busy:
+            QTimer.singleShot(1500, lambda: self.desk.notice.emit(
+                "Your own questions are busy in another program. Dash keeps trying.", "triangle-alert"))
+
+    def _mend(self) -> None:
+        """Try the busy files again, away from the window because each look can wait a second."""
+        was = bool(store.closed)
+
+        def work() -> bool:
+            if store.closed:
+                self.library.rejoin()
+                self.history.rejoin()
+                store.closed.clear()
+            return self.coach.mend()
+
+        def done(well: bool) -> None:
+            for bridge in (self.docs, self.past, self.desk):
+                bridge.changed.emit()
+            self.coach.mended()
+            if was:
+                self.desk.notice.emit("Dash can save again. Nothing was lost.", "check")
+            if not well:
+                self._mending.start()
+
+        self.desk.run(work, done, lambda _error: self._mending.start())
 
     def _heard(self, name: str, value) -> None:
         self.live.receive(name, value)
@@ -253,6 +286,9 @@ class Shell(QObject):
         """Take the interface down first; it still points at everything else."""
         shiboken6.delete(self.window)
         shiboken6.delete(self.engine)
+        for last in (self.library.rejoin, self.history.rejoin, self.past.pay, self.coach.mend):
+            with contextlib.suppress(sqlite3.Error, OSError):  # one more try for what was busy
+                last()
         self.library.close()
         self.history.close()
 
