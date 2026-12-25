@@ -1,20 +1,31 @@
 import QtQuick
 
 // A few lines about the person, used when a question is about them.
-Panel {
+Frame {
     id: root
-    Column {
-        width: parent.width; spacing: 10
-        Row {
-            spacing: 9
-            Chip { name: "user-round"; width: 22; height: 22; radius: 7 }
-            Txt { text: "About you"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter }
+    title: "About you"; icon: "user-round"; pad: 16
+    component Part: Column {
+        id: part
+        property string key: ""
+        property string title: ""
+        property string note: ""
+        property string example: ""
+        width: parent?.width ?? 0; spacing: 7
+        Txt { text: part.title; kind: "strong" }
+        Txt { width: parent.width; kind: "small"; text: part.note }
+        Item { width: 1; height: 1 }
+        Area {
+            width: parent.width; name: part.title; placeholder: part.example
+            Component.onCompleted: text = Prefs.v[part.key.replace(".", "_")]
+            onEdited: save.restart()
+            Component.onDestruction: if (text !== Prefs.v[part.key.replace(".", "_")]) Prefs.set(part.key, text)
+            Timer { id: save; interval: 500; onTriggered: Prefs.set(part.key, parent.text) }
         }
-        Txt { width: parent.width; kind: "small"; text: "Your role, your best work and how you like to speak. Sent only with questions about you." }
-        Area { width: parent.width; name: "About you"; placeholder: "For example: Shop manager for four years. I lead a team of six and moved our orders online."; Component.onCompleted: text = Prefs.v.profile_about; onEdited: save.restart(); Timer { id: save; interval: 500; onTriggered: Prefs.set("profile.about", parent.text) } Component.onDestruction: if (text !== Prefs.v.profile_about) Prefs.set("profile.about", text) }
-        Item { width: 1; height: 2 }
-        Txt { text: "What you are preparing for"; kind: "strong" }
-        Txt { width: parent.width; kind: "small"; text: "A job description, a course or a meeting topic. It is sent with every question, so answers stay on the point." }
-        Area { width: parent.width; name: "What you are preparing for"; placeholder: "Paste it here, or write a line or two."; Component.onCompleted: text = Prefs.v.profile_goal; onEdited: keep.restart(); Timer { id: keep; interval: 500; onTriggered: Prefs.set("profile.goal", parent.text) } Component.onDestruction: if (text !== Prefs.v.profile_goal) Prefs.set("profile.goal", text) }
+    }
+    Column {
+        width: parent.width; spacing: 18
+        Part { key: "profile.about"; title: "Who you are"; note: "Your role, your best work and how you like to speak. Sent only with questions about you."; example: "For example: Shop manager for four years. I lead a team of six and moved our orders online." }
+        Rectangle { width: parent.width; height: 1; color: Theme.c.line; opacity: 0.75 }
+        Part { key: "profile.goal"; title: "What you are preparing for"; note: "A job description, a course or a meeting topic. It is sent with every question, so answers stay on the point."; example: "Paste it here, or write a line or two." }
     }
 }
