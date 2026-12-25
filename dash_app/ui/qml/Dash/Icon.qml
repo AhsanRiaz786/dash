@@ -4,12 +4,12 @@ Image {
     property string name: ""
     property int size: 18
     property color color: Theme.c.ink
-    property real weight: 1.75
-    property bool fill: false
+    property bool fill: false      // solid, for what is kept or running
+    property bool chosen: false    // a soft area behind the lines
 
     width: size
     height: size
     sourceSize: Qt.size(size * Screen.devicePixelRatio, size * Screen.devicePixelRatio)
-    source: name ? "image://icon/" + name + "/" + String(color).slice(-6) + "/" + weight + (fill ? "/fill" : "") : ""
+    source: name ? "image://icon/" + name + "/" + String(color).slice(-6) + (fill ? "/solid" : chosen ? "/chosen" : "") : ""
     Accessible.ignored: true
 }

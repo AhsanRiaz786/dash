@@ -56,7 +56,7 @@ Item {
                     Txt { x: 17; anchors.verticalCenter: parent.verticalCenter; text: stop.modelData; kind: "strong"; font.weight: Font.Medium; color: stop.index === root.step ? "#F5F2F0" : stop.done ? "#BDB3AC" : "#8C807A"; Behavior on color { ColorAnimation { duration: Theme.ms(220) } } }
                     readonly property bool later: done && (index === 1 && !Accounts.ready || index === 3 && Docs.items.length + Docs.waiting.length === 0 && !Prefs.v.profile_about)
                     Txt { visible: stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } text: "Later"; kind: "label"; color: "#8C807A"; wrapMode: Text.NoWrap }
-                    Icon { visible: stop.done && !stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; weight: 2.4; color: "#FF8A57" }
+                    Icon { visible: stop.done && !stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; color: "#FF8A57" }
                     MouseArea { anchors.fill: parent; enabled: stop.done; cursorShape: Qt.PointingHandCursor; onClicked: root.go(stop.index) }
                 }
             }
@@ -226,7 +226,7 @@ Item {
             FileNotes { width: parent.width }
             Flow {
                 width: parent.width; spacing: 8; visible: Docs.items.length > 0
-                Repeater { model: Docs.items; Rectangle { required property var modelData; width: Math.min(name.implicitWidth, 240) + 70; height: 34; radius: 10; color: Theme.c.tint; Icon { x: 11; name: "check"; size: 15; weight: 2.4; color: Theme.c.brand; anchors.verticalCenter: parent.verticalCenter } Txt { id: name; x: 34; width: Math.min(implicitWidth, 240); elide: Text.ElideMiddle; text: modelData.name; kind: "label"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter } IconPush { anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter } size: 28; iconSize: 13; icon: "x"; hint: "Remove"; onClicked: Docs.remove(modelData.id) } } }
+                Repeater { model: Docs.items; Rectangle { required property var modelData; width: Math.min(name.implicitWidth, 240) + 70; height: 34; radius: 10; color: Theme.c.tint; Icon { x: 11; name: "check"; size: 15; color: Theme.c.brand; anchors.verticalCenter: parent.verticalCenter } Txt { id: name; x: 34; width: Math.min(implicitWidth, 240); elide: Text.ElideMiddle; text: modelData.name; kind: "label"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter } IconPush { anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter } size: 28; iconSize: 13; icon: "x"; hint: "Remove"; onClicked: Docs.remove(modelData.id) } } }
             }
             AboutYou { width: parent.width }
         }

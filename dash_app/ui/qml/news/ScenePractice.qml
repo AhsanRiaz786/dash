@@ -55,7 +55,7 @@ Story {
         scale: s.held ? 0.88 : 1 + 0.05 * s.swing(s.t < 0.5 ? 0.25 : 0.56)
         opacity: 1 - s.ease(0.6, 0.68)
         Behavior on scale { NumberAnimation { duration: 110 } }
-        Icon { anchors.centerIn: parent; name: s.on ? "square" : "mic"; fill: s.on; size: 28; weight: 2.2; color: "#2B1204" }
+        Icon { anchors.centerIn: parent; name: s.on ? "square" : "mic"; fill: s.on; size: 28; color: "#2B1204" }
     }
     Rectangle {
         x: 312; y: 220; width: 66; height: 32; radius: 16; color: "#33FFFFFF"

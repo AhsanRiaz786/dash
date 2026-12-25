@@ -88,7 +88,7 @@ Item {
                 Icon {
                     id: tick
                     anchors { right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter }
-                    name: "check"; size: 16; weight: 2.4; color: Theme.c.brand
+                    name: "check"; size: 16; color: Theme.c.brand
                     opacity: row.modelData.id === root.value ? 1 : 0
                 }
                 MouseArea {

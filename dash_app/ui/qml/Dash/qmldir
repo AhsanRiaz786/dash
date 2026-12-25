@@ -28,6 +28,7 @@ Hint 1.0 Hint.qml
 Icon 1.0 Icon.qml
 IconPush 1.0 IconPush.qml
 KeyCard 1.0 KeyCard.qml
+LiveIcon 1.0 LiveIcon.qml
 Lifted 1.0 Lifted.qml
 Mark 1.0 Mark.qml
 ModelRow 1.0 ModelRow.qml

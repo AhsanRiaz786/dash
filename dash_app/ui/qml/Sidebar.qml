@@ -66,12 +66,10 @@ Rectangle {
                     scale: press.pressed ? 0.96 : 1
                     transformOrigin: Item.Left
                     Behavior on scale { NumberAnimation { duration: Theme.ms(130) } }
-                    Icon {
-                        name: row.modelData.icon; size: 18
+                    LiveIcon {
+                        name: row.modelData.icon; size: 19; chosen: row.here; lively: press.containsMouse
                         color: row.here ? Theme.c.brand : Theme.c.soft
                         anchors.verticalCenter: parent.verticalCenter
-                        scale: press.containsMouse ? 1.1 : 1
-                        Behavior on scale { NumberAnimation { duration: Theme.ms(240); easing.type: Easing.OutBack } }
                     }
                     Txt { visible: !root.narrow; text: row.modelData.label; kind: "strong"; font.weight: Font.Medium; color: row.here ? Theme.c.ink : Theme.c.soft; anchors.verticalCenter: parent.verticalCenter }
                 }

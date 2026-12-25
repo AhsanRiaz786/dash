@@ -62,7 +62,7 @@ Rectangle {
         Behavior on scale { enabled: Theme.motion; NumberAnimation { duration: mouse.pressed ? 80 : 320; easing.type: Easing.OutBack } }
         FocusRing { target: send; radius: 14 }
         Rectangle { anchors.fill: parent; radius: 12; color: send.live ? Theme.c.brand : Theme.c.sunk; Behavior on color { ColorAnimation { duration: Theme.ms(180) } } }
-        Icon { anchors.centerIn: parent; name: root.working ? "square" : root.icon; size: root.working ? 14 : 17; color: send.live ? Theme.c.overBrand : Theme.c.faint; scale: mouse.containsMouse && send.live ? 1.12 : 1; Behavior on scale { NumberAnimation { duration: Theme.ms(240); easing.type: Easing.OutBack } } }
+        LiveIcon { anchors.centerIn: parent; name: root.working ? "square" : root.icon; size: root.working ? 14 : 17; color: send.live ? Theme.c.overBrand : Theme.c.faint; lively: mouse.containsMouse && send.live }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: send.live ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: send.press() }
         Hint { text: send.text; shown: mouse.containsMouse && !mouse.pressed && send.live }
     }

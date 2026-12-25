@@ -77,14 +77,7 @@ Item {
             visible: root.busy || root.icon !== ""
             width: 17; height: 17
             anchors.verticalCenter: parent.verticalCenter
-            Icon {
-                visible: !root.busy
-                name: root.icon; size: 17; color: root.ink
-                scale: root.hovered && root.enabled && !root.down ? 1.12 : 1
-                rotation: root.hovered && root.enabled && !root.next ? -5 : 0
-                Behavior on scale { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } }
-                Behavior on rotation { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } }
-            }
+            LiveIcon { visible: !root.busy; name: root.icon; size: 17; color: root.ink; lively: root.hovered && root.enabled }
             Working { anchors.centerIn: parent; visible: root.busy; color: root.ink }
         }
         Txt {
@@ -93,15 +86,7 @@ Item {
             font.pixelSize: root.small ? 13 : 14
             anchors.verticalCenter: parent.verticalCenter
         }
-        Icon {
-            visible: root.next
-            name: "chevron-right"; size: 16; color: root.ink; weight: 2.2
-            anchors.verticalCenter: parent.verticalCenter
-            transform: Translate {
-                x: root.hovered && root.enabled ? 3 : 0
-                Behavior on x { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } }
-            }
-        }
+        LiveIcon { visible: root.next; name: "chevron-right"; size: 15; color: root.ink; lively: root.hovered && root.enabled; anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea {
         id: mouse

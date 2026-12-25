@@ -53,6 +53,6 @@ Story {
     Rectangle {
         x: 352 - width / 2; y: 246; width: 92; height: 34; radius: 17; color: "#1B8A55"
         scale: s.pop(0.74)
-        Row { anchors.centerIn: parent; spacing: 6; Icon { name: "check"; size: 16; weight: 3; color: "#FFFFFF"; anchors.verticalCenter: parent.verticalCenter } Txt { text: "Ready"; kind: "strong"; color: "white"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter } }
+        Row { anchors.centerIn: parent; spacing: 6; Icon { name: "check"; size: 16; color: "#FFFFFF"; anchors.verticalCenter: parent.verticalCenter } Txt { text: "Ready"; kind: "strong"; color: "white"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter } }
     }
 }

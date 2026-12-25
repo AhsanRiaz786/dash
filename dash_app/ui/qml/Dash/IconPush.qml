@@ -36,12 +36,11 @@ Item {
         opacity: root.on ? 1 : mouse.containsMouse ? 0.08 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
     }
-    Icon {
+    LiveIcon {
         anchors.centerIn: parent
-        name: root.icon; size: root.iconSize; fill: root.fill
+        name: root.icon; size: root.iconSize; fill: root.fill; chosen: root.on
+        lively: mouse.containsMouse && root.enabled
         color: mouse.containsMouse && !root.on ? root.pal.ink : root.ink
-        scale: mouse.containsMouse ? 1.1 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.ms(240); easing.type: Easing.OutBack } }
     }
     MouseArea {
         id: mouse

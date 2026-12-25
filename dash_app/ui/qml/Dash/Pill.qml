@@ -31,7 +31,7 @@ Item {
         id: line
         anchors.centerIn: parent
         spacing: 7
-        Icon { visible: root.icon !== ""; name: root.icon; size: 15; color: root.chosen ? Theme.c.overBrand : Theme.c.faint; anchors.verticalCenter: parent.verticalCenter }
+        LiveIcon { visible: root.icon !== ""; name: root.icon; chosen: root.chosen; lively: mouse.containsMouse; size: 15; color: root.chosen ? Theme.c.overBrand : Theme.c.faint; anchors.verticalCenter: parent.verticalCenter }
         Txt { text: root.text; kind: "label"; font.pixelSize: 13; color: root.chosen ? Theme.c.overBrand : Theme.c.soft; wrapMode: Text.NoWrap }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }

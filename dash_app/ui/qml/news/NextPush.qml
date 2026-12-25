@@ -62,7 +62,7 @@ Item {
                     id: face
                     required property var modelData
                     width: 84; height: 24
-                    Row { anchors.centerIn: parent; spacing: 7; Txt { text: face.modelData[0]; kind: "heading"; color: Theme.c.overBrand; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter } Icon { name: face.modelData[1]; size: 17; weight: 2.4; color: Theme.c.overBrand; anchors.verticalCenter: parent.verticalCenter } }
+                    Row { anchors.centerIn: parent; spacing: 7; Txt { text: face.modelData[0]; kind: "heading"; color: Theme.c.overBrand; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter } Icon { name: face.modelData[1]; size: 17; color: Theme.c.overBrand; anchors.verticalCenter: parent.verticalCenter } }
                 }
             }
         }

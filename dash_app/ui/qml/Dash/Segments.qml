@@ -56,8 +56,8 @@ Item {
                     spacing: 7
                     scale: press.pressed ? 0.95 : 1
                     Behavior on scale { NumberAnimation { duration: Theme.ms(140) } }
-                    Icon {
-                        visible: !!tab.modelData.icon
+                    LiveIcon {
+                        visible: !!tab.modelData.icon; chosen: tab.chosen; lively: press.containsMouse
                         name: tab.modelData.icon ?? ""; size: 15
                         color: tab.chosen ? Theme.c.brand : Theme.c.faint
                         anchors.verticalCenter: parent.verticalCenter

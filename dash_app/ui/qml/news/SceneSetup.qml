@@ -25,7 +25,7 @@ Story {
             Behavior on scale { NumberAnimation { duration: 110 } }
             Txt { anchors.centerIn: parent; text: "Test"; kind: "heading"; color: "white"; wrapMode: Text.NoWrap; opacity: 1 - s.ramp(0.535, 0.55) }
             Working { anchors.centerIn: parent; color: "white"; unit: 4; opacity: s.t > 0.55 && s.t < 0.6 ? 1 : 0; visible: s.live }
-            Icon { anchors.centerIn: parent; name: "check"; size: 28; weight: 3; color: "#FFFFFF"; scale: s.pop(0.6) }
+            Icon { anchors.centerIn: parent; name: "check"; size: 28; color: "#FFFFFF"; scale: s.pop(0.6) }
         }
     }
 }

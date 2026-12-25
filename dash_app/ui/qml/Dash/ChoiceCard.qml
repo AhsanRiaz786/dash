@@ -52,10 +52,10 @@ Item {
         width: 20; height: 20; radius: 10
         color: root.chosen ? Theme.c.brand : "transparent"
         border { width: root.chosen || root.runs ? 0 : 1.5; color: Theme.c.faint }
-        Icon { anchors.centerIn: parent; visible: root.runs && !root.chosen; name: "play"; size: 16; color: Theme.c.brand; scale: mouse.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: Theme.ms(240); easing.type: Easing.OutBack } } }
+        LiveIcon { anchors.centerIn: parent; visible: root.runs && !root.chosen; name: "play"; size: 16; color: Theme.c.brand; lively: mouse.containsMouse }
         Icon {
             anchors.centerIn: parent
-            name: "check"; size: 13; weight: 3; color: Theme.c.overBrand
+            name: "check"; size: 13; color: Theme.c.overBrand
             scale: root.chosen ? 1 : 0
             Behavior on scale { enabled: Theme.motion; SpringAnimation { spring: 5; damping: 0.3; mass: 0.7 } }
         }
