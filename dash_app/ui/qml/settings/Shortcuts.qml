@@ -7,7 +7,7 @@ Scroll {
     Notice {
         width: parent.width; warm: true
         problem: !Desk.failed.length ? null : twins.length ? { title: "Two shortcuts have the same keys", fix: "“" + Words.shortcut(twins[0]) + "” does not work, because “" + Words.shortcut(Desk.clashes[twins[0]]) + "” already has them.", kind: "info" } :
-            { title: Desk.failed.length === 1 ? "One shortcut is used by another app" : Desk.failed.length + " shortcuts are used by other apps", fix: "Click the ones marked In use and press something else.", kind: "info" }
+            { title: Desk.failed.length === 1 ? "One shortcut is used by another app" : Desk.failed.length + " shortcuts are used by other apps", fix: "Click each one marked Taken by another app, then press other keys.", kind: "info" }
     }
     Group {
         title: "Work in any app"; icon: "keyboard"

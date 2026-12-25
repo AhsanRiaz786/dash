@@ -21,7 +21,11 @@ Item {
         anchors.centerIn: parent
         spacing: 13
         visible: !Docs.busy
-        Segments { anchors.horizontalCenter: parent.horizontalCenter; small: true; name: "This file is"; options: [{ id: "resume", label: "Résumé", icon: "user-round" }, { id: "notes", label: "Notes", icon: "file-text" }, { id: "code", label: "Code", icon: "code" }]; value: root.kind; onPicked: id => root.kind = id }
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter; spacing: 11
+            Txt { text: "The next file is"; kind: "small"; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.NoWrap }
+            Segments { small: true; name: "The next file is"; options: [{ id: "resume", label: "Résumé", icon: "user-round" }, { id: "notes", label: "Notes", icon: "file-text" }, { id: "code", label: "Code", icon: "code" }]; value: root.kind; onPicked: id => root.kind = id }
+        }
         Push { anchors.horizontalCenter: parent.horizontalCenter; text: "Choose files"; icon: "upload"; onClicked: files.open() }
         Txt { anchors.horizontalCenter: parent.horizontalCenter; text: drop.containsDrag ? "Let go to add" : "or drop them here. PDF, Word, text and code."; kind: "small"; wrapMode: Text.NoWrap }
     }

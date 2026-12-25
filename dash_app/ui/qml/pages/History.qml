@@ -31,14 +31,14 @@ Item {
         Row {
             anchors.right: parent.right
             spacing: 4
-            IconPush { icon: "download"; hint: "Save as a spreadsheet"; enabled: Past.items.length > 0; onClicked: file.open() }
-            IconPush { icon: "trash-2"; hint: "Delete all history"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }) }
+            Push { small: true; kind: "ghost"; icon: "download"; text: "Save as a table"; enabled: Past.items.length > 0; onClicked: file.open() }
+            Push { small: true; kind: "ghost"; icon: "trash-2"; text: "Delete all"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }) }
         }
         Row {
             y: 60; width: parent.width; spacing: 10
             Field { id: find; width: parent.width - kinds.width - star.width - 20; icon: "search"; placeholder: "Search"; clearable: true; onEdited: soon.restart(); Keys.onEscapePressed: { text = ""; page.look() } }
             Segments { id: kinds; height: 42; name: "Show"; options: [{ id: "", label: "All" }, { id: "voice", label: "Heard" }, { id: "text", label: "Typed" }, { id: "screen", label: "Screen" }, { id: "practice", label: "Practice" }]; value: page.source; onPicked: id => page.source = id }
-            IconPush { id: star; size: 42; icon: "star"; fill: page.saved; on: page.saved; hint: page.saved ? "Show everything" : "Only starred"; onClicked: page.saved = !page.saved }
+            Pill { id: star; height: 42; icon: "star"; text: "Starred"; chosen: page.saved; onClicked: page.saved = !page.saved }
         }
     }
     ListView {

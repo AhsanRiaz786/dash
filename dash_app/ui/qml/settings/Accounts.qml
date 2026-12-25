@@ -10,7 +10,7 @@ Scroll {
         ["groq_backup", "Second Groq key", "Optional. Used when the first one reaches its limit."],
         ["gemini", "Google Gemini", "Also reads screenshots."],
         ["ollama", "Ollama", "Free and private. Needs the Ollama app and a model downloaded in it."],
-        ["other", "Another provider", "OpenAI, OpenRouter, LM Studio and many others. You need its address and a model name."]]
+        ["other", "Another provider", "OpenAI, OpenRouter, LM Studio and many others. You need its address. Dash finds a model when you test it."]]
     Group {
         title: "Who answers"; icon: "zap"
         SettingRow { title: "First choice"; note: ({ groq: "Fastest. Good for live conversation.", gemini: "Strong with pictures and long questions.", ollama: "Runs on this computer. Nothing leaves it.", other: "Your own choice, set up below." })[Prefs.v.provider]; Segments { small: true; name: "First choice"; options: [{ id: "groq", label: "Groq" }, { id: "gemini", label: "Gemini" }, { id: "ollama", label: "Ollama" }, { id: "other", label: "Other" }]; value: Prefs.v.provider; onPicked: id => Prefs.set("provider", id) } }
@@ -23,10 +23,10 @@ Scroll {
         Repeater {
             // The one that answers first comes first.
             model: page.cards.filter(c => c[0].startsWith(Prefs.v.provider)).concat(page.cards.filter(c => !c[0].startsWith(Prefs.v.provider)))
-            KeyCard { required property var modelData; width: parent.width; steps: which === Prefs.v.provider; which: modelData[0]; title: modelData[1]; note: modelData[2] }
+            KeyCard { required property var modelData; visible: which !== "groq_backup" || page.more || hint !== ""; width: parent.width; steps: which === Prefs.v.provider; which: modelData[0]; title: modelData[1]; note: modelData[2] }
         }
     }
-    Push { small: true; kind: "ghost"; x: -12; text: page.more ? "Hide models and addresses" : "Models and addresses"; icon: "settings"; onClicked: page.more = !page.more }
+    Push { small: true; kind: "ghost"; x: -12; text: page.more ? "Hide advanced settings" : "Advanced: second key, models, addresses"; icon: "settings"; onClicked: page.more = !page.more }
     Group {
         visible: page.more
         title: "Models"; icon: "cpu"; note: "Dash comes with good choices. Test a key to pick from everything it can use."

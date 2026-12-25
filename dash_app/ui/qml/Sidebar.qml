@@ -97,7 +97,7 @@ Rectangle {
         enabled: opacity > 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
-        Voice { visible: !root.narrow; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 12; height: 30; bars: 21; thick: 2.4; level: Live.level; open: Live.on }
+        Voice { visible: !root.narrow && Live.on; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 12; height: 30; bars: 21; thick: 2.4; level: Live.level; open: Live.on }
         Push {
             visible: !root.narrow
             width: parent.width

@@ -14,7 +14,7 @@ Scroll {
     readonly property bool taken: Desk.failed.includes("listen")
     readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
     readonly property bool talking: !!turn         // the answer matters more than the ring now
-    readonly property var way: Live.problem && Live.problem.kind !== "no_models" ? Live.problem : null
+    readonly property var way: Live.problem && Live.problem.kind !== "no_models" && (Accounts.ready || Live.problem.kind !== "no_key") ? Live.problem : null
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
     Connections { target: Live; function onAsked() { page.reveal(talk) } }
 
