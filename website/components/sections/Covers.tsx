@@ -1,0 +1,43 @@
+'use client'
+import { BookOpen, Check, Code, MessagesSquare, Mic, Users, type LucideIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useState } from 'react'
+import { Shot } from '@/components/product/Shot'
+import { Rise, Words } from '@/components/Rise'
+import { Button } from '@/components/ui/Button'
+import { Segments } from '@/components/ui/Choice'
+import { useStill } from '@/lib/motion'
+
+type Use = { id: string; label: string; icon: LucideIcon; title: string; text: string; points: string[]; shot: string; alt: string; href: string; more: string }
+const USES: Use[] = [
+  { id: 'practice', label: 'Practise alone', icon: Mic, title: 'Say it out loud before it counts', text: 'Dash asks, you answer by voice or in writing, and it tells you what worked and what to change.', points: ['40 questions in five topics', 'One sentence to try next time', 'Every round is kept in your history'], shot: 'practice', alt: 'Practice in Dash with feedback in three parts', href: '/practice/', more: 'See how practice works' },
+  { id: 'mock', label: 'Mock interviews', icon: MessagesSquare, title: 'A full round, feedback at the end', text: 'Paste the job description. Dash writes questions for that role and asks them one after another.', points: ['3, 5 or 8 questions in a row', 'Made for the job you want', 'Notes on every single answer'], shot: 'mock', alt: 'The end of a mock interview with notes on each answer', href: '/practice/#mock', more: 'Plan a mock interview' },
+  { id: 'study', label: 'Study', icon: BookOpen, title: 'Ask your own course notes', text: 'Add slides, papers and notes. Dash finds the passage that fits and explains it in the style you like.', points: ['Reads PDF, Word, text and code files', 'Searched on your computer', 'Short, medium or long answers'], shot: 'documents', alt: 'Documents added to Dash', href: '/features/#documents', more: 'See what it can read' },
+  { id: 'meetings', label: 'Meetings', icon: Users, title: 'Find the detail while they ask', text: 'In calls where help is welcome, Dash looks through your notes when someone asks, and opens a short answer at the edge.', points: ['Works with any app that plays sound', 'Never takes the keyboard from you', 'Tell the others that you use it'], shot: 'live', alt: 'Dash listening to a call and answering a question', href: '/features/#live', more: 'See live answers' },
+  { id: 'code', label: 'Code on screen', icon: Code, title: 'Explain the code in front of you', text: 'Select an error or draw a box around a diagram, press one shortcut, and read what it means.', points: ['Any app, no plug-in', 'Code comes with a copy button', 'The clipboard stays as it was'], shot: 'code', alt: 'Dash explaining a piece of code', href: '/features/#anywhere', more: 'See the shortcuts' },
+]
+
+export function Covers() {
+  const [id, setId] = useState('practice'), still = useStill(), use = USES.find(u => u.id === id)!
+  return (
+    <section className="band wrap">
+      <Words>What people use it for.</Words>
+      <Rise className="mt-8"><Segments label="Uses" panel="uses" options={USES} value={id} onPick={setId} /></Rise>
+      <Rise className="card mt-5 overflow-hidden">
+        <div id="uses" role="tabpanel" aria-label={use.label} className="grid">
+          <AnimatePresence initial={false} mode="popLayout">
+            <motion.div key={id} initial={still ? false : { opacity: 0, y: 14, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, transition: { duration: still ? 0 : 0.12 } }} transition={{ type: 'spring', stiffness: 260, damping: 32 }} className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1fr_1.35fr] lg:gap-12">
+              <div>
+                <h3 className="text-[clamp(1.6rem,1.3rem+1.1vw,2.2rem)] tracking-[-0.03em]">{use.title}</h3>
+                <p className="mt-3.5 text-soft">{use.text}</p>
+                <ul className="mt-6 grid gap-2.5">{use.points.map(point => <li key={point} className="flex gap-3"><Check size={18} strokeWidth={2.6} className="mt-1 shrink-0 text-brand" />{point}</li>)}</ul>
+                <div className="mt-8"><Button href={use.href} next>{use.more}</Button></div>
+              </div>
+              <Shot name={use.shot} alt={use.alt} />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </Rise>
+    </section>
+  )
+}
