@@ -1,5 +1,5 @@
 'use client'
-import { ChevronsDown, CalendarPlus, Check, ChevronRight, CornerUpLeft, Eye, RotateCcw, SearchX, Shuffle } from 'lucide-react'
+import { ChevronsDown, CalendarPlus, Check, ChevronRight, Circle, CornerUpLeft, Eye, RotateCcw, SearchX, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Shot } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
@@ -7,6 +7,7 @@ import { Button, LinkPill } from '@/components/ui/Button'
 import { Segments } from '@/components/ui/Choice'
 import { DatePicker, TimePicker, TIMES } from '@/components/ui/Dates'
 import { Area, SearchBox } from '@/components/ui/Field'
+import { say } from '@/components/ui/Over'
 import { Empty } from '@/components/ui/Show'
 import { saveEvent } from '@/lib/calendar'
 import { isStill } from '@/lib/motion'
@@ -23,7 +24,16 @@ function Try({ bank }: { bank: Bank }) {
   const [topic, setTopic] = useState(0), [places, setPlaces] = useState<Record<number, number>>({}), [left, setLeft] = useState<{ topic: number; at: number }>(), [drafts, setDrafts] = useState<Record<string, string>>({}), [open, setOpen] = useState(false), [has, setHas] = useState<string[]>([])
   // Each topic opens where it was left.
   const { questions } = bank[topic], at = places[topic] ?? 0, one = questions[at % questions.length], said = drafts[one.ask] ?? '', parts = one.cover.replace(/\.$/, '').split(/, (?:and )?/), count = said.trim().split(/\s+/).filter(Boolean).length
+  // A second click on the way back must not land on the button that takes its place.
+  const moved = useRef(0)
+  const clear = () => {
+    if (Date.now() - moved.current < 700) return
+    const { ask } = one
+    setDrafts({ ...drafts, [ask]: '' }); setOpen(false); setHas([]); read()
+    say('Your answer is cleared', 'plain', { label: 'Undo', run: () => setDrafts(now => ({ ...now, [ask]: said })) })
+  }
   const move = (to: number, next = places[to] ?? 0) => {
+    moved.current = Date.now()
     if (said) setLeft({ topic, at })
     setTopic(to); setPlaces({ ...places, [to]: next }); setOpen(false); setHas([])
   }
@@ -48,22 +58,22 @@ function Try({ bank }: { bank: Bank }) {
   return (
     <div className="card overflow-hidden">
       <div className="deep p-6 sm:p-9">
-        <div className="grid gap-x-10 gap-y-4 md:grid-cols-[auto_1fr]">{GROUPS.map(([group, from, to]) => <div key={group}><p className="mb-2 text-[0.86rem] text-faint">{group}</p><div className="flex flex-wrap gap-2">{bank.slice(from, to).map(({ topic: name }, i) => <LinkPill key={name} chosen={from + i === topic} onClick={() => { if (from + i !== topic) move(from + i) }}>{name}</LinkPill>)}</div></div>)}</div>
+        <div className="grid gap-x-10 gap-y-4 min-[900px]:grid-cols-[auto_1fr]">{GROUPS.map(([group, from, to]) => <div key={group}><p className="mb-2 text-[0.86rem] text-faint">{group}</p><div className="flex flex-wrap gap-2">{bank.slice(from, to).map(({ topic: name }, i) => <LinkPill key={name} chosen={from + i === topic} onClick={() => { if (from + i !== topic) move(from + i) }}>{name}</LinkPill>)}</div></div>)}</div>
         <div aria-live="polite"><p key={one.ask} ref={top} tabIndex={-1} className="appear mt-9 min-h-[2.3em] max-w-3xl font-display text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.03em] outline-none">{one.ask}</p></div>
       </div>
       <div className="grid gap-5 p-6 sm:p-9">
         <Area id="answer" aria-label="Your answer" placeholder="Say it out loud, then write down what you said." value={said} onChange={event => setDrafts({ ...drafts, [one.ask]: event.target.value })} note={count ? `${count} ${count === 1 ? 'word' : 'words'}. Spoken answers work best between 60 and 100.` : 'Nothing you write here leaves this page.'} />
         <div className="flex flex-wrap gap-2.5">
-          <Button kind="main" icon={Eye} onClick={() => setOpen(true)} disabled={open}>Show what a strong answer covers</Button>
+          <Button kind="main" icon={Eye} onClick={() => setOpen(true)} disabled={open}>Show the key points</Button>
           <Button icon={Shuffle} onClick={() => move(topic, at + 1)}>Another question</Button>
           {left && (left.topic !== topic || left.at !== at) && <Button kind="ghost" icon={CornerUpLeft} onClick={() => { move(left.topic, left.at); read() }}>Back to my answer</Button>}
-          {said && <Button kind="ghost" icon={RotateCcw} onClick={() => { setDrafts({ ...drafts, [one.ask]: '' }); setOpen(false); setHas([]); read() }}>Start again</Button>}
+          {said && <Button kind="ghost" icon={RotateCcw} onClick={clear}>Start again</Button>}
         </div>
         {open && (
           <div ref={arrive} tabIndex={-1} role="group" aria-label="What a strong answer covers" className="appear border-t border-line pt-5 outline-none">
             <p className="font-[600]">A strong answer covers these. Tick what you said.</p>
             <ul className="mt-3 flex flex-wrap gap-2">
-              {parts.map(part => { const on = has.includes(part); return <li key={part}><button type="button" aria-pressed={on} onClick={() => setHas(on ? has.filter(p => p !== part) : [...has, part])} className={`inline-flex min-h-10 items-center gap-2 rounded-[12px] border px-3.5 py-2 text-left text-[0.95rem] transition-[background-color,border-color,transform] duration-200 active:scale-95 ${on ? 'border-good/50 bg-good/12' : 'border-line bg-raised hover:border-faint/50'}`}><Check size={16} strokeWidth={2.6} className={`shrink-0 transition-transform duration-300 ease-spring ${on ? 'scale-100 text-good' : 'scale-75 text-faint/60'}`} />{part.charAt(0).toUpperCase() + part.slice(1)}</button></li> })}
+              {parts.map(part => { const on = has.includes(part); return <li key={part}><button type="button" aria-pressed={on} onClick={() => setHas(on ? has.filter(p => p !== part) : [...has, part])} className={`inline-flex min-h-10 items-center gap-2 rounded-[12px] border px-3.5 py-2 text-left text-[0.95rem] transition-[background-color,border-color,transform] duration-200 active:scale-95 ${on ? 'border-good/50 bg-good/12' : 'border-line bg-raised hover:border-faint/50'}`}>{on ? <Check size={16} strokeWidth={2.6} className="pop shrink-0 text-good" /> : <Circle size={16} className="shrink-0 text-faint/70" />}{part.charAt(0).toUpperCase() + part.slice(1)}</button></li> })}
             </ul>
             <p className="mt-4 text-[0.95rem] text-soft" aria-live="polite">{has.length === parts.length ? 'You had all of it. Say it once more without looking.' : has.length ? `${has.length} of ${parts.length}. Add the rest and say it again.` : 'In the app, Dash listens to your answer and does this for you.'}</p>
           </div>
