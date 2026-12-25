@@ -79,13 +79,13 @@ function OnDisk() {
   return (
     <section className="band wrap">
       <div className="flex flex-wrap items-end justify-between gap-6"><div><Words className="h-two">One folder holds it all.</Words><Rise className="lead mt-4 max-w-2xl">Delete it and Dash forgets everything. Remove your keys in Dash first, because those are kept by your system.</Rise></div><SystemSwitch /></div>
-      <Rise className="card mt-8 flex flex-wrap items-center justify-between gap-4 p-4 pl-6"><code className="break-all font-mono text-[0.95rem]">{folder}</code><CopyButton text={folder} label="Copy the path" /></Rise>
-      <Rise as="dl" className="mt-4 grid gap-x-12 md:grid-cols-2">{files.map(([name, what]) => <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-line py-3.5"><dt className="font-mono text-[0.92rem]">{name}</dt><dd className="text-[0.95rem] text-soft">{what}</dd></div>)}</Rise>
+      <Rise className="card mt-8 flex flex-wrap items-center justify-between gap-4 p-4 pl-6"><div><code className="break-all font-mono text-[0.95rem]">{folder}</code><p className="mt-0.5 text-[0.92rem] text-soft">{mac ? 'In Finder, press Go, then Go to Folder, and paste this.' : 'Paste this into the address bar at the top of a File Explorer window.'}</p></div><CopyButton text={folder} label="Copy the path" /></Rise>
+      <Rise as="dl" className="mt-4 grid gap-x-12 md:grid-cols-2">{files.map(([name, what]) => <div key={name} className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-line py-3.5"><dt>{what}</dt><dd className="font-mono text-[0.86rem] text-faint">{name}</dd></div>)}</Rise>
     </section>
   )
 }
 
-const CONNECTIONS: [string, string][] = [['Your provider', 'For each answer, with your own key.'], ['huggingface.co', 'Once, to download the speech files.'], ['A web page', 'Only when you press a link in Dash.']]
+const CONNECTIONS: [string, string][] = [['Your provider', 'For each answer, with your own key.'], ['Hugging Face', 'Once, to download the speech files from huggingface.co.'], ['A web page', 'Only when you press a link in Dash.']]
 
 export const Privacy = () => (
   <>

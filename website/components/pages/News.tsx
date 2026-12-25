@@ -9,13 +9,13 @@ import { OUT, RELEASE } from '@/lib/release'
 import { source } from '@/lib/site'
 
 const NEW: { icon: LucideIcon; title: string; text: string; href: string }[] = [
-  { icon: KeyRound, title: 'Set up without a terminal', text: 'Paste your key and press Test. Your computer keeps it in its own key store.', href: '/setup/#key' },
+  { icon: KeyRound, title: 'Set up by pressing buttons', text: 'Paste your key and press Test. Your computer keeps it with its other passwords.', href: '/setup/#key' },
   { icon: AudioLines, title: 'One press to listen', text: 'When Dash hears a question, the answer opens at the edge of your screen.', href: '/features/#live' },
   { icon: FileText, title: 'Answers from your own notes', text: 'Add your résumé, and questions about you use your real experience.', href: '/features/#documents' },
   { icon: MessagesSquare, title: 'Practise out loud', text: 'Answer a question and hear what worked and what to change.', href: '/practice/' },
 ]
 const DETAILS: [string, string[]][] = [
-  ['New', ['A real app for Windows, and one for Mac that still has to be tried on a Mac', 'Mock interviews made from a job description', 'History you can search, star and export', 'Any provider with an OpenAI-style address, next to Groq, Gemini and Ollama', 'A light and a dark look, and a mode without movement']],
+  ['New', ['A real app for Windows, and one for Mac that still has to be tried on a Mac', 'Mock interviews made from a job description', 'History you can search, star and export', 'Other AI companies, next to Groq, Gemini and Ollama', 'A light and a dark look, and a mode without movement']],
   ['Better', ['Every setting has a switch or a slider, and changes at once', 'Shortcuts can be changed, and Dash says when another app has them', 'A failed answer says why, and what to do', 'Downloads carry on where they stopped']],
   ['Still missing', ['Languages other than English', 'A certificate, so your computer warns you the first time', 'A test on a real Mac']],
 ]
@@ -36,7 +36,7 @@ export const News = () => (
         ))}
       </ul>
       <div className="mt-[clamp(64px,8vw,112px)] grid items-center gap-x-16 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
-        <div><Words className="h-two">Nine lines, or one button.</Words><Rise className="lead mt-4">The first Dash was set up in a terminal. Drag the handle to compare the two.</Rise></div>
+        <div><Words className="h-two">Nine lines, or one button.</Words><Rise className="lead mt-4">The first Dash was set up by typing commands. Drag the handle to compare the two.</Rise></div>
         <Rise><Compare label="Compare the old setup with the new one" names={['Before', 'Now']} before={<Terminal />} after={<Shot name="step-key" alt="Pasting a key in the welcome of Dash" className="h-full rounded-none border-0 shadow-none" />} /></Rise>
       </div>
     </section>
@@ -49,7 +49,7 @@ export const News = () => (
     <section className="band wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
       <div><Words className="h-two">Where Dash is now.</Words><Rise className="lead mt-5">No dates we can&rsquo;t keep. This is what is done, and what is next.</Rise>{OUT && <Rise className="mt-7"><LinkPill href={source('docs/mac-check.md')}>What we still check on a Mac</LinkPill></Rise>}</div>
       <Rise><Timeline steps={[
-        { title: 'The first Dash', note: 'A script for people who are at home in a terminal.' },
+        { title: 'The first Dash', note: 'For people who don’t mind typing commands.' },
         { title: `Version ${RELEASE.version} for Windows`, note: 'Built, and tested on Windows 11.' },
         { title: 'Version for Mac', note: 'Written, and waiting for a test on a real Mac.', state: 'now' },
         { title: 'Out for everyone', note: OUT ? 'Ready to download.' : 'The download buttons start working, and the code goes public.', state: OUT ? 'done' : 'next' },

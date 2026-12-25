@@ -28,7 +28,7 @@ export const Footer = () => (
       ))}
     </div>
     <div className="wrap flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line py-7 text-[0.9rem] text-faint">
-      <p>Open source under the MIT licence. Made by <a href={AUTHOR.url} target="_blank" rel="noreferrer" className="text-soft underline decoration-line underline-offset-4 transition-colors hover:text-ink">{AUTHOR.name}</a>.</p>
+      <p>Free under the MIT licence. Made by <a href={AUTHOR.url} target="_blank" rel="noreferrer" className="text-soft underline decoration-line underline-offset-4 transition-colors hover:text-ink">{AUTHOR.name}</a>.</p>
       <p>Many interviews forbid live help. Follow your interviewer&rsquo;s rules.</p>
     </div>
   </footer>

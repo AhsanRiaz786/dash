@@ -15,7 +15,7 @@ function Open() {
   const system = useSystem()
   return (
     <>
-      <p className="text-soft">Your computer does not know Dash yet, so it asks you once.</p>
+      <p className="text-soft">Your computer asks you once, because Dash has no paid certificate yet. It asks this about every new app without one. It does not mean that something is wrong.</p>
       <div className="mt-5"><SystemSwitch /></div>
       <Steps key={system} items={system === 'windows'
         ? ['Double-click the file you downloaded.', 'A blue window says “Windows protected your PC”. Press More info.', 'Press Run anyway, then Install. Dash needs no administrator.']
