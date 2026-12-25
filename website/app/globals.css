@@ -146,6 +146,26 @@
   }
 }
 
+/* ---- the coloured field of a bold theme --------------------------------------- */
+/* Words and buttons that stand on the coloured field itself. */
+[data-theme='signature'] .on-field { --ink: var(--on-field); --soft: var(--on-field-soft); --faint: var(--on-field-soft); --brand: var(--on-field); --over: #fff5ec; }
+.scene { display: none; }
+[data-theme='signature'] .page-top { margin-bottom: clamp(26px, 3.4vw, 48px); }
+[data-theme='signature'] .stage-light { background: none; }
+[data-theme='signature'] .scene { display: block; position: absolute; inset: 0; z-index: -10; overflow: clip; background: var(--field); }
+.scene i { position: absolute; border-radius: 50%; aspect-ratio: 1; }
+.scene .sun { background: var(--moon); }
+.scene .spot { width: clamp(20px, 3vw, 44px); background: var(--spot); }
+/* The first screen: the field ends at a horizon behind the demo, and the sun stands in the corner. */
+[data-theme='signature'] .scene-first { bottom: min(38.2%, 330px); }
+.scene-first .sun { width: max(44vw, 330px); right: max(-22vw, -330px); top: calc(max(44vw, 330px) * -0.42); }
+.scene-first .spot { left: 7vw; top: 61.8%; }
+.scene-top .sun { width: max(38.2vw, 300px); right: max(-9vw, -150px); bottom: calc(max(38.2vw, 300px) * -0.62); }
+.scene-top .spot { right: 61.8%; bottom: calc(clamp(20px, 3vw, 44px) * -0.5); }
+[data-theme='signature'] .scene-end { background: var(--night); }
+.scene-end .sun { width: 61.8vw; left: -30.9vw; bottom: -30.9vw; background: var(--field); }
+.scene-end .spot { right: 12vw; top: 24%; background: var(--moon); }
+
 /* ---- the film and its poster ------------------------------------------------ */
 .film-box { position: relative; overflow: hidden; aspect-ratio: 16 / 9; container-type: inline-size; border: 1px solid var(--line); border-radius: clamp(20px, 2.4vw, 30px); background: #17120f; box-shadow: var(--low); }
 .film-poster { position: absolute; inset: 0; background: var(--tint); color: var(--ink); }

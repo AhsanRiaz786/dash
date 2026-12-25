@@ -52,7 +52,7 @@ export function Journey() {
   return (
     <section ref={ref} className="tale deep relative" style={{ height: still ? 'auto' : '320vh' }}>
       <div className={`${still ? 'py-24' : 'sticky top-0 h-svh min-h-[600px]'} flex flex-col justify-center overflow-clip`}>
-        <motion.div aria-hidden style={{ y: show(far, 0) }} className="absolute inset-0 bg-[radial-gradient(46%_50%_at_30%_46%,rgb(255_106_43/0.16),transparent_72%),radial-gradient(34%_44%_at_84%_44%,rgb(156_203_255/0.12),transparent_72%)]" />
+        <motion.div aria-hidden style={{ y: show(far, 0) }} className="stage-light absolute inset-0 bg-[radial-gradient(46%_50%_at_30%_46%,rgb(255_106_43/0.16),transparent_72%),radial-gradient(34%_44%_at_84%_44%,rgb(156_203_255/0.12),transparent_72%)]" />
         <div className="wrap relative pt-16">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <h2 className="h-two">What stays, and what leaves.</h2>

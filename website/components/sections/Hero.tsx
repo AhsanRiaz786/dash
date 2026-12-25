@@ -6,6 +6,7 @@ import { Main, NotOut } from '@/components/Get'
 import { Light, type LightMode } from '@/components/Light'
 import { Puff, type Mood } from '@/components/Puff'
 import { Parallax } from '@/components/Parallax'
+import { Scene } from '@/components/Scene'
 import { Overlay, type Phase } from '@/components/product/Overlay'
 import { useTurn } from '@/components/product/useTurn'
 import { Wave } from '@/components/product/Wave'
@@ -33,8 +34,9 @@ export function Hero() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
-    <Parallax className="relative overflow-clip pb-6 pt-[100px] sm:pt-[104px]">
-      <div className="wrap grid justify-items-center text-center">
+    <Parallax className="relative isolate overflow-clip pb-6 pt-[100px] sm:pt-[104px]">
+      <Scene at="first" />
+      <div className="on-field wrap grid justify-items-center text-center">
         {!OUT && <Link href="/download/" className="appear mb-4 rounded-full transition-transform active:scale-[0.98]"><NotOut /></Link>}
         <h1 className="h-hero">
           <span className="line-in"><span>Hear the question.</span></span>
@@ -53,7 +55,7 @@ export function Hero() {
 
       <div ref={stage} className="appear mx-auto mt-7 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
         <div className="deep relative isolate overflow-clip rounded-[30px] border border-line shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:rounded-[40px]">
-          <div data-depth aria-hidden style={layer(0.1, -12)} className="absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
+          <div data-depth aria-hidden style={layer(0.1, -12)} className="stage-light absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
           <div data-depth style={layer(wide ? 0.05 : 0, 12)} className="absolute inset-0 -z-10">
             <Light follow mode={!woken ? 'line' : waiting ? 'rest' : LIGHT[turn.phase]} radius={wide ? 142 : 84} x={wide ? 0.44 : 0.5} y={wide ? 0.4 : 0.5} className="absolute inset-x-0 top-0 h-[690px] w-full lg:h-full" />
             <Puff mood={!woken || waiting ? 'idle' : MOOD[turn.phase]} size={wide ? 176 : 108} className="absolute left-1/2 top-[345px] -translate-x-[58.6%] -translate-y-[51%] lg:left-[44%] lg:top-[40%]" />
