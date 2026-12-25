@@ -26,18 +26,18 @@ function Where() {
   const [who, setWho] = useState('online'), local = who === 'local'
   return (
     <section className="wrap pb-[clamp(76px,10vw,148px)]">
-      <Rise className="flex flex-wrap items-center justify-between gap-4"><p className="font-[600]">Who writes your answers?</p><Segments label="Who writes your answers?" value={who} onPick={setWho} options={[{ id: 'online', label: 'An online provider' }, { id: 'local', label: 'Ollama' }]} /></Rise>
+      <Rise className="flex flex-wrap items-center justify-between gap-4"><p className="font-[600]">Who writes your answers?</p><Segments label="Who writes your answers?" value={who} onPick={setWho} options={[{ id: 'online', label: 'Online' }, { id: 'local', label: 'Ollama' }]} /></Rise>
       <Rise className="card mt-5 overflow-hidden">
         <div className="hidden grid-cols-[0.8fr_1.2fr_1.2fr] gap-6 border-b border-line px-7 py-4 text-[0.9rem] text-faint md:grid"><span /><span className="flex items-center gap-2"><Laptop size={16} />Stays on your computer</span><span className="flex items-center gap-2"><Send size={16} />Goes to your provider</span></div>
         {THINGS.map(({ icon: Icon, name, here, sent }) => (
           <div key={name} className="grid gap-x-6 gap-y-1.5 border-b border-line px-5 py-5 last:border-0 sm:px-7 md:grid-cols-[0.8fr_1.2fr_1.2fr] md:items-center">
             <p className="flex items-center gap-3 font-[600]"><Icon size={19} className="text-brand" />{name}</p>
             <p className="text-soft max-md:pl-8">{here}</p>
-            <p key={who} className="appear max-md:pl-8">{sent && !local ? <><span className="mr-1.5 text-faint md:hidden">Sent:</span>{sent}</> : <Tag tone="good">Nothing</Tag>}</p>
+            <p key={who} className="appear max-md:pl-8">{sent && !local ? <><span className="mr-1.5 text-faint md:hidden">Sent:</span>{sent}</> : <><span className="mr-1.5 text-faint md:hidden">Sent:</span><Tag tone="good">Nothing</Tag></>}</p>
           </div>
         ))}
       </Rise>
-      <Rise className="mt-5 max-w-3xl text-[0.95rem] text-soft">{local ? 'Ollama runs the model on your own computer, so questions never leave it. It needs a capable machine, and answers take longer.' : 'What a provider does with a question is up to its own terms. Read them before you send anything you may not share.'}</Rise>
+      <Rise className="mt-5 max-w-3xl text-[0.95rem] text-soft">{local ? 'Ollama runs the model on your own computer, so questions never leave it. It needs a capable machine, and answers take longer.' : 'What a provider does with a question is up to its own terms. Read them before you send anything you may not share. If you save keys for two providers, Dash asks the second when the first fails. You can switch that off.'}</Rise>
     </section>
   )
 }

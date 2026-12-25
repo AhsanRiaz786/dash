@@ -50,6 +50,10 @@ ANSWERS = {
         "    for i, n in enumerate(numbers):\n        if target - n in seen:\n"
         "            return [seen[target - n], i]\n        seen[n] = i\n```\n\n"
         "**Cost:** linear time and linear space. **Mention:** repeated numbers, and no match."),
+    r"release|thursday": (
+        "The payment provider changes its test system on Wednesday, and we didn't want to ship the "
+        "day before that. Thursday gives us one full day of tests against the new version. "
+        "Nothing else in the plan has changed."),
     r"proud|busy|deliver": (
         "Last spring I moved our shop's orders online. The queue at the counter was the real problem, "
         "so I started with collection orders only and trained two people each week. After a month the "

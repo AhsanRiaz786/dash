@@ -86,9 +86,9 @@ export function Setup() {
         {PARTS.map(({ id, icon: Icon, title, body, shot, alt }, i) => (
           <section key={id} id={id} className="border-t border-line py-12 first:border-0 first:pt-0 sm:py-16">
             <Rise className="flex items-center gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-brand/14 text-brand"><Icon size={23} /></span><span className="text-[0.95rem] text-faint">{i ? `Step ${i} of ${PARTS.length - 1} in the app` : 'Before the first step'}</span></Rise>
-            <div className={`mt-5 grid gap-10 ${shot ? 'xl:grid-cols-[1fr_1.1fr]' : ''}`}>
+            <div className={`mt-5 grid gap-10 ${shot ? 'md:grid-cols-[1fr_1fr]' : ''}`}>
               <div className="max-w-xl"><Words className="h-two">{title}</Words><div className="mt-4">{body}</div></div>
-              {shot && <Rise i={2}><Shot name={shot} alt={alt!} /></Rise>}
+              {shot && <Rise i={2} className="max-w-[460px]"><Shot close name={shot} alt={alt!} /></Rise>}
             </div>
           </section>
         ))}

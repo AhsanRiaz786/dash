@@ -9,7 +9,7 @@ import { Segments, Slide } from '@/components/ui/Choice'
 import { GLIDE, useStill } from '@/lib/motion'
 
 /** What the detector in the app said about each sentence: is it a question for you, and how sure is it. */
-const HEARD: [string, boolean, number][] = [['Can everybody hear me?', false, 99], ['How would you handle an angry customer?', true, 99], ['Let me share my screen.', false, 99], ['What would you change about this?', true, 91], ['What does the new plan cost?', true, 99], ['How was your weekend?', false, 64]]
+const HEARD: [string, boolean, number][] = [['Can everybody hear me?', false, 99], ['How would you handle an angry customer?', true, 99], ['What happens if it rains?', true, 88], ['How soon can you start?', true, 77], ['Let me share my screen.', false, 99], ['Can you work on weekends?', true, 55]]
 
 export function Sure() {
   const [least, setLeast] = useState(65)
@@ -91,11 +91,11 @@ export function Find() {
   return (
     <div>
       <div className="grid gap-2">{FINDS.map(({ ask }, i) => <button key={ask} type="button" aria-pressed={at === i} onClick={() => { setAt(i); turn.again(FINDS[i].answer) }} className={`flex min-h-12 items-center gap-3 rounded-[14px] border px-4 py-2.5 text-left transition-[background-color,border-color,transform] duration-200 active:scale-[0.985] ${at === i ? 'border-brand bg-panel' : 'border-line bg-raised hover:border-faint/50'}`}><MousePointer2 size={16} className={at === i ? 'shrink-0 text-brand' : 'shrink-0 text-faint'} />{ask}</button>)}</div>
-      <ul className="mt-5 grid gap-2.5 sm:grid-cols-3">
+      <ul className="isolate mt-5 grid gap-2.5 sm:grid-cols-3">
         {SHEETS.map(({ file, text }, i) => (
-          <li key={file} className={`relative isolate rounded-[16px] p-4 transition-[opacity,transform] duration-300 ease-settle ${i === one.at ? '' : 'opacity-55'}`} style={{ transform: i === one.at ? 'translateY(-4px)' : 'none' }}>
+          <li key={file} className="relative rounded-[16px] p-4">
             {i === one.at && <motion.span layoutId="sheet" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[16px] border border-warm/60 bg-tint" />}
-            <p className="flex items-center gap-2 text-[0.88rem] font-[600]"><FileText size={15} className="shrink-0 text-brand" /><span className="min-w-0 break-words leading-tight">{file}</span></p><p className="mt-2 text-[0.88rem] leading-[1.5] text-soft">{text}</p>
+            <p className="flex items-center gap-2 text-[0.88rem] font-[600]"><FileText size={15} className="shrink-0 text-brand" /><span className="min-w-0 break-words leading-tight">{file}</span></p><p className={`mt-2 text-[0.88rem] leading-[1.5] ${i === one.at ? 'text-soft' : 'text-faint'}`}>{text}</p>
           </li>
         ))}
       </ul>
@@ -121,7 +121,7 @@ export function Playground() {
         </div>
       </div>
       <div className="grid gap-x-10 gap-y-5 bg-panel p-5 sm:p-7 lg:grid-cols-3">
-        {([['Text size', size, setSize, 13, 20, ''], ['Solidity', solid, setSolid, 40, 100, '%'], ['Width', wide, setWide, 300, 560, '']] as const).map(([label, value, set, low, high, unit]) => <div key={label}><p className="text-[0.94rem] text-soft">{label}</p><Slide label={label} value={value} onValue={set} low={low} high={high} unit={unit} /></div>)}
+        {([['Text size', size, setSize, 13, 20, ''], ['Solidity', solid, setSolid, 60, 100, '%'], ['Width', wide, setWide, 300, 560, '']] as const).map(([label, value, set, low, high, unit]) => <div key={label}><p className="text-[0.94rem] text-soft">{label}</p><Slide label={label} value={value} onValue={set} low={low} high={high} unit={unit} /></div>)}
         <div><p className="mb-2 text-[0.94rem] text-soft">Style</p><Segments size="small" label="Answer style" value={style} onPick={to => setStyle(to as keyof typeof STYLES)} options={[{ id: 'spoken', label: 'To say out loud' }, { id: 'points', label: 'Key points' }]} /></div>
         <div className="lg:col-span-2"><p className="mb-2 text-[0.94rem] text-soft">Corner</p><Segments size="small" label="Corner" value={corner} onPick={setCorner} options={['top left', 'top right', 'bottom left', 'bottom right'].map(id => ({ id, label: id.replace('top', 'Top').replace('bottom', 'Low') }))} /></div>
       </div>

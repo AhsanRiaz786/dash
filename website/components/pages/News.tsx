@@ -12,7 +12,7 @@ const NEW: { icon: LucideIcon; title: string; text: string; href: string }[] = [
   { icon: KeyRound, title: 'Set up by pressing buttons', text: 'Paste your key and press Test. Your computer keeps it with its other passwords.', href: '/setup/#key' },
   { icon: AudioLines, title: 'One press to listen', text: 'When Dash hears a question, the answer opens at the edge of your screen.', href: '/features/#live' },
   { icon: FileText, title: 'Answers from your own notes', text: 'Add your résumé, and questions about you use your real experience.', href: '/features/#documents' },
-  { icon: MessagesSquare, title: 'Practise out loud', text: 'Answer a question and hear what worked and what to change.', href: '/practice/' },
+  { icon: MessagesSquare, title: 'Practise out loud', text: 'Answer a question and see what worked and what to change.', href: '/practice/' },
 ]
 const DETAILS: [string, string[]][] = [
   ['New', ['A real app for Windows, and one for Mac that still has to be tried on a Mac', 'Mock interviews made from a job description', 'History you can search, star and export', 'Other AI companies, next to Groq, Gemini and Ollama', 'A light and a dark look, and a mode without movement']],

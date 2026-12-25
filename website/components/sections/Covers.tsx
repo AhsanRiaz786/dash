@@ -1,26 +1,28 @@
 'use client'
 import { BookOpen, Check, Code, MessagesSquare, Mic, Users, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useState } from 'react'
-import { Shot, type ShotName } from '@/components/product/Shot'
+import { useEffect, useRef, useState } from 'react'
+import { Shot, soon, type ShotName } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
 import { Button } from '@/components/ui/Button'
 import { useArrows } from '@/components/ui/Choice'
-import { GLIDE, useStill } from '@/lib/motion'
+import { GLIDE, onceSeen, useStill } from '@/lib/motion'
 
 type Use = { id: string; label: string; short: string; icon: LucideIcon; title: string; text: string; points: string[]; shot: ShotName; alt: string; href: string; more: string }
 const USES: Use[] = [
   { id: 'practice', label: 'Practise alone', short: 'Alone', icon: Mic, title: 'Say it out loud before it counts.', text: 'Dash asks, you answer by voice or in writing, and it tells you what worked and what to change.', points: ['64 questions in eight topics', 'One sentence to try next time', 'Every round is kept in your history'], shot: 'practice', alt: 'Feedback in Dash: what worked, what to change, and a sentence to try', href: '/practice/', more: 'Practise a question here' },
   { id: 'mock', label: 'Mock interviews', short: 'Mock', icon: MessagesSquare, title: 'A full round, feedback at the end.', text: 'Paste the job description. Dash writes questions for that role and asks them one after another.', points: ['3, 5 or 8 questions in a row', 'Written for the job you want', 'Notes on every single answer'], shot: 'mock', alt: 'The second question of a mock interview in Dash', href: '/practice/#mock', more: 'Plan a mock interview' },
   { id: 'study', label: 'Study', short: 'Study', icon: BookOpen, title: 'Ask your own course notes.', text: 'Add slides, papers and notes. Dash finds the passage that fits and explains it the way you like.', points: ['Reads PDF, Word, text and code files', 'Searched on your computer', 'Short, medium or long answers'], shot: 'documents', alt: 'Two files added to Dash, and the place to drop more', href: '/features/#documents', more: 'Try the notes search' },
-  { id: 'meetings', label: 'Meetings', short: 'Meetings', icon: Users, title: 'Find the detail while they ask.', text: 'In calls where help is welcome, Dash looks through your notes when someone asks, and opens a short answer.', points: ['Works with any app that plays sound', 'Never takes the keyboard from you', 'Tell the others that you use it'], shot: 'live', alt: 'A question from a call, answered in Dash from your own notes', href: '/features/#live', more: 'See what it answers' },
+  { id: 'meetings', label: 'Meetings', short: 'Meetings', icon: Users, title: 'Find the detail while they ask.', text: 'In calls where help is welcome, Dash looks through your notes when someone asks, and opens a short answer.', points: ['Works with any app that plays sound', 'Never takes the keyboard from you', 'Tell the others that you use it'], shot: 'meeting', alt: 'A question from a meeting, answered in Dash from the notes of Monday planning', href: '/features/#live', more: 'See what it answers' },
   { id: 'code', label: 'Code on screen', short: 'Code', icon: Code, title: 'Explain the code in front of you.', text: 'Select an error or draw a box around a diagram, press one shortcut, and read what it means.', points: ['Any app, no plug-in', 'Code comes with a copy button', 'The clipboard stays as it was'], shot: 'code', alt: 'A piece of code explained in Dash, with its cost', href: '/features/#anywhere', more: 'Draw a box yourself' },
 ]
 
 export function Covers() {
-  const [id, setId] = useState('practice'), still = useStill(), use = USES.find(u => u.id === id)!, { onKeyDown, keep } = useArrows(USES.map(u => u.id), id, setId)
+  const [id, setId] = useState('practice'), still = useStill(), use = USES.find(u => u.id === id)!, { onKeyDown, keep } = useArrows(USES.map(u => u.id), id, setId), here = useRef<HTMLElement>(null)
+  // The other pictures come early, so no tab opens on an empty frame.
+  useEffect(() => onceSeen(here.current!, () => USES.forEach(u => soon(u.shot)), '300px 0px'), [])
   return (
-    <section className="band wrap">
+    <section ref={here} className="band wrap">
       <Words>What you can use it for.</Words>
       <Rise className="mt-9 sm:mt-11">
         <div role="tablist" aria-label="Uses" onKeyDown={onKeyDown} className="relative z-10 flex px-4 sm:px-6">
@@ -28,7 +30,7 @@ export function Covers() {
             const on = own === id
             return (
               <button key={own} ref={keep(own)} type="button" role="tab" aria-selected={on} aria-controls="uses" aria-label={label} tabIndex={on ? 0 : -1} onClick={() => setId(own)}
-                className={`group relative isolate flex min-w-0 flex-1 flex-col items-center justify-center gap-1 pb-2.5 pt-3 text-[0.76rem] font-[550] transition-colors duration-200 sm:h-[60px] sm:flex-row sm:gap-2 sm:py-0 sm:text-[0.94rem] lg:flex-none lg:gap-2.5 lg:px-5 lg:text-[0.98rem] ${on ? 'text-ink' : 'text-soft hover:text-ink'}`}>
+                className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 pb-2.5 pt-3 text-[0.76rem] font-[550] transition-colors duration-200 sm:h-[60px] sm:flex-row sm:gap-2 sm:py-0 sm:text-[0.94rem] lg:flex-none lg:gap-2.5 lg:px-5 lg:text-[0.98rem] ${on ? 'text-ink' : 'text-soft hover:text-ink'}`}>
                 {on && <motion.span layoutId="folder" transition={still ? { duration: 0 } : GLIDE} className="folder absolute inset-x-0 -bottom-px top-0 -z-10" style={{ borderRadius: '18px 18px 0 0' }} />}
                 <Icon size={18} className={`transition-transform duration-300 ease-spring group-hover:scale-110 group-active:scale-90 ${on ? 'text-brand' : ''}`} />
                 <span className="lg:hidden">{short}</span><span className="hidden lg:inline">{label}</span>
