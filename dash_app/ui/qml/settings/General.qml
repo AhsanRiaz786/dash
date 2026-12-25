@@ -15,7 +15,7 @@ Scroll {
     Group {
         title: "Running"; icon: "power"
         SettingRow { title: "Start when I sign in"; note: Desk.can_start_at_sign_in ? "Dash waits " + Desk.tray_place + " and does not listen until you ask it to." : "Works once Dash is installed."; enabled: Desk.can_start_at_sign_in; Flip { name: "Start when I sign in"; on: Desk.at_sign_in; onToggled: v => Desk.start_at_sign_in(v) } }
-        SettingRow { last: true; title: "Keep running when the window closes"; note: "Dash stays " + Desk.tray_place + "."; Flip { name: "Keep running when the window closes"; on: Prefs.v.app_keep_running; onToggled: v => Prefs.set("app.keep_running", v) } }
+        SettingRow { last: true; title: "Keep running when the window closes"; note: "Dash stays " + Desk.tray_place + ". It listens only after you press Start listening."; Flip { name: "Keep running when the window closes"; on: Prefs.v.app_keep_running; onToggled: v => Prefs.set("app.keep_running", v) } }
     }
     Permissions { visible: Desk.mac }
     Group {

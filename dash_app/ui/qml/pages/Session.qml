@@ -8,7 +8,7 @@ Scroll {
     readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? "Loading the speech files" : "Waiting for a question. The answer opens at the edge of your screen. In an interview, only if they agree."
         : Models.busy && !Models.ready ? "Listening starts when the download ends: " + Models.detail + ". You can type a question now."
         : !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
-        : Prefs.v.audio_source === "system" ? "Dash hears what this computer plays. In an interview, only if they agree." : "Dash will listen to your microphone. In an interview, only if they agree.")
+        : Prefs.v.audio_source === "system" ? "Dash hears calls and videos on this computer and answers at the edge of your screen. In an interview, only if they agree." : "Dash will listen to your microphone. In an interview, only if they agree.")
     readonly property bool hushed: Window.window?.answers.dismissed ?? false
     readonly property bool small: height < 640
     readonly property bool taken: Desk.failed.includes("listen")
