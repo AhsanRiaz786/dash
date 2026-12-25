@@ -7,6 +7,7 @@ export const CallWindow = ({ talking }: { talking: boolean }) => (
     <div className="grid flex-1 grid-cols-2 gap-3">
       {['Sam', 'You'].map((name, i) => (
         <div key={name} className={`relative grid place-items-end rounded-[15px] border p-3 transition-colors duration-300 ${!i && talking ? 'border-warm/70 bg-[#2b221d]' : 'border-transparent bg-[#27211d]'}`}>
+          <span className={`absolute left-1/2 top-[44%] grid size-[clamp(52px,22%,84px)] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-[1.5rem] font-[600] transition-shadow duration-300 ${i ? 'bg-[#33404c] text-[#c5dcf3]' : 'bg-[#4a2c1c] text-[#ffc3a3]'} ${!i && talking ? 'shadow-[0_0_0_7px_rgb(255_106_43/0.16)]' : ''}`}>{name[0]}</span>
           <span className="flex items-center gap-2 justify-self-start text-[0.84rem] text-faint">{name}{!i && <Wave on={talking} className="h-4 w-20" />}</span>
         </div>
       ))}

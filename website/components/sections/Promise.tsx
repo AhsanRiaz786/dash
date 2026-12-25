@@ -4,11 +4,11 @@ import { Rise } from '@/components/Rise'
 import { Roll } from '@/components/Roll'
 import { isStill, whileScrolling } from '@/lib/motion'
 
-const SAID = 'Your voice never leaves your computer. Only the written question goes out, to the account you chose.'
+const SAID = 'Your voice never leaves your computer. Only text goes out: your question, and the notes that fit it.'
 const FACTS = [
-  { value: 0, unit: '', text: 'servers of our own. There is nothing to sign up for and nothing is collected.' },
+  { value: 0, unit: '', text: 'servers of our own. There is no Dash account, and nothing about you is collected.' },
   { value: 64, unit: '', text: 'practice questions in eight topics, plus your own from any job description.' },
-  { value: 4, unit: '', text: 'ways to answer: Groq, Google Gemini, Ollama, or any other provider you use.' },
+  { value: 4, unit: '', text: 'ways to get answers: Groq, Google Gemini, Ollama, or another AI company you use.' },
   { value: 239, unit: ' MB', text: 'to download once. After that, speech is understood without internet.' },
 ]
 

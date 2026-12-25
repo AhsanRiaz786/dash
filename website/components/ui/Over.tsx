@@ -20,8 +20,8 @@ export function Menu({ trigger, items, align = 'start' }: { trigger: ReactElemen
         <M.Content align={align} sideOffset={8} className={`pop min-w-56 p-1.5 ${FLOAT}`}>
           {items.map(({ label, icon: Icon, onPick, danger, disabled, keys }, i) => (
             <M.Item key={label} disabled={disabled} onSelect={onPick} onFocus={() => setAt(i)} style={{ '--i': i } as React.CSSProperties}
-              className={`appear relative flex h-10 cursor-pointer select-none items-center gap-2.5 rounded-[11px] px-3 text-[0.95rem] outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 ${danger ? 'text-bad' : ''}`}>
-              {at === i && <motion.span layoutId="menu-row" transition={still ? { duration: 0 } : { type: 'spring', stiffness: 620, damping: 44, mass: 0.6 }} className={`absolute inset-0 rounded-[11px] ${danger ? 'bg-bad-tint' : 'bg-sunk'}`} />}
+              className={`appear relative isolate flex h-10 cursor-pointer select-none items-center gap-2.5 rounded-[11px] px-3 text-[0.95rem] outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 ${danger ? 'text-bad' : ''}`}>
+              {at === i && <motion.span layoutId="menu-row" transition={still ? { duration: 0 } : { type: 'spring', stiffness: 620, damping: 44, mass: 0.6 }} className={`absolute inset-0 -z-10 rounded-[11px] ${danger ? 'bg-bad-tint' : 'bg-sunk'}`} />}
               <Icon size={16} className="relative" /><span className="relative">{label}</span>
               {keys && <span className="relative ml-auto pl-6 text-[0.82rem] text-faint">{keys}</span>}
             </M.Item>

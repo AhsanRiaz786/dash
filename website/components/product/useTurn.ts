@@ -4,8 +4,8 @@ import { isStill } from '@/lib/motion'
 import { countWords, type Phase } from './Overlay'
 
 /** Plays one question from the first sound to the full answer. */
-export function useTurn(ask: string, answer: string) {
-  const [phase, setPhase] = useState<Phase>('done'), [heard, setHeard] = useState(Infinity), [shown, setShown] = useState(Infinity)
+export function useTurn(ask: string, answer: string, start: Phase = 'done') {
+  const [phase, setPhase] = useState<Phase>(start), [heard, setHeard] = useState(start === 'done' ? Infinity : 0), [shown, setShown] = useState(Infinity)
   const timers = useRef<number[]>([])
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
   useEffect(() => clear, [])

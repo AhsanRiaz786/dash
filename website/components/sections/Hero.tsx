@@ -1,25 +1,28 @@
 'use client'
-import { AudioLines, Download, Laptop, Play, RotateCcw, Scale, Volume2 } from 'lucide-react'
+import { AudioLines, Laptop, Play, RotateCcw, Scale, Volume2 } from 'lucide-react'
+import Link from 'next/link'
 import { useEffect, useState, type CSSProperties } from 'react'
+import { Main, NotOut } from '@/components/Get'
 import { Light, type LightMode } from '@/components/Light'
 import { Parallax } from '@/components/Parallax'
 import { Overlay, type Phase } from '@/components/product/Overlay'
 import { useTurn } from '@/components/product/useTurn'
 import { Wave } from '@/components/product/Wave'
 import { Button } from '@/components/ui/Button'
-import { ASKS } from '@/lib/demo'
-import { isStill, useMedia } from '@/lib/motion'
+import { HERO } from '@/lib/demo'
+import { useMedia } from '@/lib/motion'
+import { OUT } from '@/lib/release'
 
 const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': reach }) as CSSProperties
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 const LIGHT: Record<Phase, LightMode> = { listening: 'listening', hearing: 'hearing', thinking: 'working', answering: 'rest', done: 'rest' }
-const PROOF = [[Scale, 'Free and open source'], [AudioLines, 'Speech stays on your computer'], [Laptop, 'Windows and macOS']] as const
+const PROOF = [[Scale, 'Free and open source'], [AudioLines, 'Speech stays on your computer'], [Laptop, OUT ? 'Windows and macOS' : 'Windows first, then Mac']] as const
 
 export function Hero() {
-  const { ask, answers, notes } = ASKS[0], turn = useTurn(ask, answers.spoken), [woken, setWoken] = useState(false)
+  const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false)
   const wide = useMedia('(min-width: 1024px)'), hearing = turn.phase === 'hearing', early = hearing || turn.phase === 'listening'
   useEffect(() => {
-    const timer = setTimeout(() => { setWoken(true); if (!isStill()) turn.play() }, 700)
+    const timer = setTimeout(() => { setWoken(true); turn.play() }, 700)
     return () => clearTimeout(timer)
     // Once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -27,18 +30,20 @@ export function Hero() {
   return (
     <Parallax className="relative overflow-clip pb-6 pt-[112px] sm:pt-[132px]">
       <div className="wrap grid justify-items-center text-center">
+        {!OUT && <Link href="/download/" className="appear mb-6 rounded-full transition-transform active:scale-[0.98]"><NotOut /></Link>}
         <h1 className="h-hero">
           <span className="line-in"><span>Hear the question.</span></span>
           <span className="line-in"><span style={at(1)} className="text-brand">See the answer.</span></span>
         </h1>
-        <p className="lead appear mt-5 max-w-[45rem]" style={at(4)}>Dash listens to your computer, spots the question and shows an answer built on your own notes. For practice, study and meetings where help is allowed.</p>
+        <p className="lead appear mt-5 max-w-[45rem]" style={at(4)}>Dash listens to your computer, spots the question, and shows an answer built on your own notes. Use it to practise, to study, and in meetings where help is allowed.</p>
         <div className="appear mt-7 flex flex-wrap justify-center gap-3" style={at(6)}>
-          <Button href="/download/" kind="main" size="large" icon={Download}>Get Dash free</Button>
-          <Button href="#try" size="large" icon={Play}>Try it here</Button>
+          <Main />
+          <Button href="#try" size="large" icon={Play}>Ask it something</Button>
         </div>
         <ul className="appear mt-6 flex flex-wrap justify-center gap-x-7 gap-y-1.5 text-[0.92rem] text-soft" style={at(8)}>
           {PROOF.map(([Icon, text]) => <li key={text} className="flex items-center gap-2"><Icon size={16} className="text-brand" />{text}</li>)}
         </ul>
+        <p className="appear mt-2.5 text-[0.92rem] text-faint" style={at(10)}>In a real interview? Only if your interviewer agrees.</p>
       </div>
 
       <div className="appear mx-auto mt-9 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
