@@ -95,7 +95,7 @@ Scroll {
         visible: !page.over && !page.choosing
         width: parent.width; height: card.height
         // The cards that come next, just visible underneath.
-        Repeater { model: 2; Rectangle { required property int index; x: 14 * (2 - index); width: parent.width - x * 2; height: 40; y: card.height - 40 + 7 * (2 - index); radius: Theme.radius + 4; color: Theme.c.panel; border { width: 1; color: Theme.c.line } } }
+        Repeater { model: 2; Rectangle { required property int index; x: 14 * (2 - index); width: parent.width - x * 2; height: 40; y: card.height - 40 + 7 * (2 - index); radius: Theme.radius + 4; color: Qt.tint(Theme.c.bg, Qt.alpha(Theme.c.hero, Theme.c.dark ? 0.5 + 0.3 * index : Theme.c.plump ? 0.5 + 0.3 * index : 0.2 + 0.18 * index)); border { width: Theme.c.dark ? 1 : 0; color: Theme.c.heroLine } } }
         Rectangle {
             id: card
             // Room for two lines, so the page below stays where it is from question to question.

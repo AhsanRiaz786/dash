@@ -27,15 +27,18 @@ Item {
         id: top
         x: Math.max(36, (parent.width - width) / 2); y: 30
         width: Math.min(parent.width - 72, 760); height: 140
+        readonly property bool bare: Past.items.length === 0 && !Past.filtered && !find.text      // nothing to search, save or delete yet
         Txt { text: "History"; kind: "display"; font.pixelSize: 30 }
         Row {
             anchors.right: parent.right
             spacing: 4
+            visible: !top.bare
             Push { small: true; kind: "ghost"; icon: "download"; text: "Save as a table"; enabled: Past.items.length > 0; onClicked: file.open() }
             Push { small: true; kind: "ghost"; icon: "trash-2"; text: "Delete all"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }) }
         }
         Row {
             y: 60; width: parent.width; spacing: 10
+            visible: !top.bare
             Field { id: find; width: parent.width - kinds.width - star.width - 20; icon: "search"; placeholder: "Search"; clearable: true; onEdited: soon.restart(); Keys.onEscapePressed: { text = ""; page.look() } }
             Segments { id: kinds; height: 42; name: "Show"; options: [{ id: "", label: "All" }, { id: "voice", label: "Heard" }, { id: "text", label: "Typed" }, { id: "screen", label: "Screen" }, { id: "practice", label: "Practice" }]; value: page.source; onPicked: id => page.source = id }
             Pill { id: star; height: 42; icon: "star"; text: "Starred"; chosen: page.saved; onClicked: page.saved = !page.saved }
