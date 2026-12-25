@@ -8,6 +8,7 @@ from typing import Any, Callable, Dict, List
 from PySide6.QtCore import Property, Signal, Slot
 
 from dash_app.engine import practice, prompts, sources
+from dash_app.engine.catalog import needed
 from dash_app.engine.errors import AnswerError
 from dash_app.engine.recorder import Recorder
 from dash_app.engine.session import Session
@@ -31,10 +32,14 @@ class Coach(Bridge):
         self._deck = practice.Deck(self._own)
         self._making = False
         self._mock: List[Dict[str, Any]] = []
+        self._ahead: List[practice.Question] = []  # the rest of a mock interview
         self._mock_size, self._dealt = 0, time.monotonic()
         self._recorder = Recorder()
-        self._topic, self._phase = "", "ready"
-        self._question = self._deck.next("")
+        self._phase = "ready"
+        self._topic = session.settings.get("practice.topic")
+        if self._topic not in ("", *self._deck.topics):
+            self._topic = ""
+        self._question = self._deck.next(self._topic)
         self._answer, self._feedback = "", {}
         self._problem: Any = None
         self._level = 0.0
@@ -157,13 +162,13 @@ class Coach(Bridge):
 
     @Slot(int)
     def start_mock(self, size: int) -> None:
-        self._mock, self._mock_size = [], max(1, size)
-        self._deck.shuffle()
+        self._ahead = self._deck.deal(self._topic, max(1, size))
+        self._mock, self._mock_size = [], len(self._ahead)
         self.next()
 
     @Slot()
     def leave_mock(self) -> None:
-        self._mock, self._mock_size = [], 0
+        self._mock, self._mock_size, self._ahead = [], 0, []
         self.next()
 
     def _hand_in(self) -> None:
@@ -202,6 +207,8 @@ class Coach(Bridge):
     @Slot(str)
     def pick(self, topic: str) -> None:
         self._topic = topic
+        if topic != practice.OWN:
+            self._session.settings.set("practice.topic", topic)
         self.next()
 
     @Slot()
@@ -209,7 +216,7 @@ class Coach(Bridge):
         self._round += 1
         if self._recorder.on:
             self.run(self._recorder.stop)
-        self._question = self._deck.next(self._topic)
+        self._question = self._ahead.pop(0) if self._ahead else self._deck.next(self._topic)
         self._answer, self._feedback = "", {}
         self._dealt = time.monotonic()
         self._set("ready")
@@ -224,11 +231,29 @@ class Coach(Bridge):
         self._level = _smooth(self._level, level)
         self.level_changed.emit()
 
+    @Slot(str)
+    def draft(self, text: str) -> None:
+        """What is in the box, kept while the person looks at another page."""
+        if self._phase == "ready":
+            self._answer = text
+
+    @Slot()
+    def drop(self) -> None:
+        """Leave a recording without using it. What was typed stays."""
+        if self._phase == "recording":
+            self.run(self._recorder.stop)
+            self._set("ready")
+
     @Slot()
     def record(self) -> None:
-        """Start recording, or stop and turn what was said into text."""
+        """Start recording, or stop and add what was said to the answer."""
         if self._recorder.on:
             self._write_down()
+            return
+        if not all(model.ready for model in needed(self._session.settings.get("audio.model"))):
+            self._set("ready", {"title": "Recording needs the speech files first.",
+                                "fix": "They are one download. You can type your answer meanwhile.",
+                                "kind": "no_models"})
             return
         try:
             self._recorder.start(self.make_microphone(),
@@ -355,6 +380,6 @@ class SoundCheck(Bridge):
     @Slot()
     def stop(self) -> None:
         self._recorder.stop()
-        self._level = 0.0
+        self._level, self._problem = 0.0, None
         self.level_changed.emit()
         self.changed.emit()

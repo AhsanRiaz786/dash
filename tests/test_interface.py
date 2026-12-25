@@ -202,3 +202,59 @@ def test_starting_with_the_computer_keeps_the_window_away(app, settings):
     finally:
         dash._quitting()
         dash.close()
+
+
+class WordVectors:
+    """Stands in for the language model: every passage gets the same direction."""
+
+    def load(self):
+        pass
+
+    def sentences(self, texts):
+        import numpy as np
+        return np.ones((len(texts), 384), np.float32) / 384 ** 0.5
+
+
+def test_files_wait_for_the_download_and_one_bad_file_stops_nothing(open_dash, app, tmp_path, monkeypatch):
+    from dash_app.engine import catalog
+
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.library._embedder = WordVectors()
+    for name, text in (("good.txt", "I built a booking service for forty teams."), ("bad.pdf", "no pdf"),
+                       ("photo.png", "x"), ("empty.txt", "")):
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    dash.docs.add([QUrl.fromLocalFile(str(tmp_path / n)) for n in ("photo.png", "empty.txt")], "notes")
+    assert dash.docs.problem["title"] == "2 files were not added" and not dash.docs.waiting
+    dash.docs.add([QUrl.fromLocalFile(str(tmp_path / n)) for n in ("bad.pdf", "good.txt")], "notes")
+    assert dash.docs.waiting == ["bad.pdf", "good.txt"] and not dash.docs.busy
+    monkeypatch.setattr(catalog, "UNDERSTANDING", type("Ready", (), {"ready": True}))
+    dash.models.finished.emit()
+    assert spin(app, lambda: [d["name"] for d in dash.docs.items] == ["good.txt"] and not dash.docs.busy)
+    assert dash.docs.problem["title"] == "bad.pdf was not added"
+
+
+def test_deleted_history_is_not_sent_again_and_one_answer_can_come_back(open_dash, app):
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.live.ask("What is a hash table?")
+    assert spin(app, lambda: len(dash.past.items) == 1)
+    dash.past.remove(dash.past.items[0]["id"])
+    assert dash.past.items == [] and len(dash.session.memory) == 0
+    dash.past.undo()
+    assert len(dash.past.items) == 1
+    dash.past.clear()
+    assert dash.past.items == []
+
+
+def test_a_typed_practice_answer_survives_another_page(open_dash, app):
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.coach.draft("I would start with the deadline.")
+    dash.coach.record()
+    assert dash.coach.problem["kind"] == "no_models"
+    assert dash.coach.answer == "I would start with the deadline."
+
+
+def test_the_same_keys_twice_name_the_other_shortcut(open_dash):
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.settings.set("hotkey.clear", dash.settings.get("hotkey.listen"))
+    assert dash.desk.clashes == {"clear": "listen"}

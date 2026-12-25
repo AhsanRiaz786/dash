@@ -6,8 +6,8 @@ import sys
 from pathlib import Path
 
 import shiboken6
-from PySide6.QtCore import (Q_ARG, QEvent, QMetaObject, QObject, Qt, QTimer, QUrl,
-                            qInstallMessageHandler)
+from PySide6.QtCore import (Q_ARG, QEvent, QLockFile, QMetaObject, QObject, Qt, QThread, QTimer,
+                            QUrl, qInstallMessageHandler)
 from PySide6.QtGui import (QAction, QCursor, QFontDatabase, QIcon, QKeySequence, QPixmap,
                            QWindow)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
@@ -50,7 +50,8 @@ class Shell(QObject):
 
         self.prefs, self.keys = Prefs(self.settings), Keys(self.settings)
         self.models = Models(self.settings)
-        self.docs, self.past = Docs(self.library, self.models), Past(self.history)
+        self.docs, self.past = Docs(self.library, self.models), Past(
+            self.history, self.session.memory)
         self.live, self.coach = Live(self.session), Coach(self.session)
         self.sound = SoundCheck(self.settings)
         self.desk = Desk(self.settings, self._shots, hidden)
@@ -82,6 +83,8 @@ class Shell(QObject):
         self.desk.pressed.connect(self._pressed)
         self.desk.selected.connect(self.live.ask_selection)
         self.desk.picture.connect(self.live.ask_image)
+        self.desk.wanted.connect(self.show)
+        self.live.problem_changed.connect(self._explain)
         self.live.asked.connect(self.past.refresh)
         self.live.answered.connect(self.past.refresh)
         self.live.state_changed.connect(self._update_tray)
@@ -97,13 +100,23 @@ class Shell(QObject):
             desktop.prepare_overlay(int(self.overlay.winId()), self.settings.get(key))
         elif key == "audio.model":
             self.models.refresh()
-        elif key in ("audio.source", "audio.device") and self.live.on:
-            self.live.toggle()  # the next start uses the new device
+        elif key in ("audio.source", "audio.device"):
+            self.live.dismiss()  # what went wrong was about the device before
+            if self.live.on:
+                self.live.restart()
         elif key in ("memory.turns", "memory.images"):
             self.session.memory.resize(self.settings.get("memory.turns"),
                                        self.settings.get("memory.images"))
-        elif key in ("provider", "other.model"):
+        elif key in ("provider", "other.model", "ollama.works"):
             self.keys.changed.emit()
+
+    def _explain(self) -> None:
+        """Listening did not start: say so wherever the person is."""
+        trouble = self.live.problem
+        if trouble and not self.window.isActive():
+            self.desk.notice.emit(trouble["title"], "triangle-alert")
+        if trouble:
+            call(self.window, "open", "session")
 
     def _came_back(self, state) -> None:
         if state != Qt.ApplicationState.ApplicationActive:
@@ -220,15 +233,21 @@ class Shell(QObject):
         self.tray.hide()
 
 
-def _already_open(name: str) -> bool:
-    """Bring the running Dash forward instead of starting a second one."""
-    socket = QLocalSocket()
-    socket.connectToServer(name)
-    if not socket.waitForConnected(300):
-        return False
-    socket.write(b"show")
-    socket.waitForBytesWritten(300)
-    return True
+def _only_one(name: str) -> "QLockFile | None":
+    """The lock that lets this copy run, or None after bringing the running Dash forward."""
+    lock = QLockFile(str(paths.data_dir() / "running.lock"))
+    lock.setStaleLockTime(0)  # only the end of the other Dash frees it, not time
+    if lock.tryLock(0):
+        return lock
+    for _ in range(20):  # the other copy may still be opening
+        socket = QLocalSocket()
+        socket.connectToServer(name)
+        if socket.waitForConnected(300):
+            socket.write(b"show")
+            socket.waitForBytesWritten(300)
+            break
+        QThread.msleep(150)
+    return None
 
 
 def make_app() -> QApplication:
@@ -248,13 +267,17 @@ def main() -> int:
     desktop.prepare_app()
     app = make_app()
     channel = "dash-" + "".join(c if c.isalnum() else "-" for c in str(paths.data_dir()))[-80:]
-    if _already_open(channel):
+    lock = _only_one(channel)
+    if lock is None:
         return 0
     QLocalServer.removeServer(channel)
-    shell = Shell(app, hidden="--hidden" in sys.argv)
     server = QLocalServer()
+    server.listen(channel)  # before the slow part, so a second click finds this copy
+    shell = Shell(app, hidden="--hidden" in sys.argv)
     server.newConnection.connect(lambda: shell.show())
-    server.listen(channel)
+    if server.hasPendingConnections():
+        shell.show()
     code = app.exec()
     shell.close()
+    lock.unlock()
     return code

@@ -25,7 +25,7 @@ Scroll {
                     Column {
                         anchors { left: chip.right; leftMargin: 12; right: bin.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         Txt { width: parent.width; text: row.modelData.name; kind: "strong"; font.weight: Font.Medium; maximumLineCount: 1; elide: Text.ElideMiddle }
-                        Txt { text: ({ resume: "Résumé", notes: "Notes", code: "Code" })[row.modelData.kind] + ", " + row.modelData.passages + (row.modelData.passages === 1 ? " passage" : " passages") + ", added " + row.modelData.added; kind: "small" }
+                        Txt { text: ({ resume: "Résumé", notes: "Notes", code: "Code" })[row.modelData.kind] + ", added " + row.modelData.added; kind: "small" }
                     }
                     IconPush { id: bin; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } icon: "trash-2"; hint: "Remove"; onClicked: { Docs.remove(row.modelData.id); Window.window.say("Removed from Dash. Your own file is untouched.", "check") } }
                 }

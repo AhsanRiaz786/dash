@@ -5,16 +5,17 @@ from __future__ import annotations
 import threading
 import time
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, Callable, List, Optional, Tuple
 
 from PySide6.QtCore import Property, QUrl, Signal, Slot
 
-from dash_app.engine import catalog, download
-from dash_app.engine.history import History
+from dash_app.engine import catalog, documents, download
+from dash_app.engine.history import History, Memory
 from dash_app.engine.library import Library
 from dash_app.engine.providers import NAMES
 from dash_app.ui.bridge.base import Bridge, problem
 
+PAGE = 200  # answers the history shows at once
 
 class Models(Bridge):
     changed = Signal()
@@ -97,18 +98,32 @@ class Models(Bridge):
 
 
 class Docs(Bridge):
+    """Files wait in line, and also for the download that reading them needs."""
+
     changed = Signal()
 
     def __init__(self, library: Library, models: Models) -> None:
         super().__init__()
         self._library, self._models = library, models
+        self._queue: List[Tuple[Path, str]] = []
+        self._cancel = threading.Event()
         self._busy, self._progress, self._problem = "", 0.0, None
+        models.finished.connect(self._next)
 
     @Property("QVariant", notify=changed)
     def items(self) -> List[dict]:
-        return [{"id": d.id, "name": d.name, "kind": d.kind, "passages": d.passages,
+        return [{"id": d.id, "name": d.name, "kind": d.kind,
                  "added": time.strftime("%d %b %Y", time.localtime(d.added))}
                 for d in self._library.list()]
+
+    @Property("QVariant", constant=True)
+    def types(self) -> List[str]:
+        return list(documents.TYPES)
+
+    @Property("QVariant", notify=changed)
+    def waiting(self) -> List[str]:
+        """Names of files that Dash reads as soon as it can."""
+        return [file.name for file, _kind in self._queue]
 
     @Property(str, notify=changed)
     def busy(self) -> str:
@@ -122,38 +137,73 @@ class Docs(Bridge):
     def problem(self) -> Any:
         return self._problem
 
+    @Slot("QVariantList", str)
+    def add(self, urls: list, kind: str) -> None:
+        refused = []
+        for file in (Path(QUrl(url).toLocalFile()) for url in urls):
+            try:
+                documents.check(file)
+                if (file, kind) not in self._queue:
+                    self._queue.append((file, kind))
+            except documents.DocumentError as error:
+                refused.append((file.name, error))
+        self._problem = _refused(refused)
+        self.changed.emit()
+        self._next()
+
+    @Slot()
+    def _next(self) -> None:
+        if self._busy or not self._queue or not catalog.UNDERSTANDING.ready:
+            return
+        jobs, self._queue = self._queue, []
+
+        def work(step: Callable[[float], None]) -> list:
+            refused = []
+            for number, (file, kind) in enumerate(jobs):
+                try:
+                    self._library.add(file, kind, lambda part, n=number: step((n + part) / len(jobs)))
+                except Stopped:
+                    raise
+                except Exception as error:
+                    refused.append((file.name, error))
+            return refused
+
+        self._work(jobs[0][0].name if len(jobs) == 1 else f"{len(jobs)} files", work)
+
+    def _work(self, label: str, work: Callable) -> None:
+        cancel = self._cancel = threading.Event()
+        self._busy, self._progress = label, 0.0
+        self.changed.emit()
+
+        def step(part: float) -> None:
+            if cancel.is_set():
+                raise Stopped
+            self.later(self._step, part)
+
+        def ended(result: Any) -> None:
+            self._busy = ""
+            if isinstance(result, list) and result:
+                self._problem = _refused(result)
+            elif isinstance(result, Exception) and not isinstance(result, Stopped):
+                self._problem = problem(result)
+            self.changed.emit()
+            self._next()
+
+        self.run(lambda: work(step), ended, ended)
+
     def _step(self, part: float) -> None:
         self._progress = part
         self.changed.emit()
 
-    def _work(self, label: str, work) -> None:
-        self._busy, self._progress, self._problem = label, 0.0, None
+    @Slot()
+    def cancel(self) -> None:
+        """Stop reading. Files that are finished stay."""
+        self._cancel.set()
+
+    @Slot()
+    def forget_waiting(self) -> None:
+        self._queue = []
         self.changed.emit()
-
-        def ended(error: Any = None) -> None:
-            self._busy = ""
-            self._problem = problem(error) if isinstance(error, Exception) else None
-            self.changed.emit()
-
-        self.run(work, ended, ended)
-
-    @Slot("QVariantList", str)
-    def add(self, urls: list, kind: str) -> None:
-        files = [Path(QUrl(url).toLocalFile()) for url in urls]
-        if not files or self._busy:
-            return
-        if not catalog.UNDERSTANDING.ready:
-            self._problem = {"title": "Dash is still downloading what it needs to read documents.",
-                             "fix": "Add the file again when the download ends.", "kind": "wait"}
-            self.changed.emit()
-            return
-
-        def work() -> None:
-            for number, file in enumerate(files):
-                self._library.add(file, kind, lambda part, n=number:
-                                  self.later(self._step, (n + part) / len(files)))
-
-        self._work(files[0].name if len(files) == 1 else f"{len(files)} files", work)
 
     @Slot(str)
     def remove(self, ident: str) -> None:
@@ -167,8 +217,8 @@ class Docs(Bridge):
 
     @Slot()
     def reindex(self) -> None:
-        self._work("your documents", lambda: self._library.reindex(
-            lambda part: self.later(self._step, part)) and None)
+        if not self._busy:
+            self._work("your documents", lambda step: self._library.reindex(step))
 
     @Slot()
     def dismiss(self) -> None:
@@ -176,21 +226,37 @@ class Docs(Bridge):
         self.changed.emit()
 
 
+class Stopped(Exception):
+    """The person pressed Stop."""
+
+
+def _refused(files: List[Tuple[str, Exception]]) -> Any:
+    """Name each file that was left out, and why."""
+    if not files:
+        return None
+    reasons = [getattr(error, "message", "Something went wrong with it.") for _name, error in files]
+    if len(files) == 1:
+        return {"title": f"{files[0][0]} was not added", "fix": reasons[0], "kind": "document"}
+    return {"title": f"{len(files)} files were not added", "kind": "document",
+            "fix": "\n".join(f"{name}: {why}" for (name, _e), why in zip(files[:4], reasons))}
+
+
 class Past(Bridge):
     """History, newest first."""
 
     changed = Signal()
 
-    def __init__(self, history: History) -> None:
+    def __init__(self, history: History, memory: Memory) -> None:
         super().__init__()
-        self._history = history
-        self._words, self._source, self._saved = "", "", False
+        self._history, self._memory = history, memory
+        self._words, self._source, self._saved, self._limit = "", "", False, PAGE
+        self._gone: Any = None
 
     @Property("QVariant", notify=changed)
     def items(self) -> List[dict]:
         today = time.strftime("%Y%j")
         out = []
-        for e in self._history.find(self._words, self._source, self._saved):
+        for e in self._history.find(self._words, self._source, self._saved, self._limit):
             when = time.localtime(e.asked)
             day = "Today" if time.strftime("%Y%j", when) == today else time.strftime("%d %B", when)
             out.append({"id": e.id, "question": e.question, "answer": e.answer, "source": e.source,
@@ -202,9 +268,20 @@ class Past(Bridge):
     def filtered(self) -> bool:
         return bool(self._words or self._source or self._saved)
 
+    @Property(bool, notify=changed)
+    def more(self) -> bool:
+        """Older answers exist that are not in `items` yet."""
+        return len(self._history.find(self._words, self._source, self._saved,
+                                      self._limit + 1)) > self._limit
+
+    @Slot()
+    def show_more(self) -> None:
+        self._limit += PAGE
+        self.changed.emit()
+
     @Slot(str, str, bool)
     def filter(self, words: str, source: str, saved: bool) -> None:
-        self._words, self._source, self._saved = words, source, saved
+        self._words, self._source, self._saved, self._limit = words, source, saved, PAGE
         self.changed.emit()
 
     @Slot()
@@ -218,12 +295,25 @@ class Past(Bridge):
 
     @Slot(int)
     def remove(self, ident: int) -> None:
-        self._history.remove(ident)
+        """Gone from the history, and from what later questions carry along."""
+        self._gone = self._history.remove(ident)
+        if self._gone:
+            self._memory.forget(self._gone.answer)
         self.changed.emit()
+
+    @Slot()
+    def undo(self) -> None:
+        """Put the answer that was deleted last back."""
+        if self._gone:
+            self._history.restore(self._gone)
+            self._gone = None
+            self.changed.emit()
 
     @Slot()
     def clear(self) -> None:
         self._history.clear()
+        self._memory.clear()
+        self._gone = None
         self.changed.emit()
 
     @Slot(QUrl, result=int)

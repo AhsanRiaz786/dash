@@ -11,7 +11,7 @@ from PySide6.QtCore import (Property, QMimeData, QObject, QPoint, QRect, Qt, QTi
 from PySide6.QtGui import QAccessible, QCursor, QDesktopServices, QGuiApplication, QKeySequence, QRegion
 
 import dash_app
-from dash_app.core import paths, spec
+from dash_app.core import paths, spec, store
 from dash_app.engine import sources
 from dash_app.system import chords, desktop
 from dash_app.system.hotkeys import Hotkeys
@@ -38,12 +38,15 @@ class Desk(Bridge):
     picture = Signal(object)       # a QImage to ask about
     picking = Signal(QRect)        # show the area picker on this screen
     notice = Signal(str, str)      # a short message and an icon name
+    wanted = Signal(str)           # bring the main window forward on this page
 
     def __init__(self, settings, shots: ShotProvider, hidden: bool = False) -> None:
         super().__init__()
         self._settings, self._shots, self._hidden = settings, shots, hidden
         self._microphones: List[str] = []
         self._failed: List[str] = []
+        self._clashes: Dict[str, str] = {}
+        self._damaged = list(store.damaged)
         self._keys = Hotkeys(lambda name: self.later(self.pressed.emit, name),
                              lambda: self.later(self.pressed.emit, "recall"))
         settings.on_change(lambda key, _v: self.claim() if key.startswith("hotkey.") else None)
@@ -69,6 +72,16 @@ class Desk(Bridge):
     @Property(bool, constant=True)
     def mac(self) -> bool:
         return desktop.MAC
+
+    @Property("QVariant", notify=changed)
+    def damaged(self) -> List[str]:
+        """Files that could not be read when Dash opened. A copy of each was kept."""
+        return self._damaged
+
+    @Slot()
+    def forgive(self) -> None:
+        self._damaged = []
+        self.changed.emit()
 
     @Property(str, constant=True)
     def about_system(self) -> str:
@@ -167,8 +180,13 @@ class Desk(Bridge):
 
     @Property("QVariant", notify=changed)
     def failed(self) -> List[str]:
-        """Shortcuts another app already uses."""
+        """Shortcuts that do not work because something else has them."""
         return self._failed
+
+    @Property("QVariant", notify=changed)
+    def clashes(self) -> Dict[str, str]:
+        """Which other shortcut of Dash itself already has the same keys."""
+        return self._clashes
 
     @Slot()
     def claim(self) -> None:
@@ -176,6 +194,9 @@ class Desk(Bridge):
         self._failed = self._keys.set(
             {name: get(f"hotkey.{name}") for name in spec.HOTKEYS},
             get("hotkey.double_tap_seconds") if get("hotkey.double_tap") else 0.0)
+        mine = {name: chords.parse(get(f"hotkey.{name}") or "") for name in spec.HOTKEYS}
+        self._clashes = {name: other for name in self._failed for other in mine
+                         if other not in self._failed and mine[other] == mine[name]}
         self.changed.emit()
 
     @Slot()

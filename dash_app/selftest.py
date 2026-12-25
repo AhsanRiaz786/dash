@@ -9,8 +9,10 @@ have lost, writes what it found and leaves. The exit code is 0 when all of it wo
 from __future__ import annotations
 
 import json
+import logging
 import os
 import platform
+import shutil
 import sys
 import tempfile
 import time
@@ -19,6 +21,9 @@ from typing import Callable, Dict
 
 
 def _imports() -> str:
+    from dash_app.engine import transcribe
+
+    transcribe._without_media_library()
     import faster_whisper
     import numpy
     import onnxruntime
@@ -74,7 +79,8 @@ def _run_checks(checks: Dict[str, Callable[[], str]]) -> Dict[str, dict]:
 def main() -> int:
     at = sys.argv.index("--self-test") + 1
     report = Path(sys.argv[at]) if len(sys.argv) > at else Path("dash-self-test.json")
-    os.environ["DASH_HOME"] = tempfile.mkdtemp(prefix="dash-self-test-")
+    home = tempfile.mkdtemp(prefix="dash-self-test-")
+    os.environ["DASH_HOME"] = home
     os.environ["DASH_KEY_SERVICE"] = "Dash self test"
     os.environ["DASH_MODEL_HOST"] = "http://127.0.0.1:9"  # downloads nothing
 
@@ -124,4 +130,6 @@ def main() -> int:
     report.write_text(json.dumps({
         "works": works, "system": platform.platform(), "machine": platform.machine(),
         "checks": results, "messages": complaints[:20]}, indent=2), encoding="utf-8")
+    logging.shutdown()  # lets go of the log file
+    shutil.rmtree(home, ignore_errors=True)
     return 0 if works else 1
