@@ -76,6 +76,8 @@ begin
   if Step <> usPostUninstall then
     Exit;
   Data := ExpandConstant('{localappdata}\Dash');
+  DelTree(Data + '\cache', True, True, True);  { made by Dash, of no use without it }
+  RemoveDir(Data);                              { only when nothing else is left in it }
   if DirExists(Data) and not UninstallSilent then
     if MsgBox('Also delete your Dash settings, documents, history and speech files?' + #13#10
         + 'Saved keys stay in Windows Credential Manager until you remove them in Dash or there.',

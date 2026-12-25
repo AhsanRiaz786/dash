@@ -22,7 +22,7 @@ from dash_app.engine.history import History
 from dash_app.engine.library import Library
 from dash_app.engine.session import Session
 from dash_app.system import desktop
-from dash_app.ui import icons
+from dash_app.ui import icons, opening
 from dash_app.ui.bridge.coach import Coach, SoundCheck
 from dash_app.ui.bridge.desk import Desk
 from dash_app.ui.bridge.files import Docs, Models, Past
@@ -273,7 +273,11 @@ def main() -> int:
     QLocalServer.removeServer(channel)
     server = QLocalServer()
     server.listen(channel)  # before the slow part, so a second click finds this copy
-    shell = Shell(app, hidden="--hidden" in sys.argv)
+    hidden = "--hidden" in sys.argv
+    wait = None if hidden else opening.card(app)
+    shell = Shell(app, hidden=hidden)
+    if wait:
+        wait.close()
     server.newConnection.connect(lambda: shell.show())
     if server.hasPendingConnections():
         shell.show()
