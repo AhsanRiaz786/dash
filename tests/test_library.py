@@ -108,6 +108,10 @@ def test_history_finds_saves_exports_and_clears(tmp_path):
     assert history.export(out) == 2
     rows = list(csv.reader(out.open(encoding="utf-8-sig")))
     assert rows[1][3] == "'=Sorted copy"
+    history.add("text", "Marks?", "**Best:** `a**2 + b**2` and **one more thing**.", "groq", 1.0)
+    history.export(out)
+    rows = list(csv.reader(out.open(encoding="utf-8-sig")))
+    assert rows[1][3] == "Best: `a**2 + b**2` and one more thing."
     history.clear()
     assert history.find() == [] and b"Sorted copy" not in paths.database_file().read_bytes()
 

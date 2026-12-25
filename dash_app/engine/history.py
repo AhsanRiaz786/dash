@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import re
 import threading
 import time
 from collections import deque
@@ -112,9 +113,14 @@ class History:
             writer.writerow(["When", "How it was asked", "Question", "Answer", "Provider"])
             for entry in entries:
                 when = time.strftime("%Y-%m-%d %H:%M", time.localtime(entry.asked))
+                answer = _BOLD.sub(r"\1", entry.answer)  # a table has no bold
                 writer.writerow([_plain(cell) for cell in (
-                    when, entry.source, entry.question, entry.answer, entry.provider)])
+                    when, entry.source, entry.question, answer, entry.provider)])
         return len(entries)
+
+
+# Marks around whole words only, so that a**2 in code stays as it is.
+_BOLD = re.compile(r"(?<![\w*])\*\*(\S(?:.*?\S)?)\*\*(?![\w*])")
 
 
 def _plain(cell: str) -> str:

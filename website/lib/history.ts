@@ -7,4 +7,6 @@ export const DAY: Entry[] = [
   { id: 4, time: '11:28', source: 'region', ask: 'A part of the screen', answer: '**What it says:** the list is read one past its end.\n\n**Fix:** loop while the index is smaller than the length.' },
   { id: 5, time: '10:04', source: 'typed', ask: 'Explain closures in one breath.', answer: 'A function that remembers the variables around it, even after that place in the code has finished.' },
 ]
-export const csv = (entries: Entry[]) => '\uFEFF' + [['When', 'How it was asked', 'Question', 'Answer', 'Provider'], ...entries.map(e => [`2026-01-12 ${e.time}`, e.source, e.ask, e.answer, 'example'])].map(row => row.map(cell => `"${cell.replaceAll('"', '""')}"`).join(',')).join('\r\n')
+/** A table has no bold, so the marks for it stay out. */
+const plain = (text: string) => text.replaceAll('**', '')
+export const csv = (entries: Entry[]) => '\uFEFF' + [['When', 'How it was asked', 'Question', 'Answer', 'Provider'], ...entries.map(e => [`2026-01-12 ${e.time}`, e.source, e.ask, plain(e.answer), 'example'])].map(row => row.map(cell => `"${cell.replaceAll('"', '""')}"`).join(',')).join('\r\n')
