@@ -65,18 +65,15 @@ Item {
     Item {
         id: stage
         anchors.fill: parent
+        opacity: Theme.motion ? Math.min(root.again ? root.ramp(0, 0.045) : 1, 1 - root.ramp(0.95, 0.99)) : 1
+        layer.enabled: opacity < 1
+        layer.smooth: true
+        layer.textureSize: root.layer.textureSize
     }
-    // The finished picture stays and melts into the first one, so the loop shows no seam.
+    // The finished picture fades before the scene starts again, so the loop has no jump.
+    property bool again: false
     property real before: 0
-    onTChanged: { if (before < 0.985 && t >= 0.985) ending.scheduleUpdate(); if (t < before) ending.kept = before > 0.98; before = t }
-    ShaderEffectSource {
-        id: ending
-        property bool kept: false
-        anchors.fill: parent
-        sourceItem: stage; live: false; recursive: false; textureSize: root.layer.textureSize
-        visible: kept && opacity > 0
-        opacity: 1 - root.ramp(0, 0.055)
-    }
+    onTChanged: { if (t < before) again = before > 0.97; before = t }
     // The bubble that says what to do now.
     Item {
         id: bubble

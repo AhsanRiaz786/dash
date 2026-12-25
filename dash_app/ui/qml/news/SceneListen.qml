@@ -6,7 +6,7 @@ import Dash
 Story {
     id: s
     one: "#141826"; two: "#3D5F9F"; three: "#9CCBFF"
-    path: [[0.05, 60, 330], [0.18, 274, 266], [0.34, 274, 266], [0.52, 430, 290]]
+    path: [[0.05, 80, 282], [0.18, 274, 266], [0.34, 274, 266], [0.52, 430, 284]]
     presses: [[0.21, 0.26]]
     lines: [[0, "Press once to listen"], [0.29, "Someone asks a question"], [0.56, "Your answer opens"]]
     heat: ease(0.26, 0.38) * (1 - ease(0.52, 0.66)) + 0.35 * ease(0.56, 0.66) * (1 - ease(0.78, 0.92))

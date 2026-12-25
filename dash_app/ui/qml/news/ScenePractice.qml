@@ -5,9 +5,9 @@ import Dash
 Story {
     id: s
     one: "#23150F"; two: "#B85518"; three: "#FFCB94"
-    path: [[0.05, 40, 330], [0.18, 275, 253], [0.25, 275, 253], [0.32, 330, 290], [0.44, 330, 290], [0.51, 275, 253], [0.58, 275, 253], [0.72, 460, 310]]
+    path: [[0.05, 70, 282], [0.18, 275, 253], [0.25, 275, 253], [0.32, 330, 290], [0.44, 330, 290], [0.51, 275, 253], [0.58, 275, 253], [0.72, 460, 284]]
     presses: [[0.20, 0.25], [0.52, 0.56]]
-    lines: [[0, "Tap to answer out loud"], [0.27, "Say it your way"], [0.50, "Tap again to stop"], [0.62, "See what worked"]]
+    lines: [[0, "Press to answer out loud"], [0.27, "Say it your way"], [0.50, "Press again to stop"], [0.62, "See what worked"]]
     heat: ease(0.24, 0.36) * (1 - ease(0.54, 0.7))
     readonly property bool on: t >= 0.24 && t < 0.55
     readonly property int count: Math.floor(Math.max(0, Math.min(1, (t - 0.24) / 0.31)) * 24)

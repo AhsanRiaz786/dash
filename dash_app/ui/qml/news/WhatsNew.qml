@@ -8,7 +8,7 @@ FocusScope {
         { scene: "SceneSetup.qml", title: "Set up without a terminal", text: "Paste your key and press Test. Your computer keeps it in its own key store." },
         { scene: "SceneListen.qml", title: "One press to listen", text: "Press Start listening. When Dash hears a question, the answer opens at the edge of your screen." },
         { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Questions about you are answered with your real experience." },
-        { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, tap Record and answer. Dash tells you what worked and what to change." }]
+        { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, press Record and answer. Dash tells you what worked and what to change." }]
     property int at: 0
     property real pos: 0                // where the row is, in cards
     property real words: 0              // the text follows a moment later
