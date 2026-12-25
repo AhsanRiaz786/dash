@@ -537,7 +537,7 @@ def test_the_microphone_closes_with_the_window(open_dash, app, monkeypatch):
     dash.show()
     dash.coach.record()
     dash.sound.start()
-    assert dash.coach.phase == "recording" and dash.sound.on
+    assert spin(app, lambda: dash.coach.phase == "recording") and dash.sound.on
     assert "microphone" in dash.tray.toolTip()
     dash.window.hide()
     assert spin(app, lambda: Quiet.stopped == 2) and not dash.sound.on

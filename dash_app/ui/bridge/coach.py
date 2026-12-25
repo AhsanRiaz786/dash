@@ -24,7 +24,7 @@ def _smooth(before: float, now: float) -> float:
 
 
 class Coach(Bridge):
-    """Phases: ready, recording, writing, thinking, feedback, and summary after a mock interview."""
+    """Phases: ready, opening, recording, writing, thinking, feedback, and summary after a mock interview."""
 
     changed = Signal()
     level_changed = Signal()
@@ -43,7 +43,8 @@ class Coach(Bridge):
         self._mock: List[Dict[str, Any]] = []
         self._ahead: List[practice.Question] = []  # the rest of a mock interview
         self._mock_size, self._dealt = 0, time.monotonic()
-        self._recorder = Recorder()
+        self._recorder, self._line = Recorder(), threading.Lock()
+        self._opened = 0  # how often a microphone was asked for
         self._phase = "ready"
         self._topic = session.settings.get("practice.topic")
         if self._topic not in ("", *self._deck.topics):
@@ -300,15 +301,17 @@ class Coach(Bridge):
     @Slot()
     def drop(self) -> None:
         """Leave a recording without using it. What was typed stays."""
-        if self._phase == "recording":
+        if self._phase in ("opening", "recording"):
             self.run(self._recorder.stop)
             self._set("ready")
 
     @Slot()
     def finish(self) -> None:
-        """The window closed: let go of the microphone and keep what was said."""
+        """The person looks elsewhere: let go of the microphone and keep what was said."""
         if self._phase == "recording":
             self._write_down()
+        else:
+            self.drop()
 
     @Slot()
     def record(self) -> None:
@@ -321,14 +324,29 @@ class Coach(Bridge):
                                 "fix": "One download, once. You can type your answer meanwhile.",
                                 "kind": "no_models"})
             return
-        try:
-            self._recorder.start(self.make_microphone(),
-                                 lambda level: self.later(self._heard, level))
-        except sources.AudioError as error:
-            self._set("ready", problem(error))
-            return
-        self._set("recording")
-        self._watch.start()
+        self._opened += 1
+        turn, current = self._opened, self._round
+        self._set("opening")
+
+        def wanted() -> bool:
+            return turn == self._opened and current == self._round and self._phase == "opening"
+
+        def work() -> bool:
+            with self._line:  # a slow device from before may still be on its way
+                if not wanted():
+                    return False
+                self._recorder.start(self.make_microphone(),
+                                     lambda level: self.later(self._heard, level))
+                return True
+
+        def started(on: bool) -> None:
+            if on and wanted():
+                self._set("recording")
+                self._watch.start()
+            elif on:
+                self.run(self._recorder.stop)
+
+        self.run(work, started, lambda error: self._set("ready", problem(error)) if wanted() else None)
 
     def _write_down(self, note: Any = None) -> None:
         current = self._round

@@ -10,7 +10,7 @@ Scroll {
     readonly property var technical: Coach.topics.slice(4)
     property bool deeper: Coach.topic === "" || technical.includes(Coach.topic)
     readonly property bool choosing: asking && !Coach.mock
-    readonly property bool working: Coach.phase === "writing" || Coach.phase === "thinking"
+    readonly property bool working: Coach.phase === "opening" || Coach.phase === "writing" || Coach.phase === "thinking"
     readonly property bool judged: Coach.phase === "feedback" || (Coach.phase === "thinking" && !!Coach.feedback.worked)
     // The bridge keeps the draft, so it survives a look at another page.
     Connections { target: Coach; function onChanged() { if (say.text !== Coach.answer) say.text = Coach.answer } }
@@ -32,7 +32,10 @@ Scroll {
     function hand_in() { page.spent = 0; Coach.submit(say.text) }
     function keep() { gone.head = topic.text; gone.line = ask.text }
     Timer { interval: 1000; repeat: true; running: Coach.mock && !page.over; onRunningChanged: page.spent = Coach.spent(); onTriggered: page.spent = Coach.spent() }
-    Component.onDestruction: Coach.drop()
+    Component.onDestruction: {
+        if (Coach.phase === "recording") Desk.notice("Recording stopped. What you said is written down in Practice.", "check")
+        Coach.finish()
+    }
 
     Item {
         width: parent.width; height: heads.height
@@ -185,8 +188,8 @@ Scroll {
     Row {
         visible: !page.judged && !page.over && !page.choosing
         spacing: 9
-        Push { text: Coach.phase === "recording" ? "Stop and write it down" : Coach.phase === "writing" ? "Writing it down" : say.text ? "Record more" : "Record"; icon: Coach.phase === "recording" ? "square" : "mic"; kind: Coach.phase === "recording" ? "warm" : say.text ? "plain" : "main"; busy: Coach.phase === "writing"; enabled: Coach.phase !== "thinking"; onClicked: Coach.record() }
-        Push { visible: Coach.phase !== "recording"; text: Coach.phase === "thinking" ? "Reading your answer" : !Coach.mock ? "Get feedback" : Coach.mock_answers.length + 1 < Coach.mock_size ? "Next question" : "Finish"; icon: Coach.mock ? "" : "check"; next: Coach.mock; kind: say.text ? "main" : "plain"; enabled: say.text.trim() !== "" && Coach.phase !== "writing"; busy: Coach.phase === "thinking"; onClicked: page.hand_in() }
+        Push { text: Coach.phase === "recording" ? "Stop and write it down" : Coach.phase === "opening" ? "Opening the microphone" : Coach.phase === "writing" ? "Writing it down" : say.text ? "Record more" : "Record"; icon: Coach.phase === "recording" ? "square" : "mic"; kind: Coach.phase === "recording" ? "warm" : say.text ? "plain" : "main"; busy: Coach.phase === "writing" || Coach.phase === "opening"; enabled: Coach.phase !== "thinking"; onClicked: Coach.record() }
+        Push { visible: Coach.phase !== "recording"; text: Coach.phase === "thinking" ? "Reading your answer" : !Coach.mock ? "Get feedback" : Coach.mock_answers.length + 1 < Coach.mock_size ? "Next question" : "Finish"; icon: Coach.mock ? "" : "check"; next: Coach.mock; kind: say.text ? "main" : "plain"; enabled: say.text.trim() !== "" && Coach.phase !== "writing" && Coach.phase !== "opening"; busy: Coach.phase === "thinking"; onClicked: page.hand_in() }
         Push { visible: Coach.mock && Coach.phase !== "recording" && !say.text.trim(); text: "Skip this one"; kind: "ghost"; next: true; enabled: !page.working; onClicked: { page.spent = 0; Coach.skip() } }
         Push { visible: !Coach.mock; text: "Another question"; kind: "ghost"; next: true; enabled: !page.working; onClicked: Coach.next() }
     }
