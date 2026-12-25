@@ -9,7 +9,7 @@ import { saveEvent } from '@/lib/calendar'
 import { useMedia } from '@/lib/motion'
 import { useSystem } from '@/lib/platform'
 import { fileUrl, OUT, RELEASE, type Platform } from '@/lib/release'
-import { REPO, SITE } from '@/lib/site'
+import { REPO } from '@/lib/site'
 
 const System = ({ id }: { id: Platform }) => <svg viewBox="0 0 24 24" width={22} height={22} fill="currentColor" aria-hidden><path d={id === 'windows' ? 'M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z' : siApple.path} /></svg>
 
@@ -38,7 +38,7 @@ const STEPS: Record<'windows' | 'mac', [string, string][]> = {
 function remind() {
   const day = new Date()
   day.setDate(day.getDate() + 14); day.setHours(10, 0)
-  saveEvent({ file: 'look-at-dash', title: 'See if Dash is out', about: `${SITE}/download/`, from: day, minutes: 15 })
+  saveEvent({ file: 'look-at-dash', title: 'See if Dash is out', about: `${location.origin}/download/`, from: day, minutes: 15 })
 }
 
 export function Download() {
