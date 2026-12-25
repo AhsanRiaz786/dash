@@ -9,7 +9,7 @@ Item {
     onKeptChanged: picked = kept
     // The frame glides first and the colours follow, so the change starts from a finished choice.
     function choose(id) { picked = id; soon.restart() }
-    Timer { id: soon; interval: Theme.ms(230); onTriggered: Prefs.set("app.theme", root.picked) }
+    Timer { id: soon; interval: Theme.ms(190); onTriggered: Prefs.set("app.theme", root.picked) }
     Component.onDestruction: if (picked !== kept) Prefs.set("app.theme", picked)
     readonly property int at: options.findIndex(o => o.id === picked)
     readonly property int columns: width > 690 ? options.length : 3
@@ -23,8 +23,8 @@ Item {
         x: (place % root.columns) * (root.cell + 12) - 4; y: Math.floor(place / root.columns) * (root.tall + 40) - 4
         width: root.cell + 8; height: root.tall + 8; radius: 15
         color: "transparent"; border { width: 2; color: Theme.c.brand }
-        Behavior on x { enabled: Theme.motion; Spring {} }
-        Behavior on y { enabled: Theme.motion; Spring {} }
+        Behavior on x { enabled: Theme.motion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: Theme.motion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     }
     Repeater {
         id: tiles
