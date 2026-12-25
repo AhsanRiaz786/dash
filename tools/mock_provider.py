@@ -109,6 +109,14 @@ class Handler(BaseHTTPRequestHandler):
         return bool(fault)
 
     def do_GET(self) -> None:
+        if self.path.startswith("/page"):  # an ordinary website, given as a server address
+            page = b"<!doctype html><title>Welcome</title>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+            return
         if self._refuse():
             return
         if self.path.startswith("/v1beta"):

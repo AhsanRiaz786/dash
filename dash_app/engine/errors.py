@@ -23,8 +23,24 @@ def no_model(name: str) -> AnswerError:
 
 
 def offline(name: str) -> AnswerError:
+    if name == "Ollama":
+        return AnswerError("offline", "Ollama is not running.",
+                           "Open Ollama, or install it first. Then try again.")
+    if name == "Your provider":
+        return AnswerError("offline", "Nothing answered at this address.",
+                           "Check the address, and that its server is running.")
     return AnswerError("offline", f"Dash can't reach {name}.",
                        "Check your internet connection, then try again.")
+
+
+def odd_key() -> AnswerError:
+    return AnswerError("bad_key", "This key has a space or an odd character in it.",
+                       "Copy it again, without anything around it.")
+
+
+def wrong_address() -> AnswerError:
+    return AnswerError("address", "This address does not answer like a provider.",
+                       "Check it once more. It often ends in /v1.")
 
 
 def timeout(name: str) -> AnswerError:

@@ -12,14 +12,21 @@ import requests
 
 from dash_app.core import log
 from dash_app.engine.catalog import Model, ModelFile
+from dash_app.engine.errors import AnswerError
 
 _log = log.get("download")
 _CHUNK = 1 << 18
 Progress = Callable[[int, int], None]
 
 
-class DownloadError(RuntimeError):
-    """The message is written for the person using the app."""
+class DownloadError(AnswerError):
+    def __init__(self, message: str, fix: str) -> None:
+        super().__init__("no_models", message, fix)
+
+
+def _dropped() -> DownloadError:
+    return DownloadError("The connection dropped.",
+                         "What arrived is kept, so the download carries on from there.")
 
 
 class Cancelled(Exception):
@@ -64,10 +71,12 @@ def _fetch(model: Model, item: ModelFile, cancel: threading.Event,
                         raise Cancelled
                     out.write(block)
                     on_bytes(len(block))
-    if partial.stat().st_size != item.size or (
+    if partial.stat().st_size < item.size:
+        raise _dropped()
+    if partial.stat().st_size > item.size or (
             item.sha256 and _digest(partial).hexdigest() != item.sha256):
         partial.unlink()
-        raise DownloadError("A file arrived damaged. Try the download again.")
+        raise DownloadError("A file arrived damaged.", "Start the download again.")
     os.replace(partial, target)
 
 
@@ -87,12 +96,13 @@ def download(models: Iterable[Model], on_progress: Progress, cancel: threading.E
             model.folder.mkdir(parents=True, exist_ok=True)
             for item in model.files:
                 _fetch(model, item, cancel, count)
-    except (requests.ConnectionError, requests.Timeout) as error:
-        _log.warning("Download interrupted: %s", type(error).__name__)
-        raise DownloadError(
-            "The connection dropped. Your progress is kept, so you can carry on.") from error
     except requests.HTTPError as error:
         code = error.response.status_code if error.response is not None else "?"
-        raise DownloadError(f"The download server answered with an error ({code}).") from error
+        raise DownloadError(f"The download server answered with an error ({code}).",
+                            "Try again in a few minutes.") from error
+    except requests.RequestException as error:  # also a file system error, so it comes first
+        _log.warning("Download interrupted: %s", type(error).__name__)
+        raise _dropped() from error
     except OSError as error:
-        raise DownloadError("Dash could not write the files. Check your free disk space.") from error
+        raise DownloadError("Dash could not save the files.",
+                            "Check that this disk has space left.") from error

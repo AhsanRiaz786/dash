@@ -117,13 +117,15 @@ def _delta(provider: str, event: dict) -> str:
 def _headers(provider: str, key: str) -> Dict[str, str]:
     if not key:
         return {}
+    if not key.isascii() or any(letter.isspace() for letter in key):
+        raise errors.odd_key()
     return {"x-goog-api-key": key} if provider == "gemini" else {"Authorization": f"Bearer {key}"}
 
 
 def _detail(reply: requests.Response) -> str:
     try:
         return str(reply.json().get("error", ""))[:300]
-    except ValueError:
+    except (ValueError, AttributeError):
         return ""
 
 
@@ -161,6 +163,8 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
         with reply:
             if reply.status_code != 200:
                 raise errors.from_status(name, reply.status_code, _detail(reply))
+            if "text/html" in reply.headers.get("Content-Type", ""):
+                raise errors.wrong_address()
             for event in _events(reply, cancel):
                 if cancel.is_set():
                     break
@@ -194,7 +198,12 @@ def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[st
         raise errors.offline(name) from error
     if reply.status_code != 200:
         raise errors.from_status(name, reply.status_code, _detail(reply))
-    data = reply.json()
+    try:
+        data = reply.json()
+    except ValueError as error:
+        raise errors.wrong_address() from error
+    if not isinstance(data, dict):
+        raise errors.wrong_address()
     if provider == "gemini":
         return sorted(m["name"].removeprefix("models/") for m in data.get("models", [])
                       if "generateContent" in m.get("supportedGenerationMethods", []))

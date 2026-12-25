@@ -8,8 +8,10 @@ from pathlib import Path
 from typing import List
 from xml.etree import ElementTree
 
+from dash_app.engine.errors import AnswerError
+
 TEXT_TYPES = (".txt", ".md", ".py", ".js", ".ts", ".tsx", ".jsx", ".java", ".c", ".h",
-              ".cpp", ".cs", ".go", ".rs", ".rb", ".sql", ".json", ".csv")
+              ".cpp", ".cs", ".go", ".rs", ".rb", ".php", ".sql", ".html", ".css", ".json", ".csv")
 TYPES = (".pdf", ".docx") + TEXT_TYPES
 MAX_BYTES = 25 * 1024 * 1024
 _SIZE = 700      # characters per passage
@@ -17,17 +19,29 @@ _OVERLAP = 90
 _WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
-class DocumentError(RuntimeError):
-    """The message is written for the person using the app."""
+class DocumentError(AnswerError):
+    def __init__(self, message: str) -> None:
+        super().__init__("document", message)
+
+
+def check(path: Path) -> None:
+    """Refuse what Dash could never read, before anything is copied or downloaded."""
+    if path.suffix.lower() not in TYPES:
+        raise DocumentError("Dash can read PDF, Word, text and code files, but not this kind.")
+    try:
+        size = path.stat().st_size
+    except OSError as error:
+        raise DocumentError("Dash can't find this file any more.") from error
+    if size > MAX_BYTES:
+        raise DocumentError("This file is over 25 MB. Try a smaller version.")
+    if not size:
+        raise DocumentError("This file is empty.")
 
 
 def read_text(path: Path) -> str:
     """All the text in a file, or a DocumentError that says what to do."""
+    check(path)
     kind = path.suffix.lower()
-    if kind not in TYPES:
-        raise DocumentError("Dash can read PDF, Word, text and code files.")
-    if path.stat().st_size > MAX_BYTES:
-        raise DocumentError("This file is over 25 MB. Try a smaller version.")
     try:
         if kind == ".pdf":
             text = _read_pdf(path)
@@ -37,6 +51,8 @@ def read_text(path: Path) -> str:
             text = _read_plain(path)
     except DocumentError:
         raise
+    except PermissionError as error:
+        raise DocumentError("Another program is using this file. Close it there first.") from error
     except Exception as error:  # damaged files fail in many different ways
         raise DocumentError("Dash could not open this file. It may be damaged.") from error
     text = re.sub(r"[ \t]+", " ", text).replace("\x00", "")

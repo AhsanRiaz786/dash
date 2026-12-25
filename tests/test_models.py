@@ -98,3 +98,13 @@ def test_damaged_and_interrupted_downloads(small):
     with pytest.raises(download.Cancelled):
         download.download([model], lambda *_: None, stop)
     shutil.rmtree(model.folder)
+
+
+def test_a_download_that_ends_early_keeps_what_arrived(small):
+    model, _ = small
+    longer = catalog.ModelFile("model.bin", model.size + 500)
+    with pytest.raises(download.DownloadError) as problem:
+        download.download([catalog.Model("tiny", "", "", "a/b", "main", (longer,))],
+                          lambda *_: None, threading.Event())
+    assert "dropped" in problem.value.message
+    assert (model.folder / "model.bin.part").stat().st_size == model.size
