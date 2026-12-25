@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+import time
+from typing import Any, Callable, Dict, List
 
 from PySide6.QtCore import Property, Signal, Slot
 
@@ -18,7 +19,7 @@ def _smooth(before: float, now: float) -> float:
 
 
 class Coach(Bridge):
-    """Phases: ready, recording, writing, thinking, feedback."""
+    """Phases: ready, recording, writing, thinking, feedback, and summary after a mock interview."""
 
     changed = Signal()
     level_changed = Signal()
@@ -26,7 +27,11 @@ class Coach(Bridge):
     def __init__(self, session: Session) -> None:
         super().__init__()
         self._session = session
-        self._deck = practice.Deck()
+        self._own = practice.Own()
+        self._deck = practice.Deck(self._own)
+        self._making = False
+        self._mock: List[Dict[str, Any]] = []
+        self._mock_size, self._dealt = 0, time.monotonic()
         self._recorder = Recorder()
         self._topic, self._phase = "", "ready"
         self._question = self._deck.next("")
@@ -51,6 +56,28 @@ class Coach(Bridge):
     def question(self) -> Dict[str, str]:
         return {"topic": self._question.topic, "text": self._question.text,
                 "cover": self._question.listen_for}
+
+    @Property("QVariant", notify=changed)
+    def own(self) -> List[Dict[str, str]]:
+        """Questions the person added."""
+        return [{"text": q.text, "cover": q.listen_for} for q in self._own.questions]
+
+    @Property(bool, notify=changed)
+    def making(self) -> bool:
+        return self._making
+
+    @Property(bool, notify=changed)
+    def mock(self) -> bool:
+        """A mock interview is going on: questions in a row, feedback at the end."""
+        return self._mock_size > 0
+
+    @Property(int, notify=changed)
+    def mock_size(self) -> int:
+        return self._mock_size
+
+    @Property("QVariant", notify=changed)
+    def mock_answers(self) -> List[Dict[str, Any]]:
+        return self._mock
 
     @Property(str, notify=changed)
     def phase(self) -> str:
@@ -81,6 +108,97 @@ class Coach(Bridge):
         self._phase, self._problem = phase, trouble
         self.changed.emit()
 
+    # -- the person's own questions --------------------------------------------------
+
+    @Slot(str, result=int)
+    def add_own(self, text: str) -> int:
+        added = self._own.add(practice.read_questions(text))
+        self._deck.shuffle()
+        self.changed.emit()
+        return added
+
+    @Slot(int)
+    def remove_own(self, index: int) -> None:
+        self._own.remove(index)
+        self._deck.shuffle()
+        if self._topic == practice.OWN and not self._own.questions:
+            self._topic = ""
+        self.changed.emit()
+
+    @Slot(str)
+    def make_own(self, goal: str) -> None:
+        """Turn a job description or a topic into questions."""
+        if not goal.strip() or self._making:
+            return
+        self._making, self._problem = True, None
+        self._session.settings.set("profile.goal", goal)
+        self.changed.emit()
+
+        def work() -> List[practice.Question]:
+            answer = self._session.answerer.ask(prompts.questions(goal), "practice", lambda _t: None)
+            found = practice.read_questions(answer.text)
+            if not found:
+                raise AnswerError("empty", "No questions came back.", "Try again, or add your own.")
+            return found
+
+        def made(found: List[practice.Question]) -> None:
+            self._making = False
+            self._own.add(found)
+            self._deck.shuffle()
+            self.pick(practice.OWN)
+
+        def failed(error: Exception) -> None:
+            self._making = False
+            self._set("ready", problem(error))
+
+        self.run(work, made, failed)
+
+    # -- a mock interview -------------------------------------------------------------
+
+    @Slot(int)
+    def start_mock(self, size: int) -> None:
+        self._mock, self._mock_size = [], max(1, size)
+        self._deck.shuffle()
+        self.next()
+
+    @Slot()
+    def leave_mock(self) -> None:
+        self._mock, self._mock_size = [], 0
+        self.next()
+
+    def _hand_in(self) -> None:
+        """Ask for feedback in the background and carry on with the next question."""
+        entry = {"question": self._question.text, "answer": self._answer, "status": "reading",
+                 "seconds": round(time.monotonic() - self._dealt), "worked": "", "improve": "",
+                 "try": "", "problem": None}
+        self._mock = [*self._mock, entry]
+        self._ask_for_feedback(entry)
+        if len(self._mock) >= self._mock_size:
+            self._round += 1
+            self._set("summary")
+        else:
+            self.next()
+
+    def _ask_for_feedback(self, entry: Dict[str, Any]) -> None:
+        def ended(answer: Any) -> None:
+            entry.update(practice.feedback(answer.text), status="done")
+            self._save(entry["question"], entry["answer"], answer)
+            self.changed.emit()
+
+        def failed(error: Exception) -> None:
+            entry.update(status="failed", problem=problem(error))
+            self.changed.emit()
+
+        entry["status"] = "reading"
+        self._feedback_for(entry["question"], entry["answer"], lambda _text: None, ended, failed)
+
+    @Slot(int)
+    def read_again(self, index: int) -> None:
+        self._ask_for_feedback(self._mock[index])
+        self.changed.emit()
+
+    # -- one question at a time ---------------------------------------------------------
+
     @Slot(str)
     def pick(self, topic: str) -> None:
         self._topic = topic
@@ -93,6 +211,7 @@ class Coach(Bridge):
             self.run(self._recorder.stop)
         self._question = self._deck.next(self._topic)
         self._answer, self._feedback = "", {}
+        self._dealt = time.monotonic()
         self._set("ready")
 
     @Slot()
@@ -144,6 +263,9 @@ class Coach(Bridge):
         self._answer = answer.strip()
         if not self._answer:
             return
+        if self._mock_size:
+            self._hand_in()
+            return
         current, question = self._round, self._question
         self._set("thinking")
 
@@ -156,18 +278,26 @@ class Coach(Bridge):
             if current != self._round:
                 return
             show(answer.text)
-            self._done += 1
-            if self._session.settings.get("history.save"):
-                self._session.history.add(
-                    "practice", question.text,
-                    f"**You said**\n\n{self._answer}\n\n**Feedback**\n\n{answer.text}",
-                    answer.provider, answer.seconds)
+            self._save(question.text, self._answer, answer)
             self._set("feedback")
 
-        self.run(lambda: self._session.answerer.ask(
-            prompts.practice(question.text, self._answer), "practice",
-            lambda text: self.later(show, text)), ended,
+        self._feedback_for(
+            question.text, self._answer, show, ended,
             lambda error: self._set("ready", problem(error)) if current == self._round else None)
+
+    def _feedback_for(self, question: str, answer: str, show: Callable[[str], None],
+                      ended: Callable[[Any], None], failed: Callable[[Exception], None]) -> None:
+        goal = self._session.settings.get("profile.goal")
+        self.run(lambda: self._session.answerer.ask(
+            prompts.practice(question, answer, goal), "practice",
+            lambda text: self.later(show, text)), ended, failed)
+
+    def _save(self, question: str, said: str, answer: Any) -> None:
+        self._done += 1
+        if self._session.settings.get("history.save"):
+            self._session.history.add(
+                "practice", question, f"**You said**\n\n{said}\n\n**Feedback**\n\n{answer.text}",
+                answer.provider, answer.seconds)
 
 
 class SoundCheck(Bridge):

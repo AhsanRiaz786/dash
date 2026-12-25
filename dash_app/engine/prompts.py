@@ -64,14 +64,31 @@ TRY: one or two sentences they could say next time, in their own voice
 """
 
 
+_QUESTIONS = """\
+Write {count} questions an interviewer would ask someone preparing for what is described below.
+Mix experience, skills it names and situations. Each question is one plain sentence under 25 words.
+Reply with one question per line in the form: question | what a strong answer covers, in under 12 words
+Nothing else: no numbers, no headings.
+"""
+
+
+def questions(goal: str, count: int = 8) -> List[Message]:
+    """Practice questions for one role."""
+    return [Message("system", _QUESTIONS.format(count=count)), Message("user", goal.strip()[:8000])]
+
+
 def _length(style: str, length: str) -> str:
     return f"Aim for {_WORDS[style][length]} words. {_STYLE[style]}"
 
 
-def question(text: str, *, personal: bool, passages: Sequence[str], about: str,
+def _goal(goal: str) -> str:
+    return f"\n\nWhat the person is preparing for:\n{goal.strip()[:4000]}" if goal.strip() else ""
+
+
+def question(text: str, *, personal: bool, passages: Sequence[str], about: str, goal: str = "",
              history: Sequence[Message], style: str, length: str) -> List[Message]:
     """A spoken question, with the person's documents as context."""
-    system = _BASE + "\n" + _length(style, length)
+    system = _BASE + "\n" + _length(style, length) + _goal(goal)
     if personal:
         background = "\n\n".join(filter(None, [about.strip(), *passages])) or "Nothing added yet."
         system += "\n\n" + _PERSONAL.format(background=background)
@@ -100,6 +117,6 @@ def _screen_system(about: str, length: str) -> str:
     return system + (f"\n\nAbout the person:\n{about.strip()}" if about.strip() else "")
 
 
-def practice(asked: str, answered: str) -> List[Message]:
-    return [Message("system", _PRACTICE),
+def practice(asked: str, answered: str, goal: str = "") -> List[Message]:
+    return [Message("system", _PRACTICE + _goal(goal)),
             Message("user", f"Question: {asked}\n\nTheir answer: {answered}")]

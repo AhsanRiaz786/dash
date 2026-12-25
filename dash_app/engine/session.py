@@ -215,7 +215,7 @@ class Session:
                 else self.library.search(text, count)
         return prompts.question(
             text, personal=personal, passages=passages, about=get("profile.about"),
-            history=self.memory.messages(), style=get("answer.style"), length=get("answer.length"))
+            goal=get("profile.goal"), history=self.memory.messages(), style=get("answer.style"), length=get("answer.length"))
 
     def cancel_answer(self) -> None:
         self._answer_cancel.set()

@@ -31,6 +31,10 @@ def sub_dir(name: str) -> Path:
     return path
 
 
+def own_questions_file() -> Path:
+    return data_dir() / "my-questions.json"
+
+
 def settings_file() -> Path:
     return data_dir() / "settings.json"
 
