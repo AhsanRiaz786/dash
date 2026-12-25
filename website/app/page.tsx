@@ -4,14 +4,17 @@ import { Close } from '@/components/sections/Close'
 import { Covers } from '@/components/sections/Covers'
 import { Film } from '@/components/sections/Film'
 import { Hero } from '@/components/sections/Hero'
-import { Price, Proof, Right } from '@/components/sections/Honest'
+import { Price, Right } from '@/components/sections/Honest'
 import { Journey } from '@/components/sections/Journey'
+import { Proof } from '@/components/sections/Proof'
 import { Promise_ } from '@/components/sections/Promise'
 import { Steps } from '@/components/sections/Steps'
 import { TryIt } from '@/components/sections/TryIt'
 import { Words } from '@/components/Rise'
+import { excerpt } from '@/lib/code'
 import { QUESTIONS } from '@/lib/questions'
 
+const CODE = [excerpt('dash_app/engine/transcribe.py', 'def text(', 15), excerpt('dash_app/core/keys.py', 'def put(', 11), excerpt('dash_app/engine/prompts.py', '_BASE = ', 13), excerpt('dash_app/engine/download.py', 'def _host(', 2)]
 const FIRST = ['Can I use Dash in a real interview?', 'What does Dash cost?', 'What is a key, and where do I get one?', 'Is my voice sent anywhere?', 'Which apps does it work with?', 'Why does my computer warn me about the installer?']
 
 export default function Home() {
@@ -25,7 +28,7 @@ export default function Home() {
       <Steps />
       <Journey />
       <Afterwards />
-      <Proof />
+      <Proof code={CODE} />
       <Price />
       <Right />
       <section className="wrap grid gap-10 pb-[clamp(76px,10vw,148px)] lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
