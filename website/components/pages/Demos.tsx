@@ -90,7 +90,7 @@ export function Find() {
   const [at, setAt] = useState(0), still = useStill(), one = FINDS[at], turn = useTurn(one.ask, one.answer)
   return (
     <div>
-      <div className="grid gap-2">{FINDS.map(({ ask }, i) => <button key={ask} type="button" aria-pressed={at === i} onClick={() => { setAt(i); turn.again(FINDS[i].answer) }} className={`flex min-h-12 items-center gap-3 rounded-[14px] border px-4 py-2.5 text-left transition-[background-color,border-color,transform] duration-200 active:scale-[0.985] ${at === i ? 'border-brand bg-panel' : 'border-line bg-raised hover:border-faint/50'}`}><MousePointer2 size={16} className={at === i ? 'shrink-0 text-brand' : 'shrink-0 text-faint'} />{ask}</button>)}</div>
+      <div className="isolate grid gap-1">{FINDS.map(({ ask }, i) => <button key={ask} type="button" aria-pressed={at === i} onClick={() => { setAt(i); turn.again(FINDS[i].answer) }} className={`group relative flex min-h-12 items-center gap-3 rounded-[15px] px-4 py-2.5 text-left transition-[color,transform] duration-200 active:scale-[0.985] ${at === i ? '' : 'text-soft hover:text-ink'}`}>{at === i && <motion.span layoutId="find" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[15px] border border-brand bg-raised shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}<MousePointer2 size={16} className={at === i ? 'shrink-0 text-brand' : 'shrink-0 text-faint'} />{ask}</button>)}</div>
       <ul className="isolate mt-5 grid gap-2.5 sm:grid-cols-3">
         {SHEETS.map(({ file, text }, i) => (
           <li key={file} className="relative rounded-[16px] p-4">
@@ -107,10 +107,11 @@ export function Find() {
 const STYLES = {
   spoken: "A leap year keeps the calendar in step with the sun. Earth takes about 365 and a quarter days to go round, so we save up the quarters and add one day every four years.",
   points: '- **Earth needs 365¼ days** to go round the sun\n- The quarters add up to **one day in four years**\n- Without it, the seasons would slowly move',
+  detailed: '**In short:** the extra day keeps the calendar in step with the sun.\n\n**Why:** Earth takes about 365 and a quarter days to go round. Four quarters make one day.\n\n**The exception:** a year that ends in 00 has the extra day only if 400 divides it, as in 2000.',
 }
 /** The settings of the answer window, on a pretend desktop. */
 export function Playground() {
-  const [size, setSize] = useState(16), [solid, setSolid] = useState(94), [wide, setWide] = useState(380), [corner, setCorner] = useState('top right'), [style, setStyle] = useState<keyof typeof STYLES>('spoken')
+  const [size, setSize] = useState(14), [solid, setSolid] = useState(96), [wide, setWide] = useState(460), [corner, setCorner] = useState('top right'), [style, setStyle] = useState<keyof typeof STYLES>('spoken')
   const [up, side] = corner.split(' '), text = STYLES[style]
   return (
     <div className="overflow-hidden rounded-[24px] border border-line">
@@ -118,12 +119,12 @@ export function Playground() {
         <div aria-hidden className="absolute inset-x-[8%] bottom-0 top-[16%] rounded-t-[16px] border border-white/70 bg-white/75 p-6"><p className="font-display text-[1.3rem] font-[600] text-[#1a1613]">Why do we have leap years?</p>{[92, 84, 96, 70, 88, 60].map((w, i) => <span key={i} className="mt-4 block h-2.5 rounded-full bg-[#1a1613]/10" style={{ width: `${w}%` }} />)}</div>
         <div className={`absolute inset-0 flex p-4 sm:p-6 ${up === 'top' ? 'items-start' : 'items-end'} ${side === 'left' ? 'justify-start' : 'justify-end'}`}>
           {/* On a phone the pretend desktop is small, so the window keeps its share of it. */}
-          <motion.div layout transition={GLIDE} style={{ width: `min(${wide}px, ${70 + (wide - 300) * 30 / 260}%)` }} className="[--fit:1] max-sm:[--fit:0.8]"><Overlay phase="done" ask="Why do we have leap years?" answer={text} shown={countWords(text)} style={{ fontSize: `calc(${size}px * var(--fit))`, background: `rgb(29 25 23 / ${solid / 100})`, ...(solid < 85 && { '--faint': '#f5f0ec', '--soft': '#f5f0ec' }) } as CSSProperties} /></motion.div>
+          <motion.div layout transition={GLIDE} style={{ width: `min(${wide}px, ${70 + (wide - 340) * 30 / 420}%)` }} className="[--fit:1] max-sm:[--fit:0.8]"><Overlay phase="done" ask="Why do we have leap years?" answer={text} shown={countWords(text)} style={{ fontSize: `calc(${size}px * var(--fit))`, background: `color-mix(in srgb, var(--panel) ${solid}%, transparent)`, ...(solid < 85 && { '--faint': 'var(--ink)', '--soft': 'var(--ink)' }) } as CSSProperties} /></motion.div>
         </div>
       </div>
       <div className="grid gap-x-10 gap-y-5 bg-panel p-5 sm:p-7 lg:grid-cols-3">
-        {([['Text size', size, setSize, 13, 20, ''], ['Solidity', solid, setSolid, 60, 100, '%'], ['Width', wide, setWide, 300, 560, '']] as const).map(([label, value, set, low, high, unit]) => <div key={label}><p className="text-[0.94rem] text-soft">{label}</p><Slide label={label} value={value} onValue={set} low={low} high={high} unit={unit} /></div>)}
-        <div><p className="mb-2 text-[0.94rem] text-soft">Style</p><Segments size="small" label="Answer style" value={style} onPick={to => setStyle(to as keyof typeof STYLES)} options={[{ id: 'spoken', label: 'To say out loud' }, { id: 'points', label: 'Key points' }]} /></div>
+        {([['Text size', size, setSize, 11, 22, ''], ['Solidity', solid, setSolid, 60, 100, '%'], ['Width', wide, setWide, 340, 760, '']] as const).map(([label, value, set, low, high, unit]) => <div key={label}><p className="text-[0.94rem] text-soft">{label}</p><Slide label={label} value={value} onValue={set} low={low} high={high} unit={unit} /></div>)}
+        <div><p className="mb-2 text-[0.94rem] text-soft">Style</p><Segments size="small" label="Answer style" value={style} onPick={to => setStyle(to as keyof typeof STYLES)} options={[{ id: 'spoken', label: 'Spoken' }, { id: 'points', label: 'Key points' }, { id: 'detailed', label: 'Detailed' }]} /></div>
         <div className="lg:col-span-2"><p className="mb-2 text-[0.94rem] text-soft">Corner</p><Segments fold size="small" label="Corner" value={corner} onPick={setCorner} options={['top left', 'top right', 'bottom left', 'bottom right'].map(id => ({ id, label: id.replace('top', 'Top').replace('bottom', 'Low') }))} /></div>
       </div>
     </div>

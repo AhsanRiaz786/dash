@@ -33,7 +33,7 @@ export function TryIt() {
             <div role="radiogroup" aria-label="Question" onKeyDown={onKeyDown} className="isolate grid gap-1">
               {ASKS.map(({ id: own, topic, ask }) => (
                 <button key={own} ref={keep(own)} type="button" role="radio" aria-checked={own === id} tabIndex={own === id ? 0 : -1} onClick={() => pick(own)} className="group relative rounded-[15px] px-4 py-3 text-left">
-                  {own === id && <motion.span layoutId="ask" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[15px] border border-line bg-raised shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}
+                  {own === id && <motion.span layoutId="ask" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[15px] border border-brand bg-raised shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}
                   <span className={`block text-[0.84rem] transition-colors ${own === id ? 'text-brand' : 'text-faint'}`}>{topic}</span>
                   <span className={`block origin-left font-[550] leading-snug transition-[color,transform] duration-200 group-active:scale-[0.985] ${own === id ? '' : 'text-soft group-hover:text-ink'}`}>{ask}</span>
                 </button>
