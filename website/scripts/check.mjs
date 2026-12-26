@@ -37,6 +37,14 @@ for (const file of written) {
 }
 must(!all.some(file => /\.(map|env|pem|key)$|\.env/.test(file)), 'A file is there that should not be published')
 
+// The site names itself in shared links and in its map. That has to be one public address, or the build is only for this computer.
+const own = new Set(written.filter(file => /\.(?:html|xml|txt)$/.test(file)).flatMap(file => [...read(file).matchAll(/(?:rel="canonical" href="|property="og:(?:url|image)" content="|<loc>|^Sitemap: )(\w+:\/\/[^/"<\s]+)/gim)].map(([, at]) => at.toLowerCase())))
+const open = at => /^https:\/\/(?!.*\.(?:local|lan|home|internal|localhost|test|example)$)(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(at)
+const here_only = [...own].some(at => /^http:\/\/localhost:\d+$/.test(at)) && own.size === 1
+must(own.size === 1, `The site names itself in ${own.size} ways: ${[...own].join(', ')}`)
+must(here_only ? !released : [...own].every(open), `${[...own][0]} is not an address for everybody: build with NEXT_PUBLIC_SITE_URL`)
+if (!here_only) for (const file of written) if (!file.endsWith('.js')) must(!/\/\/(?:localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(read(file)), `${name(file)} names this computer`)
+
 // Only its own scripts run, and nothing is loaded from elsewhere.
 const site = new Map(pages.map(file => [`/${name(file).replace(/(^|\/)index\.html$/, '$1')}`, read(file)]))
 for (const [path, page] of site) {
@@ -73,4 +81,4 @@ if (released) {
 }
 
 if (wrong.length) { console.error([...new Set(wrong)].map(one => `- ${one}`).join('\n')); process.exit(1) }
-console.log(`${pages.length} pages and ${all.length} files are as they should be, ${released ? 'released' : 'before the release'}`)
+console.log(`${pages.length} pages and ${all.length} files are as they should be, ${released ? 'released' : 'before the release'}${here_only ? '. Built for a look on this computer, not for publishing' : ''}`)
