@@ -16,7 +16,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 import requests
 import urllib3
 
-from dash_app.core.address import nearby
+from dash_app.core.address import nearby, sound
 from dash_app.engine import errors
 
 NAMES = {"groq": "Groq", "gemini": "Gemini", "ollama": "Ollama", "other": "Your provider"}
@@ -217,6 +217,8 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
         raise errors.no_key(name)
     if not request.model:
         raise errors.no_model(name)
+    if not sound(request.url):
+        raise errors.wrong_address()
     base = request.url.rstrip("/")
     if request.provider == "gemini":
         url = f"{base}/models/{request.model}:streamGenerateContent?alt=sse"
@@ -291,6 +293,8 @@ def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[st
     name = NAMES[provider]
     if provider in NEEDS_KEY and not key:
         raise errors.no_key(name)
+    if not sound(url):
+        raise errors.wrong_address()
     base = url.rstrip("/")
     path = f"{base}/v1/models" if provider == "ollama" else f"{base}/models"
     params = {"pageSize": 200} if provider == "gemini" else None

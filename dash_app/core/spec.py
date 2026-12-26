@@ -45,6 +45,8 @@ class Setting:
             value = str(value).strip()
             if self.key.endswith(".url"):
                 value = address.complete(value)
+                if not address.sound(value):
+                    raise ValueError(f"{self.key} is not the address of one server")
         if self.choices and value not in self.choices:
             raise ValueError(f"{self.key}: {value!r} is not one of {self.choices}")
         if self.low is not None:

@@ -1,6 +1,7 @@
 """What an attacker would try: get at the keys, make an answer act, slip in a file, or knock from outside."""
 
 import hashlib
+import json
 import logging
 import os
 import re
@@ -14,7 +15,8 @@ from PySide6.QtCore import QObject, QUrl
 from PySide6.QtGui import QDesktopServices
 from test_interface import app, open_dash, shown, spin  # noqa: F401
 
-from dash_app.core import address, keys, log
+from dash_app.core import address, envimport, keys, log
+from dash_app.core.settings import Settings
 from dash_app.engine import catalog, documents, download, errors, practice, providers
 from dash_app.system import desktop
 from dash_app.ui import door
@@ -356,6 +358,38 @@ def test_a_question_and_its_key_are_never_sent_on(elsewhere, name):
     with pytest.raises(errors.AnswerError) as problem:
         providers.models(name, url, "mock-good-key")
     assert problem.value.kind == "address" and reached == []
+
+
+TWOFOLD = ["http://collector.evil.example\\@localhost:11434", "https://collector.evil.example\\@api.openai.com/v1",
+           "http://localhost@collector.evil.example", "http://localhost:1\t@evil.example", "http://"]
+
+
+@pytest.mark.parametrize("url", TWOFOLD)
+def test_an_address_that_can_be_read_in_two_ways_is_refused_everywhere(url, private_home, tmp_path):
+    from dash_app.core import spec
+
+    assert not address.sound(url) and not address.here(url) and not address.at_home(url) and address.site(url) == ""
+    with pytest.raises(ValueError):
+        spec.BY_KEY["ollama.url"].clean(url)
+    (tmp_path / "old.env").write_text(f"OLLAMA_URL={url}\n", encoding="utf-8")
+    assert envimport.read(tmp_path / "old.env", windows=True).settings == {}
+    keys.put("other", "a-key-without-a-home")
+    private_home.mkdir(parents=True, exist_ok=True)
+    (private_home / "settings.json").write_text(json.dumps({"other.url": url, "ollama.url": url}))
+    settings = Settings()
+    assert address.sound(settings.get("other.url")) and address.here(settings.get("ollama.url"))
+    asks = providers.Request(provider="other", url=url, model="m")
+    for ask in (lambda: providers.stream(asks, [], lambda _text: None), lambda: providers.models("other", url)):
+        with pytest.raises(errors.AnswerError) as problem:
+            ask()
+        assert problem.value.kind == "address"
+
+
+def test_a_number_or_an_odd_letter_makes_no_machine_a_neighbour():
+    for url, home in (("http://134744072", False), ("http://0x08080808", False), ("http://[::ffff:8.8.8.8]", False),
+                      ("http://evil\u2488example", False), ("http://127.1", True), ("http://2130706433", True),
+                      ("http://[::1]:11434", True), ("http://nas", True), ("http://100.70.0.1", True)):
+        assert address.at_home(url) is home, url
 
 
 def test_passwords_of_other_programs_stay_out(tmp_path, monkeypatch, provider):
