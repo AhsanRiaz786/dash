@@ -61,6 +61,8 @@ def test_a_question_comes_back_unless_something_is_going_on(open_dash, app):  # 
     dash.coach.start_mock(3)
     asked = dash.coach.question["text"]
     assert not dash.coach.ask("Why us?") and dash.coach.question["text"] == asked
+
+
 SAY = "I lead a team of six and I moved our orders online last spring."
 
 
@@ -137,6 +139,38 @@ def test_the_keyboard_is_where_the_next_thing_happens(open_dash, app):  # noqa: 
     assert spin(app, lambda: dash.window.activeFocusItem() and dash.window.activeFocusItem().property("text") == "Next question")
     pressed(dash, "Next question")
     assert spin(app, lambda: typing(dash)) and dash.coach.answer == ""
+
+
+def test_an_interview_asks_as_if_for_the_first_time(open_dash, app):  # noqa: F811
+    dash = at_practice(open_dash, app)
+    begun = {}
+    for number in range(40):  # an answer begun for every question of a small topic
+        dash.coach.pick("System design")
+        begun.setdefault(dash.coach.question["text"], f"Begun {number}")
+        dash.coach.draft(begun[dash.coach.question["text"]])
+    dash.coach.start_mock(5)
+    for _ in range(5):
+        assert dash.coach.answer == ""
+        dash.coach.skip()
+    dash.coach.leave_mock()
+    kept = next(one for one in begun if dash.coach.ask(one))
+    assert dash.coach.question["text"] == kept and dash.coach.answer == begun[kept]
+
+
+def test_a_job_description_leads_back_to_the_interview(open_dash, app):  # noqa: F811
+    from test_interface import shown
+
+    dash = at_practice(open_dash, app)
+    page = shown(dash, "Practice")[0]
+    pressed(dash, "Mock interview")
+    spin(app, lambda: False, 0.2)
+    pressed(dash, "Use a job description")
+    assert spin(app, lambda: typing(dash, "Job description or questions"))
+    dash.window.activeFocusItem().setProperty("text", "Shop manager for a team of six")
+    spin(app, lambda: False, 0.2)
+    pressed(dash, "Write questions from this")
+    assert spin(app, lambda: dash.coach.topic == "Yours" and page.property("asking"))
+    assert spin(app, lambda: dash.window.activeFocusItem().property("text") == "Begin")
 
 
 def test_every_page_begins_at_the_same_left_edge(open_dash, app):  # noqa: F811

@@ -335,9 +335,11 @@ class Coach(Bridge):
 
     def _show(self, question: practice.Question) -> None:
         unsent = self._answer if self._phase == "ready" and self._answer.strip() else ""
-        if unsent and question != self._question:
+        moved = question != self._question
+        if unsent:
             self._drafts[self._question.text] = unsent
-            self._before = (self._topic, self._question)
+            if moved:
+                self._before = (self._topic, self._question)
         self._round += 1
         if self._recorder.on:
             self.run(self._recorder.stop)
@@ -348,7 +350,7 @@ class Coach(Bridge):
         self._dealt, self._record = time.monotonic(), {}
         self._set("ready")
         self.look_back()
-        if unsent and not self._mock_size:
+        if unsent and moved and not self._mock_size:
             self.left.emit()
 
     @Slot()

@@ -34,6 +34,8 @@ Scroll {
     readonly property bool over: Coach.phase === "summary"
     property bool adding: false
     property bool asking: false
+    property bool detour: false         // the setup of an interview sent the person to their own questions
+    function bring(from) { asking = false; detour = from; adding = true; following = null; glideTo(0); Qt.callLater(() => page.Window.window?.put(own.input)) }
     property bool dealt: false          // the first question of an interview is simply there
     property int size: 5
     property int spent: 0
@@ -86,6 +88,8 @@ Scroll {
     Fold { width: parent.width; open: page.asking && !Coach.mock
     Panel {
         width: parent.width
+        Column {
+        width: parent.width; spacing: 8
         Item {
             width: parent.width; height: 42
             Column {
@@ -94,7 +98,9 @@ Scroll {
                 Txt { width: parent.width; text: (Coach.topic === "Yours" ? "From your own questions." : Coach.topic ? "From the topic " + Coach.topic + "." : "A mix of all topics.") + " Pick another topic below."; kind: "small" }
             }
             Segments { id: many; anchors { right: begin.left; rightMargin: 12; verticalCenter: parent.verticalCenter } name: "How many questions"; value: String(page.size); options: ["3", "5", "8"].map(n => ({ id: n, label: n })); onPicked: id => page.size = Number(id) }
-            Push { id: begin; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Begin"; kind: "main"; next: true; onClicked: { page.dealt = true; Coach.start_mock(page.size); page.asking = false; page.dealt = false } }
+            Push { id: begin; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Begin"; kind: "main"; next: true; onClicked: { page.dealt = true; Coach.start_mock(page.size); page.asking = false; page.dealt = false; page.to_answer() } }
+        }
+        Push { x: -12; small: true; kind: "ghost"; icon: "file-text"; text: "Use a job description"; onClicked: page.bring(true) }
         }
     } }
     Flow {
@@ -106,9 +112,15 @@ Scroll {
             Pill { required property string modelData; text: modelData === "Yours" ? "Your questions" : modelData || "All topics"; chosen: Coach.topic === modelData; enabled: !page.working; onClicked: Coach.pick(modelData) }
         }
         Pill { visible: !page.deeper; text: "Programming"; icon: "code"; enabled: !page.working; onClicked: page.deeper = true }
-        Pill { text: "Your own"; hint: "Add your own questions"; icon: "plus"; enabled: !page.working; open: page.adding; onClicked: { page.asking = false; page.adding = !page.adding; if (page.adding) { page.following = null; page.glideTo(0) } } }
+        Pill { text: "Add yours"; hint: "Write your own, or make them from a job description"; icon: "plus"; enabled: !page.working; open: page.adding; onClicked: if (page.adding) page.adding = false; else page.bring(false) }
     }
-    Fold { width: parent.width; open: page.adding && !Coach.mock; OwnQuestions { width: parent.width; onAdded: { page.adding = false; page.glideTo(0) } } }
+    Fold { width: parent.width; open: page.adding && !Coach.mock; OwnQuestions { id: own; width: parent.width; onAdded: {
+        page.adding = false; page.glideTo(0)
+        if (Coach.topic !== "Yours") Coach.pick("Yours")
+        if (!page.detour) { page.to_answer(); return }
+        page.detour = false; page.asking = true      // back to the setup they came from
+        Qt.callLater(() => page.Window.window?.put(begin))
+    } } }
     Row {
         id: dashes
         // One dash per question. The current one is longer.

@@ -4,20 +4,23 @@ import QtQuick
 Panel {
     id: root
     signal added()
+    property alias input: words.input
     // The questions are written: close this and show the first one.
     property bool wrote: false
-    Connections { target: Coach; function onChanged() { if (root.wrote && !Coach.making && Coach.topic === "Yours" && !Coach.problem) root.added(); root.wrote = Coach.making } }
+    function finish() { if (wrote && !Coach.making) { wrote = false; if (!Coach.problem) root.added() } }
+    Connections { target: Coach; function onChanged() { if (Coach.making) root.wrote = true; else if (root.wrote) Qt.callLater(root.finish) } }
     Column {
         width: parent.width; spacing: 12
         Row { spacing: 9; Chip { name: "plus"; width: 22; height: 22; radius: 7 } Txt { text: "Your own questions"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
         Txt { width: parent.width; kind: "small"; text: "Paste a job description and Dash writes questions for it. Or type your own, one on each line." }
-        Area { id: words; width: parent.width; enabled: !Coach.making; name: "Job description or questions"; placeholder: "For example: We are looking for a shop manager who can lead a team of six and plan the week."; Component.onCompleted: text = Prefs.v.profile_goal }
+        Area { id: words; width: parent.width; enabled: !Coach.making; name: "Job description or questions"; placeholder: "For example: We are looking for a shop manager who can lead a team of six and plan the week."; Component.onCompleted: put(Prefs.v.profile_goal) }
         Row {
             spacing: 9
             Push { text: "Write questions from this"; wait: "Writing questions"; icon: "pencil"; kind: "main"; busy: Coach.making; doing: "composing"; enabled: words.text.trim() !== "" && Accounts.ready; onClicked: Coach.make_own(words.text) }
-            Push { text: "Add each line as a question"; icon: "list"; enabled: words.text.trim() !== "" && !Coach.making; onClicked: { const n = Coach.add_own(words.text); Window.window.say(n ? n + (n === 1 ? " question added" : " questions added") : Coach.own.length >= 200 ? "Your list is full. Remove some first." : "Those are already in your list", n ? "check" : "info"); if (n) { Coach.pick("Yours"); root.added() } } }
+            Push { text: "Add each line as a question"; icon: "list"; enabled: words.text.trim() !== "" && !Coach.making; onClicked: { const n = Coach.add_own(words.text); Window.window.say(n ? n + (n === 1 ? " question added" : " questions added") : Coach.own.length >= 200 ? "Your list is full. Remove some first." : "Those are already in your list", n ? "check" : "info"); if (n) root.added() } }
         }
         Notice { width: parent.width; problem: Coach.own_busy ? { title: "Your earlier questions are busy", fix: "Another program is using their file. They are safe, and Dash keeps trying.", kind: "wait" } : null }
+        Even { visible: Accounts.ready; width: parent.width; kind: "small"; text: "When Dash writes the questions, it also keeps this text in Documents and sends it along with every later question." }
         Txt { visible: !Accounts.ready; width: parent.width; kind: "small"; text: "Dash needs a provider to write questions. Choose one in Settings, AI account. You can add your own lines now." }
         Column {
             visible: Coach.own.length > 0
