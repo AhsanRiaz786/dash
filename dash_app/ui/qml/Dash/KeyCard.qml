@@ -11,6 +11,7 @@ Panel {
     readonly property string hint: Accounts.hints[which] ?? ""
     readonly property bool busy: Accounts.testing === which
     property bool good: false
+    property bool odd: false             // what was typed names no server, so nothing is sent
     property var trouble: null
     property bool editing: false
     property bool steps: false               // spell out how to get a key
@@ -89,7 +90,8 @@ Panel {
                     width: parent.width
                     label: "Server address"; icon: "plug"; mono: true
                     Component.onCompleted: text = Prefs.v.other_url
-                    onEdited: { root.trouble = null; Prefs.set("other.url", text) }
+                    error: root.odd && !text.endsWith("//") ? "This names no server. It looks like https://name.example/v1" : ""
+                    onEdited: { root.trouble = null; root.odd = !Prefs.set("other.url", text) }
                 }
                 Row {
                     visible: !root.local && root.hint !== "" && !root.editing
@@ -99,7 +101,7 @@ Panel {
                         color: Theme.c.sunk; border { width: 1; color: Theme.c.line }
                         Txt { x: 14; anchors.verticalCenter: parent.verticalCenter; text: root.hint; kind: "mono"; font.pixelSize: 13 }
                     }
-                    Push { id: check; height: 42; text: "Test"; icon: root.good ? "check" : "plug"; busy: root.busy; doing: "connecting"; onClicked: { root.trouble = null; Accounts.check(root.which, "") } }
+                    Push { id: check; height: 42; enabled: !root.odd; text: "Test"; icon: root.good ? "check" : "plug"; busy: root.busy; doing: "connecting"; onClicked: { root.trouble = null; Accounts.check(root.which, "") } }
                     Push { id: swap; height: 42; text: "Change"; icon: "pencil"; onClicked: { root.editing = true; key.input.forceActiveFocus() } }
                     IconPush { id: bin; size: 42; icon: "trash-2"; hint: "Remove this key"; onClicked: { root.good = false; if (Accounts.remove(root.which)) Window.window.say("Key removed", "check"); else Window.window.say("Your computer did not let Dash remove the key", "triangle-alert") } }
                 }
@@ -118,9 +120,9 @@ Panel {
                         secret: true; placeholder: root.open ? (Accounts.elsewhere ? "Paste a key for this address" : "Paste your key, if it needs one") : root.steps ? "Paste the key here" : "Paste your key"; icon: "key-round"
                         error: root.trouble ? root.trouble.title + " " + root.trouble.fix : ""
                         onEdited: root.trouble = null
-                        onAccepted: if (text) Accounts.check(root.which, text)
+                        onAccepted: if (text && !root.odd) Accounts.check(root.which, text)
                     }
-                    Push { id: save; height: 42; text: "Test and save"; icon: "plug"; kind: key.text ? "main" : "plain"; enabled: key.text !== "" || (root.open && address.text.trim() !== ""); busy: root.busy; doing: "connecting"; onClicked: Accounts.check(root.which, key.text) }
+                    Push { id: save; height: 42; text: "Test and save"; icon: "plug"; kind: key.text ? "main" : "plain"; enabled: !root.odd && (key.text !== "" || (root.open && address.text.trim() !== "")); busy: root.busy; doing: "connecting"; onClicked: Accounts.check(root.which, key.text) }
                     Push { id: stop; visible: root.editing; height: 42; text: "Cancel"; icon: "x"; onClicked: { root.editing = false; key.text = ""; root.trouble = null } }
                 }
                 Txt {
