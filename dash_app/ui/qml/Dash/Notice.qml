@@ -32,11 +32,11 @@ Rectangle {
         anchors { left: mark.right; leftMargin: 11; right: more.visible ? more.left : button.visible ? button.left : close.visible ? close.left : parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
         spacing: 1
         Txt { width: parent.width; text: root.problem?.title ?? ""; kind: "strong"; Accessible.ignored: true }
-        Txt { width: parent.width; text: root.problem?.fix ?? ""; kind: "small"; color: Theme.c.soft; visible: text !== ""; Accessible.ignored: true }
+        Even { width: parent.width; text: root.problem?.fix ?? ""; kind: "small"; color: Theme.c.soft; visible: text !== ""; Accessible.ignored: true }
         Txt {
             // Opens the feedback page, which is told nothing about what went wrong.
             id: tell
-            visible: !root.warm && !Live.on; topPadding: 3
+            visible: !root.warm && !Live.on && root.problem?.kind !== "document"; topPadding: 3     // a file Dash cannot read is no fault of Dash
             text: "Report this problem"; kind: "small"; color: over.containsMouse || activeFocus ? Theme.c.ink : Theme.c.soft; font.underline: true
             activeFocusOnTab: true
             Accessible.role: Accessible.Link

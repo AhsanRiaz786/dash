@@ -75,7 +75,7 @@ Item {
             }
         }
     }
-    Txt {
+    Even {
         id: note
         visible: root.error !== ""
         anchors { top: box.bottom; topMargin: 6; left: parent.left; right: parent.right }

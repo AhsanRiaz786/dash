@@ -10,6 +10,7 @@ Item {
     property string kind: "plain"
     property bool next: false
     property bool busy: false
+    property string hint: ""          // shown when the pointer rests on it
     property string wait: ""          // the words while it is busy; the button keeps its width
     property string doing: "working"  // the kind of work it waits for, or nothing when something else shows it
     property bool small: false
@@ -23,7 +24,13 @@ Item {
     readonly property color ink: off ? pal.faint : kind === "main" || kind === "warm" && pal.plump ? pal.overBrand : kind === "warm" ? "#2B1204" : kind === "bad" ? pal.bad : pal.ink
 
     readonly property bool off: !enabled && kind !== "ghost"
+    function strong(colour) { return !!colour && (Qt.colorEqual(colour, pal.brand) || Qt.colorEqual(colour, pal.call)) }      // a full ground
+    function over(colour) { return !!colour && (Qt.colorEqual(colour, pal.overBrand) || Qt.colorEqual(colour, "#2B1204")) }     // words that stand on it
     implicitWidth: row.implicitWidth + (small ? 32 : 40) + (busy && wait ? Math.max(0, full.advanceWidth - label.implicitWidth) : 0)
+    // New words make it wider or narrower in one movement, and what stands beside it glides along.
+    property bool settled: false
+    Component.onCompleted: Qt.callLater(() => settled = true)
+    Behavior on implicitWidth { enabled: root.settled && root.visible && Theme.motion; NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
     TextMetrics { id: full; text: root.text; font: label.font }
     implicitHeight: small ? 36 : 40
     opacity: enabled || off ? 1 : 0.6
@@ -59,9 +66,12 @@ Item {
         id: face
         anchors.fill: parent
         radius: root.round
-        color: root.off ? "transparent" : root.fills[root.kind]
-        border.width: root.kind === "plain" || root.off ? 1 : 0
-        border.color: root.pal.line
+        color: root.off ? Qt.alpha(root.fills[root.kind], 0) : root.fills[root.kind]
+        // The colour comes before the words turn light, and leaves after they are dark again, so they can always be read.
+        Behavior on color { id: ground; enabled: root.settled; SequentialAnimation { PauseAnimation { duration: root.strong(ground.targetValue) ? 0 : Theme.ms(40) } ColorAnimation { duration: Theme.ms(140) } } }
+        border.width: 1
+        border.color: root.kind === "plain" || root.off ? root.pal.line : root.fills[root.kind]
+        Behavior on border.color { enabled: root.settled; ColorAnimation { duration: Theme.ms(140) } }
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
@@ -71,8 +81,17 @@ Item {
         }
         Rectangle {
             visible: !root.off && (root.kind === "main" || root.kind === "warm" || root.kind === "plain")
-            x: root.round; y: 1; width: parent.width - x * 2; height: 1      // it ends where the corners begin
-            color: root.kind === "plain" ? root.pal.topLight : "#FFFFFF"
+            // A line of light along the top. It fades out where the corners begin.
+            id: shine
+            readonly property color light: root.kind === "plain" ? root.pal.topLight : "#FFFFFF"
+            x: root.round * 0.6; y: 1; width: parent.width - x * 2; height: 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Qt.alpha(shine.light, 0) }
+                GradientStop { position: 0.2; color: shine.light }
+                GradientStop { position: 0.8; color: shine.light }
+                GradientStop { position: 1; color: Qt.alpha(shine.light, 0) }
+            }
             opacity: root.kind === "plain" ? 0.9 : 0.28
         }
     }
@@ -85,16 +104,17 @@ Item {
             width: 17; height: 17
             anchors.verticalCenter: parent.verticalCenter
             readonly property bool ball: slow.past && root.busy && root.doing !== ""
-            LiveIcon { visible: opacity > 0; opacity: parent.ball ? 0 : root.busy ? 0.55 : 1; name: root.icon; size: 17; color: root.ink; lively: root.hovered && root.enabled; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } }
+            LiveIcon { visible: opacity > 0; opacity: parent.ball ? 0 : root.busy ? 0.55 : 1; name: root.icon; size: 17; color: label.color; lively: root.hovered && root.enabled; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } }
             Orb { anchors.centerIn: parent; opacity: parent.ball ? 1 : 0; visible: opacity > 0; on: parent.ball; doing: root.doing || "working"; ink: root.ink; Behavior on opacity { NumberAnimation { duration: Theme.ms(220) } } }
         }
         Txt {
             id: label
             text: root.busy && root.wait ? root.wait : root.text; kind: "strong"; font.weight: Font.Medium; color: root.ink; wrapMode: Text.NoWrap
+            Behavior on color { id: words; enabled: root.settled; SequentialAnimation { PauseAnimation { duration: root.over(words.targetValue) ? Theme.ms(90) : 0 } ColorAnimation { duration: Theme.ms(40) } } }
             font.pixelSize: root.small ? 13 : 14
             anchors.verticalCenter: parent.verticalCenter
         }
-        LiveIcon { visible: root.next; name: "chevron-right"; size: 15; color: root.ink; lively: root.hovered && root.enabled; anchors.verticalCenter: parent.verticalCenter }
+        LiveIcon { visible: root.next; name: "chevron-right"; size: 15; color: label.color; lively: root.hovered && root.enabled; anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea {
         id: mouse
@@ -103,4 +123,5 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.press()
     }
+    Hint { text: root.hint; shown: mouse.containsMouse && !mouse.pressed && root.enabled && !root.busy; pal: root.pal }
 }

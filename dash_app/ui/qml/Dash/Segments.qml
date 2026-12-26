@@ -22,7 +22,7 @@ Item {
         width: goal ? goal.width : 0; height: parent.height - 8
         radius: 9
         color: Theme.c.raised
-        border { width: 1; color: Theme.c.line }
+        border { width: 1.5; color: Theme.c.brand }
         Behavior on x { enabled: Theme.motion; Spring {} }
         Behavior on width { enabled: Theme.motion; Spring {} }
         Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; color: Theme.c.topLight }

@@ -36,7 +36,7 @@ def looks() -> dict:
         def value(key: str) -> str:
             text = given[key]
             return text.strip('"') if text.startswith('"') else value(text)
-        found[name] = {**{key: value(key) for key in given}, "bold": "true" if "bold: true" in body else "false"}
+        found[name] = {**{key: value(key) for key in given}, **{key: "true" if f"{key}: true" in body else "false" for key in ("bold", "dark")}}
     return found
 
 
@@ -46,6 +46,19 @@ def test_every_theme_can_be_read():
         for ink, on, least in PAIRS + (BOLD if look["bold"] == "true" else []):
             if ratio(look[ink], look[on]) < least:
                 faults.append(f"{name}: {ink} on {on} is {ratio(look[ink], look[on]):.2f}, needs {least}")
+    assert not faults, "\n".join(faults)
+
+
+def test_a_chip_that_is_not_chosen_can_be_read():
+    """Its ground is a thin veil, so the colour below it counts too."""
+    faults = []
+    for name, look in looks().items():
+        veil, share = ("#FFFFFF", 0.06) if look["dark"] == "true" else (look["chipHue"], 0.08) if look["bold"] == "true" else ("#000000", 0.04)
+        for ground in ("bg", "panel", "raised", "tray", "hero") if look["dark"] == "true" else ("bg", "panel", "raised", "tray"):
+            mixed = "#" + "".join(f"{round(int(veil[i:i + 2], 16) * share + int(look[ground][-6:][i - 1:i + 1], 16) * (1 - share)):02x}" for i in (1, 3, 5))
+            for ink, least in (("ink", 4.5), ("soft", 3)):
+                if ratio(look[ink], mixed) < least:
+                    faults.append(f"{name}: {ink} on a chip on {ground} is {ratio(look[ink], mixed):.2f}, needs {least}")
     assert not faults, "\n".join(faults)
 
 
