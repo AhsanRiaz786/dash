@@ -108,11 +108,21 @@ Item {
                     opacity: row.wide ? 1 : 0
                     enabled: row.wide
                     Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
-                    Answer { width: parent.width; pieces: row.wide ? Live.split(row.modelData.answer) : [] }
+                    Answer { visible: !row.modelData.parts; width: parent.width; pieces: row.wide && visible ? Live.split(row.modelData.answer) : [] }
+                    Loader {
+                        // A practice answer reads as it did on its own page.
+                        active: row.wide && !!row.modelData.parts; visible: active; width: parent.width
+                        sourceComponent: Column {
+                            spacing: 14
+                            Txt { width: parent.width; text: row.modelData.parts.said; color: Theme.c.soft }
+                            Verdict { width: parent.width; dense: true; found: row.modelData.parts }
+                        }
+                    }
                     Row {
                         spacing: 4
                         Txt { text: row.modelData.provider ? row.modelData.provider + ", " + row.modelData.seconds + " s" : ""; kind: "small"; anchors.verticalCenter: parent.verticalCenter; rightPadding: 8 }
                         CopyPush { value: row.modelData.answer }
+                        Push { visible: row.modelData.source === "practice"; small: true; kind: "ghost"; icon: "rotate-ccw"; text: "Practise again"; onClicked: { const window = Window.window; if (Coach.ask(row.modelData.question)) window.open("practice"); else window.say("Finish what you began in Practice first", "messages-square") } }
                         IconPush { size: 30; iconSize: 15; icon: "trash-2"; hint: "Delete this answer"; onClicked: page.remove(row.modelData.id) }
                     }
                 }

@@ -33,29 +33,20 @@ Column {
     }
     Repeater {
         model: root.all.length
-        Panel {
+        // Every answer is a section of the page, not a card: the one card in it is the sentence to take along.
+        Column {
             id: one
             required property int index
             readonly property var entry: root.all[index] ?? ({})
-            width: root.width
-            Column {
-                width: parent.width; spacing: 10
-                Txt { width: parent.width; text: one.entry.question ?? ""; kind: "heading" }
-                Txt { width: parent.width; text: one.entry.status === "skipped" ? "Skipped" : one.entry.answer ?? ""; color: one.entry.status === "skipped" ? Theme.c.faint : Theme.c.soft; maximumLineCount: 3; elide: Text.ElideRight }
-                Doing { visible: one.entry.status === "reading"; busy: visible; doing: root.first === one.index ? "working" : ""; text: "Reading this answer" }
-                Repeater {
-                    model: one.entry.status === "done" ? [["worked", "check", "What worked"], ["improve", "pencil", "What to change"], ["try", "message-circle", "Try saying"]].filter(p => one.entry[p[0]]) : []
-                    Row {
-                        id: part
-                        required property var modelData
-                        width: one.width - 40; spacing: 11
-                        Icon { y: 4; name: part.modelData[1]; size: 15; color: ({ worked: Theme.c.done, improve: Theme.c.warmInk })[part.modelData[0]] ?? Theme.c.brand }
-                        Txt { text: part.modelData[2]; width: 100; kind: "label"; anchors.baseline: advice.baseline; color: Theme.c.soft }
-                        Txt { id: advice; width: part.width - 137; text: one.entry[part.modelData[0]]; font.italic: part.modelData[0] === "try" }
-                    }
-                }
-                Notice { width: parent.width; problem: one.entry.status === "failed" ? one.entry.problem : null; action: "Try again"; onActed: Coach.read_again(one.index) }
-            }
+            width: root.width; spacing: 12
+            topPadding: index ? 10 : 14
+            Rectangle { visible: one.index > 0; width: parent.width; height: 1; color: Theme.c.line }
+            Item { visible: one.index > 0; width: 1; height: 6 }
+            Txt { width: parent.width; text: one.entry.question ?? ""; kind: "heading"; font.pixelSize: 19 }
+            Txt { width: parent.width; text: one.entry.status === "skipped" ? "Skipped" : one.entry.answer ?? ""; color: one.entry.status === "skipped" ? Theme.c.faint : Theme.c.soft; maximumLineCount: 3; elide: Text.ElideRight }
+            Doing { visible: one.entry.status === "reading"; busy: visible; doing: root.first === one.index ? "working" : ""; text: "Reading this answer" }
+            Verdict { visible: one.entry.status === "done"; width: parent.width; dense: true; found: one.entry; shown: visible }
+            Notice { width: parent.width; problem: one.entry.status === "failed" ? one.entry.problem : null; action: "Try again"; onActed: Coach.read_again(one.index) }
         }
     }
 }
