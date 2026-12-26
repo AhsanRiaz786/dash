@@ -93,7 +93,7 @@ def _fetch(model: Model, item: ModelFile, cancel: threading.Event,
     if partial.stat().st_size < item.size:
         raise _dropped()
     if partial.stat().st_size > item.size or (
-            item.sha256 and _digest(partial).hexdigest() != item.sha256):
+            _digest(partial).hexdigest() != item.sha256):
         partial.unlink()
         raise DownloadError("A file arrived damaged.", "Start the download again.")
     os.replace(partial, target)
@@ -104,9 +104,8 @@ def drop_broken(models: Iterable[Model]) -> int:
     files = [(item, model.folder / Path(item.path).name) for model in models for item in model.files]
     files = [(item, file) for item, file in files if file.is_file()]
     broken = [file for item, file in files if file.stat().st_size != item.size
-              or item.sha256 and _digest(file).hexdigest() != item.sha256]
-    # The small files have no checksum, so they are suspects when the large ones are fine.
-    for file in broken or [file for item, file in files if not item.sha256]:
+              or _digest(file).hexdigest() != item.sha256]
+    for file in broken:
         file.unlink(missing_ok=True)
     return len(broken)
 
