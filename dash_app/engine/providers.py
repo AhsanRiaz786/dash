@@ -197,6 +197,17 @@ def _detail(reply: requests.Response) -> str:
         return ""
 
 
+def _as_it_is(request: requests.PreparedRequest) -> requests.PreparedRequest:
+    """Without this, passwords from a .netrc file of other programs would go along."""
+    return request
+
+
+def _stay(reply: requests.Response) -> None:
+    """A server that sends Dash elsewhere is not followed: the question and the key are only for this one."""
+    if 300 <= reply.status_code < 400:
+        raise errors.wrong_address()
+
+
 def stream(request: Request, messages: Sequence[Message], on_text: OnText,
            cancel: Optional[threading.Event] = None) -> str:
     """Ask for an answer. `on_text` receives the whole answer so far, repeatedly."""
@@ -217,8 +228,8 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
     whole, answer, ending, tells = "", "", "", request.provider != "other"
 
     def post() -> requests.Response:
-        return requests.post(url, json=body, headers=_headers(request.provider, request.key),
-                             timeout=(8, request.timeout), stream=True, proxies=_way(url))
+        return requests.post(url, json=body, headers=_headers(request.provider, request.key), auth=_as_it_is,
+                             timeout=(8, request.timeout), stream=True, proxies=_way(url), allow_redirects=False)
 
     try:
         reply = post()
@@ -230,6 +241,7 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
             reply = post()
         with reply:
             if reply.status_code != 200:
+                _stay(reply)
                 if request.provider == "ollama" and reply.status_code == 404:
                     raise errors.no_local_model(request.model)
                 raise errors.from_status(name, reply.status_code, _detail(reply))
@@ -283,8 +295,9 @@ def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[st
     path = f"{base}/v1/models" if provider == "ollama" else f"{base}/models"
     params = {"pageSize": 200} if provider == "gemini" else None
     try:
-        reply = requests.get(path, params=params, headers=_headers(provider, key),
-                             timeout=(8, timeout), proxies=_way(path))
+        reply = requests.get(path, params=params, headers=_headers(provider, key), auth=_as_it_is,
+                             timeout=(8, timeout), proxies=_way(path), allow_redirects=False)
+        _stay(reply)
     except requests.Timeout as error:
         raise errors.timeout(name) from error
     except requests.RequestException as error:

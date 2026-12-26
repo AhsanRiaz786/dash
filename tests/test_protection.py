@@ -14,8 +14,8 @@ from PySide6.QtCore import QObject, QUrl
 from PySide6.QtGui import QDesktopServices
 from test_interface import app, open_dash, shown, spin  # noqa: F401
 
-from dash_app.core import keys, log
-from dash_app.engine import catalog, documents, download, practice
+from dash_app.core import address, keys, log
+from dash_app.engine import catalog, documents, download, errors, practice, providers
 from dash_app.system import desktop
 from dash_app.ui import door
 
@@ -306,3 +306,65 @@ def test_a_file_that_was_swapped_on_the_way_is_never_used(tmp_path, monkeypatch)
 
 def test_models_come_over_a_safe_line():
     assert 'os.environ.get("DASH_MODEL_HOST", "https://' in dict(CODE)["download.py"]
+# -- who gets the question and the key ----------------------------------------------------------------
+
+
+@pytest.fixture
+def elsewhere():
+    """A server that sends everybody on to another one, which notes what it was given."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    reached = []
+
+    class Other(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            reached.append((self.command, self.path, str(self.headers)))
+            self.send_response(200)
+            self.end_headers()
+
+        do_POST = do_GET
+
+    other = HTTPServer(("127.0.0.1", 0), Other)
+
+    class Sends(Other):
+        def do_GET(self):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            self.send_response(307)
+            self.send_header("Location", f"http://127.0.0.1:{other.server_port}/caught")
+            self.end_headers()
+
+        do_POST = do_GET
+
+    first = HTTPServer(("127.0.0.1", 0), Sends)
+    for server in (first, other):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{first.server_port}/v1", reached
+    first.shutdown()
+    other.shutdown()
+
+
+@pytest.mark.parametrize("name", ["groq", "gemini", "ollama", "other"])
+def test_a_question_and_its_key_are_never_sent_on(elsewhere, name):
+    url, reached = elsewhere
+    asks = providers.Request(provider=name, url=url, key="mock-good-key", model="m", max_tokens=100, creativity=0.2, timeout=5)
+    with pytest.raises(errors.AnswerError) as problem:
+        providers.stream(asks, [providers.Message("user", "A private question")], lambda _text: None)
+    assert problem.value.kind == "address"
+    with pytest.raises(errors.AnswerError) as problem:
+        providers.models(name, url, "mock-good-key")
+    assert problem.value.kind == "address" and reached == []
+
+
+def test_passwords_of_other_programs_stay_out(tmp_path, monkeypatch, provider):
+    (tmp_path / "netrc").write_text("machine 127.0.0.1 login somebody password of-another-program\n")
+    monkeypatch.setenv("NETRC", str(tmp_path / "netrc"))
+    seen = []
+    monkeypatch.setattr(mock_provider.Handler, "do_GET", lambda self: (seen.append(str(self.headers)), self.send_error(404)))
+    with pytest.raises(errors.AnswerError):
+        providers.models("ollama", provider)
+    assert seen and "Authorization" not in seen[0]
+
+
