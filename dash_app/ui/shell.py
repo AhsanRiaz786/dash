@@ -9,11 +9,11 @@ import sys
 from pathlib import Path
 
 import shiboken6
-from PySide6.QtCore import (Q_ARG, QEvent, QLockFile, QMetaObject, QObject, Qt, QThread, QTimer,
+from PySide6.QtCore import (Q_ARG, QEvent, QLockFile, QMetaObject, QObject, Qt, QTimer,
                             QUrl, qInstallMessageHandler)
 from PySide6.QtGui import (QAction, QCursor, QFontDatabase, QIcon, QKeySequence, QPixmap,
                            QWindow)
-from PySide6.QtNetwork import QLocalServer, QLocalSocket, QNetworkAccessManager, QNetworkReply, QNetworkRequest
+from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 from PySide6.QtQml import QQmlApplicationEngine, QQmlNetworkAccessManagerFactory
 from PySide6.QtWidgets import QApplication, QMenu, QMenuBar, QMessageBox, QSystemTrayIcon
 
@@ -31,6 +31,7 @@ from dash_app.ui.bridge.desk import Desk
 from dash_app.ui.bridge.files import Docs, Models, Past
 from dash_app.ui.bridge.live import Live
 from dash_app.ui.bridge.prefs import Keys, Prefs
+from dash_app.ui.door import Door, knock
 
 _log = log.get("shell")
 QML = Path(__file__).parent / "qml"
@@ -339,7 +340,7 @@ class Refused(OSError):
     """Dash may not write in its own folder."""
 
 
-def _only_one(name: str, word: bytes) -> "QLockFile | None":
+def _only_one(word: bytes) -> "QLockFile | None":
     """The lock that lets this copy run, or None after passing `word` on to the running Dash."""
     lock = QLockFile(str(paths.data_dir() / "running.lock"))
     lock.setStaleLockTime(0)  # only the end of the other Dash frees it, not time
@@ -347,14 +348,7 @@ def _only_one(name: str, word: bytes) -> "QLockFile | None":
         return lock
     if lock.error() != QLockFile.LockError.LockFailedError:
         raise Refused(str(paths.data_dir()))
-    for _ in range(20):  # the other copy may still be opening
-        socket = QLocalSocket()
-        socket.connectToServer(name)
-        if socket.waitForConnected(300):
-            socket.write(word)
-            socket.waitForBytesWritten(300)
-            break
-        QThread.msleep(150)
+    knock(word)
     return None
 
 
@@ -414,10 +408,9 @@ def main() -> int:
     keys.use_native_store()
     desktop.prepare_app()
     app = make_app()
-    channel = "dash-" + "".join(c if c.isalnum() else "-" for c in str(paths.place()))[-80:]
     while True:
         try:
-            lock = _only_one(channel, b"quit" if leaving else b"show")
+            lock = _only_one(b"quit" if leaving else b"show")
             break
         except OSError as error:
             if leaving or not _ask_again(error):
@@ -427,10 +420,7 @@ def main() -> int:
         return 0 if lock.isLocked() or lock.tryLock(9000) else 1
     if lock is None:
         return 0
-    QLocalServer.removeServer(channel)
-    server = QLocalServer()
-    server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)  # nobody else may knock
-    server.listen(channel)  # before the slow part, so a second click finds this copy
+    door = Door()  # before the slow part, so a second click finds this copy
     hidden = "--hidden" in sys.argv
     wait = None if hidden else opening.card(app)
     try:
@@ -443,14 +433,9 @@ def main() -> int:
         if wait:
             wait.close()
 
-    def called() -> None:
-        while caller := server.nextPendingConnection():
-            caller.waitForReadyRead(300)
-            shell.quit() if bytes(caller.readAll().data()) == b"quit" else shell.show()
-
-    server.newConnection.connect(called)
-    called()
+    door.answer(lambda word: shell.quit() if word == b"quit" else shell.show())
     code = app.exec()
+    door.close()
     shell.close()
     lock.unlock()
     return code

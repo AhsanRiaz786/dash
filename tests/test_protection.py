@@ -4,6 +4,7 @@ import hashlib
 import logging
 import os
 import re
+import sys
 import threading
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from test_interface import app, open_dash, shown, spin  # noqa: F401
 from dash_app.core import keys, log
 from dash_app.engine import catalog, documents, download, practice
 from dash_app.system import desktop
+from dash_app.ui import door
 
 ROOT = Path(__file__).resolve().parent.parent
 CODE = [(file.name, file.read_text(encoding="utf-8")) for file in (ROOT / "dash_app").rglob("*.py")]
@@ -191,8 +193,74 @@ def test_dash_offers_nothing_on_the_network():
     """The running app is looked at in test_quitting.py. Here: no part of it could."""
     servers = [name for name, text in CODE if re.search(r"HTTPServer|QTcpServer|QUdpSocket|QWebSocketServer|socketserver|\.bind\(|start_server|uvicorn|flask", text)]
     assert servers == []
-    shell = dict(CODE)["shell.py"]
-    assert shell.index("UserAccessOption") < shell.index("server.listen(channel)")  # only this Windows user can wake it
+    way_in = dict(CODE)["door.py"]
+    assert way_in.index("UserAccessOption") < way_in.index("_server.listen(")  # only this person can wake it
+
+
+def test_the_door_hears_two_words_and_waits_for_nobody(app, private_home):  # noqa: F811
+    from PySide6.QtNetwork import QLocalSocket
+
+    one = door.Door()
+    assert one.open
+    name = (private_home / "door").read_text()
+    heard, silent, loud = [], QLocalSocket(), QLocalSocket()
+    for caller in (silent, loud):
+        caller.connectToServer(name)
+        assert caller.waitForConnected(1000)
+    loud.write(b"quit and more of it " * 5000)
+    knocking = threading.Thread(target=door.knock, args=(b"show",))
+    knocking.start()
+    spin(app, lambda: False, 0.5)  # still opening, so the word has to wait
+    one.answer(heard.append)
+    assert spin(app, lambda: heard)  # the silent one did not hold it up
+    knocking.join()
+    spin(app, lambda: False, 0.3)
+    assert set(heard) == {b"show"}  # a busy computer may make the caller knock twice, which does no harm
+    assert spin(app, lambda: silent.state() == QLocalSocket.LocalSocketState.UnconnectedState, 4)
+    one.close()
+    assert not (private_home / "door").exists()
+    two = door.Door()
+    assert (private_home / "door").read_text() != name  # nobody can take the place before Dash does
+    two.close()
+
+
+def test_a_crowd_at_the_door_keeps_nobody_out(app, private_home):  # noqa: F811
+    from PySide6.QtNetwork import QLocalSocket
+
+    one, heard, crowd = door.Door(), [], [QLocalSocket() for _ in range(60)]
+    one.answer(heard.append)
+    name = (private_home / "door").read_text()
+    for caller in crowd:
+        caller.connectToServer(name)
+        caller.waitForConnected(500)
+        spin(app, lambda: False, 0.005)
+    assert len(one._silent) <= door._WAITING
+    knocking = threading.Thread(target=door.knock, args=(b"quit",))
+    knocking.start()
+    assert spin(app, lambda: heard == [b"quit"], 5)
+    knocking.join()
+    one.close()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_only_this_person_can_open_the_door(app, private_home):  # noqa: F811
+    one = door.Door()
+    name = (private_home / "door").read_text()
+    import ctypes
+    from ctypes import wintypes
+
+    kernel, rights = ctypes.WinDLL("kernel32"), ctypes.WinDLL("advapi32")
+    kernel.CreateFileW.restype = wintypes.HANDLE
+    pipe = kernel.CreateFileW(f"\\\\.\\pipe\\{name}", 0x00020000, 0, None, 3, 0, None)  # may read who is allowed
+    assert pipe not in (None, wintypes.HANDLE(-1).value)
+    held, words = ctypes.c_void_p(), wintypes.LPWSTR()
+    assert rights.GetSecurityInfo(wintypes.HANDLE(pipe), 6, 4, None, None, None, None, ctypes.byref(held)) == 0
+    assert rights.ConvertSecurityDescriptorToStringSecurityDescriptorW(held, 1, 4, ctypes.byref(words), None)
+    allowed = words.value
+    kernel.CloseHandle(wintypes.HANDLE(pipe))
+    # Neither everyone nor somebody without a name.
+    assert ";WD)" not in allowed and ";AN)" not in allowed and "S-1-5-21-" in allowed, allowed
+    one.close()
 
 
 # -- files that arrive -------------------------------------------------------------------------------
