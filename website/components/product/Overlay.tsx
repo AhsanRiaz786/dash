@@ -39,16 +39,16 @@ function Take({ text }: { text: string }) {
     setDone(true)
     setTimeout(() => setDone(false), 1600)
   }
-  return <button type="button" onClick={copy} className="appear chip group/t"><Icon size={14} className="transition-transform duration-200 ease-spring group-active/t:scale-75" /><span aria-live="polite">{done ? 'Copied' : 'Copy'}</span></button>
+  return <button type="button" onClick={copy} title="Copy" className="appear group/t grid size-9 shrink-0 place-items-center rounded-full bg-(--chip) text-soft transition hover:bg-(--chip-lit) hover:text-ink"><Icon size={15} className="transition-transform duration-200 ease-spring group-active/t:scale-75" /><span aria-live="polite" className="sr-only">{done ? 'Copied' : 'Copy'}</span></button>
 }
 
-const STATUS: Record<Phase, string> = { listening: 'Listening', hearing: 'Hearing a question', thinking: 'Thinking', answering: 'Answering', done: 'Answered' }
+const STATUS: Record<Phase, string> = { listening: 'Listening', hearing: 'Hearing a question', thinking: 'Thinking', answering: 'Answering', done: 'Groq' }
 
 /** The small window Dash opens over other apps. */
 export function Overlay({ phase, ask, heard = Infinity, answer, shown = Infinity, from, status, className = '', style }: { phase: Phase; ask: string; heard?: number; answer: string; shown?: number; from?: string; status?: string; className?: string; style?: CSSProperties }) {
   const early = phase === 'listening' || phase === 'hearing', words = ask.split(' '), long = useLong(phase === 'thinking', 3000)
   return (
-    <div data-theme="dark" style={style} className={`answer-window pane relative isolate overflow-hidden bg-[#1d1917]/96 text-[0.97rem] leading-[1.6] text-ink ${className}`}>
+    <div data-theme="dark" style={style} className={`answer-window pane relative isolate overflow-hidden bg-panel/96 text-[0.97rem] leading-[1.6] text-ink ${className}`}>
       <VoiceLight on={phase === 'hearing'} />
       <WorkLight on={long} />
       <div className="flex h-[58px] items-center gap-2.5 pl-3.5 pr-[13px] text-soft">

@@ -1,5 +1,8 @@
 'use client'
-import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
+import { useEffect, useLayoutEffect } from 'react'
+
+const useEarly = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** One listener for the light that follows the pointer over cards. */
 export function PointerLight() {
@@ -19,6 +22,25 @@ export function PointerLight() {
     }
     document.addEventListener('pointermove', move, { passive: true })
     return () => { document.removeEventListener('pointermove', move); cancelAnimationFrame(frame) }
+  }, [])
+  return null
+}
+
+/** Marks the moment between two pages, for the words that leave and those that come. */
+export function PageChange() {
+  const path = usePathname()
+  useEarly(() => { delete document.documentElement.dataset.leaving }, [path])
+  useEffect(() => {
+    let timer = 0
+    const press = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.('a')
+      if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.origin !== location.origin || link.pathname === location.pathname || /\.\w+$/.test(link.pathname)) return
+      Object.assign(document.documentElement.dataset, { leaving: '', moved: '' })
+      clearTimeout(timer)
+      timer = window.setTimeout(() => { delete document.documentElement.dataset.leaving }, 900)
+    }
+    document.addEventListener('click', press, true)
+    return () => { document.removeEventListener('click', press, true); clearTimeout(timer) }
   }, [])
   return null
 }

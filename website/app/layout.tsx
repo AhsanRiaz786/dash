@@ -2,7 +2,7 @@ import '@fontsource-variable/geist-mono'
 import '@fontsource-variable/inter-tight'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
-import { PointerLight } from '@/components/Client'
+import { PageChange, PointerLight } from '@/components/Client'
 import { Feedback } from '@/components/Feedback'
 import { Footer } from '@/components/Footer'
 import { Nav } from '@/components/Nav'
@@ -39,6 +39,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Feedback />
         <Notes />
         <PointerLight />
+        <PageChange />
       </body>
     </html>
   )
