@@ -1,3 +1,4 @@
+import json
 import threading
 import time
 
@@ -164,10 +165,16 @@ def test_ollama_without_a_model_says_what_to_do(monkeypatch):
         status_code = 200
 
         def __init__(self, data):
-            self.data = data
+            self.parts, self.raw = [json.dumps({"object": "list", "data": data}).encode(), b""], self
 
-        def json(self):
-            return {"object": "list", "data": self.data}
+        def read1(self, *_, **__):
+            return self.parts.pop(0)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
 
     for nothing in ([], None):
         monkeypatch.setattr(providers.requests, "get", lambda *_a, _d=nothing, **_k: Reply(_d))

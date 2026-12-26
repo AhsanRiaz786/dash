@@ -407,6 +407,56 @@ def test_the_key_of_a_company_goes_to_no_other_address(private_home):
     assert Prefs(settings).set("groq.url", "") and answers.saved_key(settings, "groq") == "mock-good-key"
 
 
+@pytest.fixture
+def talker():
+    """A server that never stops, or sends a small parcel that is huge once it is unpacked."""
+    import gzip
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Talks(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            body = gzip.compress(b'{"data": [' + b" " * 200_000_000 + b"]}")
+            self.send_response(200)
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            piece = b"no line ends here " * 500 if "/wide" in self.path else \
+                b"data: " + json.dumps({"choices": [{"delta": {"content": "word " * 200}}]}).encode() + b"\n\n"
+            try:
+                while True:
+                    self.wfile.write(piece)
+            except OSError:
+                pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Talks)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+
+
+def test_no_server_can_fill_the_window_or_the_memory(talker):
+    said = []
+    ask = [providers.Message("user", "Hello")]
+    whole = providers.stream(providers.Request(provider="other", url=talker, model="m"), ask, said.append)
+    assert whole.endswith(providers.CUT) and len(whole) <= providers.MOST + 2 and max(map(len, said)) <= providers.MOST
+    with pytest.raises(errors.AnswerError):
+        providers.stream(providers.Request(provider="other", url=f"{talker}/wide", model="m"), ask, said.append)
+    with pytest.raises(errors.AnswerError) as problem:
+        providers.models("other", talker)
+    assert problem.value.kind == "address"
+
+
 def test_passwords_of_other_programs_stay_out(tmp_path, monkeypatch, provider):
     (tmp_path / "netrc").write_text("machine 127.0.0.1 login somebody password of-another-program\n")
     monkeypatch.setenv("NETRC", str(tmp_path / "netrc"))

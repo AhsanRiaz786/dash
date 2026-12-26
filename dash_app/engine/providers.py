@@ -21,6 +21,8 @@ from dash_app.engine import errors
 
 NAMES = {"groq": "Groq", "gemini": "Gemini", "ollama": "Ollama", "other": "Your provider"}
 _REFUSED = ("content_filter", "safety", "prohibited_content", "blocklist", "recitation", "spii")
+MOST = 60_000          # letters of one answer, many times what Dash asks for. More would stop the window.
+_MOST_BYTES = 4 << 20  # of one line or one list. A server cannot fill the memory with more.
 CUT = " …"  # ends an answer that reached its length limit
 NEEDS_KEY = ("groq", "gemini")  # a server of your own may not ask for one
 OnText = Callable[[str], None]
@@ -47,20 +49,32 @@ class Request:
 
 def _blocks(reply: requests.Response) -> Iterator[bytes]:
     """Bytes as they arrive, also from a server that does not send them in chunks."""
-    if getattr(reply.raw, "chunked", False):
-        yield from reply.iter_content(chunk_size=None)
-        return
     try:
+        if getattr(reply.raw, "chunked", False):
+            yield from reply.raw.read_chunked(1 << 16, decode_content=True)
+            return
         while block := reply.raw.read1(1 << 16, decode_content=True):
             yield block
     except urllib3.exceptions.HTTPError as error:
         raise requests.ConnectionError(error) from error
 
 
+def _body(reply: requests.Response) -> bytes:
+    """All of a short reply."""
+    found = b""
+    for block in _blocks(reply):
+        found += block
+        if len(found) > _MOST_BYTES:
+            raise errors.wrong_address()
+    return found
+
+
 def _lines(reply: requests.Response) -> Iterator[bytes]:
     pending = b""
     for block in _blocks(reply):
         *lines, pending = (pending + block).split(b"\n")
+        if len(pending) > _MOST_BYTES:
+            raise requests.ConnectionError("a line without an end")
         yield from lines
         yield b""  # a moment to look whether anybody still waits
     yield pending  # some servers leave out the last line break
@@ -192,8 +206,8 @@ def _way(url: str) -> Optional[dict]:
 
 def _detail(reply: requests.Response) -> str:
     try:
-        return str(reply.json().get("error", ""))[:300]
-    except (ValueError, AttributeError):
+        return str(json.loads(_body(reply)).get("error", ""))[:300]
+    except (ValueError, AttributeError, errors.AnswerError, requests.RequestException):
         return ""
 
 
@@ -206,6 +220,8 @@ def _stay(reply: requests.Response) -> None:
     """A server that sends Dash elsewhere is not followed: the question and the key are only for this one."""
     if 300 <= reply.status_code < 400:
         raise errors.wrong_address()
+
+
 def in_cloud(model: str) -> bool:
     """Ollama passes the questions for these models on to servers of its own."""
     _name, tagged, tag = model.lower().rpartition(":")
@@ -275,7 +291,10 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
                     whole += piece
                     answer = _spoken(whole)
                     if answer:
-                        on_text(answer)
+                        on_text(answer[:MOST])
+                    if len(whole) > MOST:
+                        answer, ending = answer[:MOST], "length"
+                        break
     except requests.RequestException as error:
         if cancel.is_set():
             return answer.strip()
@@ -303,17 +322,18 @@ def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[st
     path = f"{base}/v1/models" if provider == "ollama" else f"{base}/models"
     params = {"pageSize": 200} if provider == "gemini" else None
     try:
-        reply = requests.get(path, params=params, headers=_headers(provider, key), auth=_as_it_is,
-                             timeout=(8, timeout), proxies=_way(path), allow_redirects=False)
-        _stay(reply)
+        with requests.get(path, params=params, headers=_headers(provider, key), auth=_as_it_is, stream=True,
+                          timeout=(8, timeout), proxies=_way(path), allow_redirects=False) as reply:
+            if reply.status_code != 200:
+                _stay(reply)
+                raise errors.from_status(name, reply.status_code, _detail(reply))
+            found = _body(reply)
     except requests.Timeout as error:
         raise errors.timeout(name) from error
     except requests.RequestException as error:
         raise errors.offline(name) from error
-    if reply.status_code != 200:
-        raise errors.from_status(name, reply.status_code, _detail(reply))
     try:
-        data = reply.json()
+        data = json.loads(found)
     except ValueError as error:
         raise errors.wrong_address() from error
     if not isinstance(data, dict):
