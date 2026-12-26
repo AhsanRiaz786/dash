@@ -52,11 +52,11 @@ export function Features() {
       </section>
       <section id="shortcuts">
         <div className="band wrap">
-          <Words className="h-two">Ten shortcuts, all yours to change.</Words><Rise className="lead mt-4">They work in any app. Dash tells you when another program already uses one.</Rise>
+          <Words className="h-two">The ten main shortcuts, all yours to change.</Words><Rise className="lead mt-4">They work in any app. Dash tells you when another program already uses one.</Rise>
           <Rise as="dl" className="mt-9 grid gap-x-12 md:grid-cols-2">
             {KEYS.map(([name, keys]) => <div key={name} className="flex items-center justify-between gap-4 border-t border-line py-3.5"><dt className="flex items-center gap-3"><Keyboard size={17} className="text-faint" />{name}</dt><dd className="flex shrink-0 gap-1">{keys.split(' ').map(key => <kbd key={key}>{key}</kbd>)}</dd></div>)}
           </Rise>
-          <Rise className="mt-10 flex items-start gap-4 border-t border-line pt-8"><SlidersHorizontal size={20} className="mt-1 shrink-0 text-brand" /><p className="max-w-2xl text-soft"><strong className="font-[600] text-ink">Make it yours.</strong> Colours, corner, text size, answer length, models, how long Dash waits, what it remembers: each setting changes at once, and every group can be reset.</p></Rise>
+          <Rise className="mt-10 flex items-start gap-4 border-t border-line pt-8"><SlidersHorizontal size={20} className="mt-1 shrink-0 text-brand" /><p className="max-w-2xl text-soft"><strong className="font-[600] text-ink">Make it yours.</strong> Colours, corner, text size, answer length, models, how long Dash waits, what it remembers: each setting changes at once, and all of it can be reset.</p></Rise>
         </div>
       </section>
     </>

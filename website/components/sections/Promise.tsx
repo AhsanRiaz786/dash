@@ -4,7 +4,7 @@ import { Rise } from '@/components/Rise'
 import { Roll } from '@/components/Roll'
 import { isStill, whileScrolling } from '@/lib/motion'
 
-const SAID = 'Your voice never leaves your computer. Only text goes out: your question, and the notes that fit it.'
+const SAID = 'Your voice never leaves your computer. The AI you chose gets the question, and what helps to answer it. A picture of your screen goes only when you press for it.'
 const FACTS = [
   { value: 0, unit: '', text: 'servers of our own. There is no Dash account, and nothing about you is collected.' },
   { value: 64, unit: '', text: 'practice questions in eight topics, plus your own from any job description.' },

@@ -31,7 +31,7 @@ export function Steps() {
               return (
                 <li key={own}>
                   <button type="button" aria-expanded={on} aria-controls={wide ? 'step-picture' : `under-${own}`} onClick={event => { if (!wide) hold(event.currentTarget); setId(own) }} className="group relative flex w-full gap-4 rounded-[18px] p-4 text-left sm:p-5">
-                    {on && <motion.span layoutId="step" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[18px] border border-line bg-panel shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}
+                    {on && <motion.span layoutId="step" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[18px] border border-brand bg-panel shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}
                     <span className={`tnum grid size-8 shrink-0 place-items-center rounded-full font-[600] transition-[background-color,color,scale] duration-200 group-active:scale-90 ${on ? 'bg-brand text-over' : 'bg-line/70 text-soft group-hover:text-ink'}`}>{i + 1}</span>
                     <span><span className="block pt-0.5 font-display text-[1.2rem] font-[600] tracking-[-0.015em]">{title}</span><span className="mt-1 block text-[0.97rem] text-soft">{text}</span></span>
                   </button>

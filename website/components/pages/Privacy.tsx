@@ -58,7 +58,7 @@ function Sent() {
       <div className="band wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <div>
           <Words className="h-two">See exactly what is sent.</Words>
-          <Rise className="lead mt-5">Switch things off and watch the message change. The app has the same switches.</Rise>
+          <Rise className="lead mt-5">Switch things off and watch the message change. In the app you can switch your documents off, empty About you and what you prepare for, and choose how many earlier answers go along.</Rise>
           <Rise className="mt-8 grid gap-1">{flips.map(([label, on, set]) => <div key={label} className="flex min-h-12 items-center justify-between gap-6 border-t border-line py-2"><span>{label}</span><Toggle label={label} on={on} onSet={set} /></div>)}</Rise>
           {OUT && <Rise className="mt-7"><LinkPill href={source('dash_app/engine/prompts.py')}>Read the full wording</LinkPill></Rise>}
         </div>

@@ -28,8 +28,8 @@ export function Words({ as: Tag = 'h2', children, className = 'h-one', id }: { a
   const ref = useArrival('words')
   return (
     <Tag ref={ref} id={id} className={className}>
-      {children.split(' ').map((word, i) => (
-        <span key={i}><span className="word"><span style={{ '--i': i } as CSSProperties}>{word}</span></span>{' '}</span>
+      {children.split(/ |(?<=\n)/).map((word, i) => (
+        <span key={i}><span className="word"><span style={{ '--i': i } as CSSProperties}>{word}</span></span>{word.endsWith('\n') ? <br /> : ' '}</span>
       ))}
     </Tag>
   )
