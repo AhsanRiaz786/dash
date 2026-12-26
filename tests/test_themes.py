@@ -1,6 +1,7 @@
 """Every colour pair of every theme can be read."""
 
 import re
+import zlib
 from pathlib import Path
 
 QML = Path(__file__).resolve().parents[1] / "dash_app" / "ui" / "qml" / "Dash"
@@ -67,3 +68,10 @@ def test_every_drawn_light_is_there():
 def test_every_piece_is_listed_and_there():
     listed = re.findall(r"^(?:singleton )?(\w+) [\d.]+ (\w+\.qml)$", (QML / "qmldir").read_text(encoding="utf-8"), re.M)
     assert {file for _name, file in listed} == {file.name for file in QML.glob("*.qml")}
+
+
+def test_no_light_is_compiled_while_a_person_waits():
+    # Windows would compile the shader of the voice glow the moment a voice is first heard, and stand still for it.
+    files = list(QML.parent.rglob("*.qsb"))
+    late = [file.name for file in files if b"DXBC" not in zlib.decompress(file.read_bytes()[4:])]
+    assert files and not late, f"Run scripts/build_shaders.py on Windows: {late}"
