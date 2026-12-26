@@ -7,7 +7,7 @@ Window {
     id: root
     objectName: "overlay"
     readonly property bool thin: Prefs.v.overlay_opacity < 85       // quiet greys would not be readable any more
-    readonly property QtObject pal: Prefs.v.overlay_theme === "light" ? Theme.day : Prefs.v.overlay_theme === "dark" ? Theme.night : Theme.plain
+    readonly property QtObject pal: Theme.card
     readonly property string corner: Prefs.v.overlay_corner
     readonly property bool low: corner.startsWith("bottom")
     readonly property bool left: corner.endsWith("left")
@@ -140,9 +140,11 @@ Window {
             spacing: 11
             readonly property string words: root.message || (Live.waiting ? "Press Ask to answer" : Live.heard) || ({ starting: "Getting ready", hearing: "Hearing a voice" })[Live.state] || "Listening"
             opacity: root.spread ? 0 : 1
+            readonly property bool here: Live.on || root.message !== "" || !root.wanted
             // Nothing to say while a card is opening by itself.
-            visible: opacity > 0 && (Live.on || root.message !== "" || !root.wanted)
-            Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
+            visible: opacity > 0 && here
+            // One of them speaks at a time: what was there leaves first, then the other comes.
+            Behavior on opacity { SequentialAnimation { PauseAnimation { duration: root.spread ? 0 : Theme.ms(90) } NumberAnimation { duration: Theme.ms(root.spread ? 90 : 150) } } }
             Binding { target: said; property: "text"; value: pill.words; when: root.wanted; delayed: true; restoreMode: Binding.RestoreNone }
             Puff { visible: root.message === ""; anchors.verticalCenter: parent.verticalCenter; size: 28; looks: false; mode: Live.state === "starting" ? "thinking" : Live.on ? "listening" : "idle" }
             Icon { visible: root.message !== ""; name: root.messageIcon; size: 16; color: root.pal.warm; anchors.verticalCenter: parent.verticalCenter }
@@ -166,7 +168,7 @@ Window {
             opacity: root.spread ? 1 : 0
             visible: opacity > 0
             clip: true
-            Behavior on opacity { NumberAnimation { duration: Theme.ms(root.spread ? 260 : 110) } }
+            Behavior on opacity { SequentialAnimation { PauseAnimation { duration: root.spread && pill.here ? Theme.ms(110) : 0 } NumberAnimation { duration: Theme.ms(root.spread ? 240 : 90) } } }
 
             Item {
                 id: head
@@ -207,7 +209,7 @@ Window {
                 visible: !root.help
                 x: 18; y: head.height - 2 + newer.height; width: parent.width - 36
                 height: ask.implicitHeight + 9
-                Txt { id: ask; width: parent.width; pal: root.pal; kind: "small"; color: root.thin ? root.pal.ink : root.pal.faint; maximumLineCount: 2; elide: Text.ElideRight; text: root.turn?.question ?? "" }
+                Txt { id: ask; width: parent.width; pal: root.pal; kind: "small"; color: root.thin ? root.pal.ink : root.pal.faint; maximumLineCount: 2; elide: Text.ElideRight; text: root.turn?.title ?? "" }
             }
             Flickable {
                 id: words

@@ -98,7 +98,8 @@ _OVERLAY = [
     Setting("overlay.max_height", 70, low=30, high=95),
     Setting("overlay.opacity", 96, low=60, high=100),
     Setting("overlay.text_size", 14, low=11, high=22),
-    Setting("overlay.theme", "dark", choices=("dark", "light", "system")),
+    # "auto" is the dark side of the theme of Dash. The soft theme has none, so there it is light.
+    Setting("overlay.theme", "auto", choices=("auto", "dark", "light", "system")),
     Setting("overlay.corner", "top-right",
             choices=("top-left", "top-right", "bottom-left", "bottom-right", "custom")),
     Setting("overlay.x", 0),

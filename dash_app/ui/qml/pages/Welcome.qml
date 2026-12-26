@@ -69,7 +69,7 @@ Item {
                     Keys.onReturnPressed: if (done) root.go(index)
                     FocusRing { target: stop; radius: 9; pal: Theme.c.bold ? Theme.c : Theme.night }
                     Txt { x: 17; anchors.verticalCenter: parent.verticalCenter; Accessible.ignored: true; text: stop.modelData; kind: "strong"; font.weight: Font.Medium; color: stop.index === root.step ? Theme.c.stageInk : stop.done ? Theme.c.stageSoft : Theme.c.stageDim; Behavior on color { ColorAnimation { duration: Theme.ms(220) } } }
-                    readonly property bool later: done && (index === 1 && !Accounts.ready || index === 3 && Docs.items.length + Docs.waiting.length === 0 && !Prefs.v.profile_about)
+                    readonly property bool later: done && (index === 1 && !Accounts.ready || index === 2 && !Sound.heard || index === 3 && Docs.items.length + Docs.waiting.length === 0 && !Prefs.v.profile_about)
                     Txt { visible: stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } Accessible.ignored: true; text: "Later"; kind: "label"; color: Theme.c.stageDim; wrapMode: Text.NoWrap }
                     Icon { visible: stop.done && !stop.later; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } name: "check"; size: 15; color: Theme.c.stageMark }
                     MouseArea { anchors.fill: parent; enabled: stop.done; cursorShape: Qt.PointingHandCursor; onClicked: root.go(stop.index) }
@@ -243,8 +243,8 @@ Item {
         id: controls
         Scroll {
             side: 40; lead: root.short_ ? 28 : 46; most: 600
-            Head { title: "Where answers appear"; note: "In a small answer window at the edge of your screen. It sits above other apps and never takes the keyboard from you." }
-            WindowPicture { width: parent.width; height: root.short_ ? 124 : 158 }
+            Head { title: "Where answers appear"; note: "In a small window above your other apps. It never takes the keyboard from you." }
+            WindowPicture { width: parent.width; height: root.height < 800 ? 124 : 158 }
             Item { width: 1; height: 2 }
             Permissions { width: parent.width; visible: needed }
             Group {

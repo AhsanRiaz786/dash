@@ -15,7 +15,7 @@ Scroll {
     }
     Group {
         title: "Look"; icon: "panel-top"
-        SettingRow { title: "Theme"; Segments { small: true; name: "Answer window theme"; options: [{ id: "dark", label: "Dark", icon: "moon" }, { id: "light", label: "Light", icon: "sun" }, { id: "system", label: "Same as Dash" }]; value: Prefs.v.overlay_theme; onPicked: id => Prefs.set("overlay.theme", id) } }
+        SettingRow { title: "Theme"; Segments { small: true; name: "Answer window theme"; options: [{ id: "dark", label: "Dark", icon: "moon" }, { id: "light", label: "Light", icon: "sun" }, { id: "system", label: "Same as Dash" }]; value: Prefs.v.overlay_theme !== "auto" ? Prefs.v.overlay_theme : Theme.c === Theme.cute ? "system" : "dark"; onPicked: id => Prefs.set("overlay.theme", id) } }
         SettingRow { title: "Solidity"; note: "Lower lets more of what is behind show through."; Slide { name: "Solidity"; low: 60; unit: "%"; value: Prefs.v.overlay_opacity; onMoved: v => Prefs.set("overlay.opacity", v) } }
         SettingRow { title: "Text size"; Slide { name: "Text size"; unit: " px"; low: 11; high: 22; value: Prefs.v.overlay_text_size; onMoved: v => Prefs.set("overlay.text_size", v) } }
         SettingRow { title: "Width"; Slide { name: "Width"; unit: " px"; low: 340; high: 760; step: 10; value: Prefs.v.overlay_width; onMoved: v => Prefs.set("overlay.width", v) } }

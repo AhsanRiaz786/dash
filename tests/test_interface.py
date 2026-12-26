@@ -273,6 +273,23 @@ def test_the_stage_has_its_size_from_the_first_moment(open_dash, app):
     assert len(sizes) == 1, sizes
 
 
+def test_the_stage_says_what_dash_is_doing(open_dash, app):
+    keys.put("groq", "mock-slow-key")
+    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "desktop"})
+
+    def says(*words):
+        return any(item.property("kind") == "title" and item.property("text") in words for item in shown(dash, "Txt_"))
+
+    dash.session.state = "listening"
+    dash.live._on_state("listening")
+    assert spin(app, lambda: says("Listening"))
+    dash.live.ask("What is a hash table?")
+    assert spin(app, lambda: says("Thinking", "Answering")) and not says("Listening")
+    assert spin(app, lambda: dash.live.turn["status"] == "done", 20) and spin(app, lambda: says("Listening"))
+    dash.session.state = "off"
+    dash.live._on_state("off")
+
+
 def test_nothing_jumps_when_a_voice_is_heard_or_a_recording_starts(open_dash, app):
     dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "desktop"})
 

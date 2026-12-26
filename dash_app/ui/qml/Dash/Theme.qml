@@ -16,7 +16,8 @@ QtObject {
     readonly property bool dark: c.dark
     readonly property Look deep: c === signature ? signatureDeep : c === cute ? cute : c === festive ? festiveDeep : night      // for what stands on the large card of a page
     readonly property color rim: Qt.tint(c.line, Qt.alpha(c.ink, 0.16))      // the edge of a field that is typed in
-    readonly property Look plain: dark ? night : day      // for the answer window, which stays quiet
+    // What the answer window wears.
+    readonly property Look card: Prefs.v.overlay_theme === "light" ? day : Prefs.v.overlay_theme === "system" ? c : Prefs.v.overlay_theme === "dark" && c === cute ? night : deep
 
     // True when things may move. Everything still works when it is false.
     readonly property bool motion: !Prefs.v.app_reduce_motion && !Desk.reduce_motion
