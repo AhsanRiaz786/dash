@@ -182,8 +182,15 @@ _BOLD = re.compile(r"(?<![\w*])\*\*(\S(?:.*?\S)?)\*\*(?![\w*])")
 
 
 def _plain(cell: str) -> str:
-    """Stop a spreadsheet from running text that starts like a formula."""
-    return f"'{cell}" if cell[:1] in ("=", "+", "-", "@") else cell
+    """Stop a spreadsheet from running text that starts like a formula.
+
+    Some split at semicolons instead of commas, so every place counts where a cell could begin."""
+    return _FORMULA.sub(r"\1'\2", _LISTED.sub(r"\1• ", cell))
+
+
+_LISTED = re.compile(r"(^|[\r\n]\s*)[-+] (?=\S)")
+# Quotes and letters nobody sees do not count, because a table program drops them.
+_FORMULA = re.compile(r"((?:^|[;\t\r\n|])[\s\"'\u200b-\u200f\u2060\ufeff]*)([=+\-@])")
 
 
 _TURN, _ALL = 4_000, 16_000  # characters of one text, and of everything that goes along

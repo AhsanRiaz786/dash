@@ -12,6 +12,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from PySide6.QtCore import Property, QTimer, QUrl, Signal, Slot
 
 from dash_app.core import log, paths, store
+from dash_app.core.address import at_home, server
 from dash_app.engine import catalog, documents, download, practice
 from dash_app.engine.history import History, Memory
 from dash_app.engine.library import Library, Removed
@@ -258,7 +259,13 @@ class Docs(Bridge):
                 refused.append((url.host() or "That", documents.DocumentError(
                     "This is a link, not a file. Save the page or the file first, then add it.")))
                 continue
-            file = Path(url.toLocalFile())
+            path = url.toLocalFile()
+            away = server(path)
+            if away and not at_home(away):  # only asking for it would introduce the person there
+                refused.append((url.fileName(), documents.DocumentError(
+                    f"This file lies on {away}, a server Dash does not know. Copy it to this computer first.")))
+                continue
+            file = Path(path)
             try:
                 documents.check(file)
                 if (file, "") not in queue:  # what it is, Dash sees when it reads it

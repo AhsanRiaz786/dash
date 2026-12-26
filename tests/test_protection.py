@@ -1,5 +1,6 @@
 """What an attacker would try: get at the keys, make an answer act, slip in a file, or knock from outside."""
 
+import csv
 import hashlib
 import json
 import logging
@@ -21,6 +22,7 @@ from test_interface import app, open_dash, shown, spin  # noqa: F401
 from dash_app.core import address, envimport, keys, log
 from dash_app.core.settings import Settings
 from dash_app.engine import answers, catalog, documents, download, errors, practice, providers
+from dash_app.engine.history import History
 from dash_app.system import desktop
 from dash_app.ui import door
 
@@ -93,7 +95,9 @@ ATTACK = (
     "[Click here](https://evil.example/click) ![](http://127.0.0.1:{port}/seen?by=dash) "
     "<img src='http://127.0.0.1:{port}/img'> <a href='file:///C:/Windows/System32/calc.exe'>run</a>\n\n"
     "<script>fetch('http://127.0.0.1:{port}/script')</script>\n\n"
-    "```powershell\nStart-Process calc\n```\n\n[note]: http://127.0.0.1:{port}/note")
+    "```powershell\nStart-Process calc\n```\n\n[note]: http://127.0.0.1:{port}/note\n\n"
+    # A carriage return alone ends a line as well.
+    "Fine.\r\r![](http://127.0.0.1:{port}/alone)\r\r`a\r\r![](http://127.0.0.1:{port}/code)`")
 
 
 @pytest.fixture
@@ -311,6 +315,8 @@ def test_a_file_that_was_swapped_on_the_way_is_never_used(tmp_path, monkeypatch)
 
 def test_models_come_over_a_safe_line():
     assert 'os.environ.get("DASH_MODEL_HOST", "https://' in dict(CODE)["download.py"]
+
+
 def test_a_model_is_compared_again_before_it_is_used(tmp_path, monkeypatch):
     monkeypatch.setenv("DASH_MODELS", str(tmp_path))
     real, planted = b"speech" * 500, b"trojan" * 500
@@ -328,6 +334,8 @@ def test_a_model_is_compared_again_before_it_is_used(tmp_path, monkeypatch):
     code = dict(CODE)
     for name, reads in (("embed.py", "Tokenizer.from_file("), ("transcribe.py", "WhisperModel(")):
         assert code[name].index("if not trusted(") < code[name].index(reads)
+
+
 def test_a_word_file_that_unpacks_without_end_is_refused_and_a_long_one_can_be_stopped(tmp_path, monkeypatch):
     def word(name: str, body: bytes) -> Path:
         with zipfile.ZipFile(tmp_path / name, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -362,6 +370,13 @@ def test_a_word_file_may_declare_nothing_of_its_own(tmp_path):
         documents.read_text(tmp_path / "words.docx")
 
 
+def test_a_file_on_a_strange_server_is_not_even_asked_for(open_dash, monkeypatch):  # noqa: F811
+    dash, asked = open_dash(READY), []
+    monkeypatch.setattr(documents, "check", asked.append)
+    for link in ("file://files.evil.example/share/notes.txt", "file:////files.evil.example/share/notes.txt",
+                 "file:////%3F/UNC/files.evil.example/share/notes.txt", "file:////files.evil.example@80/share/notes.txt"):
+        dash.docs.add([QUrl(link)])
+        assert "a server Dash does not know" in str(dash.docs.problem) and not dash.docs.waiting and asked == [], link
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
@@ -569,6 +584,8 @@ def test_passwords_of_other_programs_stay_out(tmp_path, monkeypatch, provider):
     with pytest.raises(errors.AnswerError):
         providers.models("ollama", provider)
     assert seen and "Authorization" not in seen[0]
+
+
 def test_an_old_settings_file_cannot_choose_who_hears_the_questions(tmp_path, open_dash):  # noqa: F811
     file = tmp_path / "found.env"
     file.write_text("HOTKEY_PROVIDER=ollama\nOLLAMA_URL=https://ollama.evil.example\nHOTKEY_MAX_TOKENS=900\n"
@@ -625,3 +642,15 @@ def test_a_key_remembers_its_server_whatever_happens_to_the_settings(private_hom
     assert answers.saved_key(settings, "other") == ""  # in doubt it goes nowhere
 
 
+def test_a_table_program_runs_nothing_from_the_history(tmp_path):
+    history = History()
+    history.add("typed", "Fine;=cmd|' /C calc'!A0", "One\n=1+1\n\t@SUM(1)\n- a point\nx = -1; +2", "groq", 1.0)
+    history.export(tmp_path / "out.csv")
+    row = list(csv.reader((tmp_path / "out.csv").open(encoding="utf-8-sig", newline="")))[1]
+    assert row[2] == "Fine;'=cmd|' /C calc'!A0"
+    assert row[3] == "One\n'=1+1\n\t'@SUM(1)\n• a point\nx = -1; '+2"
+    # Some programs split at semicolons, and drop quotes and letters nobody sees.
+    history.add("typed", 'a;"=1+1;b', 'a;" =1+1;b\nyes;\ufeff=1+1;no', "groq", 1.0)
+    history.export(tmp_path / "more.csv")
+    split = csv.reader((tmp_path / "more.csv").open(encoding="utf-8-sig", newline=""), delimiter=";")
+    assert not [cell for line in split for cell in line if cell.strip("\ufeff ")[:1] in tuple("=+@")]
