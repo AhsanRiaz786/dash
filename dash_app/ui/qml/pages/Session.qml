@@ -4,10 +4,13 @@ import Dash
 Scroll {
     id: page
     readonly property var turn: Live.turn
-    readonly property var headline: ({ off: Models.ready ? "Ready when you are" : Models.busy ? "Almost ready" : Models.paused ? "Download paused" : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
-    readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? "Loading the speech files" : "Waiting for a question." + (talking ? "" : " The answer opens at the edge of your screen.")
-        : Models.busy && !Models.ready ? Models.detail + " of the speech files are here. You can type a question meanwhile."
-        : Models.paused ? Models.detail + " of the speech files are here. Carry on when it suits you."
+    readonly property var headline: ({ off: Models.ready ? "Ready when you are" : Models.busy ? "Almost ready" : Models.paused ? (talking ? "Paused" : "Download paused") : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
+    // While an answer is made, that is the news. A new voice still comes first.
+    readonly property bool working: busy && (Live.state === "off" || Live.state === "listening")
+    readonly property string now: working ? (turn.status === "thinking" ? "Thinking" : "Answering") : headline[Live.state]
+    readonly property string under: working ? (Live.on ? "Dash goes on listening meanwhile." : "The answer appears below.") : Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? "Loading the speech files" : "Waiting for a question." + (talking ? "" : " The answer opens at the edge of your screen.")
+        : Models.busy && !Models.ready ? Models.detail + (talking ? " downloaded" : " of the speech files are here. You can type a question meanwhile.")
+        : Models.paused ? Models.detail + (talking ? " downloaded" : " of the speech files are here. Carry on when it suits you.")
         : !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
         : (Prefs.v.audio_source === "system" ? "Dash hears calls and videos on this computer. " : "Dash hears your microphone. ") + (talking ? "" : "In a real interview, only if they agree."))
     readonly property bool hushed: Window.window?.answers.dismissed ?? false
@@ -22,7 +25,7 @@ Scroll {
     Binding { target: page.Window.window; property: "adrift"; value: page.contentY > page.lead + hero.height - 64 }
     Component.onDestruction: if (Window.window) Window.window.adrift = false
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
-    Connections { target: Live; function onAsked() { page.reveal(talk) } }
+    Connections { target: Live; function onAsked() { page.reveal(talk) } function onDraft_sent() { type.text = "" } }
 
     Rise {
         width: parent.width
@@ -42,7 +45,7 @@ Scroll {
             readonly property real wide: Math.min(page.small ? 216 : 276, width * 0.42)      // the ring of the large stage
             readonly property real words: Math.min(400, width - wide - 24 - 52)
             readonly property real start: (width - wide - 24 - words) / 2
-            Garland { width: parent.width; opacity: 1 - hero.shift; level: Live.level; on: Live.on }
+            Garland { x: hero.radius; width: parent.width - x * 2; opacity: 1 - hero.shift; level: Live.level; on: Live.on }
             VoiceRing {
                 id: ring
                 side: hero.between(hero.wide, 124)
@@ -68,7 +71,7 @@ Scroll {
                 // The words let go while the stage changes shape, so the line never runs through them.
                 opacity: Math.max(0, hero.shift < 0.5 ? 1 - hero.shift * 3.4 : hero.shift * 5 - 4)
                 spacing: 5
-                Txt { width: parent.width; text: page.headline[Live.state]; kind: "title"; wrapMode: Text.NoWrap; elide: Text.ElideRight; font.pixelSize: hero.shift > 0.5 ? 24 : page.small ? 27 : 32; color: Theme.c.heroInk }
+                Txt { width: parent.width; text: page.now; kind: "title"; wrapMode: Text.NoWrap; elide: Text.ElideRight; font.pixelSize: hero.shift > 0.5 ? 24 : page.small ? 27 : 32; color: Theme.c.heroInk }
                 Txt {
                     width: parent.width; maximumLineCount: 2; elide: Text.ElideRight
                     color: Theme.c.heroSoft; font.pixelSize: hero.shift > 0.5 ? 14 : 15
@@ -142,7 +145,10 @@ Scroll {
             light: page.turn?.status === "thinking" && page.turn.source === "typed"
             tools: IconPush { chip: true; icon: "crop"; hint: "Ask about part of the screen"; onClicked: Desk.pick_area() }
             aside: Pill { visible: Accounts.ready; next: true; text: (({ groq: "Groq", gemini: "Gemini", ollama: "Ollama" })[Prefs.v.provider] ?? "Your server") + " answers"; hint: "Choose who answers"; onClicked: Window.window.open("settings.accounts") }
-            Component.onCompleted: text = Live.draft
+            note: Live.queued ? "Goes out after this answer" : ""
+            // The first words somebody types belong here.
+            Component.onCompleted: { put(Live.draft); Qt.callLater(() => page.Window.window?.rest(type.input)) }
+            onQueued: Live.ask_next(text)
             onTextChanged: Live.write(text)
             onSent: page.send()
             onStopped: Live.cancel()
@@ -160,7 +166,7 @@ Scroll {
                 visible: !page.busy
                 x: 42; width: parent.width - 42; spacing: 8
                 Repeater {
-                    model: page.turn?.status === "done" ? ["Make it shorter", "Explain it simply", "Give an example"] : []
+                    model: page.turn?.status === "done" ? Live.ready_made : []
                     Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.refine(modelData) }
                 }
                 Pill { text: "New topic"; icon: "plus"; onClicked: { Live.clear(); type.input.forceActiveFocus(); Window.window.say(Words.fresh, "check") } }

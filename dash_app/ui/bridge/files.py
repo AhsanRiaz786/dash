@@ -426,6 +426,7 @@ class Past(Bridge):
         super().__init__()
         self._history, self._memory = history, memory
         self._words, self._source, self._saved, self._limit = "", "", False, PAGE
+        self._opened = -1  # the answer that is unfolded
         self._gone: Dict[int, Any] = {}  # deleted a moment ago, by number
         self._owed: List[Any] = []       # to be put back as soon as the file is free
         self._paying = threading.Lock()
@@ -494,6 +495,15 @@ class Past(Bridge):
                         "time": time.strftime("%H:%M", when), "seconds": round(e.seconds, 1)})
         return out
 
+    @Property("QVariant", notify=changed)
+    def looking(self) -> dict:
+        """What the page was looking for. It is the same after a look at another page."""
+        return {"words": self._words, "source": self._source, "saved": self._saved, "open": self._opened}
+
+    @Slot(int)
+    def opened(self, ident: int) -> None:
+        self._opened = ident
+
     @Property(bool, notify=changed)
     def filtered(self) -> bool:
         return bool(self._words or self._source or self._saved)
@@ -510,6 +520,8 @@ class Past(Bridge):
 
     @Slot(str, str, bool)
     def filter(self, words: str, source: str, saved: bool) -> None:
+        if (words, source, saved) == (self._words, self._source, self._saved):
+            return
         self._words, self._source, self._saved, self._limit = words, source, saved, PAGE
         self.refresh()
 

@@ -13,6 +13,13 @@ Column {
     readonly property bool over: status === "done" || status === "stopped" && !still
     spacing: 16
 
+    Txt {
+        // What a follow-up is about.
+        visible: !!root.turn?.about
+        width: parent.width; bottomPadding: -10; pal: root.pal; kind: "small"; horizontalAlignment: Text.AlignRight
+        text: root.turn?.about ?? ""; wrapMode: Text.NoWrap; elide: Text.ElideRight
+        Accessible.name: "About: " + text
+    }
     Item {
         width: parent.width; height: said.height
         Rectangle {

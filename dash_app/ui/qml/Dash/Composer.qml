@@ -13,9 +13,13 @@ Pane {
     property alias tools: left.data     // buttons at the start of the row
     property alias aside: right.data    // and in front of the button that sends
     readonly property bool ready: input.text.trim() !== "" && enabled
+    property string note: ""            // a few words between the buttons
     signal sent()
+    signal queued()                     // Enter while an answer is still being written
     signal stopped()
 
+    function put(words) { input.text = words; input.cursorPosition = input.length }      // typing goes on after them
+    function enter() { if (root.ready) { if (root.working) root.queued(); else root.sent() } }
     implicitHeight: Math.min(196, Math.max(104, input.contentHeight + 80))
     color: Theme.c.raised
     border.color: input.activeFocus ? Theme.rim : hover.hovered ? Qt.tint(Theme.c.ring, Qt.alpha(Theme.c.ink, 0.06)) : Theme.c.ring
@@ -43,8 +47,8 @@ Pane {
             Accessible.name: root.placeholder
             onCursorRectangleChanged: { const r = cursorRectangle; if (view.contentY > r.y) view.contentY = r.y; else if (view.contentY + view.height < r.y + r.height) view.contentY = r.y + r.height - view.height }
             Keys.onTabPressed: event => { nextItemInFocusChain().forceActiveFocus(); event.accepted = true }
-            Keys.onReturnPressed: event => { if (event.modifiers & Qt.ShiftModifier) { event.accepted = false; return } if (root.ready && !root.working) root.sent() }
-            Keys.onEnterPressed: if (root.ready && !root.working) root.sent()
+            Keys.onReturnPressed: event => { if (event.modifiers & Qt.ShiftModifier) { event.accepted = false; return } root.enter() }
+            Keys.onEnterPressed: root.enter()
             Txt { visible: !input.text; width: parent.width; elide: Text.ElideRight; wrapMode: Text.NoWrap; text: root.placeholder; color: Theme.c.faint }
         }
     }
@@ -53,6 +57,7 @@ Pane {
         anchors { left: parent.left; leftMargin: 13; right: parent.right; rightMargin: 13; bottom: parent.bottom; bottomMargin: 13 }
         height: 36
         Row { id: left; spacing: 12 }
+        Txt { anchors { left: left.right; leftMargin: 14; right: right.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: root.note; kind: "small"; color: Theme.c.warmInk; wrapMode: Text.NoWrap; elide: Text.ElideRight; opacity: root.note ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } } }
         Row { id: right; anchors { right: send.left; rightMargin: 12 } spacing: 12 }
         Item {
             id: send

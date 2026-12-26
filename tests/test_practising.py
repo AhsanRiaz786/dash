@@ -141,6 +141,20 @@ def test_the_keyboard_is_where_the_next_thing_happens(open_dash, app):  # noqa: 
     assert spin(app, lambda: typing(dash)) and dash.coach.answer == ""
 
 
+def test_words_that_come_back_can_be_carried_on(open_dash, app):  # noqa: F811
+    dash = at_practice(open_dash, app)
+    assert spin(app, lambda: typing(dash))  # the page is ready for the first word
+    write(dash, "I led the")
+    pressed(dash, "Another question")
+    dash.coach.back()
+    assert spin(app, lambda: typing(dash) and dash.window.activeFocusItem().property("text") == "I led the")
+    assert dash.window.activeFocusItem().property("cursorPosition") == len("I led the")
+    dash.live.write("Why do we")
+    dash.window.setProperty("page", "session")
+    assert spin(app, lambda: dash.window.activeFocusItem() and dash.window.activeFocusItem().property("text") == "Why do we")
+    assert dash.window.activeFocusItem().property("cursorPosition") == len("Why do we")
+
+
 def test_an_interview_asks_as_if_for_the_first_time(open_dash, app):  # noqa: F811
     dash = at_practice(open_dash, app)
     begun = {}
@@ -209,3 +223,49 @@ def test_no_message_covers_the_way_on(open_dash, app):  # noqa: F811
     assert not any(place(message[0]).intersects(place(one)) for one in ways)
 
 
+def test_the_history_is_as_it_was_left(open_dash, app):  # noqa: F811
+    from test_interface import shown
+
+    dash = at_practice(open_dash, app)
+    long = "How would you explain to a new colleague " + "why the orders are packed in this order and not in another one " * 3 + "?"
+    number = dash.session.history.add("typed", long, "Because of the van.", "groq", 1.0)
+    dash.session.history.add("voice", "What is a van?", "A car.", "groq", 1.0)
+    dash.window.setProperty("page", "history")
+    page = lambda: shown(dash, "History")[0]  # noqa: E731
+    assert spin(app, lambda: shown(dash, "History") and len(dash.past.items) == 2)
+    line = lambda: next(one for one in texts(dash.window.contentItem()) if one.property("text") == long)  # noqa: E731
+    assert line().property("truncated")
+    page().setProperty("source", "typed")
+    page().setProperty("open", number)
+    spin(app, lambda: False, 0.5)
+    assert not line().property("truncated") and line().property("lineCount") > 1  # all of it can be read
+    dash.window.setProperty("page", "practice")
+    spin(app, lambda: False, 0.5)
+    dash.window.setProperty("page", "history")
+    assert spin(app, lambda: shown(dash, "History") and page().property("open") == number)
+    assert page().property("source") == "typed" and len(dash.past.items) == 1
+
+
+def test_a_follow_up_can_be_written_before_the_answer_is_finished(open_dash, app):  # noqa: F811
+    dash = at_practice(open_dash, app)
+    dash.live.ask("What is a hash table?")
+    assert spin(app, lambda: (dash.live.turn or {}).get("status") in ("thinking", "writing"))
+    dash.live.ask_next("And a tree?")
+    assert dash.live.queued == "And a tree?"
+    assert spin(app, lambda: (dash.live.turn or {}).get("question") == "And a tree?")
+    assert dash.live.queued == ""
+    assert spin(app, lambda: (dash.live.turn or {}).get("status") == "done")
+    assert [one.question for one in dash.session.history.find()] == ["And a tree?", "What is a hash table?"]
+
+
+def test_only_a_fault_of_dash_can_be_reported(open_dash, app, tmp_path):  # noqa: F811
+    from PySide6.QtCore import QUrl
+
+    dash = at_practice(open_dash, app)
+    dash.window.setProperty("page", "documents")
+    spin(app, lambda: False, 0.3)
+    (tmp_path / "song.mp3").write_bytes(b"la")
+    dash.docs.add([QUrl.fromLocalFile(str(tmp_path / "song.mp3"))])
+    spin(app, lambda: False, 0.2)
+    seen = [one.property("text") for one in texts(dash.window.contentItem())]
+    assert any("song.mp3" in one for one in seen) and "Report this problem" not in seen

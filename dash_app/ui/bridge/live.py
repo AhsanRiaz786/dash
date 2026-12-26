@@ -58,6 +58,7 @@ class Live(Bridge):
     problem_changed = Signal()
     asked = Signal()
     answered = Signal()
+    draft_sent = Signal()
 
     def __init__(self, session: Session) -> None:
         super().__init__()
@@ -68,6 +69,7 @@ class Live(Bridge):
         self._problem: Any = None
         self._silent = False
         self._draft = ""  # what is in the box and not asked yet
+        self._next = ""   # a question that goes out as soon as this answer ends
         self._pictures: dict = {}  # the last few, so that one can be asked about again
         self._draw = QTimer(self, interval=40, singleShot=True)
         self._draw.timeout.connect(self.turn_changed)
@@ -120,6 +122,9 @@ class Live(Bridge):
     def _on_asked(self, turn: dict) -> None:
         turn.update(text="", status="thinking", provider="", seconds=0.0, fell_back="", cut=False,
                     problem=None, notes="", stranger=False, unread=False, kept=False, started=time.monotonic())
+        # A ready-made follow-up says nothing by itself, so it names its question.
+        turn["title"] = f"{turn['question']}: {turn['about']}" if turn["about"] and turn["question"] in READY \
+            else turn["question"]
         limit = self._session.settings.get("overlay.cards")
         self._turns = [*self._turns, turn][-limit:]
         self._index = len(self._turns) - 1
@@ -146,17 +151,32 @@ class Live(Bridge):
                                        unread=value.get("unread", False), cut=answer.cut,
                                        own=answer.own, notes=_names(value.get("used", [])),
                                        stranger=value.get("stranger", False))
-        self.turn_changed.emit()
-        self.answered.emit()
+        self._ended(True)
 
     def _on_failed(self, value: dict) -> None:
         self._turn(value["id"]).update(status="failed", problem=problem(value["problem"]))
-        self.turn_changed.emit()
-        self.answered.emit()
+        self._ended(True)
 
     def _on_cancelled(self, number: int) -> None:
         self._turn(number).update(status="stopped")
+        self._ended(False)
+
+    def _busy(self) -> bool:
+        return any(turn["status"] in ("thinking", "writing") for turn in self._turns)
+
+    def _ended(self, tell: bool) -> None:
+        """An answer is over, so the question that waited for it goes out."""
+        failed = bool(self.turn) and self.turn["status"] == "failed"
+        waited = self._next if not self._busy() else ""
+        if waited:
+            self._next = ""
         self.turn_changed.emit()
+        if tell:
+            self.answered.emit()
+        if waited and not failed:  # after a failure it stays in the box, to be sent when that is mended
+            self._draft = ""
+            self.draft_sent.emit()
+            self.ask(waited)
 
     @Property(str, notify=state_changed)
     def state(self) -> str:
@@ -199,6 +219,10 @@ class Live(Bridge):
     def pieces(self) -> List[dict]:
         return pieces(self._turns[self._index]["text"]) if self._turns else []
 
+    @Property("QVariant", constant=True)
+    def ready_made(self) -> List[str]:
+        return READY
+
     @Property(int, notify=turn_changed)
     def index(self) -> int:
         return self._index
@@ -236,6 +260,20 @@ class Live(Bridge):
     @Slot(str)
     def write(self, text: str) -> None:
         self._draft = text
+        if self._next and text.strip() != self._next:  # changed since, so it waits for Enter again
+            self._next = ""
+            self.turn_changed.emit()
+
+    @Property(str, notify=turn_changed)
+    def queued(self) -> str:
+        """What goes out when the answer that is being written ends."""
+        return self._next
+
+    @Slot(str)
+    def ask_next(self, text: str) -> None:
+        """A question typed while an answer is written. Empty takes it back."""
+        self._next = text.strip() if self._busy() else ""
+        self.turn_changed.emit()
 
     @Slot(str)
     def ask(self, text: str) -> None:
@@ -320,7 +358,7 @@ class Live(Bridge):
     def clear(self) -> None:
         """Start a new topic with an empty answer window. Saved history stays."""
         self._session.start_fresh()
-        self._turns, self._index, self._pictures = [], -1, {}
+        self._turns, self._index, self._pictures, self._next = [], -1, {}, ""
         self.turn_changed.emit()
 
     @Slot()

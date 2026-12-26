@@ -4,9 +4,11 @@ import Dash
 
 Item {
     id: page
+    // Taken up where the person left it.
     property string source: ""
     property bool saved: false
     property int open: -1
+    onOpenChanged: Past.opened(open)
     property var going: []            // answers that are folding away
     property var asked: []            // and those that Dash was already told to delete
     function look() { Past.filter(find.text, source, saved) }
@@ -21,9 +23,15 @@ Item {
     }
     Component.onDestruction: finish()
     Timer { id: leave; interval: Theme.ms(260) + 10; onTriggered: page.finish() }
-    onSourceChanged: look()
-    onSavedChanged: look()
-    Component.onCompleted: look()
+    property bool there: false
+    onSourceChanged: if (there) look()
+    onSavedChanged: if (there) look()
+    Component.onCompleted: {
+        const last = Past.looking
+        find.text = last.words; source = last.source; saved = last.saved; open = last.open; there = true
+        Past.refresh()
+        if (open >= 0) list.positionViewAtIndex(Past.items.findIndex(one => one.id === open), ListView.Contain)
+    }
     Timer { id: soon; interval: 140; onTriggered: page.look() }
     FileDialog {
         id: file
@@ -41,7 +49,7 @@ Item {
             spacing: 4
             visible: !top.bare
             Push { small: true; kind: "ghost"; icon: "download"; text: "Save as a table"; enabled: Past.items.length > 0; onClicked: file.open() }
-            Push { small: true; kind: "ghost"; icon: "trash-2"; text: "Delete all"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }) }
+            Push { small: true; kind: "ghost"; icon: "trash-2"; text: "Delete all"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }, "", "Keep my history") }
         }
         Row {
             y: 60; width: parent.width; spacing: 10
@@ -84,7 +92,9 @@ Item {
                 Behavior on implicitHeight { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                 Item {
                     id: line
-                    width: parent.width; height: 54
+                    // Open, the whole question can be read.
+                    width: parent.width; height: row.wide ? Math.max(54, asks.implicitHeight + 32) : 54
+                    Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: row.modelData.question
@@ -92,11 +102,11 @@ Item {
                     Keys.onSpacePressed: page.open = row.wide ? -1 : row.modelData.id
                     FocusRing { target: line; radius: Theme.radius; anchors.margins: 0 }
                     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.open = row.wide ? -1 : row.modelData.id }
-                    Chip { id: chip; x: 15; anchors.verticalCenter: parent.verticalCenter; name: ({ voice: "audio-lines", typed: "message-circle", text: "mouse-pointer-2", screen: "scan", practice: "messages-square" })[row.modelData.source] ?? "info" }
-                    Txt { anchors { left: chip.right; leftMargin: 12; right: acts.left; rightMargin: 10; verticalCenter: parent.verticalCenter } text: row.modelData.question; kind: "strong"; font.weight: Font.Medium; maximumLineCount: 1; elide: Text.ElideRight }
+                    Chip { id: chip; x: 15; y: (54 - height) / 2; name: ({ voice: "audio-lines", typed: "message-circle", text: "mouse-pointer-2", screen: "scan", practice: "messages-square" })[row.modelData.source] ?? "info" }
+                    Txt { id: asks; anchors { left: chip.right; leftMargin: 12; right: acts.left; rightMargin: 10 } y: lineCount > 1 ? 16 : (54 - height) / 2; text: row.modelData.question; kind: "strong"; font.weight: Font.Medium; maximumLineCount: row.wide ? 100 : 1; elide: Text.ElideRight }
                     Row {
                         id: acts
-                        anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        anchors { right: parent.right; rightMargin: 12 } y: (54 - height) / 2
                         Txt { text: row.modelData.time; kind: "small"; font.features: { "tnum": 1 } anchors.verticalCenter: parent.verticalCenter; rightPadding: 8 }
                         IconPush { size: 30; iconSize: 15; icon: "star"; fill: row.modelData.saved; ink: row.modelData.saved ? Theme.c.warm : Theme.c.faint; hint: row.modelData.saved ? "Remove star" : "Star"; onClicked: page.stay(() => Past.save(row.modelData.id, !row.modelData.saved)) }
                         Icon { name: "chevron-down"; size: 16; color: Theme.c.faint; anchors.verticalCenter: parent.verticalCenter; rotation: row.wide ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Theme.ms(240); easing.type: Easing.OutBack } } }
