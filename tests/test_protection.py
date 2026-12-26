@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 from pathlib import Path
 
 import mock_provider
@@ -327,6 +328,40 @@ def test_a_model_is_compared_again_before_it_is_used(tmp_path, monkeypatch):
     code = dict(CODE)
     for name, reads in (("embed.py", "Tokenizer.from_file("), ("transcribe.py", "WhisperModel(")):
         assert code[name].index("if not trusted(") < code[name].index(reads)
+def test_a_word_file_that_unpacks_without_end_is_refused_and_a_long_one_can_be_stopped(tmp_path, monkeypatch):
+    def word(name: str, body: bytes) -> Path:
+        with zipfile.ZipFile(tmp_path / name, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("word/document.xml", b'<d xmlns="w">' + body + b"</d>")
+        return tmp_path / name
+
+    bomb = word("bomb.docx", b"<p><t>a</t></p>" * 1_500_000)
+    assert bomb.stat().st_size < 1_000_000
+    with pytest.raises(documents.DocumentError, match="too large"):
+        documents.read_text(bomb)
+    steps = []
+
+    def stop(part: float) -> None:
+        steps.append(part)
+        if len(steps) > 3:
+            raise documents.Stopped
+
+    with pytest.raises(documents.Stopped):
+        documents.read_text(word("long.docx", b"<p><t>some words</t></p>" * 100_000), stop)
+    assert 0 <= steps[0] < steps[3] < 1
+    monkeypatch.setattr(documents, "MOST_TEXT", 100)
+    with pytest.raises(documents.DocumentError, match="more text"):
+        documents.read_text(word("much.docx", b"<p><t>some words</t></p>" * 100))
+
+
+def test_a_word_file_may_declare_nothing_of_its_own(tmp_path):
+    """A few letters that stand for each other can unpack to gigabytes while the file stays small."""
+    names = "".join(f'<!ENTITY a{n} "{f"&a{n - 1};" * 40 if n else "ha" * 20}">' for n in range(7))
+    with zipfile.ZipFile(tmp_path / "words.docx", "w") as archive:
+        archive.writestr("word/document.xml", f'<!DOCTYPE d [{names}]><d xmlns="w"><p><t>&a6;</t></p></d>')
+    with pytest.raises(documents.DocumentError):
+        documents.read_text(tmp_path / "words.docx")
+
+
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")

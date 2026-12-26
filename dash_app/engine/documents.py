@@ -6,8 +6,8 @@ import re
 import unicodedata
 import zipfile
 from pathlib import Path
-from typing import Callable, List
-from xml.etree import ElementTree
+from typing import IO, Callable, List
+from xml.parsers import expat
 
 from dash_app.engine.errors import AnswerError
 
@@ -16,6 +16,8 @@ TEXT_TYPES = (".txt", ".md", ".py", ".js", ".ts", ".tsx", ".jsx", ".java", ".c",
 TYPES = (".pdf", ".docx") + TEXT_TYPES
 _PLAIN = (".pdf", ".docx", ".txt", ".md", ".csv")
 MAX_BYTES = 25 * 1024 * 1024
+MOST_WORD = 20 * 1024 * 1024  # what the text of a Word file may weigh once it is unpacked
+MOST_TEXT = 4_000_000         # characters, about a thousand pages
 _SIZE = 700      # characters per passage
 _OVERLAP = 90
 
@@ -71,7 +73,7 @@ def read_text(path: Path, on_progress: Callable[[float], None] = lambda part: No
         if kind == ".pdf":
             text = _read_pdf(path, on_progress)
         elif kind == ".docx":
-            text = _read_docx(path)
+            text = _read_docx(path, on_progress)
         else:
             text = _read_plain(path)
     except (DocumentError, Stopped):
@@ -82,6 +84,8 @@ def read_text(path: Path, on_progress: Callable[[float], None] = lambda part: No
         raise DocumentError("Dash could not open this file. It may be damaged.") from error
     text = re.sub(r"[ \t]+", " ", text).replace("\x00", "")
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    if len(text) > MOST_TEXT:
+        raise DocumentError("This file has more text than Dash can use. Add the part you need.")
     if len(text) < 20:
         raise DocumentError("No text found. If this is a scan, export it with text first.")
     return text
@@ -100,17 +104,18 @@ def _read_pdf(path: Path, on_progress: Callable[[float], None]) -> str:
     return "\n\n".join(pages)
 
 
-def _read_docx(path: Path) -> str:
+def _read_docx(path: Path, on_progress: Callable[[float], None]) -> str:
     parts: List[str] = []
     with zipfile.ZipFile(path) as archive:
         archive.getinfo("word/document.xml")
         names = [one for one in archive.namelist() if _PART.fullmatch(one)]
-        if sum(archive.getinfo(one).file_size for one in names) > MAX_BYTES * 4:
+        whole, before = sum(archive.getinfo(one).file_size for one in names), 0
+        if whole > MOST_WORD:
             raise DocumentError("This Word file is too large to read.")
         for name in sorted(names, key=lambda one: ("header" not in one, "footer" in one, one)):
-            out: List[str] = []
-            _walk_word(ElementTree.fromstring(archive.read(name)), out)
-            text = "".join(out).strip()
+            with archive.open(name) as part:
+                text = _word_text(part, lambda read, begun=before: on_progress((begun + read) / whole)).strip()
+            before += archive.getinfo(name).file_size
             if text and text not in parts:  # each section can repeat the same header
                 parts.append(text)
     return "\n\n".join(parts)
@@ -123,17 +128,42 @@ _MARKS = {"tab": "\t", "br": "\n", "cr": "\n"}
 _SKIP = {"pPr", "rPr", "Fallback", "moveFrom"}
 
 
-def _walk_word(node: ElementTree.Element, out: List[str]) -> None:
-    for child in node:
-        name = child.tag.rpartition("}")[2]
-        if name == "t":
-            out.append(child.text or "")
-        elif name in _MARKS:
-            out.append(_MARKS[name])
-        elif name not in _SKIP:
-            _walk_word(child, out)
-            if name == "p":
-                out.append("\n")
+def _word_text(part: IO[bytes], on_read: Callable[[int], None]) -> str:
+    """Piece by piece, so that Stop works at any moment and a huge file never lies in the memory."""
+    out: List[str] = []
+    hidden, words = 0, False
+
+    def begins(name: str, _more: dict) -> None:
+        nonlocal hidden, words
+        name = name.rpartition("}")[2]
+        hidden += name in _SKIP
+        words = name == "t"
+
+    def ends(name: str) -> None:
+        nonlocal hidden, words
+        name = name.rpartition("}")[2]
+        words = False
+        if name in _SKIP:
+            hidden -= 1
+        elif not hidden:
+            out.append(_MARKS.get(name, "\n" if name == "p" else ""))
+
+    def says(text: str) -> None:
+        if words and not hidden:
+            out.append(text)
+
+    def refuse(*_declared: object) -> None:
+        raise DocumentError("Dash could not open this file. It may be damaged.")
+
+    reader = expat.ParserCreate(namespace_separator="}")
+    reader.StartElementHandler, reader.EndElementHandler, reader.CharacterDataHandler = begins, ends, says
+    # Word never declares anything of its own. Such a line can make a few letters unpack without end.
+    reader.StartDoctypeDeclHandler = refuse
+    while block := part.read(1 << 16):
+        reader.Parse(block, False)
+        on_read(part.tell())
+    reader.Parse(b"", True)
+    return "".join(out)
 
 
 def _read_plain(path: Path) -> str:
