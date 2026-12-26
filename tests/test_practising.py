@@ -61,3 +61,117 @@ def test_a_question_comes_back_unless_something_is_going_on(open_dash, app):  # 
     dash.coach.start_mock(3)
     asked = dash.coach.question["text"]
     assert not dash.coach.ask("Why us?") and dash.coach.question["text"] == asked
+SAY = "I lead a team of six and I moved our orders online last spring."
+
+
+def pressed(dash, name: str) -> None:
+    """Press the button with these words, as a person would."""
+    from test_interface import shown
+
+    from PySide6.QtCore import QMetaObject
+
+    found = [one for one in shown(dash, "Push") if one.property("text") == name and one.isVisible()]
+    assert found, name
+    QMetaObject.invokeMethod(found[0], "press")
+
+
+def write(dash, words: str) -> None:
+    from test_interface import shown
+
+    next(one for one in shown(dash, "Area") if one.property("name") == "Your answer").setProperty("text", words)
+    dash.coach.draft(words)
+
+
+def typing(dash, where: str = "Your answer") -> bool:
+    """The keyboard is in the field with this name."""
+    now = dash.window.activeFocusItem()
+    while now is not None and now.property("name") != where:
+        now = now.parentItem()
+    return now is not None
+
+
+def texts(item) -> list:
+    """Every piece of text below an item that can be seen, rows of a list included."""
+    found = [item] if item.metaObject().className().startswith("Txt") else []
+    return found + [one for child in item.childItems() if child.isVisible() for one in texts(child)]
+
+
+def at_practice(open_dash, app):  # noqa: F811
+    from dash_app.core import keys
+
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({**READY, "app.reduce_motion": True})
+    dash.window.setProperty("page", "practice")
+    dash.window.show()
+    spin(app, lambda: False, 0.4)
+    return dash
+
+
+def test_every_question_of_a_second_interview_begins_empty(open_dash, app):  # noqa: F811
+    from test_interface import shown
+
+    from PySide6.QtCore import QMetaObject
+
+    dash = at_practice(open_dash, app)
+    page = shown(dash, "Practice")[0]
+    for _round in range(2):
+        dash.coach.start_mock(3)
+        for number in range(3):
+            assert dash.coach.answer == "", number
+            write(dash, SAY)
+            QMetaObject.invokeMethod(page, "hand_in")
+            QMetaObject.invokeMethod(page, "hand_in")  # a second press in the same moment hands nothing in
+            assert len(dash.coach.mock_answers) == number + 1
+            spin(app, lambda: False, 0.05)
+        assert spin(app, lambda: dash.coach.phase == "summary")
+        dash.coach.leave_mock()
+
+
+def test_the_keyboard_is_where_the_next_thing_happens(open_dash, app):  # noqa: F811
+    dash = at_practice(open_dash, app)
+    pressed(dash, "Another question")
+    assert spin(app, lambda: typing(dash))
+    write(dash, SAY)
+    pressed(dash, "Check my answer")
+    assert spin(app, lambda: dash.coach.phase == "feedback")
+    assert spin(app, lambda: dash.window.activeFocusItem() and dash.window.activeFocusItem().property("text") == "Next question")
+    pressed(dash, "Next question")
+    assert spin(app, lambda: typing(dash)) and dash.coach.answer == ""
+
+
+def test_every_page_begins_at_the_same_left_edge(open_dash, app):  # noqa: F811
+    from PySide6.QtCore import QPointF
+
+    dash = at_practice(open_dash, app)
+    for width in (780, 1060, 1440):
+        dash.window.resize(width, 740)
+        edges = set()
+        for page, title in (("practice", "Practice"), ("history", "History"), ("documents", "Documents"), ("settings", "Settings")):
+            dash.window.setProperty("page", page)
+            spin(app, lambda: False, 0.3)
+            edges |= {round(one.mapToScene(QPointF(0, 0)).x()) for one in texts(dash.window.contentItem())
+                      if one.property("text") == title and one.property("font").pixelSize() == 30}
+        assert len(edges) == 1, (width, edges)
+
+
+def test_no_message_covers_the_way_on(open_dash, app):  # noqa: F811
+    from test_interface import shown
+
+    from PySide6.QtCore import QPointF, QRectF
+
+    dash = at_practice(open_dash, app)
+    dash.window.resize(1060, 580)
+    spin(app, lambda: False, 0.3)
+    write(dash, SAY)
+    pressed(dash, "Another question")  # says that the answer is kept
+    spin(app, lambda: False, 0.4)
+
+    def place(item) -> QRectF:
+        return QRectF(item.mapToScene(QPointF(0, 0)), item.mapToScene(QPointF(item.width(), item.height())))
+
+    message = [one for one in texts(dash.window.contentItem()) if one.property("text") == "Your answer is kept with its question"]
+    ways = [one for one in shown(dash, "Push") if one.property("text") in ("Record", "Another question") and one.isVisible()]
+    assert message and len(ways) == 2
+    assert not any(place(message[0]).intersects(place(one)) for one in ways)
+
+

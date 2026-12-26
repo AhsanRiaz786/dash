@@ -280,6 +280,7 @@ class Coach(Bridge):
                  "seconds": round(time.monotonic() - self._dealt), "worked": "", "improve": "",
                  "try": "", "problem": None, "kept": False}
         self._mock = [*self._mock, entry]
+        self._answer = ""  # it is handed in, so it never comes back as something unfinished
         record = self._records[len(self._mock) - 1] = {}
         self._keep(record, entry["question"], entry["answer"], entry=entry)
         self._ask_for_feedback(entry, record)
@@ -341,7 +342,8 @@ class Coach(Bridge):
         if self._recorder.on:
             self.run(self._recorder.stop)
         self._question = question
-        self._answer, self._feedback = self._drafts.pop(question.text, ""), {}
+        # An interview asks as if for the first time. What was begun before waits for the practice after it.
+        self._answer, self._feedback = "" if self._mock_size else self._drafts.pop(question.text, ""), {}
         self._earlier = []
         self._dealt, self._record = time.monotonic(), {}
         self._set("ready")
@@ -474,6 +476,8 @@ class Coach(Bridge):
 
     @Slot(str)
     def submit(self, answer: str) -> None:
+        if self._phase != "ready":  # a second press never sends the same answer again
+            return
         self._answer = answer.strip()
         if not self._answer:
             return
