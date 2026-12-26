@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import threading
@@ -108,6 +109,14 @@ def drop_broken(models: Iterable[Model]) -> int:
     for file in broken:
         file.unlink(missing_ok=True)
     return len(broken)
+
+
+def drop_parts(models: Iterable[Model]) -> None:
+    """Throw away what a cancelled download left. Finished files stay."""
+    for model in models:
+        for file in model.folder.glob("*.part"):
+            with contextlib.suppress(OSError):
+                file.unlink()
 
 
 def damaged() -> AnswerError:

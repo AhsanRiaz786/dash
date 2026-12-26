@@ -22,11 +22,11 @@ Scroll {
             }
         }
         Panel {
-            visible: Models.busy
+            visible: Models.busy || Models.paused && !Models.problem
             width: parent.width; pad: 16
-            Column { width: parent.width; spacing: 11; Item { width: parent.width; height: 20; Txt { text: "Downloading"; kind: "strong" } Txt { anchors.right: parent.right; text: Models.detail; kind: "small"; font.features: { "tnum": 1 } } } Progress { width: parent.width; value: Models.progress } Push { small: true; text: "Pause"; icon: "pause"; onClicked: Models.cancel() } }
+            Column { width: parent.width; spacing: 11; Item { width: parent.width; height: 20; Txt { text: Models.busy ? "Downloading" : "Download paused"; kind: "strong" } Txt { anchors.right: parent.right; text: Models.detail; kind: "small"; font.features: { "tnum": 1 } } } Progress { width: parent.width; value: Models.progress; ink: Models.busy ? Theme.c.brand : Theme.c.faint } Fetching {} }
         }
-        Notice { width: parent.width; warm: !Models.problem; visible: !Models.ready && !Models.busy; problem: Models.problem ?? { title: "Not on this computer yet", fix: Models.detail + ", once. A stopped download carries on where it was.", kind: "no_models" }; action: "Download"; onActed: Models.start() }
+        Notice { width: parent.width; warm: !Models.problem; visible: !Models.ready && !Models.busy && (!Models.paused || !!Models.problem); problem: Models.problem ?? { title: "Not on this computer yet", fix: Models.detail + ", once. If it is cut off, it carries on where it stopped.", kind: "no_models" }; action: Models.problem ? "Carry on" : "Download"; onActed: Models.start() }
     }
     Group {
         title: "Fine tuning"; icon: "sliders-horizontal"

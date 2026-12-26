@@ -24,6 +24,9 @@ _log = log.get("files")
 
 
 class Models(Bridge):
+    """The one download Dash needs. It begins only when the person asks for it, and what was asked for
+    is remembered: a download that was cut off carries on by itself the next time Dash opens."""
+
     changed = Signal()
     finished = Signal()
 
@@ -38,23 +41,41 @@ class Models(Bridge):
     def _wanted(self) -> tuple:
         return catalog.needed(self._settings.get("audio.model"))
 
+    def _missing(self) -> list:
+        return [model for model in self._wanted() if not model.ready]
+
     @Property(bool, notify=changed)
     def ready(self) -> bool:
-        return all(model.ready for model in self._wanted())
+        return not self._missing()
 
     @Property(bool, notify=changed)
     def busy(self) -> bool:
         return self._cancel is not None
 
+    @property
+    def _asked(self) -> bool:
+        """The person asked for exactly these files, and they are not all here yet."""
+        return self._settings.get("audio.download") == self._settings.get("audio.model")
+
+    @Property(bool, notify=changed)
+    def paused(self) -> bool:
+        """Asked for, not finished, and not running: it can carry on where it stopped."""
+        return self._cancel is None and self._asked and not self.ready
+
     @Property(float, notify=changed)
     def progress(self) -> float:
-        return self._done / self._total if self._total else 0.0
+        if self._cancel:
+            return self._done / self._total if self._total else 0.0
+        missing = self._missing()
+        return sum(m.arrived for m in missing) / sum(m.size for m in missing) if missing else 1.0
 
     @Property(str, notify=changed)
     def detail(self) -> str:
-        total = self._total or sum(model.size for model in self._wanted() if not model.ready)
-        return f"{self._done / 1e6:.0f} of {total / 1e6:.0f} MB" if self._cancel \
-            else f"{total / 1e6:.0f} MB"
+        """What is here of the whole once it was asked for, "120 of 239 MB". Before that only what it weighs."""
+        missing = self._missing()
+        total = self._cancel and self._total or sum(model.size for model in missing)
+        done = self._done if self._cancel else sum(model.arrived for model in missing)
+        return f"{done / 1e6:.0f} of {total / 1e6:.0f} MB" if self._cancel or done or self._asked else f"{total / 1e6:.0f} MB"
 
     @Property(float, notify=changed)
     def megabytes(self) -> float:
@@ -74,12 +95,24 @@ class Models(Bridge):
     def refresh(self) -> None:
         self.changed.emit()
 
+    @Slot(result=bool)
+    def carry_on(self) -> bool:
+        """Dash was closed in the middle of it. Never begins what nobody asked for, or what was paused."""
+        if not self.paused or self._settings.get("audio.download_paused"):
+            return False
+        self.start()
+        return True
+
     @Slot()
     def start(self) -> None:
+        """The person asks for the files, or asks to go on."""
         if self._cancel is not None:
             return
-        cancel = self._cancel = threading.Event()
-        self._done, self._total, self._problem = 0, 0, None
+        self._settings.update({"audio.download": self._settings.get("audio.model"), "audio.download_paused": False})
+        cancel, missing = threading.Event(), self._missing()
+        self._cancel = cancel
+        self._done, self._total = sum(m.arrived for m in missing), sum(m.size for m in missing)
+        self._problem = None
         self.changed.emit()
 
         def progress(done: int, total: int) -> None:
@@ -96,26 +129,48 @@ class Models(Bridge):
 
         def work() -> None:
             with self._line:
-                download.download(self._wanted(), progress, cancel)
+                download.download(missing, progress, cancel)
 
         self.run(work, lambda _v: self._ended() if self._cancel is cancel else None, failed)
 
     def _moved(self, amounts: tuple) -> None:
-        self._done, self._total = amounts
-        self.changed.emit()
+        if self._cancel is not None:
+            self._done, self._total = amounts
+            self.changed.emit()
 
     def _ended(self) -> None:
         self._cancel = None
+        self._settings.set("audio.download", "")
         self.changed.emit()
         self.finished.emit()
 
-    @Slot()
-    def cancel(self) -> None:
-        """Pause at once, whatever the network is doing. What arrived is kept."""
+    def stop(self) -> None:
+        """Dash closes. It carries on by itself the next time."""
         if self._cancel is not None:
             self._cancel.set()
             self._cancel = None
             self.changed.emit()
+
+    @Slot()
+    def pause(self) -> None:
+        """At once, whatever the network is doing. What arrived is kept, and it waits for the person."""
+        self._settings.set("audio.download_paused", True)
+        self.stop()
+
+    @Slot()
+    def cancel(self) -> None:
+        """Not wanted any more: what arrived so far goes as well, and nothing begins by itself."""
+        self._settings.update({"audio.download": "", "audio.download_paused": False})
+        self._problem = None
+        self.stop()
+
+        def work() -> None:
+            with self._line:  # a part can go only when nobody writes to it
+                if not self._settings.get("audio.download"):
+                    download.drop_parts(self._wanted())
+
+        self.run(work, lambda _v: self.changed.emit())
+        self.changed.emit()
 
 
 class Docs(Bridge):

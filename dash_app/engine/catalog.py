@@ -40,6 +40,18 @@ class Model:
                    and (self.folder / Path(item.path).name).stat().st_size == item.size
                    for item in self.files)
 
+    @property
+    def arrived(self) -> int:
+        """How many bytes of it are on this computer already, whole files or parts."""
+        out = 0
+        for item in self.files:
+            whole = self.folder / Path(item.path).name
+            for file in (whole, whole.with_name(whole.name + ".part")):
+                if file.is_file():
+                    out += min(item.size, file.stat().st_size)
+                    break
+        return out
+
 
 def _speech(name: str, label: str, detail: str, revision: str,
             size: int, sha256: str, config: int, config_sha256: str) -> Model:

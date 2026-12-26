@@ -133,7 +133,7 @@ Rectangle {
         Push {
             visible: !root.narrow
             width: parent.width
-            text: root.starting ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Getting speech files" : "Get speech files"
+            text: root.starting ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Getting speech files" : Models.paused ? "Carry on download" : "Get speech files"
             icon: root.sign
             busy: !Live.on && Models.busy && !Models.ready; doing: ""
             onClicked: root.press()

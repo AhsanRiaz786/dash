@@ -86,6 +86,8 @@ _AUDIO = [
     Setting("audio.source", "system", choices=("system", "mic", "device")),
     Setting("audio.device", ""),
     Setting("audio.model", "base.en", "WHISPER_MODEL", ("tiny.en", "base.en", "small.en")),
+    Setting("audio.download", ""),       # the speech files the person asked for, until all of them are here
+    Setting("audio.download_paused", False),
     Setting("audio.sensitivity", 50, low=0, high=100),
     Setting("audio.filter", 50, low=0, high=100),
 ]
@@ -163,6 +165,6 @@ BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 # Who gets the questions stays as well, so that nobody else ever sees them by surprise.
 KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "memory.since",
                  "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
-                 "ollama.works", "other.url", "other.model", "other.key_for",
+                 "audio.download", "audio.download_paused", "ollama.works", "other.url", "other.model", "other.key_for",
                  # Nor does Dash keep or send more than it was allowed to.
                  "documents.use", "history.save", *(one.key for one in _PRIVACY if one.key.startswith("memory.")))

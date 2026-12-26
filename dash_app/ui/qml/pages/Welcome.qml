@@ -18,7 +18,7 @@ Item {
         Prefs.set("app.welcomed", true)  // closes this page, so it comes last
     }
     readonly property bool passed: step !== 1 || Accounts.ready
-    Component.onCompleted: { if (step > 0 && !Models.ready) Models.start(); lead() }
+    Component.onCompleted: { if (step > 0) Models.carry_on(); lead() }
     readonly property bool short_: height < 680
     readonly property int size: Math.round(Models.megabytes)
     onStepChanged: { if (step === 1 && !Models.ready && !Models.busy) Models.start(); Sound.stop(); Window.window.hush(); lead() }
@@ -95,10 +95,11 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 30 }
             spacing: 9
             visible: root.step > 0
-            Txt { width: parent.width; kind: "label"; color: Theme.c.stageSoft; text: Models.ready ? "Speech files are ready" : Models.busy ? "Getting speech files" : "Speech files stopped" }
+            Txt { width: parent.width; kind: "label"; color: Theme.c.stageSoft; text: Models.ready ? "Speech files are ready" : Models.busy ? "Getting speech files" : Models.paused && !Models.problem ? "Download paused" : "Speech files stopped" }
             Progress { visible: !Models.ready; width: parent.width; value: Models.progress; ink: Theme.c.stageMark; track: Theme.c.stageLine }
-            Txt { visible: !Models.ready; width: parent.width; kind: "small"; color: Theme.c.stageSoft; font.features: { "tnum": 1 } text: Models.busy ? Models.detail + ". You can carry on." : Models.problem?.title ?? "" }
-            Push { visible: !Models.ready && !Models.busy; small: true; pal: Theme.c.bold ? Theme.c : Theme.night; text: "Try again"; icon: "refresh-cw"; onClicked: Models.start() }
+            Txt { visible: !Models.ready; width: parent.width; kind: "small"; color: Theme.c.stageSoft; font.features: { "tnum": 1 } text: Models.busy ? Models.detail + ". You can carry on here." : Models.problem?.title ?? Models.detail }
+            Push { visible: !Models.ready && !Models.busy; small: true; pal: Theme.c.bold ? Theme.c : Theme.night; text: Models.paused ? "Carry on" : "Download"; icon: "download"; onClicked: Models.start() }
+            Row { visible: Models.busy; x: -6; spacing: 2; IconPush { pal: Theme.c.bold ? Theme.c : Theme.night; ink: Theme.c.stageSoft; size: 32; iconSize: 15; icon: "pause"; hint: "Pause the download"; onClicked: Models.pause() } IconPush { pal: Theme.c.bold ? Theme.c : Theme.night; ink: Theme.c.stageSoft; size: 32; iconSize: 15; icon: "x"; hint: "Cancel the download"; onClicked: Models.cancel() } }
         }
     }
     Rectangle {

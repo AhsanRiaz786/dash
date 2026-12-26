@@ -86,6 +86,9 @@ class Shell(QObject):
         self.coach.unsaved.connect(lambda _text: self._mending.start())
         if store.closed or self.coach.broken():
             self._mending.start()
+        if self.settings.get("app.welcomed") and self.models.carry_on():
+            QTimer.singleShot(1500, lambda: self.desk.notice.emit(
+                "The speech download carries on where it stopped", "download"))
         if self.coach.own_busy:
             QTimer.singleShot(1500, lambda: self.desk.notice.emit(
                 "Your own questions are busy in another program. Dash keeps trying.", "triangle-alert"))
@@ -306,7 +309,7 @@ class Shell(QObject):
 
     def _quitting(self) -> None:
         self.desk.stop()
-        self.models.cancel()
+        self.models.stop()
         self.sound.close()
         self.coach.drop()
         self.session.stop()
