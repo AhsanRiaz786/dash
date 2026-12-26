@@ -262,6 +262,17 @@ def test_practice_gives_feedback(open_dash, app):
     assert providers  # the mock speaks the same protocol as the real providers
 
 
+def test_the_stage_has_its_size_from_the_first_moment(open_dash, app):
+    dash, sizes = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "desktop"}), set()
+
+    def look():
+        sizes.update(round(ring.parentItem().height()) for ring in shown(dash, "VoiceRing_") if ring.property("side") > 200 and ring.isVisible())
+        return False
+
+    spin(app, look, 0.8)
+    assert len(sizes) == 1, sizes
+
+
 def test_nothing_jumps_when_a_voice_is_heard_or_a_recording_starts(open_dash, app):
     dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "desktop"})
 
@@ -270,10 +281,17 @@ def test_nothing_jumps_when_a_voice_is_heard_or_a_recording_starts(open_dash, ap
         found = [item for kind in ("Txt_", "Push_") for item in shown(dash, kind) if item.property("text") in words and item.isVisible()]
         return round(found[0].mapToScene(QPointF(0, 0)).y()) if found else None
 
+    def rest(words):
+        """The same, once the page has come to rest."""
+        for _ in range(20):
+            now = place(words)
+            spin(app, lambda: False, 0.3)
+            if now is not None and place(words) == now:
+                return now
+
     dash.session.state = "listening"
     dash.live._on_state("listening")
-    spin(app, lambda: False, 0.6)
-    before = place("Listening")
+    before = rest("Listening")
     dash.session.state = "hearing"
     dash.live._on_state("hearing")
     dash.live._on_heard("So tell me")
@@ -284,8 +302,7 @@ def test_nothing_jumps_when_a_voice_is_heard_or_a_recording_starts(open_dash, ap
 
     dash.window.setProperty("page", "practice")
     assert spin(app, lambda: place("Record"))
-    spin(app, lambda: False, 0.6)
-    before = place("Record")
+    before = rest("Record")
     dash.coach._set("recording")
     spin(app, lambda: False, 0.6)
     assert place("Stop and write it down") == before

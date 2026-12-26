@@ -4,14 +4,17 @@ import Dash
 Scroll {
     id: page
     readonly property var turn: Live.turn
-    readonly property var headline: ({ off: Models.ready ? "Ready when you are" : Models.busy ? "Almost ready" : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
-    readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? "Loading the speech files" : talking ? "Waiting for a question. In an interview, only if they agree." : "Waiting for a question. The answer opens at the edge of your screen. In an interview, only if they agree."
-        : Models.busy && !Models.ready ? "Listening starts when the download ends: " + Models.detail + ". You can type a question now."
+    readonly property var headline: ({ off: Models.ready ? "Ready when you are" : Models.busy ? "Almost ready" : Models.paused ? "Download paused" : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
+    readonly property string under: Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? "Loading the speech files" : "Waiting for a question." + (talking ? "" : " The answer opens at the edge of your screen.")
+        : Models.busy && !Models.ready ? Models.detail + " of the speech files are here. You can type a question meanwhile."
+        : Models.paused ? Models.detail + " of the speech files are here. Carry on when it suits you."
         : !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
-        : talking ? (Prefs.v.audio_source === "system" ? "Dash hears calls and videos on this computer, if everyone agrees." : "Dash listens to your microphone, if everyone agrees.")
-        : Prefs.v.audio_source === "system" ? "Dash hears calls and videos on this computer and answers at the edge of your screen. In an interview, only if they agree." : "Dash will listen to your microphone. In an interview, only if they agree.")
+        : (Prefs.v.audio_source === "system" ? "Dash hears calls and videos on this computer. " : "Dash hears your microphone. ") + (talking ? "" : "In a real interview, only if they agree."))
     readonly property bool hushed: Window.window?.answers.dismissed ?? false
     readonly property bool small: height < 640
+    // While the page opens it has no size yet. The stage takes its height at once and moves only after that.
+    property bool settled: false
+    onHeightChanged: if (height > 0 && !settled) Qt.callLater(() => settled = true)
     readonly property bool taken: Desk.failed.includes("listen")
     readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
     readonly property bool talking: !!turn         // the answer matters more than the ring now
@@ -24,31 +27,33 @@ Scroll {
     Rise {
         width: parent.width
         Rectangle {
+            // The stage. Ring, words and button stand together as one group. While Dash answers it becomes a slim bar.
             id: hero
-            width: parent.width; height: page.talking ? 116 : page.small ? 232 : 276
-            Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-            radius: 20
+            width: parent.width; height: page.talking ? 116 : page.small ? 236 : 296
+            Behavior on height { enabled: Theme.motion && page.settled; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+            radius: Theme.c.plump ? 32 : 20
             color: Theme.c.hero
             border { width: 1; color: Theme.c.heroLine }
             clip: true
-            TopLight { light: Theme.c.plump ? Qt.alpha(Theme.deep.topLight, 0.45) : Theme.deep.topLight; corner: 20 }
+            TopLight { light: Theme.c.plump ? Qt.alpha(Theme.deep.topLight, 0.45) : Theme.deep.topLight; corner: hero.radius }
             property real shift: page.talking ? 1 : 0      // 0 is the large stage, 1 the slim bar
             Behavior on shift { enabled: Theme.motion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+            function between(large, slim) { return large + (slim - large) * shift }
+            readonly property real wide: Math.min(page.small ? 216 : 276, width * 0.42)      // the ring of the large stage
+            readonly property real words: Math.min(400, width - wide - 24 - 52)
+            readonly property real start: (width - wide - 24 - words) / 2
+            Garland { width: parent.width; opacity: 1 - hero.shift; level: Live.level; on: Live.on }
             VoiceRing {
                 id: ring
-                // One movement: the ring shrinks into the corner while the words follow it.
-                readonly property real wide: page.small ? 176 : 216
-                readonly property real midX: parent.width / 2 + (89 - parent.width / 2) * hero.shift
-                readonly property real midY: (page.small ? 74 : 92) + (58 - (page.small ? 74 : 92)) * hero.shift
-                side: wide + (124 - wide) * hero.shift
-                x: midX - side / 2; y: midY - side / 2
+                side: hero.between(hero.wide, 124)
+                x: hero.between(hero.start + hero.wide / 2, 89) - side / 2; y: hero.between(hero.height / 2, 58) - side / 2
                 mode: Live.state === "off" ? "idle" : Live.state === "starting" || page.turn?.status === "thinking" ? "processing" : "listening"
                 level: Live.level
             }
             Puff {
                 // Dash itself sits inside its ring.
-                size: page.small ? 62 : 76
-                scale: 1 - 0.5 * hero.shift
+                size: page.small ? 84 : 108
+                scale: hero.between(1, 38 / size)
                 transformOrigin: Item.Center
                 x: ring.x + ring.width / 2 - size / 2 - 0.086 * size * scale
                 y: ring.y + ring.height / 2 - size / 2 - 0.012 * size
@@ -57,35 +62,37 @@ Scroll {
             }
             Column {
                 id: told
-                anchors { left: parent.left; leftMargin: 28 + 150 * hero.shift; right: act.left; rightMargin: 20; bottom: parent.bottom; bottomMargin: 26 + ((116 - height) / 2 - 26) * hero.shift }
+                x: hero.between(hero.start + hero.wide + 24, 178)
+                y: hero.between((hero.height - height - 20 - act.height) / 2, (116 - height) / 2)
+                width: hero.between(hero.words, hero.width - 178 - act.width - 46)
                 // The words let go while the stage changes shape, so the line never runs through them.
                 opacity: Math.max(0, hero.shift < 0.5 ? 1 - hero.shift * 3.4 : hero.shift * 5 - 4)
-                spacing: 4
-                Txt { width: parent.width; text: page.headline[Live.state]; kind: "title"; color: Theme.c.heroInk }
+                spacing: 5
+                Txt { width: parent.width; text: page.headline[Live.state]; kind: "title"; wrapMode: Text.NoWrap; elide: Text.ElideRight; font.pixelSize: hero.shift > 0.5 ? 24 : page.small ? 27 : 32; color: Theme.c.heroInk }
                 Txt {
                     width: parent.width; maximumLineCount: 2; elide: Text.ElideRight
-                    color: Theme.c.heroSoft
+                    color: Theme.c.heroSoft; font.pixelSize: hero.shift > 0.5 ? 14 : 15
                     text: page.under
                     // Room for two lines, so the heading keeps its place when the words change.
-                    height: implicitHeight + Math.max(0, line.height * lineHeight * 2 - implicitHeight) * (1 - hero.shift)
-                    FontMetrics { id: line; font.family: Theme.text; font.pixelSize: 14 }
+                    height: implicitHeight + Math.max(0, two.implicitHeight - implicitHeight) * (1 - hero.shift)
+                    Txt { id: two; visible: false; text: "1\n2"; font.pixelSize: 15 }
                 }
             }
-            Column {
+            Row {
                 id: act
-                anchors { right: parent.right; rightMargin: 26; bottom: parent.bottom; bottomMargin: 26 + ((116 - height) / 2 - 26) * hero.shift }
-                spacing: 9
+                x: hero.between(told.x, hero.width - 26 - width); y: hero.between(told.y + told.height + 20, (116 - height) / 2)
+                spacing: 12
                 Push {
-                    anchors.right: parent.right
+                    visible: !loading.visible
                     pal: Theme.deep; kind: Live.on ? "plain" : "warm"
-                    text: Live.state === "starting" ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Downloading" : "Download"; icon: Live.state === "starting" ? "x" : Live.on ? "square" : Models.ready ? "play" : "download"
-                    busy: !Live.on && Models.busy && !Models.ready; doing: ""
+                    text: Live.state === "starting" ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : "Download, " + Models.detail; icon: Live.state === "starting" ? "x" : Live.on ? "square" : Models.ready ? "play" : "download"
                     onClicked: if (Live.on || Models.ready) Live.toggle(); else Models.start()
                 }
-                Chord { visible: !page.talking && Models.ready && !page.taken; anchors.right: parent.right; chord: Prefs.v.hotkey_listen; pal: Theme.deep }
-                Push { visible: !page.talking && Models.ready && page.taken; anchors.right: parent.right; small: true; kind: "ghost"; next: true; pal: Theme.deep; text: Desk.pretty(Prefs.v.hotkey_listen) + " is taken. Change it"; onClicked: Window.window.open("settings.shortcuts") }
+                Fetching { id: loading; visible: (Models.busy || Models.paused) && !Live.on; pal: Theme.deep; small: false; strong: true }
+                Chord { visible: !page.talking && Models.ready && !page.taken; anchors.verticalCenter: parent.verticalCenter; chord: Prefs.v.hotkey_listen; pal: Theme.deep }
+                Push { visible: !page.talking && Models.ready && page.taken; anchors.verticalCenter: parent.verticalCenter; small: true; kind: "ghost"; next: true; pal: Theme.deep; text: Desk.pretty(Prefs.v.hotkey_listen) + " is taken"; onClicked: Window.window.open("settings.shortcuts") }
             }
-            Progress { visible: Models.busy && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 8 } value: Models.progress; ink: "#FF6A2B"; track: Theme.c.heroLine }
+            Progress { visible: (Models.busy || Models.paused) && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 26; rightMargin: 26; bottomMargin: 10 } value: Models.progress; ink: Models.busy ? Theme.deep.warm : Theme.c.heroSoft; track: Theme.c.heroLine }
         }
     }
     Panel {
@@ -122,7 +129,7 @@ Scroll {
     Notice {
         width: parent.width; warm: true
         problem: Models.ready || Models.busy ? null : Models.problem
-        action: "Try again"; onActed: Models.start()
+        action: "Carry on"; onActed: Models.start()
     }
     FirstTime { id: guide; width: parent.width; visible: wanted }
     Rise {
