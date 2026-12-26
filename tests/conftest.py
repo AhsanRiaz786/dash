@@ -13,6 +13,24 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
 
+_place = None
+
+
+def pytest_configure(config):
+    """All folders of the tests lie in one of their own. It goes at the end, whatever came out of them."""
+    global _place
+    if not config.option.basetemp and not hasattr(config, "workerinput"):
+        from throwaway import throwaway
+
+        _place = throwaway("tests")
+        config.option.basetemp = _place.__enter__() / "all"
+
+
+def pytest_unconfigure(config):
+    if _place:
+        _place.__exit__(None, None, None)
+
+
 class MemoryKeyring(KeyringBackend):
     priority = 1
 

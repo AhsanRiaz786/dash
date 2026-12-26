@@ -5,7 +5,7 @@
     python tools/demo.py --news          # with the release cards
     python tools/demo.py --dark --models C:/path/to/models
 
-Everything lives in a throwaway folder. The next demo clears it away.
+Everything lives in a throwaway folder that goes when you quit.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ import argparse
 import os
 import shutil
 import sys
-import tempfile
 import threading
 from pathlib import Path
 
@@ -52,9 +51,12 @@ def main() -> int:
     parser.add_argument("--models", default="", help="folder that already holds the speech files")
     options = parser.parse_args()
     sys.argv = sys.argv[:1]
-    for old in Path(tempfile.gettempdir()).glob("dash-demo-*"):
-        shutil.rmtree(old, ignore_errors=True)  # one that still runs keeps its files
-    home = Path(tempfile.mkdtemp(prefix="dash-demo-"))
+    from throwaway import throwaway
+    with throwaway("demo") as home:
+        return run(options, home)
+
+
+def run(options: argparse.Namespace, home: Path) -> int:
     os.environ["DASH_HOME"] = str(home)
 
     import keyring
@@ -82,6 +84,7 @@ def main() -> int:
         history = History()
         for source, question, answer in HISTORY:
             history.add(source, question, answer, "Groq", 0.9)
+        history.close()
 
     from dash_app.ui.shell import main as start
     try:

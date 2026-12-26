@@ -62,7 +62,9 @@ def _search() -> str:
 
     history = History()
     history.add("typed", "Does it work?", "Yes.", "test", 0.1)
-    assert len(history.find("work")) == 1
+    found = len(history.find("work"))
+    history.close()
+    assert found == 1
     return "one answer saved and found"
 
 
@@ -80,6 +82,14 @@ def main() -> int:
     at = sys.argv.index("--self-test") + 1
     report = Path(sys.argv[at]) if len(sys.argv) > at else Path("dash-self-test.json")
     home = tempfile.mkdtemp(prefix="dash-self-test-")
+    try:
+        return _look(report, home)
+    finally:
+        logging.shutdown()  # lets go of the log file
+        shutil.rmtree(home, ignore_errors=True)
+
+
+def _look(report: Path, home: str) -> int:
     os.environ["DASH_HOME"] = home
     os.environ["DASH_KEY_SERVICE"] = "Dash self test"
     os.environ["DASH_MODEL_HOST"] = "http://127.0.0.1:9"  # downloads nothing
@@ -130,6 +140,4 @@ def main() -> int:
     report.write_text(json.dumps({
         "works": works, "system": platform.platform(), "machine": platform.machine(),
         "checks": results, "messages": complaints[:20]}, indent=2), encoding="utf-8")
-    logging.shutdown()  # lets go of the log file
-    shutil.rmtree(home, ignore_errors=True)
     return 0 if works else 1

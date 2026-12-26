@@ -9,12 +9,9 @@ Data goes to a throwaway folder unless DASH_HOME is set.
 from __future__ import annotations
 
 import argparse
-import atexit
 import os
 import runpy
-import shutil
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -136,9 +133,14 @@ def main() -> int:
     # Animations must advance even while the display is asleep.
     os.environ.setdefault("QSG_RENDER_LOOP", "basic")
     os.environ.setdefault("QT_D3D_NO_VBLANK_THREAD", "1")
-    home = Path(os.environ.get("DASH_HOME") or tempfile.mkdtemp(prefix="dash-drive-"))
-    if not os.environ.get("DASH_HOME"):
-        atexit.register(shutil.rmtree, home, ignore_errors=True)
+    if os.environ.get("DASH_HOME"):
+        return run(options, Path(os.environ["DASH_HOME"]))
+    from throwaway import throwaway
+    with throwaway("drive") as home:
+        return run(options, home)
+
+
+def run(options: argparse.Namespace, home: Path) -> int:
     os.environ["DASH_HOME"] = str(home)
     if options.models:
         (home / "models").mkdir(parents=True, exist_ok=True)
@@ -182,10 +184,13 @@ def main() -> int:
     if options.size:
         width, height = map(int, options.size.split("x"))
         shell.window.resize(width, height)
-    driver.wait(0.6)
-    scene["play"](driver)
-    shell._quitting()
-    shell.close()
+    try:
+        driver.wait(0.6)
+        scene["play"](driver)
+    finally:
+        shell._quitting()
+        shell.close()
+        server.shutdown()
     for line in dict.fromkeys(warnings):
         print("QML:", line)
     print("done", "with trouble" if driver.trouble else "cleanly")
