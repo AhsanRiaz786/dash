@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import threading
+import time
 from pathlib import Path
 
 import mock_provider
@@ -455,6 +456,25 @@ def test_no_server_can_fill_the_window_or_the_memory(talker):
     with pytest.raises(errors.AnswerError) as problem:
         providers.models("other", talker)
     assert problem.value.kind == "address"
+
+
+@pytest.mark.parametrize("line", ["- x\n", "| x | y |\n", "1. ", "```\nx\n```\n", "> ", "# x\n\n", "**a "])
+def test_no_answer_can_keep_the_window_busy(line, app):  # noqa: F811
+    """A list of thousands took seconds to draw, over and over while it was being written."""
+    from PySide6.QtGui import QTextDocument
+
+    from dash_app.ui.bridge.live import pieces
+
+    whole = ("| a | b |\n|---|---|\n" if line[0] == "|" else "") + line * (providers.MOST // len(line))
+    began, parts = time.process_time(), pieces(whole)
+    for one in parts:
+        page = QTextDocument()
+        page.setMarkdown("" if one["code"] else one["text"])
+        page.setTextWidth(500)
+        page.size()
+    assert time.process_time() - began < 2 and len(parts) < 100
+    if "x" in line:
+        assert sum(one["text"].count("x") for one in parts) == whole.count("x")  # and nothing is dropped
 
 
 def test_passwords_of_other_programs_stay_out(tmp_path, monkeypatch, provider):

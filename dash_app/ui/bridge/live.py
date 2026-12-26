@@ -16,21 +16,31 @@ from dash_app.engine.session import Session
 from dash_app.ui.bridge.base import Bridge, problem
 from dash_app.ui.prose import safe
 
+READY = ["Make it shorter", "Explain it simply", "Give an example"]  # follow-ups at a press
+_BOXES = 60  # pieces of one answer; the rest shares the last box
 _CODE = re.compile(r"```([\w+#.-]*)\n?(.*?)(?:```|\Z)", re.DOTALL)
+
+
+def _prose(text: str) -> dict:
+    """`dense` drops the wide lines of a long table or text: with them, every new word would lay all of it out again."""
+    drawn = safe(text)
+    return {"code": False, "text": drawn, "language": "", "dense": drawn.count("\n|") > 25 or drawn.count("\n") > 800}
 
 
 def pieces(text: str) -> List[dict]:
     """Split an answer into prose, which is safe to draw, and code, also while it is still being written."""
     out, end = [], 0
     for match in _CODE.finditer(text):
+        if len(out) >= _BOXES:
+            return [*out, {"code": True, "text": text[end:].strip(), "language": ""}]
         before = text[end:match.start()].strip()
         if before:
-            out.append({"code": False, "text": safe(before), "language": ""})
+            out.append(_prose(before))
         out.append({"code": True, "text": match.group(2).rstrip(), "language": match.group(1)})
         end = match.end()
     after = text[end:].strip()
     if after:
-        out.append({"code": False, "text": safe(after), "language": ""})
+        out.append(_prose(after))
     return out
 
 
@@ -124,7 +134,7 @@ class Live(Bridge):
     def _on_partial(self, value: dict) -> None:
         self._turn(value["id"]).update(text=value["text"], status="writing")
         if not self._draw.isActive():
-            self._draw.start()
+            self._draw.start(40 + len(self._turns[-1].get("text", "")) // 100 if self._turns else 40)  # a long one less often
 
     def _on_answered(self, value: dict) -> None:
         answer = value["answer"]

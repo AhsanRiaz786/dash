@@ -17,6 +17,9 @@ _BOLD = re.compile(r"(?<![\w*])\*\*(?!\s)((?:(?!\*\*(?!\*)).)+)(?<!\s)\*\*(?![\w
 _ITALIC = re.compile(r"(?<![\w*])\*([^\s*](?:[^*]*?[^\s*])?)\*(?![\w*])|(?<!\w)_([^\s_](?:[^_]*?[^\s_])?)_(?!\w)")
 _SPECIAL = re.compile(r"([\\`*_\[\]<>&~|])")
 
+_ZERO = "\u200b"  # nothing to see, and the mark behind it is an ordinary letter
+_MANY = 400  # rows and list items that are drawn as such; what follows them is shown line by line
+
 # What a line may begin with: quotes and list marks, then a heading.
 _MARKS = re.compile(r"\s*(?:>\s+|[-*+]\s+|\d{1,9}[.)]\s+)")
 _HEADING = re.compile(r"#{1,6}\s+")
@@ -78,7 +81,7 @@ def _line(line: str, listed: bool) -> str:
     line = line.expandtabs(4)
     room = len(line) - len(line.lstrip())
     marks, rest = "", line
-    while match := _MARKS.match(rest):
+    while (match := _MARKS.match(rest)) and marks.count(" ") < 9:
         marks += f"{match.group(0).strip()} "
         rest = rest[match.end():]
     heading = _HEADING.match(rest) if not marks or marks.strip(" >") == "" else None
@@ -99,11 +102,18 @@ def safe(text: str) -> str:
     at, listed, drawn = 0, False, 0
     while at < len(lines):
         line = lines[at]
+        if drawn >= _MANY:  # a list of thousands would keep the window busy for seconds
+            words = _inline(line.strip())
+            out.append(f"{_ZERO}{words}  " if words else "")
+            at += 1
+            continue
         if "|" in line and at + 1 < len(lines) and "|" in lines[at + 1] and _COLUMNS.fullmatch(lines[at + 1]):
             head = _cells(line)
             out += ["", f"| {' | '.join(_inline(cell, True) for cell in head)} |", "|" + "---|" * len(head)]
             at += 2
-            while at < len(lines) and "|" in lines[at]:
+            drawn += 2
+            while at < len(lines) and "|" in lines[at] and drawn < _MANY:
+                drawn += 1
                 row = _cells(lines[at])
                 row = row[:len(head) - 1] + [" | ".join(row[len(head) - 1:])]  # nothing is dropped
                 out.append(f"| {' | '.join(_inline(cell, True) for cell in row)} |")
@@ -116,6 +126,10 @@ def safe(text: str) -> str:
             out.append("")
         else:
             out.append(_line(line, listed))
-            listed = bool(_MARKS.match(line)) or listed and line[:1] in (" ", "\t")
+            marked = bool(_MARKS.match(line))
+            drawn += marked
+            if drawn >= _MANY:
+                out.append("")  # ends the list, so that the rest stands on its own
+            listed = marked or listed and line[:1] in (" ", "\t")
         at += 1
     return "\n".join(out)

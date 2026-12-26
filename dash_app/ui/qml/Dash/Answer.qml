@@ -27,7 +27,7 @@ Column {
                 wrapMode: Text.WordWrap
                 color: root.pal.ink
                 linkColor: root.pal.brand
-                lineHeight: 1.42
+                lineHeight: piece.part.dense ? 1 : 1.42
                 font { family: Theme.text; pixelSize: root.size }
             }
             Rectangle {
