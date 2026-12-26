@@ -240,8 +240,16 @@ class Keys(Bridge):
         except (OSError, UnicodeDecodeError):
             self._preview = None
             return {"ok": False}
+        notes = self._preview.notes
+        if providers.in_cloud(self._preview.settings.get("ollama.model", "")):
+            notes.append(f"{self._preview.settings.pop('ollama.model')} runs on the servers of Ollama, so it was left out. "
+                         "You can choose it under AI account.")
+        notes += [f"Your saved {label} would be replaced by the one in this file."
+                  for name, label in (("groq", "Groq key"), ("groq_backup", "second Groq key"), ("gemini", "Google key"))
+                  if name in self._preview.keys and self._hints.get(name)]
         return {"ok": True, "keys": len(self._preview.keys),
-                "settings": len(self._preview.settings), "notes": list(self._preview.notes)}
+                "settings": len(self._preview.settings), "notes": list(notes),
+                "left_out": list(self._preview.left_out)}
 
     @Slot(result=bool)
     def apply_env(self) -> bool:

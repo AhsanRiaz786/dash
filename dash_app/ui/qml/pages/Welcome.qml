@@ -162,7 +162,7 @@ Item {
         id: hello
         Scroll {
             side: 40; lead: root.short_ ? 28 : Math.max(46, (height - 540) * 0.42); most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : root.roomy ? 24 : 20
-            FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { const all = Accounts.apply_env(); root.imported = true; Window.window.say(all ? "Brought in " + (f.keys + f.settings) + " settings" : "Your settings are in, but not your keys. Add them in the next step.", all ? "check" : "triangle-alert") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
+            FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { const all = Accounts.apply_env(); root.imported = true; Window.window.say(f.left_out.length ? "Your settings are in, but not the server " + f.left_out[0] + ". Add it yourself if you know it." : all ? "Brought in " + (f.keys + f.settings) + " settings" : "Your settings are in, but not your keys. Add them in the next step.", all && !f.left_out.length ? "check" : "triangle-alert") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
             Head { big: root.roomy; title: "Say it better, with a little help"; note: "Dash hears the question, checks your notes and shows an answer to say your way." }
             Column {
                 width: parent.width; spacing: 2

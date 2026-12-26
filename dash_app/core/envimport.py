@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List
 
-from dash_app.core import keys, spec
+from dash_app.core import address, keys, log, spec
 from dash_app.core.settings import Settings
 from dash_app.system import chords
 
@@ -20,6 +20,8 @@ _KEYS = {
     "GROQ_API_KEY_FALLBACK": "groq_backup",
     "GEMINI_API_KEY": "gemini",
 }
+# How a key looks: letters and digits in one long run, or the way its company begins it.
+_KEY = re.compile(r"(?=[A-Za-z]*\d)[A-Za-z0-9]{20}|^(?:sk|gsk|pk|rk|key)[-_]\w|^AIza")
 _SYSTEM_AUDIO = ("system", "systemaudio", "screencapturekit", "sck")
 _MICROPHONE = ("", "default", "mic", "microphone", "none")
 # Models the providers have since switched off; the current default replaces them.
@@ -33,6 +35,7 @@ class Preview:
     settings: Dict[str, Any] = field(default_factory=dict)
     keys: Dict[str, str] = field(default_factory=dict)
     notes: List[str] = field(default_factory=list)
+    left_out: List[str] = field(default_factory=list)  # servers somewhere else, which only a person may add
 
     @property
     def empty(self) -> bool:
@@ -68,6 +71,8 @@ def read(path: Path, windows: bool) -> Preview:
         if name in _KEYS:
             if value and not value.startswith("your_"):
                 preview.keys[_KEYS[name]] = value
+        elif _KEY.search(value) or log.redact(value) != value:
+            preview.notes.append(f"{name} looks like a key, so it was skipped.")
         elif name == "CLUTCH_INPUT_DEVICE":
             preview.settings.update(_audio_source(value))
         elif name in spec.BY_ENV and value:
@@ -86,6 +91,12 @@ def read(path: Path, windows: bool) -> Preview:
                 cleaned = entry.clean(value)
             except ValueError:
                 preview.notes.append(f"{name} had a value Dash does not know, so it was skipped.")
+                continue
+            if entry.key.endswith(".url") and not address.here(cleaned):
+                host = address.host(cleaned)
+                preview.left_out.append(host)
+                preview.notes.append(f"The server {host} was left out, because it would hear your questions. "
+                                     "If it is yours, add it under AI account.")
                 continue
             if cleaned != entry.default:
                 preview.settings[entry.key] = cleaned

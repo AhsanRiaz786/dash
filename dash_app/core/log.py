@@ -11,6 +11,7 @@ from dash_app.core import paths
 _SECRETS = re.compile(
     r"(gsk_[A-Za-z0-9]{6})[A-Za-z0-9]+"      # Groq
     r"|(AIza[A-Za-z0-9_-]{4})[A-Za-z0-9_-]+"  # Google
+    r"|(\bsk-[A-Za-z0-9]{2})[A-Za-z0-9_-]{12,}"  # OpenAI and many others
     r"|(Bearer\s+)\S+"
     r"|([?&]key=)[^&\s]+",
     re.IGNORECASE,

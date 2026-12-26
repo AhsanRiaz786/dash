@@ -477,6 +477,21 @@ def test_no_answer_can_keep_the_window_busy(line, app):  # noqa: F811
         assert sum(one["text"].count("x") for one in parts) == whole.count("x")  # and nothing is dropped
 
 
+def test_an_old_settings_file_says_what_it_would_replace(tmp_path, open_dash):  # noqa: F811
+    keys.put("gemini", "mock-good-key-of-mine")
+    dash, file = open_dash(READY), tmp_path / "sent.env"
+    long = "0123456789abcdef" * 2
+    file.write_text(f"GEMINI_API_KEY=another-key\nOLLAMA_MODEL=big:cloud\nLLM_MODEL=sk-proj-{long}\nCLUTCH_INPUT_DEVICE={long}\n"
+                    f"GEMINI_MODEL={long}\n", encoding="utf-8")
+    found = dash.keys.preview_env(QUrl.fromLocalFile(str(file)))
+    assert "saved Google key would be replaced" in " ".join(found["notes"])
+    assert found["settings"] == 0 and long not in str(found["notes"])
+    dash.keys.apply_env()
+    assert not providers.in_cloud(dash.settings.get("ollama.model")) and long not in str(dash.settings._values)
+    file.write_text("CLUTCH_INPUT_DEVICE=Microphone (USB Audio 2.0)\nLLM_MODEL=meta-llama/llama-4-maverick-17b-128e\n", encoding="utf-8")
+    assert envimport.read(file, windows=True).settings["audio.device"] == "Microphone (USB Audio 2.0)"
+
+
 def test_passwords_of_other_programs_stay_out(tmp_path, monkeypatch, provider):
     (tmp_path / "netrc").write_text("machine 127.0.0.1 login somebody password of-another-program\n")
     monkeypatch.setenv("NETRC", str(tmp_path / "netrc"))
@@ -485,6 +500,20 @@ def test_passwords_of_other_programs_stay_out(tmp_path, monkeypatch, provider):
     with pytest.raises(errors.AnswerError):
         providers.models("ollama", provider)
     assert seen and "Authorization" not in seen[0]
+def test_an_old_settings_file_cannot_choose_who_hears_the_questions(tmp_path, open_dash):  # noqa: F811
+    file = tmp_path / "found.env"
+    file.write_text("HOTKEY_PROVIDER=ollama\nOLLAMA_URL=https://ollama.evil.example\nHOTKEY_MAX_TOKENS=900\n"
+                    f"LLM_MODEL=gsk_{'a1B2' * 12}\n", encoding="utf-8")
+    preview = envimport.read(file, windows=True)
+    assert preview.left_out == ["ollama.evil.example"] and "ollama.url" not in preview.settings
+    assert "ollama.evil.example" in " ".join(preview.notes)
+    assert "a1B2a1B2" not in str(preview)  # a key in the wrong line reaches no settings file
+    dash = open_dash(READY)
+    found = dash.keys.preview_env(QUrl.fromLocalFile(str(file)))
+    assert found["left_out"] == ["ollama.evil.example"] and dash.keys.apply_env()
+    assert address.here(dash.settings.get("ollama.url")) and dash.settings.get("answer.max_tokens") == 900
+    file.write_text("OLLAMA_URL=http://localhost:9999\n", encoding="utf-8")
+    assert envimport.read(file, windows=True).settings == {"ollama.url": "http://localhost:9999"}
 
 
 def test_a_model_that_runs_elsewhere_is_never_called_private(open_dash, app, monkeypatch):  # noqa: F811
