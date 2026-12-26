@@ -1,11 +1,11 @@
 'use client'
-import { AudioLines, Handshake, Laptop, MessageCircle, RotateCcw, Scale, Volume2 } from '@/components/icons'
+import { AudioLines, Laptop, MessageCircle, RotateCcw, Scale, Volume2 } from '@/components/icons'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Main, NotOut } from '@/components/Get'
 import { Puff, type Mood } from '@/components/Puff'
 import { Parallax } from '@/components/Parallax'
-import { Scene } from '@/components/Scene'
+import { Garland, Scene } from '@/components/Scene'
 import { Ring, voice } from '@/components/product/Lights'
 import { Overlay, type Phase } from '@/components/product/Overlay'
 import { useTurn } from '@/components/product/useTurn'
@@ -47,14 +47,14 @@ export function Hero() {
           <Main />
           <Button href="#try" size="large" icon={MessageCircle}>Ask it something</Button>
         </div>
-        <ul className="appear mt-5 flex flex-col gap-x-7 gap-y-1.5 text-left text-[0.92rem] text-soft sm:flex-row sm:flex-wrap sm:justify-center" style={at(8)}>
+        <ul className="appear mt-5 flex flex-col gap-x-7 gap-y-1.5 whitespace-nowrap text-left text-[0.92rem] text-soft min-[860px]:flex-row min-[860px]:justify-center" style={at(8)}>
           {PROOF.map(([Icon, text]) => <li key={text} className="flex items-center gap-2"><Icon size={16} className="shrink-0 text-brand" />{text}</li>)}
-          <li className="mt-1.5 flex items-center gap-2 text-[0.98rem] font-semibold text-ink sm:basis-full sm:justify-center"><Handshake size={17} className="-mx-[0.5px] shrink-0 text-brand" />In a real interview? Only if they agree.</li>
         </ul>
       </div>
 
-      <div ref={stage} className="appear mx-auto mt-7 w-full max-w-[1360px] px-3 sm:px-5" style={at(9)}>
+      <div ref={stage} className="wide appear mt-7" style={at(9)}>
         <div onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} className="deep hero-stage relative isolate overflow-clip rounded-[30px] border border-line shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:rounded-[40px]">
+          <Garland on={hearing} />
           <div data-depth aria-hidden style={layer(0.1, -12)} className="stage-light absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
           <div data-depth style={layer(wide ? 0.05 : 0, 12)} className="absolute inset-0 -z-10">
             <Ring state={!woken || waiting ? 'idle' : RING[turn.phase]} level={hearing ? voice : 0} size={wide ? 470 : 280} near={near} className="absolute left-1/2 top-[345px] -translate-x-1/2 -translate-y-1/2 lg:left-[44%] lg:top-[46%]" />

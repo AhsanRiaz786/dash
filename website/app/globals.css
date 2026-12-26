@@ -378,7 +378,9 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
   * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 }
 
-@utility wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: clamp(20px, 5vw, 44px); }
+/* From a tablet on, the sides keep room for the feedback tab, so it never lies on a panel. */
+@utility wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 20px; @media (min-width: 640px) { padding-inline: 64px; } @media (min-width: 1368px) { padding-inline: 44px; } }
+@utility wide { width: 100%; max-width: 1360px; margin-inline: auto; padding-inline: 12px; @media (min-width: 640px) { width: min(100% - 128px, 1360px); padding-inline: 0; } }
 @utility band { padding-block: clamp(76px, 10vw, 148px); }
 @utility h-hero { font-size: min(clamp(2.3rem, 0.9rem + 6.6vw, 5.7rem), max(2.5rem, 11svh)); line-height: 0.96; letter-spacing: -0.045em; }
 @utility h-one { font-size: clamp(2.3rem, 1.4rem + 3.9vw, 4.4rem); letter-spacing: -0.038em; }

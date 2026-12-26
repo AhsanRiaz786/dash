@@ -20,7 +20,7 @@ const CLAIMS: { icon: IconType; title: string; text: string; check: string }[] =
 
 /** How to check one promise, and the lines of the app that keep it, read from its code when this page was built. */
 const Evidence = ({ check, shown }: { check: string; shown: Excerpt }) => (
-  <div data-theme="dark" className="flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-line bg-[#17120f] text-ink">
+  <div className="deep flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-line">
     <div className="flex gap-4 border-b border-line px-5 py-6 sm:px-7"><Check size={20} className="mt-1 shrink-0 text-warm" /><p className="text-[1.08rem] leading-relaxed">{check}</p></div>
     <p className="flex items-center gap-2.5 border-b border-line px-5 py-3.5 font-mono text-[0.8rem] text-soft"><Code size={15} className="shrink-0 text-warm" /><span className="truncate">{shown.file}</span><span className="ml-auto shrink-0 font-sans text-faint max-sm:hidden">The lines that do it</span></p>
     <div className="grow py-4 font-mono text-[0.76rem] leading-[1.7] sm:text-[0.82rem]">{shown.lines.map((line, i) => { const pad = line.length - line.trimStart().length; return <code key={i} className="appear flex pr-5" style={{ '--i': Math.min(i, 12) } as React.CSSProperties}><span aria-hidden className="w-11 shrink-0 select-none pr-3 text-right text-faint sm:w-14 sm:pr-4">{shown.start + i}</span><span className={`min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] ${line.trim().startsWith('#') || line.trim().startsWith('"""') ? 'text-warm-ink' : ''}`} style={{ paddingLeft: `min(${pad + 2}ch, 24%)`, textIndent: '-2ch' }}>{line.trim() || ' '}</span></code> })}</div>
@@ -57,7 +57,7 @@ export function Proof({ code }: { code: Excerpt[] }) {
         <div id="evidence" className="hidden lg:grid lg:[&>*]:col-start-1 lg:[&>*]:row-start-1">{wide && CLAIMS.map(({ title, check }, i) => <div key={title} inert={at !== i} className={`grid ${at === i ? '' : 'invisible'}`}><Evidence key={at === i ? 'on' : 'off'} check={check} shown={code[i]} /></div>)}</div>
       </Rise>
       <Rise className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-4 border-t border-line pt-7">
-        <span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-[#17120f] text-[#f5f2f0]"><Mark size={36} /></span>
+        <span className="deep grid size-12 shrink-0 place-items-center rounded-[15px]"><Mark size={40} /></span>
         <p className="min-w-0 flex-[1_1_260px]"><span className="block font-[600]">Made by {AUTHOR.name}</span><span className="block text-[0.95rem] text-soft">{OUT ? 'Designed, built and looked after in the open.' : 'The code of the app goes public together with the download.'}</span></p>
         <LinkPill href={AUTHOR.url}>Profile on GitHub</LinkPill>{OUT && <LinkPill href={REPO} icon={Code}>All the source code</LinkPill>}
       </Rise>
