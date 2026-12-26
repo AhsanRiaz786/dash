@@ -292,7 +292,7 @@ def test_every_piece_of_the_puff_draws():
     from PySide6.QtCore import QSize
     from dash_app.ui import puff
     from dash_app.ui.icons import draw
-    pieces = [puff.layer(name) for name in puff.SHAPES] + [puff.mark(side) for side in (16, 32, 256)]
+    pieces = [puff.layer(name) for name in puff.SHAPES] + [puff.mark(side) for side in (16, 32, 40, 256)]
     for picture in pieces:
         image = draw(picture, QSize(64, 64))
         filled = sum(image.pixelColor(x, y).alpha() > 200 for x in range(64) for y in range(64))

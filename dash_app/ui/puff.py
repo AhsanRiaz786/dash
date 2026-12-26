@@ -77,7 +77,7 @@ def board(inside: str) -> str:
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">{inside}</svg>'
 
 
-def layer(name: str) -> str:
+def layer(name: str, colour: str = "") -> str:
     """One piece of the puff by itself, for a window that moves the pieces.
 
     A name that ends in "-rim" gives the same piece in cream and a little larger, to stand behind it.
@@ -86,7 +86,8 @@ def layer(name: str) -> str:
         return board(f'<path d="{SHAPES[name[:-4]][0]}" fill="{CREAM}" stroke="{CREAM}" '
                      f'stroke-width="15" stroke-linejoin="round"/>').replace(
                          'viewBox="0 0 256 256"', 'viewBox="-16 -16 288 288"')
-    return board(_shape(*SHAPES[name]))
+    path, own = SHAPES[name]
+    return board(_shape(path, colour or own))
 
 
 def _face(wide: float, tall: float, apart: float, shine: float, smile: Tuple[float, ...]) -> str:
@@ -101,7 +102,7 @@ def _face(wide: float, tall: float, apart: float, shine: float, smile: Tuple[flo
 
 
 def small(side: int, down: str = HOT, eyes: str = INK, heart: str = CREAM) -> str:
-    """The puff without its trail, for 16 to 32 pixels. The smallest has only its eyes."""
+    """The puff without its trail, for up to 32 pixels. The smallest has only its eyes."""
     wide, tall, y = (17, 29, 128) if side <= 20 else (15, 22, 118)
     face = "".join(f'<ellipse cx="{x}" cy="{y}" rx="{wide}" ry="{tall}" fill="{eyes}"/>'
                    for x in (137 - 36, 137 + 36))
@@ -112,14 +113,11 @@ def small(side: int, down: str = HOT, eyes: str = INK, heart: str = CREAM) -> st
 
 
 def mark(side: int, down: str = HOT, eyes: str = INK, heart: str = CREAM) -> str:
-    """The whole puff at rest. Small ones have fewer pieces and a bigger face."""
-    if side <= 20:
-        body = _wisp((100, 126, 62), (44, 100), (14, 124, 14)) + _fluff(144, 128, 88, 40, 8, 0.2)
-        pupils = "".join(f'<rect x="{x}" y="98" width="33" height="54" rx="16.5" fill="{eyes}"/>'
-                         for x in (104, 169))
-        return board(_shape(body, down) + _shape(_ball(153, 126, 75), heart) + pupils)
+    """The puff at rest. Up to 32 pixels it goes without its trail, and up to 48 with fewer pieces."""
+    if side <= 32:
+        return small(side, down, eyes, heart)
     trail = _shape(SHAPES["middle"][0] + SHAPES["sides"][0], down) + _shape(SHAPES["outer"][0], down)
-    if side <= 40:
+    if side <= 48:
         return board(trail + _shape(SHAPES["plain"][0], heart) + _face(13.5, 18, 28, 4.3, (13, 20, 15, 7.5)))
     return board(trail + _shape(SHAPES["inner"][0], PEACH if down == HOT else "#CFC7C1") + _shape(*SHAPES["heart"])
                  + _face(11.6, 15.4, 26, 3.5, (11, 18, 13, 5)))

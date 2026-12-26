@@ -49,14 +49,17 @@ class IconProvider(QQuickImageProvider):
 
 
 class PuffProvider(QQuickImageProvider):
-    """The pieces of the puff, like image://puff/heart, and the whole of it as image://puff/mark."""
+    """The pieces of the puff, like image://puff/heart, and the whole of it as image://puff/mark.
+
+    A colour behind the name, like image://puff/small/fff4ec, gives only the outline in that colour."""
 
     def __init__(self) -> None:
         super().__init__(QQuickImageProvider.ImageType.Image)
 
     def requestImage(self, name: str, _size: QSize, wanted: QSize) -> QImage:
         side = wanted.width() if wanted.width() > 0 else 256
-        return logo(side) if name == "mark" else draw(puff.layer(name), QSize(side, side))
+        name, _, colour = name.partition("/")
+        return logo(side) if name == "mark" else draw(puff.layer(name, colour and f"#{colour}"), QSize(side, side))
 
 
 class ShotProvider(QQuickImageProvider):
