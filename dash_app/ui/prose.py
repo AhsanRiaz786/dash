@@ -94,8 +94,9 @@ def _line(line: str, listed: bool) -> str:
 
 
 def safe(text: str) -> str:
-    lines, out = text.replace("\r\n", "\n").split("\n"), []
-    at, listed = 0, False
+    # A carriage return alone ends a line as well, so nothing behind it may slip past.
+    lines, out = text.replace("\r\n", "\n").replace("\r", "\n").split("\n"), []
+    at, listed, drawn = 0, False, 0
     while at < len(lines):
         line = lines[at]
         if "|" in line and at + 1 < len(lines) and "|" in lines[at + 1] and _COLUMNS.fullmatch(lines[at + 1]):

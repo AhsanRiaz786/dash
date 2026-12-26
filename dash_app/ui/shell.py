@@ -13,8 +13,8 @@ from PySide6.QtCore import (Q_ARG, QEvent, QLockFile, QMetaObject, QObject, Qt, 
                             QUrl, qInstallMessageHandler)
 from PySide6.QtGui import (QAction, QCursor, QFontDatabase, QIcon, QKeySequence, QPixmap,
                            QWindow)
-from PySide6.QtNetwork import QLocalServer, QLocalSocket
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtNetwork import QLocalServer, QLocalSocket, QNetworkAccessManager, QNetworkReply, QNetworkRequest
+from PySide6.QtQml import QQmlApplicationEngine, QQmlNetworkAccessManagerFactory
 from PySide6.QtWidgets import QApplication, QMenu, QMenuBar, QMessageBox, QSystemTrayIcon
 
 import dash_app
@@ -41,6 +41,20 @@ def call(item: QObject, function: str, value: str) -> None:
     QMetaObject.invokeMethod(item, function, Q_ARG("QVariant", value))
 
 
+class Nothing(QNetworkAccessManager):
+    """Whatever is asked for, it hands out an empty page and asks nobody."""
+
+    def createRequest(self, _how, _request: QNetworkRequest, _data=None) -> QNetworkReply:
+        return super().createRequest(QNetworkAccessManager.Operation.GetOperation, QNetworkRequest(QUrl("data:,")))
+
+
+class NoWayOut(QQmlNetworkAccessManagerFactory):
+    """Nothing that is drawn may fetch anything."""
+
+    def create(self, parent: QObject) -> QNetworkAccessManager:
+        return Nothing(parent)
+
+
 class Shell(QObject):
     def __init__(self, app: QApplication, hidden: bool = False) -> None:
         super().__init__()
@@ -61,6 +75,8 @@ class Shell(QObject):
         self.desk = Desk(self.settings, self._shots, hidden)
 
         self.engine = QQmlApplicationEngine()
+        self._no_way_out = NoWayOut()
+        self.engine.setNetworkAccessManagerFactory(self._no_way_out)
         self.engine.addImageProvider("icon", self._icons)
         self.engine.addImageProvider("puff", icons.PuffProvider())
         self.engine.addImageProvider("shot", self._shots)

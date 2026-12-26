@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+import os
 import re
 import threading
 from pathlib import Path
@@ -13,7 +14,7 @@ from PySide6.QtGui import QDesktopServices
 from test_interface import app, open_dash, shown, spin  # noqa: F401
 
 from dash_app.core import keys, log
-from dash_app.engine import catalog, download, practice
+from dash_app.engine import catalog, documents, download, practice
 from dash_app.system import desktop
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -146,6 +147,21 @@ def test_nothing_that_is_written_somewhere_can_make_dash_act(open_dash, app, tra
         dash.live._on_state("off")
     assert caught == []
     assert dash.settings._values == before
+
+
+def test_what_is_drawn_can_fetch_nothing_even_if_a_mark_slips_through(open_dash, app, trap):  # noqa: F811
+    from PySide6.QtQml import QQmlComponent
+
+    caught, port = trap
+    dash = open_dash(READY)
+    part = QQmlComponent(dash.engine)
+    part.setData((f'import QtQuick\nItem {{ Image {{ source: "http://127.0.0.1:{port}/picture" }}\n'
+                  f'Text {{ textFormat: Text.MarkdownText; text: "![](http://127.0.0.1:{port}/words)" }} }}').encode(), QUrl())
+    drawn = part.create(dash.engine.rootContext())
+    assert drawn is not None, part.errorString()
+    spin(app, lambda: False, 1.0)
+    assert caught == []
+    drawn.deleteLater()
 
 
 def test_no_link_in_a_text_can_be_pressed():
