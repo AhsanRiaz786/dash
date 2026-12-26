@@ -22,13 +22,30 @@ Window {
     }
     property alias answers: overlay
     property real inset: 0               // the panel beside the page, so messages sit in the middle of the page
-    function say(text, icon, action, then, topic) { toasts.say(text, icon, action, then, topic) }
-    function hush() { toasts.clear() }
+    property Item free: null             // the buttons of a page, which no message may cover
+    function say(text, icon, action, then, topic) { toasts.lift = above(); toasts.say(text, icon, action, then, topic) }
+    onFreeChanged: settled.restart()
+    Timer { id: settled; interval: Theme.ms(360) + 40; onTriggered: toasts.lift = root.above() }
+    function above() {
+        if (!free || !free.visible) return 0
+        const top = free.mapToItem(stage, 0, 0).y, edge = height - 22 - 42
+        return top + free.height > edge && top < height ? height - 22 - top + 12 : 0
+    }
+    // Puts the keyboard somewhere. Whether its ring shows stays as it was.
+    function put(item) { const was = keyboard; item.forceActiveFocus(); keyboard = was }
+    // The same, unless the person is somewhere already. A page that is on its way out does not count.
+    function rest(item) {
+        const now = activeFocusItem
+        let up = now
+        while (up && up.front !== false) up = up.parent
+        if (up || !now || !now.visible || !now.activeFocusOnTab) put(item)
+    }
+    function hush(topic) { toasts.clear(topic) }
     // Not while something else asks for attention: a call, an answer, a dialog or the release cards.
     readonly property bool calm: !Live.on && Coach.phase !== "recording" && !confirm.opened && !news.active && !(overlay.wanted && (overlay.open || overlay.sampling))
     readonly property string spot: welcome ? "setup/" + (hello.item?.spot ?? "") : page === "session" ? "live" : page === "settings" ? "settings/" + section : page
     function feedback(kind) { Desk.feedback(kind, spot); say("The feedback page opens in your browser", "external-link") }
-    function ask(title, note, action, then, icon) { confirm.ask(title, note, action, then, icon) }
+    function ask(title, note, action, then, icon, keep) { confirm.ask(title, note, action, then, icon, keep) }
 
     width: 1060
     height: 740
@@ -98,7 +115,7 @@ Window {
     }
     }
     Spread { id: spread; z: 900; stage: stage; Component.onCompleted: Theme.painter = () => { from = Date.now() - root.lastPress < 900 ? root.lastSpot : Qt.point(36, 38); change() } }
-    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
+    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22 + lift; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
     Confirm { id: confirm }
 
     Overlay { id: overlay }

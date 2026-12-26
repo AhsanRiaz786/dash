@@ -33,7 +33,7 @@ Item {
     Item {
         id: top
         x: Math.max(36, (parent.width - width) / 2); y: 30
-        width: Math.min(parent.width - 72, 760); height: 140
+        width: Math.min(parent.width - 72, parent.width > 1120 ? 920 : 760); height: 140
         readonly property bool bare: Past.items.length === 0 && !Past.filtered && !find.text      // nothing to search, save or delete yet
         Txt { text: "History"; kind: "display"; font.pixelSize: 30 }
         Row {

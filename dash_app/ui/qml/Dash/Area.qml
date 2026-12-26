@@ -10,7 +10,9 @@ Rectangle {
     property int most: 220
     property int least: 92
     property bool roomy: false         // larger words and more air, when it is the main thing on a page
+    function put(words) { input.text = words; input.cursorPosition = input.length }      // typing goes on after them
     signal edited()
+    signal handed()                     // Ctrl and Enter
 
     implicitHeight: Math.min(most, Math.max(least, input.contentHeight + (root.roomy ? 38 : 28)))
     implicitWidth: 320
@@ -44,6 +46,7 @@ Rectangle {
             Accessible.name: root.name
             onCursorRectangleChanged: view.follow(cursorRectangle)
             onTextChanged: if (activeFocus) root.edited()
+            Keys.onPressed: event => { if (event.modifiers & Qt.ControlModifier && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) { event.accepted = true; root.handed() } }
             Keys.onTabPressed: event => { nextItemInFocusChain().forceActiveFocus(); event.accepted = true }
             Txt { visible: !input.text; width: parent.width; lineHeight: 1; font.pixelSize: root.roomy ? 16 : 14; text: root.placeholder; color: Theme.c.faint }
         }

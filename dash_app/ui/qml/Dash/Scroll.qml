@@ -6,7 +6,7 @@ Flickable {
     default property alias inside: column.data
     property real side: 36
     property real lead: 30
-    property real most: 760
+    property real most: width > 1120 ? 920 : 760      // every page begins at the same left edge
     property alias spacing: column.spacing
     property bool crisp: false         // no fades at the edges, for pages with a dark card
     property Item whole: null          // shown completely or not at all when the page follows something

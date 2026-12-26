@@ -8,9 +8,10 @@ T.Popup {
     property string note: ""
     property string action: ""
     property string icon: "trash-2"
+    property string stay: "Cancel"       // the safe way out, in words that cannot mean the other one
     property var then: null
-    function ask(title, note, action, then, icon) {
-        root.title = title; root.note = note; root.action = action; root.then = then; root.icon = icon || "trash-2"; open()
+    function ask(title, note, action, then, icon, keep) {
+        root.stay = keep || "Cancel"; root.title = title; root.note = note; root.action = action; root.then = then; root.icon = icon || "trash-2"; open()
     }
     parent: T.Overlay.overlay
     anchors.centerIn: parent
@@ -58,7 +59,7 @@ T.Popup {
             Row {
                 anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 spacing: 10
-                Push { id: keep; text: "Cancel"; icon: "x"; onClicked: root.close() }
+                Push { id: keep; text: root.stay; icon: root.icon === "x" ? "check" : "x"; onClicked: root.close() }
                 Push { text: root.action; kind: "bad"; icon: root.icon; onClicked: { root.close(); root.then() } }
             }
         }
