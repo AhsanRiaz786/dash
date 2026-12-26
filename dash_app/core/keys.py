@@ -12,6 +12,8 @@ import sys
 import keyring
 from keyring.errors import PasswordDeleteError
 
+from dash_app.core import log
+
 NAMES = ("groq", "groq_backup", "gemini", "other")
 
 
@@ -44,7 +46,9 @@ def use_native_store() -> None:
 
 def get(name: str) -> str:
     try:
-        return (keyring.get_password(_service(), name) or "").strip()
+        value = (keyring.get_password(_service(), name) or "").strip()
+        log.hide(value)
+        return value
     except Exception as error:  # Windows raises its own kind, next to the ones of keyring
         raise KeyStoreError("Your computer did not let Dash read your keys.") from error
 
@@ -53,6 +57,7 @@ def put(name: str, value: str) -> None:
     if name not in NAMES:
         raise ValueError(f"Unknown key name: {name}")
     value = value.strip()
+    log.hide(value)
     if not value:
         remove(name)
         return

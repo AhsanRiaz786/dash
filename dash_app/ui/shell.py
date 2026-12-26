@@ -413,6 +413,7 @@ def main() -> int:
         return 0
     QLocalServer.removeServer(channel)
     server = QLocalServer()
+    server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)  # nobody else may knock
     server.listen(channel)  # before the slow part, so a second click finds this copy
     hidden = "--hidden" in sys.argv
     wait = None if hidden else opening.card(app)

@@ -17,8 +17,19 @@ _SECRETS = re.compile(
 )
 
 
+_known: set = set()  # every key that Dash has held in its hands, only in memory
+
+
+def hide(value: str) -> None:
+    """From now on this value never reaches the log, whatever it looks like."""
+    if len(value) >= 8:
+        _known.add(value)
+
+
 def redact(text: str) -> str:
-    """Hide anything that looks like a key, keeping a short prefix for support."""
+    """Hide the keys of the person, and anything else that looks like one, keeping a short prefix for support."""
+    for value in tuple(_known):
+        text = text.replace(value, "[hidden]")
     return _SECRETS.sub(lambda m: next(g for g in m.groups() if g) + "[hidden]", text)
 
 

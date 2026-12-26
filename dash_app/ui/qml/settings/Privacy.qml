@@ -10,7 +10,7 @@ Scroll {
         Repeater {
             readonly property string whom: Accounts.local ? "" : Prefs.v.provider === "ollama" ? "the computer your Ollama runs on" : Prefs.v.provider === "other" ? "the provider you added" : Words.makers[Prefs.v.provider] + ", the company you chose"
             model: [["ear", "Sound", "Stays on this computer. Turned into text here, then thrown away."],
-                ["message-circle", "Questions", whom ? "Sent to " + whom + ", with a few earlier answers so follow-ups make sense. Selected text too." + (Accounts.reserves.length ? " If that fails, " + Accounts.reserves.join(" or ") + " gets it. You can switch that off under Keys." : "") : "Stay on this computer. Ollama answers them here."],
+                ["message-circle", "Questions", whom ? "Sent to " + whom + ", with a few earlier answers so follow-ups make sense. Selected text too." + (Accounts.reserves.length ? " If that fails, " + Accounts.reserves.join(" or ") + " gets it. You can switch that off under AI account." : "") : "Stay on this computer. Ollama answers them here."],
                 ["messages-square", "Practice", whom ? "The text of your answer is sent for feedback. The sound stays here." : "Stays on this computer, feedback included."],
                 ["file-text", "Documents", whom ? "The files stay here. Parts that match a question are sent with it." : "The files stay here, and so does what Dash reads in them."],
                 ["user-round", "About you", whom ? "Sent with questions about you. What you are preparing for goes with every question." : "Stays on this computer."],
