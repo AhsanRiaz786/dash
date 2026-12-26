@@ -5,6 +5,11 @@ Scroll {
     id: page
     crisp: true
     whole: card
+    most: width > 1120 ? 920 : 760
+    readonly property bool roomy: height > 640 && width > 700
+    // The answer field takes the room that nothing else needs, so a large window is used and a small one does not scroll.
+    readonly property real rest: heads.height + chips.height + card.height + buttons.height + before.height + spacing * (before.visible ? 5 : 4) + lead * 2 + 34
+    readonly property int field: Coach.phase === "thinking" ? 60 : Math.round(Math.max(118, Math.min(360, height - rest)))
     // Two ways to begin: the four topics for any job, and more for programmers.
     readonly property var general: Coach.topics.slice(0, 4)
     readonly property var technical: Coach.topics.slice(4)
@@ -39,8 +44,11 @@ Scroll {
         !Prefs.v.history_save ? "History is off, so your " + (given === 1 ? "answer and its" : given + " answers and their") + " feedback are gone when you leave." :
         "Dash could not save " + (lost === 1 ? "one of your answers" : lost + " of your answers") + ". What is not in History is gone when you leave."
     Connections { target: Coach; function onLeft() { page.Window.window.say("Your answer is kept with its question", "pencil", "Go back", () => Coach.back(), "draft") } }
+    // What went wrong is never left below the edge of a small window.
+    function show_trouble() { if (trouble.visible && trouble.mapToItem(page, 0, trouble.height).y > page.height - 20) reveal(trouble) }
     function hand_in() { page.spent = 0; Coach.submit(say.text) }
     function keep() { gone.head = topic.text; gone.line = ask.text }
+    readonly property int asks: Coach.question.text.length > 170 ? (roomy ? 22 : 18) : Coach.question.text.length > 110 ? (roomy ? 26 : 21) : roomy ? 32 : 25      // how large the question is written
     Timer { interval: 1000; repeat: true; running: Coach.mock && !page.over; onRunningChanged: page.spent = Coach.spent(); onTriggered: page.spent = Coach.spent() }
     Component.onDestruction: {
         if (Coach.phase === "recording") Desk.notice("Recording stopped. What you said is written down in Practice.", "check")
@@ -79,6 +87,7 @@ Scroll {
         }
     } }
     Flow {
+        id: chips
         visible: !Coach.mock
         width: parent.width; spacing: 8
         Repeater {
@@ -109,15 +118,15 @@ Scroll {
         Rectangle {
             id: card
             // Room for two lines, so the page below stays where it is from question to question.
-            width: parent.width; height: Math.max(148, inside.implicitHeight + 58)
-            radius: 20; color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
+            width: parent.width; height: Math.max(page.roomy ? 172 : 148, inside.implicitHeight + 58)
+            radius: Theme.c.plump ? 32 : 20; color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
             transform: Translate { id: slide }
             Column {
                 id: inside
-                x: 28; y: 28; width: parent.width - 56; spacing: 12
+                x: 28; y: Math.max(26, (card.height - height) / 2 - 4); width: parent.width - 56; spacing: 12
                 transform: Translate { id: lines }
                 Txt { id: topic; text: Coach.question.topic === "Yours" ? "Your question" : Coach.question.topic; kind: "label"; color: Theme.c.heroMark }
-                Txt { id: ask; width: parent.width - 96; text: Coach.question.text; kind: "title"; color: Theme.c.heroInk; font.pixelSize: 26 }
+                Txt { id: ask; width: parent.width - 116; text: Coach.question.text; kind: "title"; color: Theme.c.heroInk; font.pixelSize: page.asks }
             }
         }
         Rectangle {
@@ -126,14 +135,14 @@ Scroll {
             property string head: ""
             property string line: ""
             visible: deal.running
-            width: parent.width; height: card.height; radius: 20
+            width: parent.width; height: card.height; radius: card.radius
             color: Theme.c.hero; border { width: 1; color: Theme.c.heroLine }
             transform: [Translate { id: away }, Rotation { id: tilt; origin.x: 0; origin.y: gone.height * 2 }]
             Column {
                 id: old
-                x: 28; y: 28; width: parent.width - 56; spacing: 12
+                x: 28; y: Math.max(26, (gone.height - height) / 2 - 4); width: parent.width - 56; spacing: 12
                 Txt { text: gone.head; kind: "label"; color: Theme.c.heroMark }
-                Txt { width: parent.width - 96; text: gone.line; kind: "title"; color: Theme.c.heroInk; font.pixelSize: 26 }
+                Txt { width: parent.width - 116; text: gone.line; kind: "title"; color: Theme.c.heroInk; font.pixelSize: page.asks }
             }
             Connections { target: ask; function onTextChanged() { if (Theme.motion && gone.line && !page.dealt) { deal.stop(); deal.start() } else page.keep() } }
             Component.onCompleted: page.keep()
@@ -163,21 +172,26 @@ Scroll {
                 ScriptAction { script: page.keep() }
             }
         }
+        Bauble { id: gold; anchors { right: parent.right; rightMargin: 128 } size: 15; reach: 26; Connections { target: ask; function onTextChanged() { gold.swing() } } }
         Puff {
+            id: coach
             anchors { right: parent.right; top: parent.top; margins: 18; rightMargin: 22 }
-            size: 76; level: Coach.level
-            mode: Coach.problem ? "worried" : ({ recording: "listening", writing: "thinking", thinking: "thinking" })[Coach.phase] ?? "idle"
+            size: page.roomy ? 92 : 76; level: Coach.level
+            property bool cheer: false
+            Connections { target: page; function onJudgedChanged() { if (page.judged) { coach.cheer = true; calm.restart() } } }
+            Timer { id: calm; interval: 2600; onTriggered: coach.cheer = false }
+            mode: Coach.problem ? "worried" : cheer ? "success" : ({ recording: "listening", writing: "thinking", thinking: "thinking" })[Coach.phase] ?? "idle"
         }
     }
     Item { width: 1; height: 2 }
-    Notice { width: parent.width; warm: Coach.problem?.kind === "no_models"; problem: Coach.problem?.kind === "no_models" && Models.busy ? { title: "Recording works when the download ends", fix: Models.detail + ". You can type your answer meanwhile.", kind: "wait" } : Coach.problem?.kind === "no_models" && Models.ready ? null : Coach.problem; action: Coach.problem?.kind === "no_key" ? "Add a key" : Coach.problem?.kind === "bad_key" ? "Check the key" : Coach.problem?.kind === "no_models" ? (Models.busy ? "" : "Download") : ["limit", "server", "timeout"].includes(Coach.problem?.kind) ? "Switch provider" : ""; onActed: if (Coach.problem.kind === "no_models") Models.start(); else Window.window.open("settings.accounts") }
+    Notice { id: trouble; onProblemChanged: if (problem) Qt.callLater(page.show_trouble); width: parent.width; warm: Coach.problem?.kind === "no_models"; problem: Coach.problem?.kind === "no_models" && Models.busy ? { title: "Recording works when the download ends", fix: Models.detail + ". You can type your answer meanwhile.", kind: "wait" } : Coach.problem?.kind === "no_models" && Models.ready ? null : Coach.problem; action: Coach.problem?.kind === "no_key" ? "Add a key" : Coach.problem?.kind === "bad_key" ? "Check the key" : Coach.problem?.kind === "no_models" ? (Models.busy ? "" : Models.paused ? "Carry on" : "Download") : ["limit", "server", "timeout"].includes(Coach.problem?.kind) ? "Switch provider" : ""; onActed: if (Coach.problem.kind === "no_models") Models.start(); else Window.window.open("settings.accounts") }
     Item {
         width: parent.width
         height: say.height
         visible: !page.judged && !page.over && !page.choosing
         Area {
             id: say
-            width: parent.width; least: 118; visible: Coach.phase !== "recording"; enabled: !page.working; radius: 20
+            width: parent.width; least: page.field; most: Math.max(220, page.field); visible: Coach.phase !== "recording"; enabled: !page.working; radius: 20; roomy: true
             name: "Your answer"; placeholder: "Press Record and say it the way you would in the room, or type it here."; onEdited: Coach.draft(text)
         }
         Pane {
@@ -193,6 +207,15 @@ Scroll {
                     Txt { text: "Take your time. The sound itself is not saved."; kind: "small" }
                 }
             }
+            Txt {
+                // How long this recording is. It stops by itself after three minutes, and says so.
+                id: long_
+                property int count: 0
+                anchors { right: parent.right; rightMargin: 18 } y: 20
+                kind: "label"; color: Theme.c.soft; font.features: { "tnum": 1 } text: page.clock(count)
+                Accessible.name: count + " seconds recorded"
+                Timer { interval: 1000; repeat: true; running: Coach.phase === "recording"; onRunningChanged: if (running) long_.count = 0; onTriggered: long_.count++ }
+            }
         }
     }
     WorkCard {
@@ -203,6 +226,7 @@ Scroll {
         steps: ["What worked", "What to change", "Try saying"].map(text => ({ text: text, done: false }))
     }
     Row {
+        id: buttons
         visible: !page.judged && !page.over && !page.choosing && (Coach.phase !== "thinking" || Coach.mock)
         spacing: 9
         Push { text: Coach.phase === "recording" ? "Stop and write it down" : Coach.phase === "opening" ? "Opening the microphone" : Coach.phase === "writing" ? "Writing it down" : say.text ? "Record more" : "Record"; icon: Coach.phase === "recording" ? "square" : "mic"; kind: Coach.phase === "recording" || !say.text ? "main" : "plain"; busy: Coach.phase === "writing" || Coach.phase === "opening"; doing: Coach.phase === "opening" ? "connecting" : "composing"; enabled: Coach.phase !== "thinking"; onClicked: Coach.record() }
@@ -210,52 +234,26 @@ Scroll {
         Push { visible: Coach.mock && Coach.phase !== "recording" && !say.text.trim(); text: "Skip this one"; kind: "ghost"; next: true; enabled: !page.working; onClicked: { page.spent = 0; Coach.skip() } }
         Push { visible: !Coach.mock; text: "Another question"; kind: "ghost"; next: true; enabled: !page.working; onClicked: Coach.next() }
     }
+    Before { id: before; width: parent.width; visible: !Coach.mock && !page.over && !page.choosing && ["ready", "opening", "recording"].includes(Coach.phase) && entries.length > 0; entries: Coach.earlier }
     Summary { visible: page.over; width: parent.width }
     Column {
         id: result
         visible: page.judged && !page.choosing
-        width: parent.width; spacing: 12
+        width: parent.width; spacing: 20
         Column {
-            width: parent.width; spacing: 3; bottomPadding: 4
+            width: parent.width; spacing: 3
             Txt { text: "You said"; kind: "label"; color: Theme.c.faint }
             Txt { id: mine; property bool all: false; width: parent.width; text: Coach.answer; color: Theme.c.soft; maximumLineCount: all ? 1000 : 3; elide: Text.ElideRight }
             Push { visible: mine.truncated || mine.all; x: -12; small: true; kind: "ghost"; text: mine.all ? "Show less" : "Show all of it"; icon: mine.all ? "chevron-up" : "chevron-down"; onClicked: mine.all = !mine.all }
         }
-        Frame {
-            width: parent.width; title: "How it went"; icon: "messages-square"
-            foot: Coach.phase === "feedback" && Coach.question.cover ? "A strong answer covers " + Coach.question.cover.replace(/^[A-Z](?=[a-z ])/, one => one.toLowerCase()) + "." : ""
-            Column {
-                width: parent.width
-                Repeater {
-                    model: [["worked", "What worked", "check", "done"], ["improve", "What to change", "pencil", "warmInk"], ["try", "Try saying", "message-circle", "brand"]]
-                    Rise {
-                        id: part
-                        required property var modelData
-                        required property int index
-                        width: parent.width; order: index * 2; shown: page.judged
-                        visible: !!Coach.feedback[modelData[0]]
-                        Item {
-                            width: part.width; height: told.height + 30
-                            Rectangle { visible: part.index > 0; x: 16; width: parent.width - 32; height: 1; color: Theme.c.line; opacity: 0.75 }
-                            Chip { x: 16; y: 16; name: part.modelData[2]; tone: Theme.c[part.modelData[3]] }
-                            Column {
-                                id: told
-                                x: 56; y: 15; width: parent.width - 76; spacing: 3
-                                Txt { text: part.modelData[1]; kind: "strong" }
-                                Txt { width: parent.width; text: Coach.feedback[part.modelData[0]] ?? ""; color: Theme.c.soft; font.italic: part.index === 2 }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        Verdict { width: parent.width; found: Coach.feedback; shown: page.judged; whole: Coach.phase === "feedback"; cover: Coach.question.cover }
         // After the cards, so nothing jumps while the feedback is still arriving.
         Rise {
             width: parent.width; order: 6; shown: Coach.phase === "feedback"; visible: shown
             Row {
                 spacing: 9
                 Push { text: "Next question"; kind: "main"; next: true; onClicked: Coach.next() }
-                Push { text: "Answer it again"; icon: "rotate-ccw"; onClicked: Coach.again() }
+                Push { text: "Say it again"; icon: "rotate-ccw"; onClicked: Coach.again() }
             }
         }
     }

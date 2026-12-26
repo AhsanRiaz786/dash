@@ -9,9 +9,10 @@ Rectangle {
     property string name: placeholder
     property int most: 220
     property int least: 92
+    property bool roomy: false         // larger words and more air, when it is the main thing on a page
     signal edited()
 
-    implicitHeight: Math.min(most, Math.max(least, input.contentHeight + 28))
+    implicitHeight: Math.min(most, Math.max(least, input.contentHeight + (root.roomy ? 38 : 28)))
     implicitWidth: 320
     radius: Theme.c.plump ? 20 : 12
     color: Theme.c.raised
@@ -21,7 +22,7 @@ Rectangle {
     Behavior on implicitHeight { NumberAnimation { duration: Theme.ms(160); easing.type: Easing.OutCubic } }
     Flickable {
         id: view
-        anchors { fill: parent; margins: 13 }
+        anchors { fill: parent; margins: root.roomy ? 18 : 13 }
         clip: true
         contentHeight: input.contentHeight
         boundsBehavior: Flickable.StopAtBounds
@@ -39,12 +40,12 @@ Rectangle {
             selectedTextColor: Theme.c.overBrand
             selectByMouse: true
             activeFocusOnTab: true
-            font { family: Theme.text; pixelSize: 14; letterSpacing: 0.15 }
+            font { family: Theme.text; pixelSize: root.roomy ? 16 : 14; letterSpacing: 0.15 }
             Accessible.name: root.name
             onCursorRectangleChanged: view.follow(cursorRectangle)
             onTextChanged: if (activeFocus) root.edited()
             Keys.onTabPressed: event => { nextItemInFocusChain().forceActiveFocus(); event.accepted = true }
-            Txt { visible: !input.text; width: parent.width; lineHeight: 1; text: root.placeholder; color: Theme.c.faint }
+            Txt { visible: !input.text; width: parent.width; lineHeight: 1; font.pixelSize: root.roomy ? 16 : 14; text: root.placeholder; color: Theme.c.faint }
         }
     }
 }
