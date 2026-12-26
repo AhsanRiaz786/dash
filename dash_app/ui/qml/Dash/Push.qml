@@ -19,7 +19,7 @@ Item {
     property bool keyDown: false
     signal clicked()
 
-    readonly property var fills: ({ main: pal.brand, warm: pal.plump ? pal.brand : pal.warm, bad: pal.badTint, plain: pal.raised, ghost: "transparent" })
+    readonly property var fills: ({ main: pal.brand, warm: pal.plump ? pal.brand : pal.call, bad: pal.badTint, plain: pal.raised, ghost: "transparent" })
     readonly property color ink: off ? pal.faint : kind === "main" || kind === "warm" && pal.plump ? pal.overBrand : kind === "warm" ? "#2B1204" : kind === "bad" ? pal.bad : pal.ink
 
     readonly property bool off: !enabled && kind !== "ghost"

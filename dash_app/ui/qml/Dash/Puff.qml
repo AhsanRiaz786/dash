@@ -9,6 +9,7 @@ Item {
     property int size: 56
     property bool rim: false
     property bool looks: true       // follows the pointer over the item it sits on
+    readonly property bool sweet: Theme.c.plump     // rosy cheeks, bigger eyes, and three small hearts when it is glad
     readonly property real u: size / 256
     readonly property bool plain: size <= 44
     readonly property bool tiny: size <= 32        // only the body and a bigger face
@@ -40,7 +41,7 @@ Item {
     function blink() { if (Theme.motion && !root.pose.eyes) blinking.restart() }
     function dash() { if (Theme.motion) dashing.restart() }    // off to the next thing
     function hop() { if (Theme.motion) hopping.restart() }
-    onModeChanged: { blink(); if (mode === "success") hop() }
+    onModeChanged: { blink(); if (mode === "success") { hop(); if (sweet && Theme.motion && !tiny) glad.restart() } }
     Timer { running: root.awake && !root.pose.eyes; repeat: true; interval: 5200; onTriggered: { interval = 4200 + Math.random() * 5200; root.blink() } }
     HoverHandler {
         enabled: root.looks; parent: root.parent
@@ -123,12 +124,12 @@ Item {
                     x: modelData * 26 * face.k
                     Rectangle {
                         x: 18 * side.modelData * face.k - width / 2; y: 20 * face.k - height / 2; width: 21 * face.k; height: 13 * face.k; radius: height / 2
-                        color: "#FFC3A3"; opacity: root.pose.blush; Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+                        color: root.sweet ? "#FFA58A" : "#FFC3A3"; opacity: Math.max(root.pose.blush, root.sweet && !root.tiny ? 0.8 : 0); Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
                     }
                     Rectangle {
                         // A round eye, stretched upright.
                         id: round
-                        width: 23.2 * face.k * root.pose.big; height: width; radius: width / 2; x: -width / 2; y: -height / 2
+                        width: 23.2 * face.k * root.pose.big * (root.sweet && !root.tiny ? 1.12 : 1); height: width; radius: width / 2; x: -width / 2; y: -height / 2
                         color: "#2B130A"; visible: !root.shut; antialiasing: true
                         transform: Scale { origin.y: round.height / 2; yScale: 1.33 * Math.max(0.1, root.lid) }
                     }
@@ -181,6 +182,21 @@ Item {
             }
         }
     }
+    Repeater {
+        // Glad in the soft theme: three hearts rise and are gone.
+        model: root.sweet && !root.tiny ? [[58, 70, 0.9, 0], [206, 44, 1.15, 110], [238, 104, 0.75, 220]] : []
+        Icon {
+            id: heart
+            required property var modelData
+            property real gone: 1
+            name: "heart"; fill: true; size: Math.max(9, 34 * modelData[2] * root.u); color: "#E0622E"
+            x: modelData[0] * root.u - width / 2; y: (modelData[1] - 54 * gone) * root.u - height / 2
+            opacity: gone >= 1 ? 0 : Math.min(1, gone * 6) * Math.min(1, (1 - gone) * 2.4); visible: opacity > 0
+            Connections { target: glad; function onStarted() { rise.restart() } }
+            SequentialAnimation { id: rise; PropertyAction { target: heart; property: "gone"; value: 0 } PauseAnimation { duration: heart.modelData[3] } NumberAnimation { target: heart; property: "gone"; to: 1; duration: 1100; easing.type: Easing.OutCubic } }
+        }
+    }
+    PauseAnimation { id: glad; duration: 1 }
     Repeater {
         // Three thoughts, one after the other.
         model: [[206, 30, 6], [226, 20, 8], [246, 9, 9]]

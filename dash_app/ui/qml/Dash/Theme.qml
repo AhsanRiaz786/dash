@@ -68,7 +68,7 @@ QtObject {
     }
     // Success is teal and trouble is amber here, so neither can be mistaken for the green and red around them.
     readonly property Look festive: Look {
-        dark: false; bold: true; bg: "#FBF6EC"; panel: "#FFFEFB"; raised: "#FFFFFF"; sunk: "#EFE6D3"
+        dark: false; bold: true; festive: true; bg: "#FBF6EC"; panel: "#FFFEFB"; raised: "#FFFFFF"; sunk: "#EFE6D3"
         tray: "#F4ECDC"; line: "#E2D6BE"; ink: "#17281F"; soft: "#45564B"; faint: "#566459"; brand: "#A3203C"
         overBrand: "#FFF8EE"; tint: "#F7E6C4"; warm: "#E5AE43"; warmInk: "#74480A"; warmTint: "#FBEFD6"
         cool: "#2C6390"; done: "#17657A"; good: "#17657A"; bad: "#8A4300"; badTint: "#FBE3CC"; topLight: "#FFFFFF"
@@ -88,7 +88,7 @@ QtObject {
     readonly property Look festiveDeep: Look {
         dark: true; bg: "#12352A"; panel: "#194436"; raised: "#235545"; sunk: "#0D2A21"; tray: "#153C30"
         line: "#2F6350"; ink: "#FBF1E1"; soft: "#BFD0C4"; faint: "#B6C8BD"; brand: "#F2C465"
-        overBrand: "#17281F"; tint: "#43300F"; warm: "#EDB84F"; warmInk: "#F6D58C"; warmTint: "#3A3417"
+        overBrand: "#17281F"; tint: "#43300F"; call: "#FBF1E1"; warm: "#EDB84F"; warmInk: "#F6D58C"; warmTint: "#3A3417"
         cool: "#A9D3F2"; good: "#8FD6E0"; bad: "#FFC391"; badTint: "#43300F"; topLight: "#326856"; shade: "#59000000"
     }
 }

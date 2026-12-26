@@ -16,12 +16,17 @@ Rectangle {
     readonly property string sign: starting ? "x" : Live.on ? "square" : Models.ready ? "play" : "download"
     function press() { if (Live.on || Models.ready) Live.toggle(); else { Models.start(); picked("session") } }
     color: Theme.c.field
-    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.fieldLine }
+    Rectangle { visible: !Theme.c.plump; anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.fieldLine }
+    Repeater {
+        // In the soft theme the bar ends in down instead of a straight line.
+        model: Theme.c.plump ? Math.ceil(root.height / 30) + 1 : 0
+        Rectangle { required property int index; width: 34; height: 34; radius: 17; x: root.width - 25; y: index * 30 - 17; color: root.color; antialiasing: true }
+    }
 
     Row {
         x: root.narrow ? 16 : 17; y: 20
         spacing: Theme.c.bold ? 13 : 9
-        Mark { size: 36; seat: Theme.c.bold }
+        Mark { size: 40; seat: Theme.c.bold }
         Txt { visible: !root.narrow; text: "Dash"; kind: "title"; font.pixelSize: 22; color: Theme.c.fieldInk; anchors.verticalCenter: parent.verticalCenter }
     }
     Item {

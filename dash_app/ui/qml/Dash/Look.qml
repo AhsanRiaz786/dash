@@ -5,10 +5,12 @@ QtObject {
     property bool dark: false
     property bool bold: false            // a theme with coloured fields and one large circle
     property bool plump: false           // rounder, softer, and a button gives when it is pressed
+    property bool festive: false         // a few small lights, and a gold ball that swings
     property color bg; property color panel; property color raised; property color sunk; property color tray; property color line
     property color ink; property color soft; property color faint
     property color brand; property color overBrand: "#FFFFFF"; property color tint
     property color warm: "#FF6A2B"; property color warmInk; property color warmTint; property color cool
+    property color call: warm            // the main button of a dark card
     property color done: brand           // the tick of something that went well
     property color good; property color bad; property color badTint
     property color topLight; property color shade

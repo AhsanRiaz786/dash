@@ -20,6 +20,7 @@ Item {
     readonly property bool passed: step !== 1 || Accounts.ready
     Component.onCompleted: { if (step > 0) Models.carry_on(); lead() }
     readonly property bool short_: height < 680
+    readonly property bool roomy: width > 1240 && height > 820
     readonly property int size: Math.round(Models.megabytes)
     onStepChanged: { if (step === 1 && !Models.ready && !Models.busy) Models.start(); Sound.stop(); Window.window.hush(); lead() }
     Component.onDestruction: if (Window.window) Window.window.inset = 0
@@ -35,11 +36,17 @@ Item {
         Item {
             // The sun stands in the corner.
             anchors.fill: parent; clip: true; visible: Theme.c.bold || guide.visible && !root.slim
-            Rectangle {
-                width: Theme.c.bold ? root.width * 0.618 : 330; height: width; radius: width / 2; color: Theme.c.bold ? Theme.c.moon : Qt.tint(Theme.c.stage, Qt.alpha(Theme.c.warm, 0.13))
+            Sun {
+                width: Theme.c.bold ? aside.width * 1.72 : 330; color: Theme.c.bold ? Theme.c.moon : Qt.tint(Theme.c.stage, Qt.alpha(Theme.c.warm, 0.13))
                 x: Theme.c.bold ? -width / 2 : (aside.width - width) / 2; y: Theme.c.bold ? aside.height - height / 2 : guide.y + guide.height * 0.62
             }
         }
+        Repeater {
+            // The soft theme ends in down here too, the festive one hangs up its ball.
+            model: Theme.c.plump ? Math.ceil(aside.height / 30) + 1 : 0
+            Rectangle { required property int index; width: 34; height: 34; radius: 17; x: aside.width - 25; y: index * 30 - 17; color: aside.color; antialiasing: true }
+        }
+        Bauble { id: gold; anchors { right: parent.right; rightMargin: root.slim ? 16 : 44 } size: 20; reach: 34; Connections { target: root; function onStepChanged() { gold.swing(11) } } }
         Row { x: 26; y: 26; spacing: Theme.c.bold ? 14 : 10; Mark { size: 40; seat: Theme.c.bold } Txt { text: "Dash"; kind: "title"; font.pixelSize: 24; color: Theme.c.stageInk; anchors.verticalCenter: parent.verticalCenter } }
         Item {
             x: 30; y: 112; width: parent.width - 60; height: root.steps.length * 40
@@ -76,7 +83,7 @@ Item {
             readonly property bool waiting: ["thinking", "writing"].includes(Live.turn?.status)
             property string moment: ""      // a short reaction before it settles again
             visible: room > 84; looks: false; rim: Theme.c.bold && Theme.c.moon.hslLightness < 0.5
-            size: Math.min(root.slim ? 132 : 176, room)
+            size: Math.min(root.slim ? 132 : Math.max(176, Math.min(aside.width * 0.48, 280)), room)
             x: Theme.c.bold ? parent.width * (root.slim ? 0.46 : 0.36) - width / 2 : (parent.width - width) / 2 - size * 0.05
             y: Theme.c.bold ? files.y - height - 12 : 356 + (room - size) / 2
             level: Sound.level
@@ -145,17 +152,18 @@ Item {
     component Head: Column {
         property alias title: one.text
         property alias note: two.text
+        property bool big: false
         width: parent.width; spacing: 6
-        Txt { id: one; width: parent.width; kind: "display"; font.pixelSize: 31 }
-        Txt { id: two; width: parent.width; color: Theme.c.soft; font.pixelSize: 15 }
+        Txt { id: one; width: parent.width; kind: "display"; font.pixelSize: parent.big ? 38 : 31 }
+        Txt { id: two; width: parent.width; color: Theme.c.soft; font.pixelSize: parent.big ? 16 : 15 }
     }
 
     Component {
         id: hello
         Scroll {
-            side: 40; lead: root.short_ ? 28 : 46; most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : 20
+            side: 40; lead: root.short_ ? 28 : Math.max(46, (height - 540) * 0.42); most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : root.roomy ? 24 : 20
             FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { const all = Accounts.apply_env(); root.imported = true; Window.window.say(all ? "Brought in " + (f.keys + f.settings) + " settings" : "Your settings are in, but not your keys. Add them in the next step.", all ? "check" : "triangle-alert") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
-            Head { title: "Say it better, with a little help"; note: "Dash hears the question, checks your notes and shows an answer to say your way." }
+            Head { big: root.roomy; title: "Say it better, with a little help"; note: "Dash hears the question, checks your notes and shows an answer to say your way." }
             Column {
                 width: parent.width; spacing: 2
                 Repeater {
@@ -166,7 +174,7 @@ Item {
                         required property int index
                         width: parent.width; order: 3 + index
                         Item {
-                            width: use.width; height: root.short_ ? 44 : 56
+                            width: use.width; height: root.short_ ? 44 : root.roomy ? 64 : 56
                             Chip { id: chip; name: use.modelData[0]; anchors.verticalCenter: parent.verticalCenter; width: 34; height: 34; radius: 10 }
                             Column { anchors { left: chip.right; leftMargin: 14; right: parent.right; verticalCenter: parent.verticalCenter } Txt { text: use.modelData[1]; kind: "strong" } Txt { width: parent.width; text: use.modelData[2]; kind: "small" } }
                         }

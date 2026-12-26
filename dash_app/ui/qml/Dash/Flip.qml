@@ -37,6 +37,17 @@ Item {
         Behavior on x { enabled: Theme.motion; Spring {} }
         Behavior on width { NumberAnimation { duration: Theme.ms(140); easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
+        Repeater {
+            // In the soft theme the knob has two eyes: closed while it is off, open when it is on.
+            model: Theme.c.plump ? 2 : 0
+            Rectangle {
+                required property int index
+                width: root.on ? 3 : 4; height: root.on ? 4.4 : 1.4; radius: height / 2; antialiasing: true
+                x: parent.width / 2 + (index ? 3.4 : -3.4) - width / 2 + (root.on ? 0.8 : -0.8); y: 9 - height / 2
+                color: root.on ? Theme.c.brand : Theme.c.panel
+                Behavior on height { enabled: Theme.motion; Spring { lively: true } }
+            }
+        }
     }
     MouseArea { id: mouse; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggled(!root.on) }
 }
