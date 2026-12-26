@@ -1,4 +1,8 @@
 import type { ReactNode } from 'react'
+import { say } from '@/components/ui/Over'
+
+/** The buttons on this page show how they look and feel. Pressing one says so, instead of doing nothing. */
+export const sample = () => say('This one is a sample. On its own page it does its work.')
 
 /** One group of parts on the states page. */
 export const Group = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => (

@@ -10,7 +10,7 @@ import { Calendar } from '@/components/ui/Dates'
 import { Dialog, Menu, say, Sheet, Tip } from '@/components/ui/Over'
 import { Sidebar, TabBar } from '@/components/ui/Places'
 import { Bone, Card, Chip, Compare, Empty, Receipt, Stars, Tag, Timeline } from '@/components/ui/Show'
-import { As, Group, Row } from './Frame'
+import { As, Group, Row, sample } from './Frame'
 
 const PLACES = [{ id: 'live', label: 'Live', icon: AudioLines }, { id: 'practice', label: 'Practice', icon: MessagesSquare }, { id: 'history', label: 'History', icon: History }, { id: 'notes', label: 'Notes', icon: FileText }]
 const ROUNDS = [['Mon', 3], ['Tue', 5], ['Wed', 2], ['Thu', 8], ['Fri', 6]].map(([label, value]) => ({ label: String(label), value: Number(value) }))
@@ -24,7 +24,7 @@ export function Views() {
         <Row name="Menu"><Menu trigger={<Button>Open the menu</Button>} items={[{ label: 'Copy', icon: Copy, onPick: () => say('Copied', 'good'), keys: 'Ctrl C' }, { label: 'Rename', icon: Pencil, onPick: () => say('Nothing to rename here') }, { label: 'Not available', icon: Settings, onPick: () => {}, disabled: true }, { label: 'Delete', icon: Trash2, onPick: () => say('Deleted', 'plain', { label: 'Undo', run: () => say('It is back', 'good') }), danger: true }]} /></Row>
         <Row name="Dialog and side panel"><Button onClick={() => setDialog(true)}>Open the dialog</Button><Button onClick={() => setSheet(true)}>Open the panel</Button></Row>
         <Row name="Notification"><Button icon={Bell} onClick={() => say('Your settings are in', 'good')}>Success</Button><Button icon={Bell} onClick={() => say('Groq did not answer', 'bad', { label: 'Try again', run: () => say('It works now', 'good') })}>Error with a way out</Button><Button icon={Bell} onClick={() => say('A new version is ready')}>Plain</Button></Row>
-        <Row name="Tooltip"><Tip text="Shown on hover and on focus"><Button>Point at me</Button></Tip></Row>
+        <Row name="Tooltip"><Tip text="Shown on hover and on focus"><Button onClick={sample}>Point at me</Button></Tip></Row>
       </Group>
       <Group id="cards" title="Cards and lists">
         <Row name="Card" wide><div className="grid gap-4 sm:grid-cols-2"><Card><Chip icon={FileText} /><p className="mt-4 font-[600]">A soft light follows the pointer</p><p className="text-soft">Only with a mouse, and not when less movement is on.</p></Card><Card aria-busy><Bone className="size-7" /><Bone className="mt-4 h-5 w-2/3" /><Bone className="mt-3 h-4 w-full" /><Bone className="mt-2 h-4 w-4/5" /></Card></div></Row>

@@ -54,7 +54,7 @@ export function Calendar({ value, onPick, marks = [], earliest }: { value?: Date
           const chosen = same(day, value), outside = !inMonth(day)
           return (
             <button key={day.toDateString()} data-day={day.toDateString()} type="button" disabled={closed(day)} aria-label={long.format(day)} aria-pressed={chosen} aria-current={same(day, today) ? 'date' : undefined} tabIndex={same(day, stop) ? 0 : -1} onFocus={() => setFocused(day)} onClick={() => onPick(day)} onKeyDown={event => keys(event, day)}
-              className={`tnum group relative mx-auto grid size-10 place-items-center rounded-[12px] text-[0.92rem] transition-colors duration-150 disabled:opacity-35 ${chosen ? 'text-over' : outside ? 'text-faint/70 hover:bg-sunk' : 'hover:bg-sunk'} ${same(day, today) && !chosen ? 'font-[700] text-brand' : ''}`}>
+              className={`tnum group relative mx-auto grid size-10 place-items-center rounded-[12px] text-[0.92rem] transition-colors duration-150 disabled:opacity-35 ${chosen ? 'text-over' : outside ? 'text-faint hover:bg-sunk' : 'hover:bg-sunk'} ${same(day, today) && !chosen ? 'font-[700] text-brand' : ''}`}>
               {chosen && <motion.span layoutId={group} transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[12px] bg-brand" />}
               <span className="transition-transform duration-150 group-active:scale-90">{day.getDate()}</span>
               {!outside && marks.includes(day.getDate()) && <span className={`absolute bottom-1 size-1 rounded-full ${chosen ? 'bg-over' : 'bg-warm'}`} />}

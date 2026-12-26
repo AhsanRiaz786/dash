@@ -17,7 +17,7 @@ export function ThemePicker({ id }: { id: string }) {
   return (
     <R.Root value={theme} onValueChange={next => choose(next as typeof theme, at.current)} onPointerDown={event => { at.current = { x: event.clientX, y: event.clientY } }} onKeyDown={() => { at.current = undefined }} aria-label="Colours" className="grid grid-cols-3 gap-3">
       {THEMES.map(([name, label]) => (
-        <R.Item key={name} value={name} className="group relative grid gap-1.5 rounded-[16px] p-1.5 text-center outline-none transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        <R.Item key={name} value={name} className="group relative grid gap-1.5 rounded-[16px] p-1.5 text-center transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           {theme === name && <motion.span aria-hidden layoutId={`theme-${id}`} transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 rounded-[16px] border-2 border-brand" />}
           <span className="relative block aspect-[8/5] overflow-hidden rounded-[11px] border border-line">
             {name === 'device' ? <><Small theme="light" /><span className="absolute inset-0 [clip-path:polygon(62%_0,100%_0,100%_100%,38%_100%)]"><Small theme="dark" /></span></> : <Small theme={name} />}

@@ -7,14 +7,14 @@ import { ThemePicker } from '@/components/ThemeMenu'
 import { DatePicker, TimePicker } from '@/components/ui/Dates'
 import { FileDrop, type Dropped } from '@/components/ui/Drop'
 import { Area, Field, SearchBox } from '@/components/ui/Field'
-import { As, Group, Held, Row } from './Frame'
+import { As, Group, Held, Row, sample } from './Frame'
 
 const Look = ({ kind, name }: { kind: Kind; name: string }) => (
   <Row name={name}>
-    <As state="Normal"><Button kind={kind} icon={Download}>Get Dash</Button></As>
-    <As state="Hover"><Held as="hover"><Button kind={kind} icon={Download}>Get Dash</Button></Held></As>
-    <As state="Pressed"><Held as="pressed"><Button kind={kind} icon={Download}>Get Dash</Button></Held></As>
-    <As state="Focused"><Held as="focus"><Button kind={kind} icon={Download}>Get Dash</Button></Held></As>
+    <As state="Normal"><Button kind={kind} icon={Download} onClick={sample}>Get Dash</Button></As>
+    <As state="Hover"><Held as="hover"><Button kind={kind} icon={Download} onClick={sample}>Get Dash</Button></Held></As>
+    <As state="Pressed"><Held as="pressed"><Button kind={kind} icon={Download} onClick={sample}>Get Dash</Button></Held></As>
+    <As state="Focused"><Held as="focus"><Button kind={kind} icon={Download} onClick={sample}>Get Dash</Button></Held></As>
     <As state="Loading"><Button kind={kind} busy>Getting it</Button></As>
     <As state="Disabled"><Button kind={kind} icon={Download} disabled>Get Dash</Button></As>
   </Row>
@@ -27,10 +27,10 @@ export function Inputs() {
     <>
       <Group id="buttons" title="Buttons">
         <Look kind="main" name="Main" /><Look kind="plain" name="Plain" /><Look kind="ghost" name="Quiet" /><Look kind="dark" name="On a menu" />
-        <Row name="With a next step"><Button kind="main" size="large" next>See the setup</Button><Button next>See the setup</Button><Button size="small" next>See the setup</Button></Row>
+        <Row name="With a next step"><Button kind="main" size="large" next onClick={sample}>See the setup</Button><Button next onClick={sample}>See the setup</Button><Button size="small" next onClick={sample}>See the setup</Button></Row>
         <Row name="Icon only"><As state="Normal"><IconButton icon={Heart} label="Like" /></As><As state="Chosen"><IconButton icon={Pin} label="Keep open" on={pin} onClick={() => setPin(!pin)} /></As><As state="Disabled"><IconButton icon={Heart} label="Like" disabled /></As></Row>
-        <Row name="Copy and send"><As state="Press to copy"><CopyButton text="Dash" /></As><As state="Ready"><SendButton onClick={() => {}} /></As><As state="Working, press to stop"><SendButton working onStop={() => {}} /></As><As state="Nothing to send"><SendButton disabled /></As></Row>
-        <Row name="Link pills"><As state="Link"><LinkPill href="#buttons">See the steps</LinkPill></As><As state="Choice"><LinkPill onClick={() => {}}>Situations</LinkPill></As><As state="Chosen"><LinkPill chosen onClick={() => {}}>About you</LinkPill></As></Row>
+        <Row name="Copy and send"><As state="Press to copy"><CopyButton text="Dash" /></As><As state="Ready"><SendButton onClick={sample} /></As><As state="Working, press to stop"><SendButton working onStop={sample} /></As><As state="Nothing to send"><SendButton disabled /></As></Row>
+        <Row name="Link pills"><As state="Link"><LinkPill href="#buttons">See the steps</LinkPill></As><As state="Choice"><LinkPill onClick={sample}>Situations</LinkPill></As><As state="Chosen"><LinkPill chosen onClick={sample}>About you</LinkPill></As></Row>
       </Group>
       <Group id="fields" title="Fields">
         <Row name="Text" wide>
