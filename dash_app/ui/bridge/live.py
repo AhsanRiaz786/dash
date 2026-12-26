@@ -10,7 +10,7 @@ from typing import Any, List
 from PySide6.QtCore import Property, QBuffer, QIODevice, QTimer, Signal, Slot
 from PySide6.QtGui import QImage
 
-from dash_app.engine.answers import stays_here
+from dash_app.engine.answers import private
 from dash_app.engine.providers import NAMES
 from dash_app.engine.session import Session
 from dash_app.ui.bridge.base import Bridge, problem
@@ -233,7 +233,7 @@ class Live(Bridge):
         settings, turn = self._session.settings, self.turn
         # What stayed at home is not carried to a company, so there the question stands by itself.
         self._follow(text, settings.get("memory.turns") > 0
-                     and not (turn and turn.get("own") and not stays_here(settings)))
+                     and not (turn and turn.get("own") and not private(settings)))
 
     @Slot(str)
     def refine(self, text: str) -> None:

@@ -7,12 +7,12 @@ import time
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Union
 
-from dash_app.core import keys, log
-from dash_app.core.address import nearby, site
+from dash_app.core import keys, log, spec
+from dash_app.core.address import at_home, here, nearby, site
 from dash_app.core.settings import Settings
 from dash_app.engine import errors, providers
 from dash_app.engine.errors import AnswerError
-from dash_app.engine.providers import Message, Request
+from dash_app.engine.providers import Message, Request, in_cloud
 
 _log = log.get("answers")
 Build = Callable[[bool], Sequence[Message]]  # told whether everything stays with the person
@@ -42,11 +42,26 @@ def stays_here(settings: Settings) -> bool:
     return _own(settings, settings.get("provider"))
 
 
+def private(settings: Settings) -> bool:
+    """Surely nobody but the person's own machines sees a question. Only then may Dash say so."""
+    first = settings.get("provider")
+    return at_home(settings.get(f"{first}.url")) and not (first == "ollama" and in_cloud(settings.get("ollama.model")))
+
+
 def saved_key(settings: Settings, name: str) -> str:
     """Empty when the key was saved for another server than the one in the settings now."""
-    if name == "other" and settings.get("other.key_for") not in ("", site(settings.get("other.url"))):
-        return ""
-    return keys.get(name)
+    entry = f"{name.split('_')[0]}.url"
+    now, meant = site(settings.get(entry)), {keys.owner(name)}
+    if name != "other":  # these always belong to their company, and may pass through a helper on this computer
+        meant |= {site(spec.BY_KEY[entry].default), now if here(settings.get(entry)) else ""}
+    return keys.get(name) if now and now in meant else ""
+
+
+def key_goes_along(settings: Settings, entry: str) -> None:
+    """The person gave Groq or Gemini another address, so the saved keys are meant for it now."""
+    for name in keys.NAMES:
+        if name != "other" and f"{name.split('_')[0]}.url" == entry and (key := keys.get(name)):
+            keys.put(name, key, site(settings.get(entry)))
 
 
 class Answerer:
@@ -61,8 +76,8 @@ class Answerer:
         if first in works and works[first]:
             return True
         if stays_here(self._settings):
-            return any(keys.get(name) for name in keyed if name.startswith(first))
-        return any(keys.get(name) for name in keyed)
+            return any(saved_key(self._settings, name) for name in keyed if name.startswith(first))
+        return any(saved_key(self._settings, name) for name in keyed)
 
     def _requests(self, provider: str, purpose: str) -> List[Request]:
         """The ways to ask one provider. Groq can have a second key in reserve."""
@@ -76,9 +91,9 @@ class Answerer:
             return [Request(model=get("other.model"), key=saved_key(self._settings, "other"), **common)]
         if provider == "gemini":
             model = get("gemini.fast_model") if purpose == "voice" else get("gemini.model")
-            return [Request(model=model, key=keys.get("gemini"), **common)]
+            return [Request(model=model, key=saved_key(self._settings, "gemini"), **common)]
         model = get("groq.vision_model") if purpose == "image" else get("groq.model")
-        saved = [key for key in (keys.get("groq"), keys.get("groq_backup")) if key]
+        saved = [key for key in (saved_key(self._settings, "groq"), saved_key(self._settings, "groq_backup")) if key]
         return [Request(model=model, key=key, **common) for key in saved or [""]]
 
     def _order(self) -> List[str]:
@@ -98,7 +113,8 @@ class Answerer:
         first_provider = ""
         # Decided once, so that a change of settings in this moment cannot send it elsewhere.
         plan = [(provider, self._requests(provider, purpose)) for provider in self._order()]
-        own = all(provider == "ollama" or nearby(one.url) for provider, asks in plan for one in asks)
+        own = all(at_home(one.url) and not (provider == "ollama" and in_cloud(one.model))
+                  for provider, asks in plan for one in asks)
         if callable(messages):
             messages = messages(own)
         for provider, requests in plan:

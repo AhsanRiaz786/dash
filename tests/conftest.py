@@ -77,7 +77,8 @@ def settings(provider, monkeypatch):
     from dash_app.core.settings import Settings
     from dash_app.engine import answers
 
-    monkeypatch.setattr(answers, "nearby", answers.nearby)  # so that it is put back afterwards
+    for rule in ("nearby", "at_home"):  # so that they are put back afterwards
+        monkeypatch.setattr(answers, rule, getattr(answers, rule))
     mock_provider.play_companies()
 
     values = Settings()

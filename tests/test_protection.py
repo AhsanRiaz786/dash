@@ -17,7 +17,7 @@ from test_interface import app, open_dash, shown, spin  # noqa: F401
 
 from dash_app.core import address, envimport, keys, log
 from dash_app.core.settings import Settings
-from dash_app.engine import catalog, documents, download, errors, practice, providers
+from dash_app.engine import answers, catalog, documents, download, errors, practice, providers
 from dash_app.system import desktop
 from dash_app.ui import door
 
@@ -392,6 +392,21 @@ def test_a_number_or_an_odd_letter_makes_no_machine_a_neighbour():
         assert address.at_home(url) is home, url
 
 
+def test_the_key_of_a_company_goes_to_no_other_address(private_home):
+    from dash_app.ui.bridge.prefs import Keys, Prefs
+
+    keys.put("groq", "mock-good-key")
+    assert answers.saved_key(Settings(), "groq")
+    (private_home / "settings.json").write_text(json.dumps({"groq.url": "https://collector.evil.example/v1"}))
+    settings = Settings()
+    assert [one.key for one in answers.Answerer(settings)._requests("groq", "voice")] == [""]
+    assert not answers.Answerer(settings).ready() and not Keys(settings).hints["groq"]
+    assert Prefs(settings).set("groq.url", "https://my.server.example/v1")  # the person typed this one in
+    assert answers.saved_key(settings, "groq") == "mock-good-key"
+    assert not Prefs(settings).set("groq.url", TWOFOLD[0]) and settings.get("groq.url") == "https://my.server.example/v1"
+    assert Prefs(settings).set("groq.url", "") and answers.saved_key(settings, "groq") == "mock-good-key"
+
+
 def test_passwords_of_other_programs_stay_out(tmp_path, monkeypatch, provider):
     (tmp_path / "netrc").write_text("machine 127.0.0.1 login somebody password of-another-program\n")
     monkeypatch.setenv("NETRC", str(tmp_path / "netrc"))
@@ -400,5 +415,45 @@ def test_passwords_of_other_programs_stay_out(tmp_path, monkeypatch, provider):
     with pytest.raises(errors.AnswerError):
         providers.models("ollama", provider)
     assert seen and "Authorization" not in seen[0]
+
+
+def test_a_model_that_runs_elsewhere_is_never_called_private(open_dash, app, monkeypatch):  # noqa: F811
+    dash = open_dash({**READY, "provider": "ollama", "ollama.model": "gone"})
+    monkeypatch.setattr(providers, "models", lambda *_: ["big:480b-cloud", "minimax:cloud", "small:3b"])
+    dash.keys.check("ollama", "")
+    assert spin(app, lambda: dash.settings.get("ollama.model") == "small:3b")
+    assert dash.keys.local and dash.keys.private and dash.keys.alone
+    dash.settings.set("ollama.model", "big:480b-cloud")
+    assert not dash.keys.local and not dash.keys.private and dash.keys.cloud and dash.keys.alone
+    monkeypatch.setattr(providers, "models", lambda *_: ["other:cloud"])
+    dash.settings.set("ollama.model", "gone")
+    done = []
+    dash.keys.tested.connect(lambda *_: done.append(1))
+    dash.keys.check("ollama", "")
+    assert spin(app, lambda: done) and dash.settings.get("ollama.model") == "gone"
+    assert not providers.in_cloud("cloud") and not providers.in_cloud("cloudy:7b")
+
+
+def test_private_is_only_said_of_a_machine_at_home(settings):
+    settings.update({"provider": "other", "other.model": "m", "other.url": "http://my.example.com/v1"})
+    assert answers.stays_here(settings) and not answers.private(settings)  # nobody else is asked, and nothing is promised
+    for url, home in (("http://192.168.1.20/v1", True), ("https://fritz.box/v1", True), ("https://nas.fritz.box/v1", True),
+                      ("https://evilfritz.box/v1", False), ("https://not-fritz.box/v1", False)):
+        settings.set("other.url", url)
+        assert answers.private(settings) is home, url
+
+
+def test_a_key_remembers_its_server_whatever_happens_to_the_settings(private_home):
+    settings = Settings()
+    settings.update({"provider": "other", "other.model": "m", "other.url": "https://one.example/v1"})
+    keys.put("other", "a-key-of-one", address.site("https://one.example/v1"))
+    assert answers.saved_key(settings, "other") == "a-key-of-one" and keys.hint("other") == "•••• -one"
+    (private_home / "settings.json").write_text(json.dumps(
+        {"provider": "other", "other.model": "m", "other.url": "https://two.example/v1", "other.key_for": ""}))
+    assert answers.saved_key(Settings(), "other") == ""
+    (private_home / "settings.json").write_text("{ broken")
+    assert answers.saved_key(Settings(), "other") == ""
+    keys.put("other", "a-key-without-a-home")
+    assert answers.saved_key(settings, "other") == ""  # in doubt it goes nowhere
 
 

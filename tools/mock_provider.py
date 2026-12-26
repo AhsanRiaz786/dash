@@ -203,8 +203,10 @@ class Handler(BaseHTTPRequestHandler):
 def play_companies() -> None:
     """Count these addresses as Groq and Google, not as a server of the person's own."""
     from dash_app.engine import answers
-    real = answers.nearby
-    answers.nearby = lambda url: real(url) and not url.endswith(("/openai/v1", "/v1beta"))
+    def away(real):
+        return lambda url: real(url) and not url.endswith(("/openai/v1", "/v1beta"))
+
+    answers.nearby, answers.at_home = away(answers.nearby), away(answers.at_home)
 
 
 def serve(port: int = 8899) -> ThreadingHTTPServer:

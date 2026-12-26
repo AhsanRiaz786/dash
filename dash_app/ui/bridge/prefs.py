@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
 import threading
 from pathlib import Path
 from typing import Any, Dict
-from urllib.parse import urlsplit
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from PySide6.QtQml import QQmlPropertyMap
 
 from dash_app.core import envimport, keys, log, spec
-from dash_app.core.address import here, site
+from dash_app.core.address import here, host, site
 from dash_app.core.settings import Settings
 from dash_app.engine import providers
-from dash_app.engine.answers import saved_key, stays_here
+from dash_app.engine.answers import key_goes_along, private, saved_key, stays_here
 from dash_app.ui.bridge.base import Bridge, problem
 
 _log = log.get("prefs")
@@ -41,9 +41,19 @@ class Prefs(QObject):
     def v(self) -> QObject:
         return self._values
 
-    @Slot(str, "QVariant")
-    def set(self, key: str, value: Any) -> None:
-        self._settings.set(key, value)
+    @Slot(str, "QVariant", result=bool)
+    def set(self, key: str, value: Any) -> bool:
+        """False when nothing was changed, because Dash cannot use this value."""
+        before = self._settings.get(key)
+        try:
+            after = self._settings.set(key, value)
+        except (TypeError, ValueError) as error:
+            _log.info("A value was not taken: %s", error)
+            return False
+        if after != before and key in ("groq.url", "gemini.url"):
+            with contextlib.suppress(keys.KeyStoreError):
+                key_goes_along(self._settings, key)
+        return True
 
     @Slot(result=bool)
     def forget(self) -> bool:
@@ -73,6 +83,7 @@ class Keys(Bridge):
         super().__init__()
         self._settings = settings
         self._hints: Dict[str, str] = {}
+        self._owner = ""  # the server that the saved key of the other provider belongs to
         self._models: Dict[str, list] = {}
         self._testing = ""
         self._asked: Dict[str, int] = {}  # how often each key was checked
@@ -83,11 +94,13 @@ class Keys(Bridge):
     def _refresh(self) -> None:
         for name in keys.NAMES:
             try:
-                self._hints[name] = keys.hint(name)
+                self._hints[name] = keys.hint(name) if name == "other" or saved_key(self._settings, name) else ""
             except keys.KeyStoreError:
                 self._hints[name] = ""
-        if self._hints["other"] and not self._settings.get("other.key_for"):
-            self._settings.set("other.key_for", site(self._settings.get("other.url")))
+        try:
+            self._owner = keys.owner("other")
+        except keys.KeyStoreError:
+            self._owner = ""
         self.changed.emit()
 
     @Property("QVariant", notify=changed)
@@ -97,10 +110,9 @@ class Keys(Bridge):
     @Property(str, notify=changed)
     def elsewhere(self) -> str:
         """The server that the saved key of the other provider belongs to, when it is not this one."""
-        owner = self._settings.get("other.key_for")
-        if not self._hints["other"] or owner in ("", site(self._settings.get("other.url"))):
+        if not self._hints["other"] or self._owner == site(self._settings.get("other.url")):
             return ""
-        return urlsplit(owner).hostname or ""
+        return host(self._owner) or "another server"
 
     @Property("QVariant", notify=changed)
     def models(self) -> dict:
@@ -119,23 +131,33 @@ class Keys(Bridge):
         if first == "other" and self._settings.get("other.model"):
             return True
         # With a server of the person's own the other keys do not count, because nobody else is asked.
-        return any(self._hints.get(name) for name in keyed if name.startswith(first) or not self.private)
+        return any(self._hints.get(name) for name in keyed if name.startswith(first) or not self.alone)
 
     @Property(bool, notify=changed)
     def private(self) -> bool:
         """Questions stay on a computer of the person's own."""
+        return private(self._settings)
+
+    @Property(bool, notify=changed)
+    def alone(self) -> bool:
+        """Nobody else is ever asked when the first choice fails."""
         return stays_here(self._settings)
+
+    @Property(bool, notify=changed)
+    def cloud(self) -> bool:
+        """The model that was chosen in Ollama runs on servers of Ollama."""
+        return self._settings.get("provider") == "ollama" and providers.in_cloud(self._settings.get("ollama.model"))
 
     @Property(bool, notify=changed)
     def local(self) -> bool:
         """Ollama answers on this very computer."""
-        return self._settings.get("provider") == "ollama" and here(self._settings.get("ollama.url"))
+        return self._settings.get("provider") == "ollama" and here(self._settings.get("ollama.url")) and not self.cloud
 
     @Property("QVariant", notify=changed)
     def reserves(self) -> list:
         """The companies that get the question when the first choice fails."""
         first = self._settings.get("provider")
-        if self.private or not self._settings.get("provider.fallback"):
+        if self.alone or not self._settings.get("provider.fallback"):
             return []
         return [{"groq": "Groq", "gemini": "Google", "other": "the provider you added"}[name]
                 for name in ("groq", "gemini", "other") if name != first and self.hints.get(name)
@@ -157,7 +179,7 @@ class Keys(Bridge):
             if name in keys.NAMES and value:
                 with self._line:
                     if removed == self._removed and turn == self._asked[name]:  # otherwise it has to stay away
-                        keys.put(name, value)
+                        keys.put(name, value, site(address))
             return found
 
         def worked(found: list) -> None:
@@ -168,14 +190,14 @@ class Keys(Bridge):
                 self._refresh()
                 return
             self._models[provider] = found
-            if name == "other" and value:
-                self._settings.set("other.key_for", site(address))
             if provider == "ollama":
                 self._settings.set("ollama.works", True)
             if provider in ("other", "ollama") and found:
                 chosen = self._settings.get(f"{provider}.model")
-                if chosen not in found and f"{chosen}:latest" not in found:
-                    self._settings.set(f"{provider}.model", found[0])
+                near = [one for one in found if provider != "ollama" or not providers.in_cloud(one)]
+                # A model on somebody's servers is only ever the choice of the person.
+                if chosen not in found and f"{chosen}:latest" not in found and near:
+                    self._settings.set(f"{provider}.model", near[0])
             self._refresh()
             self.tested.emit(name, True, {"models": found})
 

@@ -206,6 +206,10 @@ def _stay(reply: requests.Response) -> None:
     """A server that sends Dash elsewhere is not followed: the question and the key are only for this one."""
     if 300 <= reply.status_code < 400:
         raise errors.wrong_address()
+def in_cloud(model: str) -> bool:
+    """Ollama passes the questions for these models on to servers of its own."""
+    _name, tagged, tag = model.lower().rpartition(":")
+    return bool(tagged) and (tag == "cloud" or tag.endswith("-cloud"))
 
 
 def stream(request: Request, messages: Sequence[Message], on_text: OnText,

@@ -44,28 +44,38 @@ def use_native_store() -> None:
         keyring.set_keyring(Keyring())
 
 
+def owner(name: str) -> str:
+    """The server a key was saved for. It lies beside the key, where no settings file can change it."""
+    return _saved(name)[1]
+
+
 def get(name: str) -> str:
+    return _saved(name)[0]
+
+
+def _saved(name: str) -> tuple:
     try:
-        value = (keyring.get_password(_service(), name) or "").strip()
+        value, _line, site = (keyring.get_password(_service(), name) or "").strip().partition("\n")
+        value = value.strip()
         log.hide(value)
-        return value
+        return value, site.strip()
     except Exception as error:  # Windows raises its own kind, next to the ones of keyring
         raise KeyStoreError("Your computer did not let Dash read your keys.") from error
 
 
-def put(name: str, value: str) -> None:
+def put(name: str, value: str, site: str = "") -> None:
     if name not in NAMES:
         raise ValueError(f"Unknown key name: {name}")
-    value = value.strip()
+    value = " ".join(value.split())
     log.hide(value)
     if not value:
         remove(name)
         return
-    if len(value) > LONGEST and sys.platform == "win32":
+    if len(value) + len(site) > LONGEST and sys.platform == "win32":
         raise KeyStoreError("This key is too long for Windows to keep.",
                             "Check that you copied only the key, and nothing around it.")
     try:
-        keyring.set_password(_service(), name, value)
+        keyring.set_password(_service(), name, f"{value}\n{site}" if site else value)
     except Exception as error:
         raise KeyStoreError("Your computer did not let Dash save the key.") from error
 

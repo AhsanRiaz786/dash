@@ -73,7 +73,6 @@ _ANSWERS = [
     # Anything that speaks the OpenAI chat format: OpenAI, OpenRouter, LM Studio and so on.
     Setting("other.model", ""),
     Setting("other.url", "https://api.openai.com/v1"),
-    Setting("other.key_for", ""),    # the server that the saved key belongs to
     Setting("answer.style", "spoken", choices=("spoken", "points", "detailed")),
     Setting("answer.length", "medium", choices=("short", "medium", "long")),
     Setting("answer.max_tokens", 1024, "HOTKEY_MAX_TOKENS", low=128, high=8192),
@@ -167,6 +166,6 @@ BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 # Who gets the questions stays as well, so that nobody else ever sees them by surprise.
 KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "memory.since",
                  "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
-                 "audio.download", "audio.download_paused", "ollama.works", "other.url", "other.model", "other.key_for",
+                 "audio.download", "audio.download_paused", "ollama.works", "other.url", "other.model",
                  # Nor does Dash keep or send more than it was allowed to.
                  "documents.use", "history.save", *(one.key for one in _PRIVACY if one.key.startswith("memory.")))
