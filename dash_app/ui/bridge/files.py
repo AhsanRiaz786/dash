@@ -12,7 +12,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from PySide6.QtCore import Property, QTimer, QUrl, Signal, Slot
 
 from dash_app.core import log, paths, store
-from dash_app.engine import catalog, documents, download
+from dash_app.engine import catalog, documents, download, practice
 from dash_app.engine.history import History, Memory
 from dash_app.engine.library import Library, Removed
 from dash_app.engine.providers import NAMES
@@ -480,7 +480,9 @@ class Past(Bridge):
             written = time.strftime("%Y%j", when)
             day = "Today" if written == today else time.strftime(
                 "%d %B" if written[:4] == today[:4] else "%d %B %Y", when)
-            out.append({"id": e.id, "question": e.question, "answer": e.answer, "source": e.source,
+            parts = practice.recall(e.answer) if e.source == "practice" else None
+            out.append({"id": e.id, "question": e.question, "source": e.source, "parts": parts,
+                        "answer": practice.readable(e.answer) if parts else e.answer,
                         "provider": NAMES.get(e.provider, e.provider), "saved": e.saved, "day": day,
                         "time": time.strftime("%H:%M", when), "seconds": round(e.seconds, 1)})
         return out

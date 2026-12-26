@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Deque, List, Optional, Tuple
 
 from dash_app.core import paths, store
+from dash_app.engine.practice import readable
 from dash_app.engine.providers import Message
 
 _SCHEMA = """
@@ -119,6 +120,14 @@ class History:
                 "ORDER BY asked DESC, id DESC LIMIT ?", (*values, limit)).fetchall()
         return [Entry.of(row) for row in rows]
 
+    def attempts(self, question: str, limit: int = 3) -> List[Entry]:
+        """What was answered to this practice question before, newest first."""
+        with self._lock:
+            rows = self._db.execute(
+                f"SELECT {_COLUMNS} FROM answers WHERE source='practice' AND question=? "
+                "ORDER BY asked DESC, id DESC LIMIT ?", (question, limit)).fetchall()
+        return [Entry.of(row) for row in rows]
+
     def set_saved(self, ident: int, saved: bool) -> None:
         with self._lock, self._db:
             self._db.execute("UPDATE answers SET saved=? WHERE id=?", (int(saved), ident))
@@ -157,7 +166,8 @@ class History:
             writer.writerow(["When", "How it was asked", "Question", "Answer", "Provider"])
             for entry in entries:
                 when = time.strftime("%Y-%m-%d %H:%M", time.localtime(entry.asked))
-                answer = _BOLD.sub(r"\1", entry.answer)  # a table has no bold
+                answer = readable(entry.answer) if entry.source == "practice" else entry.answer
+                answer = _BOLD.sub(r"\1", answer)  # a table has no bold
                 writer.writerow([_plain(cell) for cell in (
                     when, _SAID.get(entry.source, entry.source), entry.question, answer,
                     entry.provider)])

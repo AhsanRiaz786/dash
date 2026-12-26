@@ -152,6 +152,12 @@ class Deck:
             self._left[topic] = pool
         return pool.pop()
 
+    def find(self, text: str) -> Question:
+        """The question with these words, also when it is no longer in the deck."""
+        mine = list(self.own.questions) if self.own else []
+        known = [q for questions in self._bank.values() for q in questions] + mine
+        return next((q for q in known if q.text == text), Question(OWN, text, ""))
+
     def deal(self, topic: str, count: int) -> List[Question]:
         """Different questions for one interview, from other topics when this one is too small."""
         mine = list(self.own.questions) if self.own else []
@@ -161,6 +167,24 @@ class Deck:
         random.shuffle(first)
         random.shuffle(rest)
         return [*first, *rest][:count]
+
+
+def record(said: str, coach: str = "") -> str:
+    """How one practice answer is kept in the history."""
+    return f"**You said**\n\n{said}" + (f"\n\n**Feedback**\n\n{coach}" if coach else "")
+
+
+def recall(text: str) -> Dict[str, str]:
+    """What `record` kept, in its parts again."""
+    said, _, coach = text.partition("\n\n**Feedback**\n\n")
+    return {"said": said.removeprefix("**You said**").strip(), **(feedback(coach) if coach else feedback(""))}
+
+
+def readable(text: str) -> str:
+    """What `record` kept, as a person would write it: to copy, or for the table."""
+    parts = recall(text)
+    names = (("said", "You said"), ("worked", "What worked"), ("improve", "What to change"), ("try", "Try saying"))
+    return "\n\n".join(f"{name}: {parts[key]}" for key, name in names if parts[key])
 
 
 def feedback(text: str) -> Dict[str, str]:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 import threading
 import time
 from typing import Any, Callable, Dict, List
@@ -21,6 +22,16 @@ _log = log.get("coach")
 
 def _smooth(before: float, now: float) -> float:
     return now if now > before else max(now, before * 0.82)
+
+
+def _when(moment: float) -> str:
+    """A day in words: Today, Yesterday, or 3 May."""
+    then, today = time.localtime(moment), time.localtime()
+    if then[:3] == today[:3]:
+        return "Today"
+    if then[:3] == time.localtime(time.time() - 86_400)[:3]:
+        return "Yesterday"
+    return f"{then.tm_mday} {time.strftime('%B' if then.tm_year == today.tm_year else '%B %Y', then)}"
 
 
 class Coach(Bridge):
@@ -58,6 +69,7 @@ class Coach(Bridge):
         self._level = 0.0
         self._round = 0
         self._done = 0
+        self._earlier: List[Dict[str, str]] = []  # answers to this question from other days
         self._drafts: Dict[str, str] = {}   # answers that were typed and not handed in, by their question
         self._before: Any = None            # the last question that was left like that
         self._saving = threading.Lock()
@@ -117,6 +129,29 @@ class Coach(Bridge):
     @Property("QVariant", notify=changed)
     def mock_answers(self) -> List[Dict[str, Any]]:
         return self._mock
+
+    @Property("QVariant", notify=changed)
+    def earlier(self) -> List[Dict[str, str]]:
+        """What the person answered to this question before, with what the coach said about it."""
+        return self._earlier
+
+    def look_back(self) -> None:
+        """Read the earlier answers away from the window, because the file may be busy."""
+        question = self._question.text
+
+        def work() -> List[Dict[str, str]]:
+            try:
+                found = self._session.history.attempts(question)
+            except sqlite3.Error:
+                return []
+            return [{"when": _when(one.asked), **practice.recall(one.answer)} for one in found]
+
+        def show(found: List[Dict[str, str]]) -> None:
+            if question == self._question.text and found != self._earlier:
+                self._earlier = found
+                self.changed.emit()
+
+        self.run(work, show)
 
     @Property(str, notify=changed)
     def phase(self) -> str:
@@ -307,8 +342,10 @@ class Coach(Bridge):
             self.run(self._recorder.stop)
         self._question = question
         self._answer, self._feedback = self._drafts.pop(question.text, ""), {}
+        self._earlier = []
         self._dealt, self._record = time.monotonic(), {}
         self._set("ready")
+        self.look_back()
         if unsent and not self._mock_size:
             self.left.emit()
 
@@ -324,6 +361,15 @@ class Coach(Bridge):
         self._round += 1
         self._answer, self._feedback, self._record = "", {}, {}
         self._set("ready")
+        self.look_back()
+
+    @Slot(str, result=bool)
+    def ask(self, text: str) -> bool:
+        """Put this question on the card once more. Not in the middle of an interview or an answer."""
+        if self._mock_size or self._phase not in ("ready", "feedback"):
+            return False
+        self._show(self._deck.find(text))
+        return True
 
     def _listen_for_it(self) -> None:
         """Somebody may pull the microphone out in the middle of an answer."""
@@ -470,9 +516,7 @@ class Coach(Bridge):
         if not self._session.settings.get("history.save"):
             return
         wiped = record.setdefault("wiped", self._session.history.wiped)
-        text = f"**You said**\n\n{said}"
-        if answer:
-            text += f"\n\n**Feedback**\n\n{answer.text}"
+        text = practice.record(said, answer.text if answer else "")
         by, seconds = (answer.provider, answer.seconds) if answer else ("", 0.0)
 
         def work() -> None:

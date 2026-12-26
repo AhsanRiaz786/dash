@@ -135,6 +135,8 @@ class Shell(QObject):
         self.coach.unsaved.connect(lambda text: self.desk.notice.emit(text, "triangle-alert"))
         self.coach.told.connect(lambda text: self.desk.notice.emit(text, "check"))
         self.docs.told.connect(lambda text: self.desk.notice.emit(text, "check"))
+        self.past.removed.connect(lambda _id, _text: self.coach.look_back())
+        self.past.cleared.connect(self.coach.look_back)
         self.past.failed.connect(lambda text: self.desk.notice.emit(text, "triangle-alert"))
         for bridge, told in ((self.live, self.live.state_changed), (self.coach, self.coach.changed),
                              (self.sound, self.sound.changed), (self.models, self.models.finished)):
