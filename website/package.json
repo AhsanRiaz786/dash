@@ -13,7 +13,8 @@
     "build:local": "next build",
     "postbuild:local": "node scripts/flatten.mjs",
     "start": "serve out -l 3300",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "check:site": "node scripts/check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^5.3.1",
