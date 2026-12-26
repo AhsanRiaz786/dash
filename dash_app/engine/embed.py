@@ -8,7 +8,7 @@ from typing import List, Sequence, Tuple
 import numpy as np
 
 from dash_app.engine.catalog import UNDERSTANDING
-from dash_app.engine.download import damaged, drop_broken
+from dash_app.engine.download import damaged, drop_broken, trusted
 
 _MAX_TOKENS = 256
 _BATCH = 16
@@ -29,6 +29,8 @@ class Embedder:
             import onnxruntime
             from tokenizers import Tokenizer
 
+            if not trusted(UNDERSTANDING):
+                raise damaged()
             folder = UNDERSTANDING.folder
             options = onnxruntime.SessionOptions()
             options.intra_op_num_threads = 2  # leave room for speech recognition

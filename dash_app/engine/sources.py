@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ctypes.util
+import sys
 import threading
 from typing import Callable, List, Optional
 
@@ -44,13 +46,29 @@ class Source:
         return None
 
 
+_finding = threading.Lock()
+
+
+def sound_library():
+    """The one that came with Dash. By itself it would first take any `portaudio` that lies in the PATH."""
+    with _finding:
+        if "sounddevice" not in sys.modules:
+            find, ctypes.util.find_library = ctypes.util.find_library, lambda _name: None
+            try:
+                import sounddevice
+            finally:
+                ctypes.util.find_library = find
+        import sounddevice
+        return sounddevice
+
+
 _devices = threading.Lock()
 _open = 0  # microphones in use right now
 
 
 def _look_again() -> None:
     """The sound library reads the devices once. Read them again while none is in use."""
-    import sounddevice
+    sounddevice = sound_library()
 
     if not _open:
         sounddevice._terminate()
@@ -59,7 +77,7 @@ def _look_again() -> None:
 
 def microphones() -> List[str]:
     """Names of the inputs people would recognise, without duplicates."""
-    import sounddevice
+    sounddevice = sound_library()
 
     try:
         with _devices:
@@ -85,7 +103,7 @@ class Microphone(Source):
         self.label = name or "Default microphone"
 
     def _device(self) -> Optional[int]:
-        import sounddevice
+        sounddevice = sound_library()
 
         if not self._name:
             return None
@@ -98,7 +116,7 @@ class Microphone(Source):
 
     def start(self, on_block: OnBlock) -> None:
         global _open
-        import sounddevice
+        sounddevice = sound_library()
 
         # A Mac hands out silence instead of an error when the microphone is not allowed.
         if not desktop.permissions().get("microphone", True):

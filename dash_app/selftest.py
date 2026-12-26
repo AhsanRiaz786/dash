@@ -22,16 +22,16 @@ from typing import Callable, Dict
 
 def _imports() -> str:
     from dash_app.engine import transcribe
+    from dash_app.engine.sources import sound_library
 
     transcribe._without_media_library()
     import faster_whisper
     import numpy
     import onnxruntime
     import pypdf
-    import sounddevice
     import tokenizers
 
-    parts = (onnxruntime, tokenizers, faster_whisper, numpy, pypdf, sounddevice)
+    parts = (onnxruntime, tokenizers, faster_whisper, numpy, pypdf, sound_library())
     return ", ".join(f"{part.__name__} {getattr(part, '__version__', '')}" for part in parts)
 
 

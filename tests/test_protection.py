@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -309,6 +310,39 @@ def test_a_file_that_was_swapped_on_the_way_is_never_used(tmp_path, monkeypatch)
 
 def test_models_come_over_a_safe_line():
     assert 'os.environ.get("DASH_MODEL_HOST", "https://' in dict(CODE)["download.py"]
+def test_a_model_is_compared_again_before_it_is_used(tmp_path, monkeypatch):
+    monkeypatch.setenv("DASH_MODELS", str(tmp_path))
+    real, planted = b"speech" * 500, b"trojan" * 500
+    file = catalog.ModelFile("model.bin", len(real), hashlib.sha256(real).hexdigest())
+    model = catalog.Model("tiny", "", "", "a/b", "main", (file,))
+    model.folder.mkdir(parents=True, exist_ok=True)
+    (model.folder / "model.bin").write_bytes(real)
+    assert download.trusted(model) and model.ready
+    (model.folder / "model.bin").write_bytes(planted)
+    assert model.ready and not download.trusted(model) and not model.ready  # the size alone was right
+    assert not download.trusted(model)  # nothing is loaded while a file is missing
+    (model.folder / "model.bin").write_bytes(real)
+    (model.folder / "preprocessor_config.json").write_text("{}")  # changes how the others are read
+    assert download.trusted(model) and [one.name for one in model.folder.iterdir()] == ["model.bin"]
+    code = dict(CODE)
+    for name, reads in (("embed.py", "Tokenizer.from_file("), ("transcribe.py", "WhisperModel(")):
+        assert code[name].index("if not trusted(") < code[name].index(reads)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_no_library_from_the_path_is_loaded(tmp_path):
+    """A `portaudio.dll` in a folder of the PATH belongs to somebody else."""
+    (tmp_path / "portaudio.dll").write_bytes(b"MZ planted")
+    look = ("import ctypes.util; assert ctypes.util.find_library('portaudio')\n"
+            "from dash_app.engine.sources import sound_library\n"
+            "library = sound_library(); print(library._libname); assert ctypes.util.find_library('portaudio')")
+    done = subprocess.run([sys.executable, "-c", look], capture_output=True, text=True, cwd=ROOT,
+                          env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"})
+    assert done.returncode == 0, done.stderr
+    assert str(tmp_path) not in done.stdout and "_sounddevice_data" in done.stdout
+    assert [name for name, text in CODE if "import sounddevice" in text] == ["sources.py"]
+
+
 # -- who gets the question and the key ----------------------------------------------------------------
 
 

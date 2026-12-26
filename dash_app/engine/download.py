@@ -51,7 +51,7 @@ def _pull(url: str, partial: Path, have: int, cancel: threading.Event,
           on_bytes: Callable[[int], None]) -> None:
     """One request for the bytes that are still missing."""
     headers = {"Range": f"bytes={have}-"} if have else {}
-    with requests.get(url, headers=headers, stream=True, timeout=(10, _QUIET)) as reply:
+    with requests.get(url, headers=headers, stream=True, timeout=(10, _QUIET), auth=lambda plain: plain) as reply:
         reply.raise_for_status()
         if have and reply.status_code != 206:  # the server ignored the resume request
             on_bytes(-have)
@@ -98,6 +98,19 @@ def _fetch(model: Model, item: ModelFile, cancel: threading.Event,
         partial.unlink()
         raise DownloadError("A file arrived damaged.", "Start the download again.")
     os.replace(partial, target)
+
+
+def trusted(model: Model) -> bool:
+    """Compared with the published checksums once more, before anything reads the files.
+
+    A file of the right size is not enough: another program could have put one there. A file that is not
+    on the list goes as well, because it could change how the others are read."""
+    known = {Path(item.path).name for item in model.files}
+    for file in model.folder.glob("*"):
+        if file.is_file() and file.name.removesuffix(".part") not in known:
+            _log.warning("Removed %s, which does not belong to %s", file.name, model.id)
+            file.unlink()
+    return drop_broken([model]) == 0 and model.ready
 
 
 def drop_broken(models: Iterable[Model]) -> int:
