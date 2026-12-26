@@ -11,6 +11,7 @@ unpacked in packaging/tools/inno. The results land in packaging/output.
 
 import argparse
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -111,6 +112,9 @@ def main() -> None:
     target = macos() if sys.platform == "darwin" else windows()
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     Path(f"{target}.sha256").write_text(f"{digest}  {target.name}\n", encoding="utf-8", newline="\n")
+    if sys.platform == "win32":  # what the download page of the website shows
+        facts = {"file": target.name, "version": VERSION, "bytes": target.stat().st_size, "sha256": digest}
+        (ROOT / "website/lib/installer.json").write_text(json.dumps(facts, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{target}\n{target.stat().st_size / 1e6:.0f} MB, sha256 {digest}")
 
 

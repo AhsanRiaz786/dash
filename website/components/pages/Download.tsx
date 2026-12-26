@@ -31,6 +31,10 @@ const Waiting = () => (
   </Rise>
 )
 
+const Copied = ({ text }: { text: string }) => (
+  <div className="mt-3 flex items-start gap-3 rounded-[13px] border border-line bg-sunk p-3 pl-4"><pre className="min-w-0 grow whitespace-pre-wrap break-all py-1 font-mono text-[0.86rem]">{text}</pre><CopyButton text={text} /></div>
+)
+
 export function Download() {
   const phone = useMedia('(hover: none) and (pointer: coarse)')
   return (
@@ -45,6 +49,7 @@ export function Download() {
             <p className="mt-1 text-soft">{RELEASE.needs}</p>
             <p className="mt-3 flex gap-2.5 text-[0.95rem] text-soft"><Check size={17} className="mt-1 shrink-0 text-good" />Built, and tested on Windows 11</p>
             <div className="mt-auto pt-8">{OUT ? <Button href={FILE} download kind="main" size="large" icon={Down} className="w-full">{`Download, ${RELEASE.size}`}</Button> : <Button disabled size="large" icon={Down} className="w-full">Not out yet</Button>}</div>
+            {OUT && <p className="mt-3 break-all text-center text-[0.86rem] text-faint">{RELEASE.file}</p>}
           </Rise>
           <Rise i={1} className="card p-6 sm:p-8">
             <h2 className="text-[1.45rem]">Windows will ask if you are sure.</h2>
@@ -63,8 +68,9 @@ export function Download() {
           </div>
           <Rise i={2} className="card self-start p-6 sm:p-7">
             <p className="flex items-center gap-3 font-[600]"><ShieldAlert size={20} className="text-brand" />Check the file yourself <span className="font-normal text-faint">(optional)</span></p>
-            <p className="mt-2 text-soft">For technical users. Each release lists a fingerprint for its file: run this in PowerShell and compare.</p>
-            <pre className="mt-4 whitespace-pre-wrap break-all rounded-[13px] border border-line bg-sunk p-4 font-mono text-[0.86rem]">{`Get-FileHash .\\${RELEASE.file}`}</pre>
+            <p className="mt-2 text-soft">For technical users. Every file has a checksum, a long number that changes when anything in the file changes. Run this in PowerShell{OUT ? '. It must print the number below.' : ' and compare it with the number on this page. It appears here with the download.'}</p>
+            <Copied text={`Get-FileHash .\\${RELEASE.file}`} />
+            {OUT && <><p className="mt-5 text-[0.95rem] font-[600]">SHA-256 checksum</p><Copied text={RELEASE.sha256} /></>}
           </Rise>
         </div>
       </section>

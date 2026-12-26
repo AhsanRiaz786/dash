@@ -21,7 +21,7 @@ type Props = Common & (({ href: string } & Omit<ComponentProps<'a'>, keyof Commo
 
 export function Button({ kind = 'plain', size = 'normal', icon: Icon, next, busy, className = '', children, ...rest }: Props) {
   const side = size === 'small' ? 15 : size === 'large' ? 19 : 17
-  const away = rest.href?.startsWith('http')
+  const away = rest.href?.startsWith('http') && rest.download === undefined      // a file arrives, no page opens
   const inside = (
     <>
       {busy ? <Dots /> : Icon && <Icon size={side} />}
