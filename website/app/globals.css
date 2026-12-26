@@ -159,10 +159,13 @@
   --spot: #edb84f;
   --night: #12352a;
   --done: #17657a;
+  /* What is chosen is berry red, on light and on dark, here and in the app. Gold stays the one small light. */
+  --chosen: #a3203c;
+  --on-chosen: #fff8ee;
 }
 [data-theme='signature'] .deep, [data-theme='signature'] header [data-theme='dark'] { --bg: var(--night); --panel: #391b0f; --raised: #4a2718; --sunk: #210d06; --line: #573222; --soft: #d3bfb4; --faint: #b79f92; }
 [data-theme='cute'] .deep, [data-theme='cute'] header [data-theme='dark'] { --bg: var(--night); --panel: #673324; --raised: #7a4132; --sunk: #4e2418; --line: #8a5141; --ink: #fff6f0; --soft: #f0d9ce; --faint: #ebcdbf; --brand: #ffc3a6; --over: #3b1a12; --good: #a5e6c3; --bad: #ffd0dc; --bad-tint: #7a2e42; }
-[data-theme='festive'] :is(.deep, header [data-theme='dark']) { --bg: var(--night); --panel: #194436; --raised: #235545; --sunk: #0d2a21; --line: #2f6350; --ink: #fbf1e1; --soft: #bfd0c4; --faint: #b6c8bd; --brand: #f2c465; --over: #17281f; --good: #8fd6e0; --bad: #ffc391; --bad-tint: #43300f; --warm: #edb84f; --warm-ink: #f6d58c; --done: #8fd6e0; }
+[data-theme='festive'] :is(.deep, header [data-theme='dark']) { --bg: var(--night); --panel: #194436; --raised: #235545; --sunk: #0d2a21; --line: #2f6350; --ink: #fbf1e1; --soft: #bfd0c4; --faint: #b6c8bd; --brand: #f2c465; --over: #17281f; --good: #8fd6e0; --bad: #ffc391; --bad-tint: #43300f; --warm: #edb84f; --warm-ink: #f6d58c; --done: #8fd6e0; --chosen-ring: rgb(251 241 225 / 0.4); }
 /* The soft theme keeps its stages light: peach, with a light answer window. */
 [data-theme='cute'] :is(.hero-stage, .stage) { --bg: #ffe3d6; --panel: #fffefc; --raised: #ffffff; --sunk: #ffd6c5; --line: #f3c6b2; --ink: #3b1a12; --soft: #5a2d20; --faint: #6b3a2b; --brand: #b5400e; --over: #ffffff; --warm: #e0622e; --gleam: rgb(255 255 255 / 0.7); color-scheme: light; --ring: rgb(0 0 0 / 0.08); --halo: rgb(0 0 0 / 0.015); --chip: rgb(0 0 0 / 0.04); --chip-lit: rgb(0 0 0 / 0.06); --chip-line: rgb(0 0 0 / 0.03); --chip-top: rgb(255 255 255 / 0.6); }
 [data-theme='cute'] :is(.hero-stage, .stage) .answer-window { --ring: rgb(0 0 0 / 0.08); --halo: rgb(0 0 0 / 0.015); --chip: rgb(0 0 0 / 0.04); --chip-lit: rgb(0 0 0 / 0.06); --chip-line: rgb(0 0 0 / 0.03); --chip-top: rgb(255 255 255 / 0.6); --bg: #fff8f2; --panel: #fffefc; --raised: #ffffff; --sunk: #fce6da; --line: #f6d8c8; --ink: #3b1a12; --soft: #6a4337; --faint: #79513f; --brand: #b5400e; color-scheme: light; background: #fffefc; --under: 0 22px 44px -30px rgb(91 43 31 / 0.45); }
@@ -234,7 +237,7 @@
 [data-theme='cute'] .on-field { --brand: #a03a0c; }
 [data-theme='festive'] .on-field { --brand: #fbf1e1; --over: #17281f; --raised: #2b5f4a; --line: #3f7561; --gleam: rgb(255 255 255 / 0.1); }
 /* One small gold light is enough: the dot. */
-[data-theme='festive'] .hero-stage { --warm: #d5e4d7; --brand: #fbf1e1; }
+[data-theme='festive'] .deep.hero-stage { --warm: #d5e4d7; --brand: #fbf1e1; }
 .scene { display: none; }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .page-top { margin-bottom: clamp(26px, 3.4vw, 48px); }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .bar { background: var(--panel); }
@@ -264,7 +267,7 @@
 /* On a phone the sun and the dot keep clear of the words above them. */
 @media (max-width: 639px) { .scene-low { --sun: 200px; } .scene-half { --sun: 168px; --off: 26px; --along: 0.854; --up: 0.354; } .scene-high { --sun: 270px; --along: 0.821; --up: 0.383; } }
 .scene-puff { display: none; }
-[data-theme='cute'] .scene-puff { display: block; position: absolute; right: clamp(8px, 7vw, 110px); bottom: 24px; width: clamp(92px, 12vw, 172px); height: auto; aspect-ratio: 1; }
+[data-theme='cute'] .scene-puff { display: block; position: absolute; cursor: pointer; right: clamp(8px, 7vw, 110px); bottom: 24px; width: clamp(92px, 12vw, 172px); height: auto; aspect-ratio: 1; }
 [data-theme='cute'] .scene-half .scene-puff { right: calc(19vw - clamp(92px, 12vw, 172px) * 0.46); }
 [data-theme='cute'] .scene-high .scene-puff { top: 104px; bottom: auto; }
 @media (max-width: 639px) {
@@ -276,9 +279,43 @@
   /* Two shapes are enough on a small field with a puff. */
   [data-theme='cute'] .page-top .spot { display: none; }
 }
+/* The soft theme is made of down: its sun is a cloud, and a coloured field ends in scallops. */
+[data-theme='cute'] :is(.scene .sun, .mini-sun) { border-radius: 0; mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20256%20256'%3E%3Ccircle%20cx='128'%20cy='128'%20r='100'/%3E%3Ccircle%20cx='226'%20cy='128'%20r='23'/%3E%3Ccircle%20cx='216'%20cy='171'%20r='27'/%3E%3Ccircle%20cx='189'%20cy='205'%20r='23'/%3E%3Ccircle%20cx='150'%20cy='224'%20r='27'/%3E%3Ccircle%20cx='106'%20cy='224'%20r='23'/%3E%3Ccircle%20cx='67'%20cy='205'%20r='27'/%3E%3Ccircle%20cx='40'%20cy='171'%20r='23'/%3E%3Ccircle%20cx='30'%20cy='128'%20r='27'/%3E%3Ccircle%20cx='40'%20cy='85'%20r='23'/%3E%3Ccircle%20cx='67'%20cy='51'%20r='27'/%3E%3Ccircle%20cx='106'%20cy='32'%20r='23'/%3E%3Ccircle%20cx='150'%20cy='32'%20r='27'/%3E%3Ccircle%20cx='189'%20cy='51'%20r='23'/%3E%3Ccircle%20cx='216'%20cy='85'%20r='27'/%3E%3C/svg%3E") center / 100% no-repeat; }
+[data-theme='cute'] .scene:not(.scene-end) { margin-bottom: -15px; --edge-size: 34px; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 15px) no-repeat, radial-gradient(17px at 50% 0, #000 97%, transparent) bottom / 34px 16px repeat-x; }
+[data-theme='cute'] .page-top { margin-bottom: clamp(41px, 4.4vw, 63px); }
+[data-theme='cute'] .puff-cheek { fill: #ffa58a; opacity: 0.8 !important; }
+[data-theme='cute'] .puff-eye { scale: 1.12; }
+[data-theme='cute'] .puff[data-mood='success'] .puff-hearts path { animation: puff-heart 1.1s ease-out calc(var(--i) * 110ms) both; }
+@keyframes puff-heart { from { opacity: 0; transform: translateY(8px) scale(0.6); } 18% { opacity: 1; } 60% { opacity: 1; } to { opacity: 0; transform: translateY(-46px); } }
+[data-theme='cute'] .knob-eyes { display: block; }
 /* A plump button is squeezed flat and springs back. */
 [data-theme='cute'] .press { border-radius: 999px !important; transition-timing-function: var(--ease-spring); transition-duration: 0.42s; }
 [data-theme='cute'] .press:active { scale: 1.03 0.9; transition-duration: 0.09s; }
+
+/* A switch with a small face: asleep while it is off, awake when it is on. */
+.knob-eyes { display: none; height: 100%; position: relative; }
+.knob-eyes::before, .knob-eyes::after { content: ''; position: absolute; top: 50%; left: calc(50% - 5px); width: 4px; height: 1.5px; translate: 0 -50%; border-radius: 9px; background: var(--faint); transition: height .34s var(--ease-spring), width .2s, background-color .2s; }
+.knob-eyes::after { left: calc(50% + 1.5px); }
+[data-state='checked'] > .knob-eyes::before, [data-state='checked'] > .knob-eyes::after { width: 3.2px; height: 5px; background: var(--brand); }
+
+/* In the festive theme the dot is a gold ball on a thread. It swings when the page opens and when somebody comes near, then hangs still. */
+[data-theme='festive'] .scene:not(.scene-end) .spot { --swing: 5deg; background: radial-gradient(circle at 34% 32%, #ffe6ad 0 9%, transparent 26%), var(--spot); transform-origin: 50% -34vw; animation: swing 2.9s ease-out both; }
+[data-theme='festive'] .scene:not(.scene-end) .spot::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 3px); width: 1.5px; height: 60vw; translate: -50% 0; background: color-mix(in srgb, var(--spot) 55%, transparent); }
+/* On a phone the words stand where a long thread would run, so it is short and fades out. */
+@media (max-width: 639px) { [data-theme='festive'] .scene:not(.scene-end) .spot { transform-origin: 50% -40px; } [data-theme='festive'] .scene:not(.scene-end) .spot::before { height: 30px; background: linear-gradient(transparent, color-mix(in srgb, var(--spot) 60%, transparent)); } }
+[data-theme='festive'] .scene:not(.scene-end) .spot::after { content: ''; position: absolute; left: 50%; bottom: calc(100% - 2px); width: 30%; height: 6px; translate: -50% 0; border-radius: 2px 2px 0 0; background: #c08d2c; }
+[data-theme='festive'] .on-field:hover .spot, [data-theme='festive'] section:hover > .scene-first .spot { animation-name: swing-again; }
+@keyframes swing { 0% { rotate: 0deg; } 14% { rotate: calc(var(--swing) * -0.8); } 34% { rotate: calc(var(--swing) * 0.56); } 54% { rotate: calc(var(--swing) * -0.34); } 74% { rotate: calc(var(--swing) * 0.16); } 100% { rotate: 0deg; } }
+@keyframes swing-again { 0% { rotate: 0deg; } 14% { rotate: calc(var(--swing) * 0.8); } 34% { rotate: calc(var(--swing) * -0.56); } 54% { rotate: calc(var(--swing) * 0.34); } 74% { rotate: calc(var(--swing) * -0.16); } 100% { rotate: 0deg; } }
+.garland { display: none; }
+[data-theme='festive'] .garland { position: absolute; inset: 0 0 auto; z-index: -5; display: flex; height: 26px; overflow: clip; }
+.garland i { position: relative; flex: 1; }
+.garland i::before { content: ''; position: absolute; inset: -14px 0 auto; height: 27px; border-bottom: 1.5px solid var(--line); border-radius: 50%; }
+.garland i::after { content: ''; position: absolute; left: 50%; top: 11px; width: 8px; height: 10px; margin-left: -4px; border-radius: 5px; background: #edb84f; opacity: 0.72; animation: light-up .5s var(--ease-spring) calc(600ms + var(--i) * 80ms) backwards; }
+.garland[data-on='true'] i::after { animation: light-voice .34s ease-in-out calc(var(--i) * -83ms) infinite alternate; }
+@keyframes light-up { from { opacity: 0.12; scale: 0.6; } }
+@keyframes light-voice { from { opacity: 0.4; } to { opacity: 1; } }
+@media (max-width: 639px) { .garland i:nth-child(n+7) { display: none; } }
 
 /* ---- the film and its poster ------------------------------------------------ */
 .film-box { position: relative; overflow: hidden; aspect-ratio: 16 / 9; container-type: inline-size; border: 1px solid var(--line); border-radius: clamp(20px, 2.4vw, 30px); background: #17120f; box-shadow: var(--low); }
@@ -303,6 +340,8 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
 
 /* ---- the puff ------------------------------------------------------------- */
 .puff { overflow: visible; }
+.puff-cheek { fill: #ffc3a3; }
+.puff-hearts path { fill: #e0622e; opacity: 0; transform-box: fill-box; transform-origin: 50% 60%; }
 .puff g, .puff path, .puff ellipse, .puff rect { transition: transform .55s var(--ease-spring), opacity .18s, d .4s var(--ease-settle); }
 .puff-blink { animation: puff-blink .28s ease-in-out; }
 .puff-down { transform-origin: 150px 130px; }
@@ -368,7 +407,7 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
   .chip:active { scale: 0.96; }
   .chip:focus-visible, .press:focus-visible { outline-offset: 2px; border-radius: 48px; }
   .chip.round { width: 36px; padding: 0; }
-  .chip.chosen { background: var(--brand); color: var(--over); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28); }
+  .chip.chosen { background: var(--chosen, var(--brand)); color: var(--on-chosen, var(--over)); box-shadow: inset 0 0 0 1px var(--chosen-ring, transparent), inset 0 1px 0 rgb(255 255 255 / 0.28); }
   /* A finger gets more room than the eye sees. */
   @media (pointer: coarse) { .chip::before, .press::before { content: ''; position: absolute; inset: -4px 0; } .tap::before { content: ''; position: absolute; inset: -8px 0; } }
   .link { color: var(--brand); font-weight: 550; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand) 35%, transparent); text-underline-offset: 4px; transition: text-decoration-color 0.2s; }

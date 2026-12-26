@@ -46,7 +46,7 @@ export function Segments({ options, value, onPick, label, panel, fold, size = 'n
 export function Toggle({ on, onSet, label, disabled }: { on: boolean; onSet: (on: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <Switch.Root checked={on} onCheckedChange={onSet} disabled={disabled} aria-label={label} className="tap group relative h-[28px] w-[48px] shrink-0 rounded-full border border-line bg-sunk transition-colors duration-200 disabled:opacity-45 data-[state=checked]:border-transparent data-[state=checked]:bg-brand">
-      <Switch.Thumb className="block size-[20px] translate-x-[3px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-[transform,scale,width] duration-300 ease-spring group-active:w-[24px] data-[state=checked]:translate-x-[23px] group-active:data-[state=checked]:translate-x-[19px]" />
+      <Switch.Thumb className="block size-[20px] translate-x-[3px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-[transform,scale,width] duration-300 ease-spring group-active:w-[24px] data-[state=checked]:translate-x-[23px] group-active:data-[state=checked]:translate-x-[19px]"><span aria-hidden className="knob-eyes" /></Switch.Thumb>
     </Switch.Root>
   )
 }

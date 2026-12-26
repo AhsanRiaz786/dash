@@ -65,8 +65,8 @@ export function Puff({ mood = 'idle', size = 96, className = '', style }: { mood
         <g style={move(`translate(calc(${(tiny ? 137 : 163) + pose.look[0]}px + var(--gx, 0) * 1px), calc(${(tiny ? 122 : 131) + pose.look[1]}px + var(--gy, 0) * 1px)) scale(${k})`, '0 0')}>
           {[-1, 1].map(side => (
             <g key={side} style={move(`translateX(${side * 26}px)`, '0 0')}>
-              <ellipse cx={18 * side} cy="20" rx="10.5" ry="6.5" fill="#ffc3a3" style={{ opacity: pose.blush }} />
-              <g key={blinks} className={blinks && !shut ? 'puff-blink' : undefined} style={{ opacity: shut ? 0 : 1 }}><ellipse rx={11.6 * pose.big} ry={15.4 * pose.big} fill={INK} /><circle cx="3.8" cy="-5.6" r="3.5" fill="#fff" /></g>
+              <ellipse cx={18 * side} cy="20" rx="10.5" ry="6.5" className="puff-cheek" style={{ opacity: pose.blush }} />
+              <g key={blinks} className={blinks && !shut ? 'puff-eye puff-blink' : 'puff-eye'} style={{ opacity: shut ? 0 : 1 }}><ellipse rx={11.6 * pose.big} ry={15.4 * pose.big} fill={INK} /><circle cx="3.8" cy="-5.6" r="3.5" fill="#fff" /></g>
               <path d={`M-11 ${pose.shut < 0 ? 6 : 1}q11 ${pose.shut || 13} 22 0`} fill="none" stroke={INK} strokeWidth={plain ? 7.2 : 5.8} strokeLinecap="round" style={{ opacity: shut ? 1 : 0 }} />
               <rect x={side - 9} y="-2.5" width="18" height="5" rx="2.5" fill={INK} style={{ ...move(`translateY(${pose.brow ? -26 : -18}px) rotate(${side * 20}deg)`, `${side}px 0`), opacity: pose.brow }} />
             </g>
@@ -74,6 +74,7 @@ export function Puff({ mood = 'idle', size = 96, className = '', style }: { mood
           <g className="puff-mouth"><path d={mouth(pose)} fill={pose.gap ? INK : 'transparent'} stroke={INK} strokeWidth={plain ? 6.4 : 5} strokeLinecap="round" strokeLinejoin="round" /></g>
         </g>
       </g>
+      {!tiny && <g className="puff-hearts">{[[58, 70, 0.9], [206, 44, 1.15], [238, 104, 0.75]].map(([x, y, k], i) => <path key={x} style={{ '--i': i } as CSSProperties} d={`M${x} ${y + 12 * k}c${-16 * k} ${-9 * k} ${-14 * k} ${-24 * k} ${-6 * k} ${-24 * k}q${5 * k} 0 ${6 * k} ${6 * k}q${k} ${-6 * k} ${6 * k} ${-6 * k}c${8 * k} 0 ${10 * k} ${15 * k} ${-6 * k} ${24 * k}z`} />)}</g>}
       {!tiny && <g className="puff-thoughts" fill={HOT}>{[[206, 30, 6], [226, 20, 8], [246, 9, 9]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g>}
     </svg>
   )

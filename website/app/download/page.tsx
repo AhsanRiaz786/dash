@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Get Dash', description: 'Dash for Wi
 export default function Page() {
   return (
     <>
-      <PageTop view="half" title="Get Dash for Windows.">Free. There is no Dash account, no trial, and nothing to pay us later.</PageTop>
+      <PageTop mood="success" view="half" title="Get Dash for Windows.">Free. There is no Dash account, no trial, and nothing to pay us later.</PageTop>
       <Download />
       <div className="border-t border-line"><Right /></div>
     </>

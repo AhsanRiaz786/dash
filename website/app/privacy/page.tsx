@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Privacy', description: 'What stays o
 export default function Page() {
   return (
     <>
-      <PageTop title="What goes where.">Your voice never leaves your computer. The written question, and the notes that fit it, go to the AI company you pick.</PageTop>
+      <PageTop mood="asleep" title="What goes where.">Your voice never leaves your computer. The written question, and the notes that fit it, go to the AI company you pick.</PageTop>
       <Privacy />
       <End title="Something still unclear?" text="Search the questions, or ask the maker."><Button href="/questions/" kind="main" size="large" next>Search the questions</Button></End>
     </>
