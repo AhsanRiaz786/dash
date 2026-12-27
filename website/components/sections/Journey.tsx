@@ -65,7 +65,7 @@ export function Journey() {
         <motion.div aria-hidden style={{ y: show(far, 0) }} className="stage-light absolute inset-0 bg-[radial-gradient(46%_50%_at_30%_46%,rgb(255_106_43/0.16),transparent_72%),radial-gradient(34%_44%_at_84%_44%,rgb(156_203_255/0.12),transparent_72%)]" />
         <div className="wrap relative pt-16">
           <div className="flex flex-wrap items-end justify-between gap-5">
-            <h2 className="h-two">What stays, and what leaves.</h2>
+            <h2 className="h-two">What leaves your computer.</h2>
             <span className="hidden pb-1 sm:block"><Button href="/privacy/" next>Read the privacy page</Button></span>
           </div>
           <motion.div aria-hidden data-tale style={{ y: show(room, 0) }} className="relative mt-8 grid h-[clamp(300px,calc(100svh-390px),372px)] gap-4 max-[899px]:grid-rows-[1.3fr_1fr] sm:mt-12 min-[900px]:h-[clamp(236px,calc(100svh-410px),360px)] min-[900px]:grid-cols-[1.5fr_1fr] min-[900px]:gap-20">

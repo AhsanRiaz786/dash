@@ -43,7 +43,7 @@ export function Hero() {
           <span className="line-in"><span>Hear the question.</span></span>
           <span className="line-in"><span style={at(1)} className="text-brand">See the answer.</span></span>
         </h1>
-        <p className="lead appear mt-4 max-w-[45rem] lg:[@media(max-height:820px)]:mt-3" style={at(4)}>Dash listens to your computer, spots the question, and shows an answer built on your own notes.<span className="max-sm:[@media(max-height:700px)]:hidden"> Use it to practise for interviews, to study, and in meetings where help is allowed.</span></p>
+        <p className="lead appear mt-4 max-w-[45rem] lg:[@media(max-height:820px)]:mt-3" style={at(4)}>Dash hears what your computer plays, catches the question, and answers from your notes.<span className="max-sm:[@media(max-height:700px)]:hidden"> For interview practice, studying, and meetings where help is allowed.</span></p>
         <div className="appear mt-5 flex flex-wrap justify-center gap-3 sm:mt-6 lg:[@media(max-height:820px)]:mt-4" style={at(6)}>
           <Main />
           <span className="contents max-sm:[@media(max-height:700px)]:hidden">{MAC ? <Button href="/download/#mac" size="large" icon={Laptop}>Get it for Mac</Button> : <Button href="#try" size="large" icon={MessageCircle}>Ask it something</Button>}</span>

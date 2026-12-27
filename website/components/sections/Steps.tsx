@@ -21,7 +21,7 @@ export function Steps() {
     <section className="border-t border-line bg-sunk/60">
       <div className="band wrap">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div><Words>Ready in five short steps.</Words><Rise className="lead mt-4 max-w-xl">No commands to type. The app shows you each step.</Rise></div>
+          <div><Words>Set up in five steps.</Words><Rise className="lead mt-4 max-w-xl">No terminal. The app walks you through all five.</Rise></div>
           <Rise><Button href="/setup/" next>Read the setup guide</Button></Rise>
         </div>
         <div className="mt-12 grid items-start gap-8 lg:grid-cols-[0.8fr_1.35fr] lg:gap-14">

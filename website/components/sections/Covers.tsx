@@ -10,7 +10,7 @@ import { GLIDE, onceSeen, useStill } from '@/lib/motion'
 
 type Use = { id: string; label: string; short: string; icon: IconType; title: string; text: string; points: string[]; shot: ShotName; alt: string; href: string; more: string }
 const USES: Use[] = [
-  { id: 'practice', label: 'Practise alone', short: 'Alone', icon: Mic, title: 'Say it out loud before it counts.', text: 'Dash asks, you answer by voice or in writing, and it tells you what worked and what to change.', points: ['64 questions in eight topics', 'One sentence to try next time', 'Every round is kept in your history'], shot: 'practice', alt: 'Feedback in Dash: what worked, what to change, and a sentence to try', href: '/practice/', more: 'Practise a question here' },
+  { id: 'practice', label: 'Practise alone', short: 'Alone', icon: Mic, title: 'Rehearse with something that talks back.', text: 'Dash asks, you answer by voice or in writing, and it tells you what worked and what to change.', points: ['64 questions in eight topics', 'One sentence to try next time', 'Every round is kept in your history'], shot: 'practice', alt: 'Feedback in Dash: what worked, what to change, and a sentence to try', href: '/practice/', more: 'Practise a question here' },
   { id: 'mock', label: 'Mock interviews', short: 'Mock', icon: MessagesSquare, title: 'A full round, feedback at the end.', text: 'Paste the job description. Dash writes questions for that role and asks them one after another.', points: ['3, 5 or 8 questions in a row', 'Written for the job you want', 'Notes on every single answer'], shot: 'mock', alt: 'The second question of a mock interview in Dash', href: '/practice/#mock', more: 'Plan a mock interview' },
   { id: 'study', label: 'Study', short: 'Study', icon: BookOpen, title: 'Ask your own course notes.', text: 'Add papers, course notes and exercises. Dash finds the passage that fits and explains it the way you like.', points: ['Reads PDF, Word, text and code files', 'Each answer names the file it was looked up in', 'Short, medium or long answers'], shot: 'study', alt: 'A question about cells, answered in Dash from the course notes of the student', href: '/features/#documents', more: 'Try the notes search' },
   { id: 'meetings', label: 'Meetings', short: 'Meetings', icon: Users, title: 'Find the detail while they ask.', text: 'In calls where help is welcome, Dash looks through your notes when someone asks, and opens a short answer.', points: ['Works with any app that plays sound', 'Never takes the keyboard from you', 'Tell the others that you use it'], shot: 'meeting', alt: 'A question from a meeting, answered in Dash from the notes of Monday planning', href: '/features/#live', more: 'See what it answers' },
@@ -23,7 +23,7 @@ export function Covers() {
   useEffect(() => onceSeen(here.current!, () => USES.forEach(u => soon(u.shot)), '300px 0px'), [])
   return (
     <section ref={here} className="band wrap">
-      <Words>What you can use it for.</Words>
+      <Words>What it’s good for.</Words>
       <Rise className="mt-9 sm:mt-11">
         <div role="tablist" aria-label="Uses" onKeyDown={onKeyDown} className="relative z-10 flex px-4 sm:px-12">
           {USES.map(({ id: own, label, short, icon: Icon }, i) => {

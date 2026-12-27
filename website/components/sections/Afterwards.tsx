@@ -32,8 +32,8 @@ export function Afterwards() {
   return (
     <section className="band wrap grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
       <div>
-        <Words className="h-two">Nothing you learned gets lost.</Words>
-        <Rise className="lead mt-4">Every question and answer stays in a history on your computer. Search it, star the good ones, and take it with you as a table.</Rise>
+        <Words className="h-two">It keeps every answer. You keep the file.</Words>
+        <Rise className="lead mt-4">The history sits on your own disk. Search it, star the good ones, export the lot as a table.</Rise>
         <Rise className="mt-7"><Button icon={Download} disabled={!found.length} onClick={save}>Download this sample</Button></Rise>
       </div>
       <Rise i={1} className="card p-4 sm:p-6">
