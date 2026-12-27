@@ -89,6 +89,10 @@ def macos() -> Path:
     bundle, stage = DIST / "Dash.app", BUILD / "dmg"
     identity = os.environ.get("DASH_SIGN_IDENTITY", "-")
     real = [] if identity == "-" else ["--timestamp", "--options", "runtime"]
+    # Parts of Qt that Dash does not use were left out. Links to them would lead nowhere, and macOS refuses those.
+    for link in [one for one in bundle.rglob("*") if one.is_symlink() and not one.exists()]:
+        print(f"No longer needed: {link.relative_to(bundle)}")
+        link.unlink()
     run("codesign", "--force", "--deep", "--sign", identity, *real,
         "--entitlements", "packaging/macos/entitlements.plist", bundle)
     run("codesign", "--verify", "--deep", "--strict", bundle)
