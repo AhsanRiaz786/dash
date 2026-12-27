@@ -1,13 +1,13 @@
-# Builds the installers. Start it by hand from the Actions page to try a build, or push
-# a tag such as v1.0.0 to prepare a draft release for Windows. A draft is only visible to
-# the repository's owners until someone presses Publish. The Mac app is built only by hand,
-# until it has been tried on a real Mac.
+# Builds the installers for Windows and the Mac. Start it by hand from the Actions page or push
+# a branch such as installers/1.0.1 to try a build. A tag such as v1.0.0 also prepares a draft
+# release for Windows. A draft is only visible to the repository's owners until someone presses Publish.
 name: Installers
 
 on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+    branches: ["installers/**"]
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: ${{ fromJSON(github.event_name == 'push' && '["windows"]' || '["windows", "macos-apple-silicon", "macos-intel"]') }}
+        name: ${{ fromJSON(startsWith(github.ref, 'refs/tags/') && '["windows"]' || '["windows", "macos-apple-silicon", "macos-intel"]') }}
         include:
           - name: windows
             os: windows-latest
