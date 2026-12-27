@@ -25,7 +25,7 @@ if (first.includes('/media/product-film.mp4')) {
   must(bytes.length < 25e6, 'The film is larger than 25 MB')
   must(bytes.indexOf('moov') > 0 && bytes.indexOf('moov') < bytes.indexOf('mdat'), 'The film starts only after all of it is loaded: save it with its index at the front')
   must(existsSync(join(out, 'media/product-film.vtt')), 'The film has no captions')
-} else must(!first.includes('See it from start to finish'), 'The first page promises a film that is not there')
+} else must(!first.includes('as a short film'), 'The first page promises a film that is not there')
 
 // Nothing secret, and no way to a database.
 const SECRET = /gsk_\w{20}|AIza[\w-]{30}|\bsk-[\w-]{20}|gh[pousr]_\w{30}|github_pat_|AKIA[0-9A-Z]{16}|xox[baprs]-|-----BEGIN|eyJ[\w-]{16,}\.eyJ/
@@ -74,6 +74,8 @@ if (released) {
   must(/^[0-9a-f]{64}$/.test(facts.sha256), 'The installer has no checksum')
   must(new RegExp(`<a[^>]*href="https://github\\.com/[^"]*${address.replaceAll('.', '\\.')}"[^>]*>`).test(get), 'The download button does not lead to the file')
   must(get.includes(`Download, ${size}`) && get.includes(facts.file) && get.includes(facts.sha256), 'The download page lacks the name, the size or the checksum')
+  const macs = JSON.parse(readFileSync(join(here, 'lib/mac.json'), 'utf8'))
+  for (const one of macs.files) must(get.includes(`/releases/download/v${macs.version}/${one.file}`) && get.includes(one.sha256) && /^[0-9a-f]{64}$/.test(one.sha256), `The download page lacks ${one.file} or its checksum`)
   must(!/not out yet/i.test(everything.replace(/<script[\s\S]*?<\/script>/g, '')), 'A page still says that the app is not out')
 } else {
   must(/not out yet/i.test(get), 'The download page does not say that the app is not out')

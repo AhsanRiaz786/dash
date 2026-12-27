@@ -19,16 +19,20 @@ listening to or recording a conversation.**
 
 ## Install
 
-Dash runs on Windows 10 and 11. Download the installer from the
+Dash runs on Windows 10 and 11, and as an early version on Macs with macOS 13 or newer. Download the installer from the
 [latest release](https://github.com/m-faizananwar/dash/releases/latest) and open it.
 
 The installer is not signed with a paid certificate, so Windows says “Windows protected your
 PC” the first time. Press **More info**, then **Run anyway**. Do that only for a file from this
 project's own releases.
 
+On a Mac, drag Dash to Applications and open it. macOS says that it can't check the app. Go to
+System Settings, Privacy & Security, and press **Open Anyway**. Nobody has used the Mac version day
+to day yet, so please report what breaks.
+
 ## Run from source
 
-Python 3.12 on Windows 10 or 11:
+Python 3.12 on Windows 10 or 11, or on a Mac:
 
 ```bash
 pip install -r requirements.txt
@@ -36,7 +40,7 @@ python -m dash_app
 ```
 
 The welcome screen asks for a key from Groq or Google Gemini, or uses Ollama on your own
-computer. Keys are kept in Windows Credential Manager. Speech and search files (239 MB)
+computer. Keys are kept in Windows Credential Manager or in the Keychain of your Mac. Speech and search files (239 MB)
 are downloaded once.
 
 If you used the terminal version, choose your old `.env` file under Settings, General. It is

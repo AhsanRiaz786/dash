@@ -1,4 +1,5 @@
 'use client'
+import { SYSTEMS } from '@/lib/release'
 import { Ban, BookOpen, Briefcase, Check, Hand, Minus, School, Users, type IconType } from '@/components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { Main } from '@/components/Get'
@@ -60,7 +61,7 @@ function Printed() {
     <div className="mx-auto w-full max-w-[430px]">
       <div aria-hidden className="relative z-10 h-4 rounded-full bg-graphite shadow-[inset_0_2px_3px_rgb(0_0_0/0.5),inset_0_-1px_0_rgb(255_255_255/0.12)]" />
       <div className="-mt-2 overflow-hidden px-4 pb-2"><div ref={paper}>
-        <Receipt title="What Dash costs" total={{ label: 'You pay us', value: '$0' }} rows={[{ label: 'The app', note: 'For Windows', value: '$0' }, { label: 'Updates', note: 'Every one', value: '$0' }, { label: 'Speech to text', note: 'On your computer', value: '$0' }, { label: 'Answers', note: 'On the free plan of Groq or Google, within its limits', value: '$0' }]} />
+        <Receipt title="What Dash costs" total={{ label: 'You pay us', value: '$0' }} rows={[{ label: 'The app', note: `For ${SYSTEMS}`, value: '$0' }, { label: 'Updates', note: 'Every one', value: '$0' }, { label: 'Speech to text', note: 'On your computer', value: '$0' }, { label: 'Answers', note: 'On the free plan of Groq or Google, within its limits', value: '$0' }]} />
       </div></div>
     </div>
   )
