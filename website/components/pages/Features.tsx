@@ -47,7 +47,7 @@ export function Features() {
         <div className="band wrap">
           <Top icon={PanelTop} title="It stays out of your way.">Answers open in a small window that never takes the keyboard from you. Move these and see it change, as in the app.</Top>
           <Rise className="mt-10"><Playground /></Rise>
-          <Facts className="mt-12 md:grid-cols-3" items={[['Goes away by itself', 'Pin it to keep it, or bring the last answer back.'], ['An ordinary window', 'Assume others can see it when you share your screen.'], ['Hidden stays hidden', 'Put it away with a shortcut and it waits until you ask.']]} />
+          <Facts className="mt-12 md:grid-cols-3" items={[['Goes away by itself', 'Pin it to keep it, or bring the last answer back.'], ['You choose who sees it', 'Others see it when you share your screen, unless you turn that off.'], ['Hidden stays hidden', 'Put it away with a shortcut and it waits until you ask.']]} />
         </div>
       </section>
       <section id="shortcuts">
