@@ -696,3 +696,16 @@ def test_answers_appear_although_the_main_window_never_opened(open_dash, app, mo
     assert not dash.window.isVisible()
     module.call(dash.overlay, "shortcut", "help")
     assert spin(app, dash.overlay.isVisible)
+
+
+def test_a_window_that_cannot_be_hidden_says_so(open_dash, app, monkeypatch):
+    from dash_app.ui import shell as module
+
+    told, asked = [], []
+    monkeypatch.setattr(module.desktop, "prepare_overlay",
+                        lambda _window, shown: asked.append(shown) or shown)
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    dash.desk.notice.connect(lambda text, _icon: told.append(text))
+    dash.settings.set("overlay.in_capture", False)
+    assert spin(app, lambda: told and "still see it" in told[0])
+    assert dash.settings.get("overlay.in_capture") is True and asked[-1] is True

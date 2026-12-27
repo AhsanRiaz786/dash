@@ -297,3 +297,22 @@ def test_every_piece_of_the_puff_draws():
         image = draw(picture, QSize(64, 64))
         filled = sum(image.pixelColor(x, y).alpha() > 200 for x in range(64) for y in range(64))
         assert 100 < filled < 3900
+
+
+def test_windows_keeps_the_answer_window_out_of_captures(monkeypatch):
+    asked, allowed = [], {0, 0x1, 0x11}
+
+    class Change:
+        def __call__(self, _window, value):
+            asked.append(value)
+            return value in allowed
+
+    monkeypatch.setattr(windows.ctypes, "WinDLL",
+                        lambda _name: types.SimpleNamespace(SetWindowDisplayAffinity=Change()),
+                        raising=False)
+    assert windows.prepare_overlay(7, True) and asked == [0]
+    assert windows.prepare_overlay(7, False) and asked == [0, 0x11]
+    allowed.remove(0x11)  # an older Windows shows a black area instead
+    assert windows.prepare_overlay(7, False) and asked[-2:] == [0x11, 0x1]
+    allowed.clear()
+    assert not windows.prepare_overlay(7, False)

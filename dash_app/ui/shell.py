@@ -165,11 +165,19 @@ class Shell(QObject):
         self.app.aboutToQuit.connect(self._quitting)
         self.app.applicationStateChanged.connect(self._came_back)
         self.app.installEventFilter(self)
-        desktop.prepare_overlay(int(self.overlay.winId()), self.settings.get("overlay.in_capture"))
+        self.overlay.visibleChanged.connect(lambda shown: shown and self._share())
+        self._share()
+
+    def _share(self) -> None:
+        """Whether others see the answer window. A promise the system can't keep is taken back."""
+        if not desktop.prepare_overlay(int(self.overlay.winId()), self.settings.get("overlay.in_capture")):
+            self.settings.set("overlay.in_capture", True)
+            self.desk.later(lambda _v: self.desk.notice.emit(
+                "This computer can't hide the answer window. Others still see it.", "triangle-alert"))
 
     def _changed(self, key: str) -> None:
         if key == "overlay.in_capture":
-            desktop.prepare_overlay(int(self.overlay.winId()), self.settings.get(key))
+            self._share()
         elif key == "audio.model":
             self.models.refresh()
             self._new_model = self.live.on

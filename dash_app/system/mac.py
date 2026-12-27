@@ -95,7 +95,7 @@ def ask_permission(name: str) -> None:
                    check=False)
 
 
-def prepare_overlay(view_id: int, in_capture: bool) -> None:
+def prepare_overlay(view_id: int, in_capture: bool) -> bool:
     """Keep the overlay above full-screen apps and set whether screen sharing shows it."""
     import objc
     from AppKit import (NSStatusWindowLevel, NSWindowCollectionBehaviorCanJoinAllSpaces,
@@ -108,6 +108,7 @@ def prepare_overlay(view_id: int, in_capture: bool) -> None:
                                   | NSWindowCollectionBehaviorFullScreenAuxiliary)
     window.setHidesOnDeactivate_(False)
     window.setSharingType_(NSWindowSharingReadOnly if in_capture else NSWindowSharingNone)
+    return True
 
 
 # -- start at sign-in ----------------------------------------------------------------

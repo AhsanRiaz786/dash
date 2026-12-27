@@ -111,8 +111,16 @@ def ask_permission(_name: str) -> None:
     pass
 
 
-def prepare_overlay(_window_id: int, _in_capture: bool) -> None:
-    """The window flags already keep the overlay on top. It shows in captures."""
+def prepare_overlay(window_id: int, in_capture: bool) -> bool:
+    """Set whether screen sharing shows the overlay. The window flags already keep it on top.
+    False when Windows refused to leave it out."""
+    change = ctypes.WinDLL("user32").SetWindowDisplayAffinity
+    change.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
+    if in_capture:
+        change(window_id, 0)
+        return True
+    # Left out completely since Windows 10 version 2004. Before that a black area stands in its place.
+    return bool(change(window_id, 0x11) or change(window_id, 0x1))
 
 
 # -- start at sign-in ----------------------------------------------------------------
