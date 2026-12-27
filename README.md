@@ -19,8 +19,8 @@ listening to or recording a conversation.**
 
 ## Install
 
-Dash runs on Windows 10 and 11. There is no published release yet. Until then, run it from
-source or build the installer.
+Dash runs on Windows 10 and 11. Download the installer from the
+[latest release](https://github.com/m-faizananwar/dash/releases/latest) and open it.
 
 The installer is not signed with a paid certificate, so Windows says “Windows protected your
 PC” the first time. Press **More info**, then **Run anyway**. Do that only for a file from this
