@@ -1,5 +1,5 @@
 import { OUT } from '@/lib/release'
-import { AUTHOR, REPO, source } from '@/lib/site'
+import { AUTHOR, CODE, source } from '@/lib/site'
 import Link from 'next/link'
 import { FeedbackLink } from './Feedback'
 import { Mark } from './Mark'
@@ -7,7 +7,7 @@ import { Mark } from './Mark'
 const GROUPS = [
   { title: 'Dash', links: [['What it does', '/features/'], ['Practice', '/practice/'], ['Get Dash', '/download/'], ['What’s new', '/whats-new/']] },
   { title: 'Help', links: [['Set up Dash', '/setup/'], ['Questions', '/questions/'], ['Report a problem', '#problem'], ['Suggest an idea', '#idea'], ['Leave a review', '#review']] },
-  { title: 'Trust', links: [['Privacy', '/privacy/'], ...(OUT ? [['Source code', REPO]] : []), ['Licence', source('LICENSE')], ['Built with', '/licences.txt']] },
+  { title: 'Trust', links: [['Privacy', '/privacy/'], ...(OUT ? [['Source code', CODE]] : []), ['Licence', source('LICENSE')], ['Built with', '/licences.txt']] },
 ]
 
 export const Footer = () => (

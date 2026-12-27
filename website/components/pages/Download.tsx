@@ -6,14 +6,14 @@ import { Button, CopyButton, LinkPill } from '@/components/ui/Button'
 import { saveEvent } from '@/lib/calendar'
 import { useMedia } from '@/lib/motion'
 import { FILE, OUT, RELEASE } from '@/lib/release'
-import { REPO } from '@/lib/site'
+import { CODE, REPO } from '@/lib/site'
 
 const NEEDS = [
   [HardDrive, 'About 700 MB of free space', 'With the speech files.'],
   [Wifi, '239 MB more, once', 'Dash fetches its speech files while you set it up. You can go on meanwhile.'],
   [Cpu, '8 GB of memory is comfortable', 'No graphics card needed.'],
 ] as const
-const STEPS: [string, string][] = [['Get the code', `git clone ${REPO}\ncd dash`], ['Install what it needs', 'py -3.12 -m venv .venv\n.venv\\Scripts\\pip install -r requirements.txt'], ['Open Dash', '.venv\\Scripts\\python -m dash_app']]
+const STEPS: [string, string][] = [['Get the code', `git clone -b v${RELEASE.version} ${REPO}\ncd dash`], ['Install what it needs', 'py -3.12 -m venv .venv\n.venv\\Scripts\\pip install -r requirements.txt'], ['Open Dash', '.venv\\Scripts\\python -m dash_app']]
 
 function remind() {
   const day = new Date()
@@ -85,7 +85,7 @@ export function Download() {
             </Rise>
           ))}
         </ol>
-        <Rise className="mt-6 flex flex-wrap gap-2.5"><LinkPill href={`${REPO}#build-the-installer`} icon={Hammer}>Build the installer yourself</LinkPill></Rise>
+        <Rise className="mt-6 flex flex-wrap gap-2.5"><LinkPill href={`${CODE}#build-the-installer`} icon={Hammer}>Build the installer yourself</LinkPill></Rise>
       </section>}
     </>
   )

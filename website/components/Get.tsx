@@ -1,11 +1,11 @@
 'use client'
 import { BellRing, ChevronRight, Download, MessagesSquare, Search } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
-import { OUT } from '@/lib/release'
+import { FILE, OUT } from '@/lib/release'
 
 /** The one thing to do next: get the app, or practise here while it is not out yet. */
 export const Main = ({ href = '/practice/' }: { href?: string }) => OUT
-  ? <Button href="/download/" kind="main" size="large" icon={Download}>Get Dash free</Button>
+  ? <Button href={FILE} download kind="main" size="large" icon={Download}>Download for Windows</Button>
   : <Button href={href} kind="main" size="large" icon={MessagesSquare}>Practise a question now</Button>
 export const Second = () => OUT
   ? <Button href="/practice/" size="large" icon={MessagesSquare}>Practise a question</Button>

@@ -10,7 +10,7 @@ import type { Excerpt } from '@/lib/code'
 import { useFeedback } from '@/lib/feedback'
 import { GLIDE, hold, useMedia, useStill } from '@/lib/motion'
 import { OUT } from '@/lib/release'
-import { AUTHOR, REPO, source } from '@/lib/site'
+import { AUTHOR, CODE as TREE, source } from '@/lib/site'
 
 const CLAIMS: { icon: IconType; title: string; text: string; check: string }[] = [
   { icon: KeyRound, title: 'Your computer keeps your keys', text: 'They are locked away with your other passwords.', check: 'Open Credential Manager in Windows and look for Dash. Your key is there, and in no file of ours.' },
@@ -65,7 +65,7 @@ export function Proof({ code }: { code: Excerpt[] }) {
       <Rise className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-4 border-t border-line pt-7">
         <span className="deep grid size-12 shrink-0 place-items-center rounded-[15px]"><Mark size={40} /></span>
         <p className="min-w-0 flex-[1_1_260px]"><span className="block font-[600]">Made by {AUTHOR.name}</span><span className="block text-[0.95rem] text-soft">{OUT ? 'Designed, built and looked after in the open.' : 'The code of the app goes public together with the download.'}</span></p>
-        <LinkPill href={AUTHOR.url}>Profile on GitHub</LinkPill>{OUT && <LinkPill href={REPO} icon={Code}>All the source code</LinkPill>}
+        <LinkPill href={AUTHOR.url}>Profile on GitHub</LinkPill>{OUT && <LinkPill href={TREE} icon={Code}>All the source code</LinkPill>}
       </Rise>
     </section>
   )

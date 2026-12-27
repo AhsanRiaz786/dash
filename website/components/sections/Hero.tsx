@@ -13,7 +13,7 @@ import { Wave } from '@/components/product/Wave'
 import { Button } from '@/components/ui/Button'
 import { HERO } from '@/lib/demo'
 import { isStill, onceSeen, useMedia } from '@/lib/motion'
-import { OUT } from '@/lib/release'
+import { OUT, RELEASE } from '@/lib/release'
 
 const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': reach }) as CSSProperties
 const at = (i: number) => ({ '--i': i }) as CSSProperties
@@ -48,6 +48,7 @@ export function Hero() {
           <Main />
           <span className="contents max-sm:[@media(max-height:700px)]:hidden"><Button href="#try" size="large" icon={MessageCircle}>Ask it something</Button></span>
         </div>
+        {OUT && <p className="appear mt-3 text-[0.92rem] text-soft" style={at(7)}>{RELEASE.size}. Windows asks if you are sure. <Link href="/download/" className="font-[550] text-ink underline decoration-brand decoration-2 underline-offset-4">See what to press</Link></p>}
         <p className="appear mt-4 flex items-center gap-2 text-[0.92rem] text-soft sm:hidden" style={at(8)}><Laptop size={16} className="shrink-0 text-brand" />Free, for Windows 10 and 11</p>
         <ul className="appear mt-5 flex flex-col max-sm:hidden lg:[@media(max-height:820px)]:mt-3.5 gap-x-7 gap-y-1.5 whitespace-nowrap text-left text-[0.92rem] text-soft min-[860px]:flex-row min-[860px]:justify-center" style={at(8)}>
           {PROOF.map(([Icon, text]) => <li key={text} className="flex items-center gap-2"><Icon size={16} className="shrink-0 text-brand" />{text}</li>)}

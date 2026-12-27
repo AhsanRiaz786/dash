@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { NavigationMenu as N } from 'radix-ui'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { GLIDE, useMedia, useStill } from '@/lib/motion'
-import { NAV, REPO, type NavItem } from '@/lib/site'
+import { CODE, NAV, type NavItem } from '@/lib/site'
 import { OUT } from '@/lib/release'
 import { NotOut } from './Get'
 import { FeedbackLink } from './Feedback'
@@ -117,7 +117,7 @@ export function Nav() {
         </N.Root>
         <div className="ml-auto flex items-center gap-1">
           <span className="needs-js hidden sm:block"><ThemeMenu /></span>
-          {OUT && <span className="hidden lg:block"><Button href={REPO} kind="ghost" size="small">Source</Button></span>}
+          {OUT && <span className="hidden lg:block"><Button href={CODE} kind="ghost" size="small">Source</Button></span>}
           <Button href={goal} onClick={begin} kind={path === '/' ? 'plain' : 'main'} icon={OUT ? Download : MessagesSquare} size="small" className="h-10! px-5!">{OUT ? 'Get Dash' : 'Practise now'}</Button>
           <IconButton icon={MenuIcon} label="Open the menu" size={44} className="needs-js md:hidden" onClick={() => setOpen(true)} aria-expanded={open} />
         </div>
@@ -131,7 +131,7 @@ export function Nav() {
           <div className="mt-auto grid gap-3 pt-10">
             <div className="mb-2"><p className="mb-2 text-soft">Colours</p><ThemePicker id="menu" /></div>
             <Button href={goal} kind="main" size="large" icon={OUT ? Download : MessagesSquare} onClick={() => { setOpen(false); begin() }}>{OUT ? 'Get Dash' : 'Practise now'}</Button>
-            {OUT ? <Button href={REPO} size="large">See the source</Button> : <NotOut className="justify-self-center" />}
+            {OUT ? <Button href={CODE} size="large">See the source</Button> : <NotOut className="justify-self-center" />}
           </div>
         </nav>
       </Sheet>

@@ -1,10 +1,13 @@
+import installer from './installer.json'
 import { OUT } from '@/lib/release'
 
 // The few facts and addresses the whole site shares.
 export const REPO = 'https://github.com/m-faizananwar/dash'
+/** The code of exactly the version that can be downloaded. */
+export const CODE = `${REPO}/tree/v${installer.version}`
 export const AUTHOR = { name: 'Muhammad Faizan Anwar', url: 'https://github.com/m-faizananwar' }
 export const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3300'
-export const source = (path: string) => `${REPO}/blob/main/${path}`
+export const source = (path: string) => `${REPO}/blob/v${installer.version}/${path}`
 
 export const PROVIDERS = [
   { name: 'Groq', url: 'https://console.groq.com/keys', line: 'The fastest to answer.' },
