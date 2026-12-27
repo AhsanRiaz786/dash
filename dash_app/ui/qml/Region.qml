@@ -4,6 +4,7 @@ import Dash
 // Drag over the part of the screen to ask about.
 Window {
     id: root
+    transientParent: null                                // it opens although the main window never did
     property point from
     property point to
     property bool drawn: false

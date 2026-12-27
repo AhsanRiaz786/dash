@@ -6,6 +6,7 @@ import Dash
 Window {
     id: root
     objectName: "overlay"
+    transientParent: null                                // it opens although the main window never did
     readonly property bool thin: Prefs.v.overlay_opacity < 85       // quiet greys would not be readable any more
     readonly property QtObject pal: Theme.card
     readonly property string corner: Prefs.v.overlay_corner

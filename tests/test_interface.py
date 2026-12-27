@@ -685,3 +685,14 @@ def test_the_feedback_button_leaves_during_a_call(open_dash, app):
         shell.session.state = state
         shell.live.receive("state", state)
         assert spin(app, lambda: shell.window.property("calm") is calm)
+
+
+def test_answers_appear_although_the_main_window_never_opened(open_dash, app, monkeypatch):
+    from dash_app.ui import shell as module
+
+    real = module.Desk
+    monkeypatch.setattr(module, "Desk", lambda settings, shots, _hidden: real(settings, shots, True))
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "desktop"})
+    assert not dash.window.isVisible()
+    module.call(dash.overlay, "shortcut", "help")
+    assert spin(app, dash.overlay.isVisible)
