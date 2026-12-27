@@ -11,7 +11,7 @@ const KEY = 'grid size-10 shrink-0 place-items-center rounded-[12px] text-white 
  * The children are the poster. The film itself waits until it is near the screen. Then it runs without sound,
  * and starts again with sound when someone presses play. It stands still for people who asked for less movement or less data.
  */
-export function Player({ src, words, children }: { src: string; words?: string; children: ReactNode }) {
+export function Player({ src, words, start, children }: { src: string; words?: string; start?: boolean; children: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null), frame = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'still' | 'preview' | 'waiting' | 'playing' | 'paused' | 'ended' | 'failed'>('still'), [at, setAt] = useState(0), [length, setLength] = useState(0), [quiet, setQuiet] = useState(false), [said, setSaid] = useState(false), [line, setLine] = useState(''), [awake, setAwake] = useState(false), rest = useRef(0), silent = useRef<'no' | 'yes' | 'over'>('no')
   // The words of the film are written by the page, so they can step up when the keys below them come.
@@ -44,7 +44,7 @@ export function Player({ src, words, children }: { src: string; words?: string; 
       silent.current = 'yes'; film.muted = true; film.loop = true
       film.play().catch(() => { silent.current = 'no' })
     }, { threshold: 0.5 })
-    if (!isStill() && !thrift) shown.observe(video.current)
+    if (!start && !isStill() && !thrift) shown.observe(video.current)
     if (document.readyState === 'complete') begin(); else window.addEventListener('load', begin, { once: true })
     return () => { seen.disconnect(); shown.disconnect(); near.disconnect(); window.removeEventListener('load', begin) }
   }, [])
@@ -59,6 +59,10 @@ export function Player({ src, words, children }: { src: string; words?: string; 
     if (state === 'still' || state === 'failed') { setState('waiting'); if (state === 'failed' || film.error) film.load() }
     film.play().catch(() => setState('failed'))
   }
+  // Opened by a press on play: it begins at once, with its sound.
+  useEffect(() => { if (start && video.current?.paused) turn()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const seek = (to: number) => { video.current!.currentTime = to; setAt(to) }
   const early = state === 'still' || state === 'preview', running = state === 'playing' || state === 'waiting', keys = !early && (state !== 'playing' || awake), Icon = running ? Pause : state === 'ended' ? RotateCcw : Play
   return (

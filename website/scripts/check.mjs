@@ -19,13 +19,14 @@ must(!/unsafe-eval|\*\.|https?:/.test(headers), '_headers allows too much')
 
 // The film: it starts before all of it is here, it has its words, and without it nothing on the page promises one.
 const first = read(join(out, 'index.html')), film = join(out, 'media/product-film.mp4')
-if (first.includes('/media/product-film.mp4')) {
+if (first.includes('id="film"')) {
   const bytes = existsSync(film) ? readFileSync(film) : Buffer.alloc(0)
   must(bytes.length > 0, 'The film is on the page, but its file is missing')
   must(bytes.length < 25e6, 'The film is larger than 25 MB')
   must(bytes.indexOf('moov') > 0 && bytes.indexOf('moov') < bytes.indexOf('mdat'), 'The film starts only after all of it is loaded: save it with its index at the front')
   must(existsSync(join(out, 'media/product-film.vtt')), 'The film has no captions')
-} else must(!first.includes('as a short film'), 'The first page promises a film that is not there')
+  for (const loop of ['um', 'practice', 'friday']) for (const kind of ['mp4', 'jpg']) must(existsSync(join(out, `media/loop-${loop}.${kind}`)), `The scene lacks loop-${loop}.${kind}`)
+} else must(!first.includes('Watch with sound'), 'The first page promises a film that is not there')
 
 // Nothing secret, and no way to a database.
 const SECRET = /gsk_\w{20}|AIza[\w-]{30}|\bsk-[\w-]{20}|gh[pousr]_\w{30}|github_pat_|AKIA[0-9A-Z]{16}|xox[baprs]-|-----BEGIN|eyJ[\w-]{16,}\.eyJ/

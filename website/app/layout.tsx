@@ -1,5 +1,4 @@
 import '@fontsource-variable/geist-mono'
-import '@fontsource-variable/inter-tight'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { PageChange, PointerLight } from '@/components/Client'
@@ -10,6 +9,7 @@ import { Notes } from '@/components/ui/Over'
 import { SITE } from '@/lib/site'
 import { FIRST } from '@/lib/theme'
 import './globals.css'
+import './film.css'
 
 const line = 'Dash is a free desktop app that listens to your computer, spots the question and shows an answer built on your own notes. For practice, study and meetings where help is allowed.'
 export const metadata: Metadata = {
