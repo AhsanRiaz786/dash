@@ -208,17 +208,18 @@
   --color-bad: var(--bad);
   --color-bad-tint: var(--bad-tint);
   --color-graphite: var(--graphite);
-  --font-display: Roundo, 'Roundo Fallback', system-ui, sans-serif;
-  --font-sans: 'Inter Tight Variable', 'Inter Tight Fallback', system-ui, sans-serif;
+  --font-display: Chillax, 'Chillax Fallback', system-ui, sans-serif;
+  --font-sans: Supreme, 'Supreme Fallback', system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --radius-card: 20px;
   --ease-spring: linear(0, 0.008 1.1%, 0.031 2.2%, 0.129 4.8%, 0.257 7.2%, 0.671 14.2%, 0.789 16.5%, 0.881 18.6%, 0.957 20.7%, 1.019 22.9%, 1.063 25.1%, 1.094 27.7%, 1.114 30.8%, 1.112 34.5%, 1.018 49.9%, 0.99 59.1%, 0.995 81%, 1);
   --ease-settle: linear(0, 0.026 2.6%, 0.098 5.4%, 0.5 15.8%, 0.688 21.5%, 0.823 27.6%, 0.916 34.3%, 0.969 41.9%, 0.994 51.6%, 1);
 }
 /* Same width as the web fonts, so nothing moves when they arrive. */
-@font-face { font-family: Roundo; src: url('./fonts/roundo.woff2') format('woff2'); font-weight: 200 700; font-display: swap; }
-@font-face { font-family: 'Roundo Fallback'; src: local('Arial'); size-adjust: 102%; ascent-override: 92%; descent-override: 25%; line-gap-override: 0%; }
-@font-face { font-family: 'Inter Tight Fallback'; src: local('Arial'); size-adjust: 94%; ascent-override: 103%; descent-override: 26%; line-gap-override: 0%; }
+@font-face { font-family: Chillax; src: url('./fonts/chillax.woff2') format('woff2'); font-weight: 200 700; font-display: swap; }
+@font-face { font-family: Supreme; src: url('./fonts/supreme.woff2') format('woff2'); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: 'Chillax Fallback'; src: local('Arial'); size-adjust: 102%; ascent-override: 92%; descent-override: 25%; line-gap-override: 0%; }
+@font-face { font-family: 'Supreme Fallback'; src: local('Arial'); size-adjust: 94%; ascent-override: 103%; descent-override: 26%; line-gap-override: 0%; }
 
 /* ---- icons: one small move each, on whatever can be pressed ---------------- */
 [data-move] { transition: transform .42s var(--ease-spring); }

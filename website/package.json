@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "licences": "node scripts/licences.mjs",
+    "licences": "node scripts/fonts.mjs && node scripts/licences.mjs",
     "predev": "npm run licences",
     "dev": "next dev -p 3300",
     "prebuild": "npm run licences",
@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^5.3.1",
-    "@fontsource-variable/inter-tight": "^5.3.1",
     "border-beam": "1.4.1",
     "motion": "^15.0.3",
     "next": "^16.5.3",
