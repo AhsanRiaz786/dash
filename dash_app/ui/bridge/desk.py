@@ -6,6 +6,7 @@ import platform
 import threading
 from typing import Dict, List
 
+import shiboken6
 from PySide6.QtCore import (Property, QMimeData, QObject, QPoint, QRect, QRectF, Qt, QTimer, QUrl, Signal,
                             Slot)
 from PySide6.QtGui import (QAccessible, QColor, QCursor, QDesktopServices, QGuiApplication,
@@ -21,12 +22,21 @@ from dash_app.ui.icons import ShotProvider
 
 _log = log.get("desk")
 
+# Windows leaves what carries this mark out of its clipboard history.
+_NOT_KEPT = 'application/x-qt-windows-mime;value="ExcludeClipboardContentFromMonitorProcessing"'
+_READ_BY_THEN = 900  # milliseconds
+
 # Change this only when there is something new to tell. Each person sees it once.
 EDITION = "meetings"
 
 LINKS = {
     "groq": "https://console.groq.com/keys",
     "gemini": "https://aistudio.google.com/apikey",
+    "elevenlabs": "https://elevenlabs.io/app/settings/api-keys",
+    "deepgram": "https://console.deepgram.com",
+    "assemblyai": "https://www.assemblyai.com/app/account",
+    "openai": "https://platform.openai.com/api-keys",
+    "mistral": "https://console.mistral.ai/api-keys",
     "ollama": "https://ollama.com/download",
     "source": "https://github.com/m-faizananwar/dash",
     "licences": "https://github.com/m-faizananwar/dash/blob/main/packaging/notices.py",
@@ -49,6 +59,7 @@ class Desk(Bridge):
         self._failed: List[str] = []
         self._clashes: Dict[str, str] = {}
         self._damaged = list(store.damaged)
+        self._guarded: List[QObject] = []
         self._keys = Hotkeys(lambda name: self.later(self.pressed.emit, name),
                              lambda: self.later(self.pressed.emit, "recall"))
         settings.on_change(lambda key, _v: self.claim() if key.startswith("hotkey.") else None)
@@ -219,6 +230,23 @@ class Desk(Bridge):
         """Clicks outside this part of a see-through window reach what is below it."""
         window.setMask(QRegion(QRect(round(x), round(y), round(width), round(height))))
 
+    @Slot(str, result=QRect)
+    def room(self, screen: str) -> QRect:
+        """The part of a screen that no taskbar or menu bar covers."""
+        found = next((one for one in QGuiApplication.screens() if one.name() == screen), QGuiApplication.primaryScreen())
+        return found.availableGeometry()
+
+    @Slot(QObject)
+    def guard(self, window: QObject) -> None:
+        """This window follows the choice whether others see it."""
+        self._guarded = [one for one in self._guarded if shiboken6.isValid(one) and one is not window] + [window]
+        desktop.prepare_overlay(int(window.winId()), self._settings.get("overlay.in_capture"))
+
+    def guard_again(self) -> None:
+        for window in list(self._guarded):
+            if shiboken6.isValid(window) and window.isVisible():
+                self.guard(window)
+
     # -- shortcuts -------------------------------------------------------------
 
     @Property("QVariant", notify=changed)
@@ -272,18 +300,43 @@ class Desk(Bridge):
 
     # -- asking about what is on screen ------------------------------------------
 
-    @Slot()
-    def read_selection(self) -> None:
-        """Copy the selected text, then put the clipboard back."""
-        clipboard = QGuiApplication.clipboard()
-        before = QMimeData()
+    def _copied(self) -> QMimeData:
+        """What the person copied last, to be put back afterwards."""
+        clipboard, kept = QGuiApplication.clipboard(), QMimeData()
         current = clipboard.mimeData()
         for kind in current.formats():
             data = current.data(kind)
             if not data.isEmpty():  # a picture has no bytes under its own name
-                before.setData(kind, data)
+                kept.setData(kind, data)
         if current.hasImage():
-            before.setImageData(clipboard.image())
+            kept.setImageData(clipboard.image())
+        return kept
+
+    def write_out(self, text: str) -> None:
+        """Put this text where the person is typing, in whichever app that is."""
+        clipboard = QGuiApplication.clipboard()
+        if not desktop.permissions().get("accessibility", True):
+            clipboard.setText(text)
+            self.notice.emit("Copied. Allow Accessibility and Dash writes it for you.", "copy")
+            return
+        before, passing = self._copied(), QMimeData()
+        passing.setText(text)
+        passing.setData(_NOT_KEPT, b"1")
+        clipboard.setMimeData(passing)
+        number = desktop.clipboard_number()
+
+        def put_back() -> None:
+            if desktop.clipboard_number() == number:  # otherwise something newer was copied
+                clipboard.setMimeData(before)
+
+        # The other app reads the clipboard a moment after the keys were pressed.
+        self.run(desktop.press_paste, lambda _done: QTimer.singleShot(_READ_BY_THEN, put_back))
+
+    @Slot()
+    def read_selection(self) -> None:
+        """Copy the selected text, then put the clipboard back."""
+        clipboard = QGuiApplication.clipboard()
+        before = self._copied()
         number = desktop.clipboard_number()
         threading.Thread(target=desktop.press_copy, daemon=True).start()
         tries = {"left": 60}  # some programs take seconds to copy, and the clipboard must come back

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Callable, List
+from typing import Callable, List, Optional
 
 import numpy as np
 
@@ -32,7 +32,8 @@ class Recorder:
         source = self._source
         return source is not None and source.steady and time.monotonic() - self._arrived > 3
 
-    def start(self, source: Source, on_level: Callable[[float], None], keep: bool = True) -> str:
+    def start(self, source: Source, on_level: Callable[[float], None], keep: bool = True,
+              on_block: Optional[Callable[[np.ndarray], None]] = None) -> str:
         """Returns the name of the device. With `keep` off it only measures the level."""
         self.stop()
         count, self.full = 0, False
@@ -45,6 +46,8 @@ class Recorder:
             if keep and not self.full:
                 with self._lock:
                     self._blocks.append(block)
+            if on_block is not None and not self.full:
+                on_block(block)
             on_level(loudness(block))
 
         self._arrived = time.monotonic()

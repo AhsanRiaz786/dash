@@ -14,6 +14,7 @@ Item {
     property color ink: on ? pal.brand : pal.soft
     property bool fill: false
     property bool pressed_: false     // no tooltip over what the press just changed
+    property bool above: false        // its name shows over it, where there is no room below
     signal clicked()
 
     implicitWidth: size
@@ -53,5 +54,5 @@ Item {
         onClicked: { root.pressed_ = true; root.clicked() }
         onExited: root.pressed_ = false
     }
-    Hint { text: root.hint; shown: mouse.containsMouse && !mouse.pressed && !root.pressed_ && root.enabled; pal: root.pal }
+    Hint { y: root.above ? -height - 13 : parent.height + 7; text: root.hint; shown: mouse.containsMouse && !mouse.pressed && !root.pressed_ && root.enabled; pal: root.pal }
 }

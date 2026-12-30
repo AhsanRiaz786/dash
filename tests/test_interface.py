@@ -652,7 +652,7 @@ def test_the_microphone_closes_with_the_window(open_dash, app, monkeypatch):
         def stop(self):
             Quiet.stopped += 1
 
-    monkeypatch.setattr(module, "needed", lambda _model: ())
+    monkeypatch.setattr("dash_app.engine.take.needed", lambda _model: ())
     monkeypatch.setattr(module.sources, "create", lambda *_: Quiet())
     dash.show()
     dash.coach.record()

@@ -11,16 +11,16 @@ from PySide6.QtCore import Property, QTimer, Signal, Slot
 
 from dash_app.core import log
 from dash_app.engine import practice, prompts, sources
-from dash_app.engine.catalog import needed
 from dash_app.engine.errors import AnswerError
 from dash_app.engine.recorder import LONGEST_MINUTES, Recorder
 from dash_app.engine.session import Session
+from dash_app.engine.take import Take, microphone, trouble
 from dash_app.ui.bridge.base import Bridge, problem
 
 _log = log.get("coach")
 
 
-def _smooth(before: float, now: float) -> float:
+def smooth(before: float, now: float) -> float:
     return now if now > before else max(now, before * 0.82)
 
 
@@ -57,7 +57,8 @@ class Coach(Bridge):
         self._ahead: List[practice.Question] = []  # the rest of a mock interview
         self._mock_size, self._dealt = 0, time.monotonic()
         self._records: Dict[int, Dict[str, Any]] = {}  # where its answers stand in the history
-        self._recorder, self._line = Recorder(), threading.Lock()
+        self._take = Take(session, lambda: self.later(self._show_said))
+        self._typed = ""   # what was in the box before the recording
         self._opened = 0  # how often a microphone was asked for
         self._phase = "ready"
         self._topic = session.settings.get("practice.topic")
@@ -74,9 +75,7 @@ class Coach(Bridge):
         self._before: Any = None            # the last question that was left like that
         self._saving = threading.Lock()
         self._record: Dict[str, Any] = {}   # where this answer stands in the history
-        self.make_microphone = lambda: sources.create(
-            "device" if session.settings.get("audio.source") == "device" else "mic",
-            session.settings.get("audio.device"))
+        self.make_microphone = lambda: microphone(session.settings)
 
     @Property("QVariant", constant=True)
     def topics(self) -> List[str]:
@@ -341,8 +340,8 @@ class Coach(Bridge):
             if moved:
                 self._before = (self._topic, self._question)
         self._round += 1
-        if self._recorder.on:
-            self.run(self._recorder.stop)
+        if self._take.on:
+            self.run(self._take.drop)
         self._question = question
         # An interview asks as if for the first time. What was begun before waits for the practice after it.
         self._answer, self._feedback = "" if self._mock_size else self._drafts.pop(question.text, ""), {}
@@ -379,15 +378,15 @@ class Coach(Bridge):
         """Somebody may pull the microphone out in the middle of an answer."""
         if self._phase != "recording":
             self._watch.stop()
-        elif self._recorder.lost:
+        elif self._take.lost:
             self._write_down({"title": "The microphone stopped.", "kind": "audio",
                               "fix": "What you said before that is written down. "
                                      "Connect it again and press Record more."})
 
     def _heard(self, level: float) -> None:
-        self._level = _smooth(self._level, level)
+        self._level = smooth(self._level, level)
         self.level_changed.emit()
-        if self._recorder.full and self._phase == "recording":
+        if self._take.full and self._phase == "recording":
             self._write_down({"title": f"Dash records {LONGEST_MINUTES} minutes at a time.",
                               "fix": "Everything you said is written down. Press Record more to go on.",
                               "kind": "info"})
@@ -403,11 +402,19 @@ class Coach(Bridge):
         if self._phase == "ready":
             self._answer = text
 
+    def _show_said(self, _unused: Any = None) -> None:
+        if self._phase == "recording" and self._take.writes_along:
+            self._answer = f"{self._typed} {self._take.words}".strip()
+            self.changed.emit()
+
     @Slot()
     def drop(self) -> None:
         """Leave a recording without using it. What was typed stays."""
         if self._phase in ("opening", "recording"):
-            self.run(self._recorder.stop)
+            self._opened += 1
+            if self._take.writes_along:
+                self._answer = self._typed
+            self.run(self._take.drop)
             self._set("ready")
 
     @Slot()
@@ -421,46 +428,40 @@ class Coach(Bridge):
     @Slot()
     def record(self) -> None:
         """Start recording, or stop and add what was said to the answer."""
-        if self._recorder.on:
+        if self._take.on:
             self._write_down()
             return
-        if not all(model.ready for model in needed(self._session.settings.get("audio.model"))):
-            self._set("ready", {"title": "Recording needs the speech files first.",
-                                "fix": "One download, once. You can type your answer meanwhile.",
-                                "kind": "no_models"})
+        missing = trouble(self._session.settings)
+        if missing:
+            self._set("ready", {**missing, "fix": missing["fix"] + " You can type your answer meanwhile."})
             return
         self._opened += 1
         turn, current = self._opened, self._round
+        self._typed = self._answer
         self._set("opening")
 
         def wanted() -> bool:
             return turn == self._opened and current == self._round and self._phase == "opening"
 
         def work() -> bool:
-            with self._line:  # a slow device from before may still be on its way
-                if not wanted():
-                    return False
-                self._recorder.start(self.make_microphone(),
-                                     lambda level: self.later(self._heard, level))
-                return True
+            return self._take.start(self.make_microphone(), lambda level: self.later(self._heard, level), wanted)
 
         def started(on: bool) -> None:
             if on and wanted():
                 self._set("recording")
                 self._watch.start()
             elif on:
-                self.run(self._recorder.stop)
+                self.run(self._take.drop)
 
         self.run(work, started, lambda error: self._set("ready", problem(error)) if wanted() else None)
 
     def _write_down(self, note: Any = None) -> None:
         current = self._round
+        before = self._typed if self._take.writes_along else self._answer
         self._set("writing")
 
         def work() -> str:
-            audio = self._recorder.stop()
-            self._session.warm_up()
-            text = self._session.transcriber.text(audio, 20) if len(audio) else ""
+            text = self._take.finish()
             if not text and (note or {}).get("kind") == "audio":
                 raise AnswerError("audio", note["title"], "Connect it again, or type your answer.")
             if not text:
@@ -470,11 +471,15 @@ class Coach(Bridge):
 
         def wrote(text: str) -> None:
             if current == self._round:
-                self._answer = f"{self._answer} {text}".strip()
+                self._answer = f"{before} {text}".strip()
                 self._set("ready", note)
 
-        self.run(work, wrote, lambda error: self._set("ready", problem(error))
-                 if current == self._round else None)
+        def failed(error: Exception) -> None:
+            if current == self._round:
+                self._answer = before
+                self._set("ready", problem(error))
+
+        self.run(work, wrote, failed)
 
     @Slot(str)
     def submit(self, answer: str) -> None:
@@ -597,7 +602,7 @@ class SoundCheck(Bridge):
     def _moved(self, level: float) -> None:
         if not self._on:
             return
-        self._level = _smooth(self._level, level)
+        self._level = smooth(self._level, level)
         self.level_changed.emit()
         if level > 0.35 and not self._heard:
             self._heard = True

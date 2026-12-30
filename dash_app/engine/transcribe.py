@@ -85,10 +85,12 @@ class Transcriber:
         level = float(np.sqrt(np.mean(np.square(audio, dtype=np.float64))))
         if level < 1e-5:
             return ""
+        # A person's own words help far more than a sentence about something else in front of them.
+        hint = self.hint or _HINT
         audio = np.clip(audio * min(10.0, max(0.1, 0.08 / level)), -1, 1).astype(np.float32)
         with self._lock:
             segments, _info = self._model.transcribe(
-                audio, language="en", beam_size=1, temperature=0.0, initial_prompt=f"{_HINT} {self.hint}".strip(),
+                audio, language="en", beam_size=1, temperature=0.0, initial_prompt=hint,
                 condition_on_previous_text=False, without_timestamps=True)
             most_silence = 0.9 - 0.6 * strictness / 100
             least_sure = -1.5 + strictness / 100

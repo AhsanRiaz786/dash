@@ -15,7 +15,7 @@ Panel {
     property var trouble: null
     property bool editing: false
     property bool steps: false               // spell out how to get a key
-    readonly property string maker: ({ groq: "Groq", groq_backup: "Groq", gemini: "Google" })[which] ?? ""
+    readonly property string maker: ({ groq: "Groq", groq_backup: "Groq", gemini: "Google", elevenlabs: "ElevenLabs", deepgram: "Deepgram", assemblyai: "AssemblyAI", openai: "OpenAI", mistral: "Mistral" })[which] ?? ""
     readonly property bool lacks: !local && (hint === "" || editing)
     property bool wide: true                 // in a list, only the open one shows its tools
     signal turned()
@@ -141,7 +141,7 @@ Panel {
                 Push {
                     x: -12
                     visible: !root.steps && (root.local || root.hint === "" && root.which !== "groq_backup" && !root.open)
-                    small: true; kind: "ghost"; next: true; text: root.local ? "Get Ollama, it is free" : "Create a free key"
+                    small: true; kind: "ghost"; next: true; text: root.local ? "Get Ollama, it is free" : ["groq", "gemini"].includes(root.which) ? "Create a free key" : "Get a key"
                     onClicked: Desk.open(root.which.split("_")[0])
                 }
             }

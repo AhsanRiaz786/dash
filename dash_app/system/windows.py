@@ -37,8 +37,17 @@ def clipboard_number() -> int:
 
 def press_copy() -> None:
     """Press Ctrl+C in the app in front."""
+    _press(0x43)
+
+
+def press_paste() -> None:
+    """Press Ctrl+V in the app in front."""
+    _press(0x56)
+
+
+def _press(letter: int) -> None:
     user32 = ctypes.WinDLL("user32")
-    control, copy, up = 0x11, 0x43, 2
+    control, up = 0x11, 2
     # The shortcut's own keys may still be held. Wait, then let go of any that are.
     held = (0x10, 0x11, 0x12, 0x5B, 0x5C)
     limit = time.monotonic() + 0.6
@@ -48,8 +57,8 @@ def press_copy() -> None:
         if user32.GetAsyncKeyState(key) & 0x8000:
             user32.keybd_event(key, 0, up, 0)
     user32.keybd_event(control, 0, 0, 0)
-    user32.keybd_event(copy, 0, 0, 0)
-    user32.keybd_event(copy, 0, up, 0)
+    user32.keybd_event(letter, 0, 0, 0)
+    user32.keybd_event(letter, 0, up, 0)
     user32.keybd_event(control, 0, up, 0)
 
 

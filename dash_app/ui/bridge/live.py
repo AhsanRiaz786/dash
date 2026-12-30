@@ -71,8 +71,11 @@ class Live(Bridge):
         self._draft = ""  # what is in the box and not asked yet
         self._next = ""   # a question that goes out as soon as this answer ends
         self._pictures: dict = {}  # the last few, so that one can be asked about again
+        self._away, self._switched, self._here = False, "", False
         self._draw = QTimer(self, interval=40, singleShot=True)
         self._draw.timeout.connect(self.turn_changed)
+        self._heard_draw = QTimer(self, interval=40, singleShot=True)
+        self._heard_draw.timeout.connect(self.heard_changed)
 
     # Called by the session, on any thread.
     def receive(self, name: str, value: Any) -> None:
@@ -82,8 +85,11 @@ class Live(Bridge):
         self._silent = False
         if _state == "off":
             self._level, self._heard = 0.0, ""
+            self._heard_draw.stop()
             self.level_changed.emit()
             self.heard_changed.emit()
+        elif _state == "starting":
+            self._away, self._switched, self._here = False, "", False
         elif _state == "listening":
             self._set_problem(None)
         self.state_changed.emit()
@@ -101,15 +107,30 @@ class Live(Bridge):
         self._source = label
         self.state_changed.emit()
 
+    def _on_away(self, away: bool) -> None:
+        self._away = away
+        self.state_changed.emit()
+
+    def _on_switched(self, error: Exception) -> None:
+        """The service was given up, and this computer goes on."""
+        self._switched, self._here = getattr(error, "message", ""), True
+        self.state_changed.emit()
+
     def _on_heard(self, text: str) -> None:
         self._heard, self._waiting = text, ""
-        self.heard_changed.emit()
+        if not text:
+            self._heard_draw.stop()
+            self.heard_changed.emit()
+        elif not self._heard_draw.isActive():
+            self.heard_changed.emit()
+            self._heard_draw.start(40)
 
     def _on_ignored(self, _text: str) -> None:
         QTimer.singleShot(1600, lambda: self._on_heard("") if not self._waiting else None)
 
     def _on_waiting(self, text: str) -> None:
         self._heard, self._waiting = text, text
+        self._heard_draw.stop()
         self.heard_changed.emit()
 
     def _on_problem(self, error: Exception) -> None:
@@ -190,6 +211,26 @@ class Live(Bridge):
     @Property(str, notify=state_changed)
     def source(self) -> str:
         return self._source
+
+    @Property(bool, notify=state_changed)
+    def away(self) -> bool:
+        """The speech service can't be reached for a moment. What is said meanwhile is kept."""
+        return self._away
+
+    @Property(str, notify=state_changed)
+    def switched(self) -> str:
+        """Why this computer took over from the speech service."""
+        return self._switched
+
+    @Property(bool, notify=state_changed)
+    def here(self) -> bool:
+        """This computer has taken over until listening starts again."""
+        return self._here
+
+    @Slot()
+    def forget_switch(self) -> None:
+        self._switched = ""
+        self.state_changed.emit()
 
     @Property(bool, notify=state_changed)
     def silent(self) -> bool:

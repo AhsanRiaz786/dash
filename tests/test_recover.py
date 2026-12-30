@@ -65,7 +65,7 @@ def test_a_recording_survives_a_look_at_another_page(open_dash, app, monkeypatch
         label, steady = "Mic", False
         start = stop = lambda *_: None
 
-    monkeypatch.setattr(module, "needed", lambda _model: ())
+    monkeypatch.setattr("dash_app.engine.take.needed", lambda _model: ())
     monkeypatch.setattr(module.sources, "create", lambda *_: Quiet())
     finished = []
     monkeypatch.setattr(dash.coach, "_write_down", lambda: finished.append(1) or dash.coach._set("ready"))
@@ -95,7 +95,7 @@ def test_a_slow_microphone_does_not_hold_the_window(open_dash, app, monkeypatch)
         start = lambda self, _on: gate.wait(5)
         stop = lambda self: closed.append(1)
 
-    monkeypatch.setattr(module, "needed", lambda _model: ())
+    monkeypatch.setattr("dash_app.engine.take.needed", lambda _model: ())
     monkeypatch.setattr(module.sources, "create", lambda *_: Slow())
     before = time.monotonic()
     dash.coach.record()

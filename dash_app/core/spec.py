@@ -84,6 +84,8 @@ _ANSWERS = [
     Setting("question.pause", 1.5, "MERGE_WINDOW_SECONDS", low=0.3, high=6.0),
 ]
 
+STT_PROVIDERS = ("local", "groq", "gemini", "elevenlabs", "deepgram", "assemblyai", "openai", "mistral", "other")
+
 _AUDIO = [
     Setting("audio.source", "system", choices=("system", "mic", "device")),
     Setting("audio.device", ""),
@@ -94,6 +96,23 @@ _AUDIO = [
     Setting("audio.filter", 50, low=0, high=100),
     Setting("audio.words", ""),     # names and words the person expects to hear
     Setting("audio.learn", True),   # find more of them in the documents and in About you
+    Setting("audio.context", False),   # and on the screen, which sends a picture to the model that answers
+    Setting("stt.provider", "local", choices=STT_PROVIDERS),
+    Setting("stt.language", "en"),
+    Setting("stt.fast_end", True),
+    Setting("stt.groq.model", "whisper-large-v3-turbo"),
+    Setting("stt.gemini.model", "gemini-transcribe-live-1"),
+    Setting("stt.elevenlabs.model", "scribe_v3_live"),
+    Setting("stt.deepgram.model", "flux-general-en"),
+    Setting("stt.assemblyai.model", "assemblyai-stt-3-7-realtime-agent"),
+    Setting("stt.openai.model", "gpt-live-transcribe"),
+    Setting("stt.mistral.model", "voxtral-mini-transcribe-realtime-3"),
+    Setting("stt.other.model", "whisper-1"),
+    Setting("elevenlabs.url", "https://api.elevenlabs.io"),
+    Setting("deepgram.url", "https://api.deepgram.com"),
+    Setting("assemblyai.url", "https://streaming.assemblyai.com"),
+    Setting("openai.url", "https://api.openai.com/v1"),
+    Setting("mistral.url", "https://api.mistral.ai/v1"),
 ]
 
 _OVERLAY = [
@@ -113,6 +132,12 @@ _OVERLAY = [
     Setting("overlay.pinned", False),
     Setting("overlay.told", False),  # how to bring a closed answer back was shown
     Setting("overlay.in_capture", True, "OVERLAY_DEMO_MODE"),
+    # The small tag at the edge of the screen. `at` is how far along that edge it sits.
+    Setting("tag.on", True),
+    Setting("tag.screen", "auto"),
+    Setting("tag.side", "bottom", choices=("left", "right", "top", "bottom")),
+    Setting("tag.at", 0.5, low=0.0, high=1.0),
+    Setting("frame.on", True),       # colour around the screen while Dash listens
 ]
 
 _DOCUMENTS = [
@@ -140,6 +165,7 @@ _PRIVACY = [
 
 HOTKEYS = {
     "listen": (f"{_MOD}+L", ""),
+    "dictate": (f"{_MOD}+W", ""),
     "text": (f"{_MOD}+G", "HOTKEY_TEXT"),
     "region": (f"{_MOD}+I", "HOTKEY_IMAGE"),
     "screen": (f"{_MOD}+9", "HOTKEY_SCREENSHOT"),
@@ -181,5 +207,7 @@ BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "memory.since", "audio.words",
                  "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
                  "audio.download", "audio.download_paused", "ollama.works", "other.url", "other.model",
+                 "stt.provider", "stt.other.model", "elevenlabs.url", "deepgram.url", "assemblyai.url", "openai.url",
+                 "mistral.url",
                  # Nor does Dash keep or send more than it was allowed to.
-                 "documents.use", "history.save", "app.updates", "help.reports", "help.asked", *(one.key for one in _PRIVACY if one.key.startswith("memory.")))
+                 "documents.use", "history.save", "audio.context", "app.updates", "help.reports", "help.asked", *(one.key for one in _PRIVACY if one.key.startswith("memory.")))

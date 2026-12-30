@@ -29,6 +29,7 @@ from dash_app.system import desktop
 from dash_app.ui import icons, opening
 from dash_app.ui.bridge.coach import Coach, SoundCheck
 from dash_app.ui.bridge.desk import Desk
+from dash_app.ui.bridge.dictate import Dictate
 from dash_app.ui.bridge.files import Docs, Models, Past
 from dash_app.ui.bridge.live import Live
 from dash_app.ui.bridge.notes import Notes
@@ -79,6 +80,7 @@ class Shell(QObject):
         self.live, self.coach = Live(self.session), Coach(self.session)
         self.notes = Notes(self.meetings, self.session.notes)
         self.sound = SoundCheck(self.settings)
+        self.dictate = Dictate(self.session)
         self.desk = Desk(self.settings, self._shots, hidden, greet)
         self.updates = Updates(self.settings)
 
@@ -91,7 +93,7 @@ class Shell(QObject):
         self.engine.addImageProvider("shot", self._shots)
         self.engine.addImportPath(str(QML))
         context = self.engine.rootContext()
-        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Notes", "Desk", "Updates"):
+        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Dictate", "Notes", "Desk", "Updates"):
             context.setContextProperty(name, getattr(self, name.lower()))
         context.setContextProperty("Sound", self.sound)
         context.setContextProperty("Accounts", self.keys)  # `Keys` belongs to the language
@@ -153,6 +155,8 @@ class Shell(QObject):
         self.session.look = lambda: self.live.pack(self.desk.glance(
             self.overlay.geometry() if self.overlay.isVisible() else QRect()))
         self.desk.wanted.connect(self.show)
+        self.dictate.typed.connect(self.desk.write_out)
+        self.dictate.told.connect(self.desk.notice.emit)
         self.updates.leave.connect(self.quit)
         self.updates.told.connect(self.desk.notice.emit)
         self.app.commitDataRequest.connect(lambda _manager: self.updates.signing_out())
@@ -189,6 +193,7 @@ class Shell(QObject):
             self.settings.set("overlay.in_capture", True)
             self.desk.later(lambda _v: self.desk.notice.emit(
                 "This computer can't hide the answer window. Others still see it.", "triangle-alert"))
+        self.desk.guard_again()
 
     def _changed(self, key: str) -> None:
         if key == "overlay.in_capture":
@@ -204,6 +209,12 @@ class Shell(QObject):
         elif key in ("memory.turns", "memory.images"):
             self.session.memory.resize(self.settings.get("memory.turns"),
                                        self.settings.get("memory.images"))
+        elif key.startswith("stt."):
+            if key == "stt.provider":
+                self.live.dismiss()
+            self.keys.changed.emit()
+            if self.live.on:
+                self.live.restart()
         elif key.startswith("provider") or key.endswith(".url") or key in (
                 "other.model", "ollama.model", "ollama.works"):
             self.keys.changed.emit()
@@ -251,7 +262,7 @@ class Shell(QObject):
             self.show()
             return
         actions = {
-            "listen": self.live.toggle, "text": self.desk.read_selection,
+            "listen": self.live.toggle, "dictate": self.dictate.toggle, "text": self.desk.read_selection,
             "back": lambda: self.live.move(-1), "forward": lambda: self.live.move(1),
             "clear": self.live.clear,
             "groq": lambda: self._use("groq"), "gemini": lambda: self._use("gemini"),
@@ -268,7 +279,7 @@ class Shell(QObject):
 
     def _without_overlay(self, then) -> None:
         """Dash should not appear in its own picture of the screen."""
-        if not self.overlay.isVisible():
+        if not self.overlay.isVisible() and not self.settings.get("tag.on") and not self.settings.get("frame.on"):
             then()
             return
         self.overlay.setProperty("away", True)
@@ -359,6 +370,7 @@ class Shell(QObject):
         self.models.stop()
         self.sound.close()
         self.coach.drop()
+        self.dictate.close()
         self.session.closing = True  # the notes are written the next time Dash is open
         self.session.stop()
         self.settings.flush()

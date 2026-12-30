@@ -39,9 +39,18 @@ def clipboard_number() -> int:
 
 def press_copy() -> None:
     """Press Command+C in the app in front. Needs the Accessibility permission."""
+    _press(8)
+
+
+def press_paste() -> None:
+    """Press Command+V in the app in front. Needs the same permission."""
+    _press(9)
+
+
+def _press(key: int) -> None:
     import Quartz
 
-    # The shortcut's own keys may still be held; they would turn Copy into something else.
+    # The shortcut's own keys may still be held; they would turn Copy or Paste into something else.
     held = (Quartz.kCGEventFlagMaskCommand | Quartz.kCGEventFlagMaskShift
             | Quartz.kCGEventFlagMaskAlternate | Quartz.kCGEventFlagMaskControl)
     limit = time.monotonic() + 0.6
@@ -49,7 +58,7 @@ def press_copy() -> None:
            Quartz.CGEventSourceFlagsState(Quartz.kCGEventSourceStateHIDSystemState) & held):
         time.sleep(0.02)
     for down in (True, False):
-        event = Quartz.CGEventCreateKeyboardEvent(None, 8, down)  # 8 is the C key
+        event = Quartz.CGEventCreateKeyboardEvent(None, key, down)
         Quartz.CGEventSetFlags(event, Quartz.kCGEventFlagMaskCommand)
         Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
 
