@@ -226,34 +226,28 @@
 @font-face { font-family: 'Host Fallback'; src: local('Arial'); size-adjust: 104%; ascent-override: 92%; descent-override: 24%; line-gap-override: 0%; }
 
 /* ---- icons: one small move each, on whatever can be pressed ---------------- */
-[data-move] { transition: transform .42s var(--ease-spring); }
-[data-parts] { overflow: visible; }
-[data-parts='bars'] path { transform-box: fill-box; transform-origin: center; }
+[data-icon] { overflow: visible; flex-shrink: 0; }
+/* Full bodies in the second tone, sharp details in the colour of the text. On a coloured button both are the text's own. */
+[data-icon] { --one: currentColor; }
+.i-l { stroke: var(--one); stroke-width: 22; }
+.i-d, .i-s { fill: var(--one); }
+.i-k { fill: var(--one); stroke: var(--one); stroke-width: 16; }
+.i-a { stroke: var(--two, var(--warm)); stroke-width: 22; opacity: var(--two-part, 1); }
+.i-b { fill: var(--two, var(--warm)); stroke: var(--two, var(--warm)); stroke-width: 16; opacity: var(--two-part, 1); }
+.i-t { fill: var(--two, var(--warm)); opacity: var(--two-part, 1); }
+:is(.bg-brand, .filled, .text-over, .lead-get, .bg-warm), [data-theme='signature'] .on-field { --two: currentColor; --two-part: .45; }
+:is(.card, .menu, .bg-panel, .bg-raised) { --two: var(--warm); --two-part: 1; }
+.get:is(:hover, :focus-visible, [data-lit='true']) { --two: var(--warm); --two-part: 1; }
+.sign { --two: var(--picked-mark); --two-part: 1; }
+.sign [data-icon] { color: var(--picked-ink); scale: 1.16; }
+[data-icon='solid'] :is(.i-b, .i-t) { fill: currentColor; stroke: currentColor; opacity: 1; }
 @property --run { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes hint { from { opacity: 0; transform: translateY(65%); } }
 @keyframes tick { 40% { transform: scale(0.8) rotate(-14deg); } }
 @keyframes run { to { --run: 360deg; } }
 @keyframes shine { 0%, 100% { opacity: 0; } 18%, 80% { opacity: 1; } }
-@keyframes part-bar { 40% { transform: scaleY(0.45); } 70% { transform: scaleY(1.15); } }
-@keyframes part-drop { 45% { transform: translateY(70px); opacity: 0; } 46% { transform: translateY(-80px); opacity: 0; } }
-@keyframes part-lift { 45% { transform: translateY(-70px); opacity: 0; } 46% { transform: translateY(80px); opacity: 0; } }
-@keyframes part-tick { from { stroke-dashoffset: 1; } }
-@keyframes part-look { 30% { transform: translate(2px, -2px) rotate(-10deg); } 65% { transform: translate(-1px, 1px) rotate(8deg); } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   :is(a, button, summary, label, [role='tab'], [role='menuitem'], [role='option']):not(:disabled):hover {
-    & [data-move='grow'] { transform: scale(1.12); }
-    & [data-move='turn'] { transform: rotate(72deg); }
-    & [data-move='right'] { transform: translateX(2.5px); }
-    & [data-move='left'] { transform: translateX(-2.5px); }
-    & [data-move='down'] { transform: translateY(2px); }
-    & [data-move='up'] { transform: translateY(-2px); }
-    & [data-move='out'] { transform: translate(1.5px, -1.5px); }
-    & [data-move='tilt'] { transform: rotate(-13deg) scale(1.06); }
-    & [data-parts='bars'] path { animation: part-bar .62s calc(var(--n) * 55ms) var(--ease-spring); }
-    & [data-parts='drop'] path:last-child { animation: part-drop .52s cubic-bezier(.3, .7, .3, 1); }
-    & [data-parts='lift'] path:last-child { animation: part-lift .52s cubic-bezier(.3, .7, .3, 1); }
-    & [data-parts='ticks'] path:not(:first-child) { stroke-dasharray: 1; animation: part-tick .38s calc(var(--n) * 130ms - 130ms) ease-out backwards; }
-    & [data-parts='look'] { animation: part-look .7s ease-in-out; }
     & .sign { transform: translateY(-2px) scale(1.05); }
     & .sign::after { translate: 260% 0; transition: translate .7s ease; }
   }
@@ -532,7 +526,6 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
   .search-eye { color: var(--faint); transition: color 0.25s, background-color 0.25s, rotate 0.5s var(--ease-spring), scale 0.42s var(--ease-spring); }
   .search:is(:hover, [data-on='true']) .search-eye { background: var(--picked); color: var(--picked-mark); }
   .search[data-on='true'] .search-eye { rotate: -12deg; scale: 1.04; }
-  @media (prefers-reduced-motion: no-preference) { .search:hover [data-parts='look'] { animation: part-look 0.8s ease-in-out; } }
   .search-hint > span { display: inline-block; white-space: pre; animation: hint 0.42s calc(var(--n) * 26ms) var(--ease-settle) both; }
   .search-tick { animation: tick 0.32s var(--ease-settle); }
   .search-count { background: var(--tint); color: var(--warm-ink); animation: hint 0.35s var(--ease-settle) both; }
