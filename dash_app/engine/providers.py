@@ -7,6 +7,7 @@ in an error message or a log.
 
 from __future__ import annotations
 
+import http.cookiejar
 import json
 import threading
 import time
@@ -14,6 +15,7 @@ from dataclasses import dataclass
 from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import requests
+from requests.adapters import HTTPAdapter
 import urllib3
 
 from dash_app.core.address import nearby, sound
@@ -27,6 +29,35 @@ CUT = " …"  # ends an answer that reached its length limit
 NEEDS_KEY = ("groq", "gemini")  # a server of your own may not ask for one
 OnText = Callable[[str], None]
 _DIRECT = {"http": None, "https": None, "all": None}  # past any proxy the computer has set
+_pool_lock = threading.Lock()
+_session: Optional[requests.Session] = None
+
+
+def http_session() -> requests.Session:
+    """One shared session so repeat calls skip TCP and TLS handshakes.
+
+    Cookies are refused and `.netrc` is ignored so nothing bleeds across calls.
+    """
+    global _session
+    with _pool_lock:
+        if _session is None:
+            session = requests.Session()
+            adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16)
+            session.mount("http://", adapter)
+            session.mount("https://", adapter)
+            session.auth = _as_it_is
+            session.cookies.set_policy(http.cookiejar.DefaultCookiePolicy(allowed_domains=[]))
+            _session = session
+        return _session
+
+
+def close_pools() -> None:
+    """Drop all pooled HTTP connections."""
+    global _session
+    with _pool_lock:
+        if _session is not None:
+            _session.close()
+            _session = None
 
 
 @dataclass(frozen=True)
@@ -250,8 +281,8 @@ def stream(request: Request, messages: Sequence[Message], on_text: OnText,
     whole, answer, ending, tells = "", "", "", request.provider != "other"
 
     def post() -> requests.Response:
-        return requests.post(url, json=body, headers=_headers(request.provider, request.key), auth=_as_it_is,
-                             timeout=(8, request.timeout), stream=True, proxies=_way(url), allow_redirects=False)
+        return http_session().post(url, json=body, headers=_headers(request.provider, request.key), auth=_as_it_is,
+                                   timeout=(8, request.timeout), stream=True, proxies=_way(url), allow_redirects=False)
 
     try:
         reply = post()
@@ -322,8 +353,8 @@ def models(provider: str, url: str, key: str = "", timeout: int = 12) -> List[st
     path = f"{base}/v1/models" if provider == "ollama" else f"{base}/models"
     params = {"pageSize": 200} if provider == "gemini" else None
     try:
-        with requests.get(path, params=params, headers=_headers(provider, key), auth=_as_it_is, stream=True,
-                          timeout=(8, timeout), proxies=_way(path), allow_redirects=False) as reply:
+        with http_session().get(path, params=params, headers=_headers(provider, key), auth=_as_it_is, stream=True,
+                                timeout=(8, timeout), proxies=_way(path), allow_redirects=False) as reply:
             if reply.status_code != 200:
                 _stay(reply)
                 raise errors.from_status(name, reply.status_code, _detail(reply))

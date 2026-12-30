@@ -14,6 +14,7 @@ pypdf>=7.0,<8
 
 # Providers and keys
 requests>=2.32,<3
+websockets>=15.0,<17
 keyring>=25.0
 
 # macOS system sound, shortcuts and permissions
