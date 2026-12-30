@@ -9,16 +9,16 @@ import { Tick } from '@/components/ui/Tick'
 
 /** What is said, with the words that matter between bars. */
 const TALK = [
-  { time: '0:12', who: 'Lena', text: 'So, the spring campaign. |We keep the total the same| and spend less on print.' },
-  { time: '0:31', who: 'Tom', text: 'Good. |Mia, can you send the new split by Friday?|' },
+  { time: '0:12', who: 'Lena', text: 'So, the spring campaign. |We keep the budget the same| and spend less on print.' },
+  { time: '0:31', who: 'Tom', text: 'Good. |Mia, can you send the new plan by Friday?|' },
   { time: '0:48', who: 'You', text: '|I’ll call the printer tomorrow| and cancel the second order.' },
   { time: '1:05', who: 'Lena', text: 'Great, thanks. Did you all get lunch, by the way?' },
   { time: '1:20', who: 'Tom', text: 'One more thing. |Who talks to the designers?|' },
 ]
 const NOTES = [
   { id: 'mine', group: 'For you', text: 'Call the printer and cancel the second order', more: 'Tomorrow', line: 2, task: true },
-  { id: 'mia', group: 'For others', text: 'Send the new split', more: 'Mia, by Friday', line: 1, task: true },
-  { id: 'total', group: 'Decided', text: 'The total stays the same, with less for print', more: '', line: 0, task: false },
+  { id: 'mia', group: 'For others', text: 'Send the new plan', more: 'Mia, by Friday', line: 1, task: true },
+  { id: 'total', group: 'Decided', text: 'The budget stays the same, with less for print', more: '', line: 0, task: false },
   { id: 'open', group: 'Still open', text: 'Who talks to the designers?', more: '', line: 4, task: false },
 ]
 

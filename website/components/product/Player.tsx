@@ -3,6 +3,7 @@ import { Captions, CaptionsOff, Maximize, Pause, Play, RotateCcw, Volume2, Volum
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Slider } from 'radix-ui'
 import { isStill } from '@/lib/motion'
+import { hush } from '@/lib/sound'
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const KEY = 'grid size-10 shrink-0 place-items-center rounded-[12px] text-white transition hover:bg-white/15 active:scale-90'
@@ -24,6 +25,8 @@ export function Player({ src, words, start, children }: { src: string; words?: s
     return () => track.removeEventListener('cuechange', read)
   }, [])
   useEffect(() => () => clearTimeout(rest.current), [])
+  const speaks = state === 'playing' && !quiet
+  useEffect(() => speaks ? hush() : undefined, [speaks])
   /** The keys are there while somebody moves, and leave the picture alone after that. */
   const wake = () => { setAwake(true); clearTimeout(rest.current); rest.current = window.setTimeout(() => setAwake(false), 2400) }
   /** Where the film is. The page keeps it to itself at first, because some browsers wait for a film before they call a page complete. */

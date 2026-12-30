@@ -5,6 +5,4 @@
 .app-mark:hover svg { transform: scale(1.16) rotate(-6deg); }
 .app-mark[data-rise='in'], .app-mark:not([data-rise]) { transition: background-color .28s, color .28s, border-color .28s, opacity .5s, transform .5s var(--ease-settle); }
 
-.typed i { font-style: normal; opacity: 0; }
-.typed[data-on='true'] i { opacity: 1; transition: opacity .09s var(--at); }
 

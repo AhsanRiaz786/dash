@@ -3,6 +3,7 @@ import {
   Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping, PMREMGenerator, PerspectiveCamera, PointLight, Quaternion, Scene, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, WebGLRenderer,
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { calm } from '@/lib/calm'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 /** What the page tells the scene. `drawn` is how far everything has been pulled into the puff, 0 to 1. */
@@ -92,12 +93,12 @@ export function makePuff() {
   const mouth = new Mesh(new SphereGeometry(0.17, 28, 20), new MeshStandardMaterial({ color: '#2b130a', roughness: 0.5 })), tongue = new Mesh(new SphereGeometry(0.09, 20, 14), new MeshStandardMaterial({ color: '#ff6a2b', roughness: 0.5 }))
   mouth.position.set(0, -0.2, 0.94); tongue.position.set(0, -0.27, 1.01); face.add(smile, mouth, tongue)
   body.add(down, front, face); all.add(body)
-  return { all, body, eyes, smile, mouth, tongue }
+  return { all, body, eyes, smile, mouth, tongue, clay, skin: [front, face] }
 }
 
 export async function crowd(canvas: HTMLCanvasElement, told: Told, options: { what: What; many: number; still: boolean; theme: () => string }) {
   const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }), scene = new Scene(), camera = new PerspectiveCamera(28, 1, 0.1, 60)
-  gl.toneMapping = NeutralToneMapping; gl.toneMappingExposure = 0.98
+  gl.debug.checkShaderErrors = false; gl.toneMapping = NeutralToneMapping; gl.toneMappingExposure = 0.98
   const maker = new PMREMGenerator(gl), room = new RoomEnvironment()
   scene.environment = maker.fromScene(room, 0.03).texture; scene.environmentIntensity = 0.42; maker.dispose(); room.dispose()
   const key = new DirectionalLight('#fff4ea', 2.1), warm = new PointLight('#ffa566', 44, 24), cold = new PointLight('#8fb8ff', 46, 24)
@@ -203,7 +204,7 @@ export async function crowd(canvas: HTMLCanvasElement, told: Told, options: { wh
   const sized = new ResizeObserver(() => { fit(); if (options.still) settle() }), watch = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen && !options.still && !frame) { last = performance.now(); frame = requestAnimationFrame(tick) } })
   const move = (event: PointerEvent) => { const box = canvas.getBoundingClientRect(); if (!hand.on) hand.at.set((event.clientX - box.left - wide / 2) * scale, (high / 2 - event.clientY + box.top) * scale, 3); hand.x = event.clientX - box.left; hand.y = event.clientY - box.top; hand.on = hand.y > -40 && hand.y < high + 40 ? 1 : 0 }
   const gone = () => { hand.on = 0 }
-  fit(); await gl.compileAsync(scene, camera); settle(); sized.observe(canvas); watch.observe(canvas)
+  fit(); await gl.compileAsync(scene, camera); await calm(); settle(); sized.observe(canvas); watch.observe(canvas)
   if (!options.still && matchMedia('(hover: hover)').matches) { addEventListener('pointermove', move, { passive: true }); document.documentElement.addEventListener('pointerleave', gone) }
   return () => {
     seen = false; cancelAnimationFrame(frame); sized.disconnect(); watch.disconnect(); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', gone)

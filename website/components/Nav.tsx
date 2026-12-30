@@ -119,7 +119,7 @@ export function Nav() {
           </div>
         </N.Root>
         <div className="ml-auto flex items-center gap-1">
-          <span className="needs-js hidden sm:block"><SoundButton /></span>
+          <span className="needs-js hidden min-[360px]:block"><SoundButton /></span>
           <span className="needs-js hidden sm:block"><ThemeMenu /></span>
           {OUT && <span className="hidden lg:block"><a href={CODE} target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Source code" className="press tap grid size-10 place-items-center rounded-full transition-colors hover:bg-(--chip-lit)"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={siGithub.path} /></svg></a></span>}
           <Button href={goal} onClick={begin} kind={path === '/' ? 'plain' : 'main'} icon={OUT ? Download : MessagesSquare} size="small" className="h-10! px-5!">{OUT ? 'Get Dash' : 'Practise now'}</Button>

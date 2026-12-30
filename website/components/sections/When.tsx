@@ -6,6 +6,7 @@ import { Wave } from '@/components/product/Wave'
 import { Puff } from '@/components/Puff'
 import { Tick } from '@/components/ui/Tick'
 import { isStill, whileScrolling } from '@/lib/motion'
+import { marks } from '@/lib/sound'
 
 const PARTS = [
   { id: 'before', word: 'Before', text: 'Practise the question you fear.', Icon: MessagesSquare },
@@ -13,17 +14,25 @@ const PARTS = [
   { id: 'after', word: 'After', text: 'Your tasks, and who said so.', Icon: ListChecks },
 ] as const
 const ASK = 'Can you have it ready two weeks earlier?', SAY = 'Not all of it, but **the booking page can be ready on the 14th**.'
-const SAID = [['Tom', 'Mia, can you send the new split by Friday?', 'Send the new split', 'Mia, Friday'], ['You', 'I’ll call the printer tomorrow.', 'Call the printer', 'You, tomorrow']]
+const SAID = [['Tom', 'Mia, can you send the new plan by Friday?', 'Send the new plan', 'Mia, Friday'], ['You', 'I’ll call the printer tomorrow.', 'Call the printer', 'You, tomorrow']]
 const clamp = (v: number) => Math.min(1, Math.max(0, v)), soft = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t) }
 
 /** Before, during and after a meeting. Each part floods the whole screen from the place where the last one ended. */
 export function When() {
   const box = useRef<HTMLElement>(null), layers = useRef<(HTMLDivElement | null)[]>([]), [live, setLive] = useState(false), [part, setPart] = useState(0), [turn, setTurn] = useState(1)
   useEffect(() => setLive(!isStill()), [])
+  // The big layers are painted before they are needed, and let go of again afterwards.
+  useEffect(() => {
+    const element = box.current!, near = new IntersectionObserver(([entry]) => element.toggleAttribute('data-near', entry.isIntersecting), { rootMargin: '900px 0px' })
+    near.observe(element)
+    return () => near.disconnect()
+  }, [])
   useEffect(() => {
     if (!live) return
+    const hear = marks([[0.8, 'flood'], [1.8, 'flood']])
     return whileScrolling(box.current!, at => {
       const p = clamp(-at.top / Math.max(1, at.height - innerHeight)) * PARTS.length
+      hear(p)
       const grown = (i: number) => i ? soft((p - i + 0.24) / 0.36) : 1
       layers.current.forEach((layer, i) => {
         if (!layer) return
@@ -43,7 +52,7 @@ export function When() {
   const shown = Math.round(clamp((turn - 0.55) / 0.38) * SAY.split(' ').length)
   const things = [
     <div key="a" aria-hidden className="when-ask"><Puff size={150} mood="listening" className="when-puff" /><p className="when-bubble">What went wrong last time?</p><div className="when-you"><Wave on={live && part === 0} className="h-14" /></div></div>,
-    <Overlay key="b" phase={phase} ask={ASK} heard={heard} answer={SAY} shown={shown} from="Looked up in Project plan.docx" className="when-window w-full" />,
+    <Overlay key="b" plain phase={phase} ask={ASK} heard={heard} answer={SAY} shown={shown} from="Looked up in Project plan.docx" className="when-window w-full" />,
     <ul key="c" className="when-said">{SAID.map(([who, said, task, more], i) => <li key={task} style={{ '--i': i } as CSSProperties}><q><b>{who}</b>{said}</q><p>{(!live || part === 2) && <Tick size={34} />}<span><b>{task}</b><small>{more}</small></span></p></li>)}</ul>,
   ]
   return (

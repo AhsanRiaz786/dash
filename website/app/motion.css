@@ -42,9 +42,9 @@ footer.deep.foot-stage { border-bottom-left-radius: 0; border-bottom-right-radiu
 .sound-button b { font-weight: 500; }
 .sound-button > span { position: relative; }
 .sound-button > span::after { content: ''; position: absolute; left: 50%; top: -2px; width: 2px; height: 24px; margin-left: -1px; border-radius: 9px; background: currentColor; box-shadow: 0 0 0 2px var(--panel); rotate: 45deg; transition: scale .35s cubic-bezier(.16, 1, .3, 1); }
-.sound-button[data-on='true'] > span::after { scale: 1 0; box-shadow: none; }
-.sound-button[data-on='true'] { color: var(--brand); }
-.sound-button[data-on='true'] i { transform: scaleY(var(--tall)); animation: hum .7s ease-in-out calc(var(--i) * -.23s) infinite alternate; }
+.sound-button:not([data-now='off']) > span::after { scale: 1 0; box-shadow: none; }
+.sound-button[data-now='on'] { color: var(--brand); }
+.sound-button[data-now='on'] i { transform: scaleY(var(--tall)); animation: hum .7s ease-in-out calc(var(--i) * -.23s) infinite alternate; }
 @keyframes hum { to { transform: scaleY(.3); } }
 
 /* ---- the end of the page ---------------------------------------------------- */
@@ -79,7 +79,7 @@ footer.deep.foot-stage { border-bottom-left-radius: 0; border-bottom-right-radiu
 .hero-spot { position: absolute; left: 50%; top: 300px; translate: -50% -50%; }
 .hero-spot.puff { translate: -58.6% -51%; }
 @media (min-width: 1024px) {
-  .hero-pin { height: calc(100svh + 90vh); }
+  .hero-pin { height: calc(100svh + 130vh); }
   .hero-stage { position: sticky; top: 0; height: 100svh; }
   .hero-ring { transform: translate3d(calc(var(--drawn) * -16vw), calc(var(--grow) * (50svh - 222px)), 0) scale(calc(1 + var(--drawn) * 0.5)) !important; transform-origin: 47% 222px; }
   .hero-spot { left: 47%; top: 222px; }

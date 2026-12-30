@@ -5,7 +5,7 @@ import { whileSeen } from '@/lib/draw'
 import { isStill } from '@/lib/motion'
 
 const SAID = 'so um can everyone hear me   sorry I was on mute   who has the slides   I mean we could but honestly maybe next week   no wait um what about print   and did anyone ask the designers   one second   okay let’s see   '
-const CLEAR = 'The total stays the same.', SHORT = 'Same total.', MID = 0.48
+const CLEAR = 'The budget stays the same.', SHORT = 'Same budget.', MID = 0.48
 const n = (value: number) => value.toFixed(1)
 
 /** In from the left, once around itself, through the puff, and calm from there on. It ends as a tick. The first part goes up to the top of the loop: the rest lies over it. */

@@ -20,9 +20,10 @@
 .when-said p b { display: block; font-size: 1.3rem; font-weight: 600; letter-spacing: -.02em; }
 .when-said small { font-size: 1rem; color: #7a5140; }
 
-.when[data-live] { height: 290vh; }
+.when[data-live] { height: 390vh; }
 .when[data-live] .when-view { position: sticky; top: 0; display: block; height: 100vh; height: 100svh; overflow: clip; border-radius: clamp(26px, 3.6vw, 54px); }
 .when[data-live] .when-part { position: absolute; inset: 0; border-radius: 0; clip-path: circle(calc(var(--in, 0) * 145vmax) at var(--from, 50% 100%)); }
+.when[data-near] .when-part, .when[data-near] .when-thing, .when[data-near] .when-words h2 { will-change: transform; }
 .when[data-live] .when-part[data-part='during'] { --from: 78% 62%; }
 .when[data-live] .when-part[data-part='after'] { --from: 72% 50%; }
 .when[data-live] .when-words h2 { transform: translate3d(calc((1 - var(--on, 0)) * -30vw - var(--off, 0) * 16vw), 0, 0); }
