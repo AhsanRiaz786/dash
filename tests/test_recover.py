@@ -4,6 +4,8 @@ import sqlite3
 import threading
 import time
 
+import shiboken6
+from PySide6.QtCore import QEvent, QObject
 from test_interface import app, open_dash, shown, spin  # noqa: F401  the same window for every test
 
 from dash_app.core import keys, paths, store
@@ -73,7 +75,15 @@ def test_a_recording_survives_a_look_at_another_page(open_dash, app, monkeypatch
     dash.coach.record()
     assert spin(app, lambda: dash.coach.phase == "recording")
     dash.window.setProperty("page", "history")
-    assert spin(app, lambda: finished == [1])
+
+    def written() -> bool:
+        # Without animations the old page waits for the running loop to throw it away, and a test has none.
+        for one in dash.window.findChildren(QObject):
+            if shiboken6.isValid(one):
+                app.sendPostedEvents(one, QEvent.Type.DeferredDelete)
+        return finished == [1]
+
+    assert spin(app, written)
 
 
 def test_a_slow_microphone_does_not_hold_the_window(open_dash, app, monkeypatch):  # noqa: F811
