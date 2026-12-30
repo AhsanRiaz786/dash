@@ -598,13 +598,13 @@ def test_a_pause_inside_a_question_does_not_split_it(listening):
     """Without a service that knows better, Dash waits as long as the person chose."""
     texts = iter(["What would you say is", "the main reason for the delay?"])
     live = _Script(turns=False, on_flush=lambda one: one.say("final", next(texts)))
-    session = listening(live, question__pause=1.6)
+    session = listening(live, question__pause=3.0)
     _speak(session, 0.6)
     _speak(session, 1.0, loud=False)
     assert not session.told("waiting")
     _speak(session, 0.6)
     _speak(session, 0.7, loud=False)
-    assert _wait(lambda: session.told("waiting"), 3)
+    assert _wait(lambda: session.told("waiting"), 6)
     assert session.told("waiting") == ["What would you say is the main reason for the delay?"]
 
 

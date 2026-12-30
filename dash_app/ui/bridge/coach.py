@@ -10,17 +10,17 @@ from typing import Any, Callable, Dict, List
 from PySide6.QtCore import Property, QTimer, Signal, Slot
 
 from dash_app.core import log
-from dash_app.engine import practice, prompts, sources, stt
-from dash_app.engine.catalog import needed
+from dash_app.engine import practice, prompts, sources
 from dash_app.engine.errors import AnswerError
 from dash_app.engine.recorder import LONGEST_MINUTES, Recorder
 from dash_app.engine.session import Session
+from dash_app.engine.take import Take, microphone, trouble
 from dash_app.ui.bridge.base import Bridge, problem
 
 _log = log.get("coach")
 
 
-def _smooth(before: float, now: float) -> float:
+def smooth(before: float, now: float) -> float:
     return now if now > before else max(now, before * 0.82)
 
 
@@ -57,10 +57,8 @@ class Coach(Bridge):
         self._ahead: List[practice.Question] = []  # the rest of a mock interview
         self._mock_size, self._dealt = 0, time.monotonic()
         self._records: Dict[int, Dict[str, Any]] = {}  # where its answers stand in the history
-        self._recorder, self._line = Recorder(), threading.Lock()
-        self._live: Any = None       # the service that writes along while recording
-        self._before, self._parts, self._saying, self._broken = "", [], "", False
-        self._settled = threading.Event()
+        self._take = Take(session, lambda: self.later(self._show_said))
+        self._typed = ""   # what was in the box before the recording
         self._opened = 0  # how often a microphone was asked for
         self._phase = "ready"
         self._topic = session.settings.get("practice.topic")
@@ -77,9 +75,7 @@ class Coach(Bridge):
         self._before: Any = None            # the last question that was left like that
         self._saving = threading.Lock()
         self._record: Dict[str, Any] = {}   # where this answer stands in the history
-        self.make_microphone = lambda: sources.create(
-            "device" if session.settings.get("audio.source") == "device" else "mic",
-            session.settings.get("audio.device"))
+        self.make_microphone = lambda: microphone(session.settings)
 
     @Property("QVariant", constant=True)
     def topics(self) -> List[str]:
@@ -344,8 +340,8 @@ class Coach(Bridge):
             if moved:
                 self._before = (self._topic, self._question)
         self._round += 1
-        if self._recorder.on:
-            self.run(self._recorder.stop)
+        if self._take.on:
+            self.run(self._take.drop)
         self._question = question
         # An interview asks as if for the first time. What was begun before waits for the practice after it.
         self._answer, self._feedback = "" if self._mock_size else self._drafts.pop(question.text, ""), {}
@@ -382,15 +378,15 @@ class Coach(Bridge):
         """Somebody may pull the microphone out in the middle of an answer."""
         if self._phase != "recording":
             self._watch.stop()
-        elif self._recorder.lost:
+        elif self._take.lost:
             self._write_down({"title": "The microphone stopped.", "kind": "audio",
                               "fix": "What you said before that is written down. "
                                      "Connect it again and press Record more."})
 
     def _heard(self, level: float) -> None:
-        self._level = _smooth(self._level, level)
+        self._level = smooth(self._level, level)
         self.level_changed.emit()
-        if self._recorder.full and self._phase == "recording":
+        if self._take.full and self._phase == "recording":
             self._write_down({"title": f"Dash records {LONGEST_MINUTES} minutes at a time.",
                               "fix": "Everything you said is written down. Press Record more to go on.",
                               "kind": "info"})
@@ -406,50 +402,19 @@ class Coach(Bridge):
         if self._phase == "ready":
             self._answer = text
 
-    def _stop_stream(self) -> None:
-        live, self._live = self._live, None
-        if live is not None:
-            live.stop()
-
-    def _said(self) -> str:
-        return " ".join([*self._parts, self._saying]).strip()
-
     def _show_said(self, _unused: Any = None) -> None:
-        if self._phase == "recording" and self._live is not None:
-            self._answer = f"{self._before} {self._said()}".strip()
+        if self._phase == "recording" and self._take.writes_along:
+            self._answer = f"{self._typed} {self._take.words}".strip()
             self.changed.emit()
-
-    def _on_said(self, turn: int, event: stt.TranscriptEvent) -> None:
-        """From the thread of the service."""
-        if turn != self._opened:
-            return
-        if event.kind == "interim":
-            self._saying = event.text
-        elif event.kind == "final":
-            self._parts, self._saying = [*self._parts, event.text], ""
-            self._settled.set()
-        elif event.kind == "error":  # the whole recording is still here to be written down
-            self._broken = True
-            self._settled.set()
-        else:
-            return
-        self.later(self._show_said)
 
     @Slot()
     def drop(self) -> None:
         """Leave a recording without using it. What was typed stays."""
         if self._phase in ("opening", "recording"):
             self._opened += 1
-            live, self._live = self._live, None
-
-            def stop() -> None:
-                self._recorder.stop()
-                if live is not None:
-                    live.stop()
-
-            self.run(stop)
-            if live is not None:
-                self._answer = self._before
+            if self._take.writes_along:
+                self._answer = self._typed
+            self.run(self._take.drop)
             self._set("ready")
 
     @Slot()
@@ -463,88 +428,40 @@ class Coach(Bridge):
     @Slot()
     def record(self) -> None:
         """Start recording, or stop and add what was said to the answer."""
-        if self._recorder.on:
+        if self._take.on:
             self._write_down()
             return
-        settings = self._session.settings
-        if stt.stt_needs_local_models(settings):
-            if not all(model.ready for model in needed(settings.get("audio.model"))):
-                self._set("ready", {"title": "Recording needs the speech files first.",
-                                    "fix": "One download, once. You can type your answer meanwhile.",
-                                    "kind": "no_models"})
-                return
-        elif not stt.stt_ready(settings):
-            who = settings.get("stt.provider")
-            label = stt.SHORT_NAMES.get(who, who)
-            if who == "other":
-                self._set("ready", {"title": "Your speech server needs an address and model.",
-                                    "fix": "Check them in Settings, Listening. You can type your answer meanwhile.",
-                                    "kind": "no_model"})
-            else:
-                where = "Settings, AI account." if who in stt.SHARED_KEY_PROVIDERS else "Settings, Listening."
-                self._set("ready", {"title": f"There is no {label} key yet.",
-                                    "fix": f"Add one in {where} You can type your answer meanwhile.",
-                                    "kind": "no_key"})
+        missing = trouble(self._session.settings)
+        if missing:
+            self._set("ready", {**missing, "fix": missing["fix"] + " You can type your answer meanwhile."})
             return
         self._opened += 1
         turn, current = self._opened, self._round
-        self._before, self._parts, self._saying, self._broken = self._answer, [], "", False
-        self._settled = threading.Event()
+        self._typed = self._answer
         self._set("opening")
 
         def wanted() -> bool:
             return turn == self._opened and current == self._round and self._phase == "opening"
 
         def work() -> bool:
-            with self._line:  # a slow device from before may still be on its way
-                if not wanted():
-                    return False
-                live = self._session.service()
-                if live is not None:
-                    try:
-                        live.start(lambda event: self._on_said(turn, event))
-                    except AnswerError as error:  # the recording can still be written down afterwards
-                        _log.info("No live words while recording: %s", error.kind)
-                        live = None
-                self._live = live
-                try:
-                    if not wanted():
-                        self._stop_stream()
-                        return False
-                    self._recorder.start(self.make_microphone(), lambda level: self.later(self._heard, level),
-                                         on_block=live.feed if live is not None else None)
-                except Exception:
-                    self._stop_stream()
-                    raise
-                return True
+            return self._take.start(self.make_microphone(), lambda level: self.later(self._heard, level), wanted)
 
         def started(on: bool) -> None:
             if on and wanted():
                 self._set("recording")
                 self._watch.start()
             elif on:
-                self.run(lambda: (self._stop_stream(), self._recorder.stop()))
+                self.run(self._take.drop)
 
         self.run(work, started, lambda error: self._set("ready", problem(error)) if wanted() else None)
 
     def _write_down(self, note: Any = None) -> None:
         current = self._round
-        live, self._live = self._live, None
-        before = self._before if live is not None else self._answer
+        before = self._typed if self._take.writes_along else self._answer
         self._set("writing")
 
         def work() -> str:
-            audio = self._recorder.stop()
-            text = ""
-            if live is not None:
-                self._settled.clear()
-                try:
-                    live.flush()
-                    self._settled.wait(timeout=2)
-                finally:
-                    live.stop()
-                text = "" if self._broken else self._said()
-            text = text or self._session.write_down(audio)
+            text = self._take.finish()
             if not text and (note or {}).get("kind") == "audio":
                 raise AnswerError("audio", note["title"], "Connect it again, or type your answer.")
             if not text:
@@ -685,7 +602,7 @@ class SoundCheck(Bridge):
     def _moved(self, level: float) -> None:
         if not self._on:
             return
-        self._level = _smooth(self._level, level)
+        self._level = smooth(self._level, level)
         self.level_changed.emit()
         if level > 0.35 and not self._heard:
             self._heard = True

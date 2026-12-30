@@ -137,6 +137,15 @@ class Session:
         What Dash found in the documents never goes there."""
         return list(dict.fromkeys([*vocabulary.written(self.settings.get("audio.words")), *self.screen.names]))
 
+    def look_around(self) -> None:
+        """Learn the names on the screen for something said outside a meeting, if the person wants that."""
+        if self.state == "off":
+            self.screen.begin()
+            self.screen.follow(True)
+
+    def names(self) -> List[str]:
+        return self._names()
+
     def write_down(self, audio: np.ndarray, strictness: int = 20) -> str:
         """One finished recording, by the chosen service or else by this computer."""
         if not len(audio):
