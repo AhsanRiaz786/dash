@@ -3,6 +3,7 @@ import { AUTHOR, CODE, source } from '@/lib/site'
 import Link from 'next/link'
 import { FeedbackLink } from './Feedback'
 import { Fluid } from './Fluid'
+import { Letters } from './Letters'
 import { FootMark } from './FootMark'
 
 const GROUPS = [
@@ -22,7 +23,7 @@ export const Footer = () => (
           <p className="text-[0.88rem] text-faint">{title}</p>
           <ul className="mt-3 grid gap-1">
             {links.map(([label, href]) => (
-              <li key={label}>{href[0] === '#' ? <FeedbackLink kind={href.slice(1) as 'problem' | 'idea' | 'review'} className="foot">{label}</FeedbackLink> : /^http|\.txt$/.test(href) ? <a href={href} target="_blank" rel="noreferrer" className="foot">{label}</a> : <Link href={href} className="foot">{label}</Link>}</li>
+              <li key={label}>{href[0] === '#' ? <FeedbackLink kind={href.slice(1) as 'problem' | 'idea' | 'review'} className="foot"><Letters>{label}</Letters></FeedbackLink> : /^http|\.txt$/.test(href) ? <a href={href} target="_blank" rel="noreferrer" className="foot"><Letters>{label}</Letters></a> : <Link href={href} className="foot"><Letters>{label}</Letters></Link>}</li>
             ))}
           </ul>
         </nav>

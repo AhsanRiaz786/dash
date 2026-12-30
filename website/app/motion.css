@@ -23,9 +23,9 @@
 .thread path { fill: none; stroke: var(--warm); stroke-width: clamp(13px, 1.9vw, 28px); stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---- words that turn up ---------------------------------------------------- */
-[data-words='wait'] .word > span { transform: translateY(108%) rotate(9deg); }
+[data-words='wait'] .word > span { transform: translateY(112%) rotate(14deg); }
 .word > span { transform-origin: 0 100%; }
-[data-words='in'] .word > span { transition: transform .82s cubic-bezier(.16, 1, .3, 1), opacity .2s; transition-delay: calc(var(--i, 0) * 46ms); }
+[data-words='in'] .word > span { transition: transform .78s cubic-bezier(.2, 1.2, .3, 1), opacity .2s; transition-delay: calc(var(--i, 0) * 15ms); }
 
 /* ---- dark sections are sheets with round corners ---------------------------- */
 :is(main > section.deep, footer.deep) { border-radius: clamp(26px, 3.6vw, 54px); }

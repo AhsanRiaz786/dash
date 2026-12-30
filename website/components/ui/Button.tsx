@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { ArrowUp, Check, ChevronRight, Copy, ExternalLink, Square, type IconType } from '@/components/icons'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { Letters } from '@/components/Letters'
 import { say } from './Over'
 
 export type Kind = 'main' | 'plain' | 'ghost' | 'dark'
@@ -25,7 +26,7 @@ export function Button({ kind = 'plain', size = 'normal', icon: Icon, next, busy
   const inside = (
     <>
       {busy ? <Dots /> : Icon && <Icon size={side} />}
-      <span>{children}</span>
+      {typeof children === 'string' ? <Letters>{children}</Letters> : <span>{children}</span>}
       {next && !away && <ChevronRight size={side} className="-mr-1" />}
       {away && <ExternalLink size={side - 2} className="-mr-0.5 opacity-70" />}
     </>

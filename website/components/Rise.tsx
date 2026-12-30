@@ -23,13 +23,14 @@ export function Rise({ as: Tag = 'div', i = 0, style, ...rest }: Props) {
   return <Tag ref={ref} style={{ ...style, '--i': i } as CSSProperties} {...rest} />
 }
 
-/** A heading that comes up word by word. */
+/** A heading whose letters come up one after the other. It is read out as a whole. */
 export function Words({ as: Tag = 'h2', children, className = 'h-one', id }: { as?: ElementType; children: string; className?: string; id?: string }) {
   const ref = useArrival('words')
+  let n = 0
   return (
-    <Tag ref={ref} id={id} className={className}>
+    <Tag ref={ref} id={id} className={className} aria-label={children.replace(/\s+/g, ' ')}>
       {children.split(/ |(?<=\n)/).map((word, i) => (
-        <span key={i}><span className="word"><span style={{ '--i': i } as CSSProperties}>{word}</span></span>{word.endsWith('\n') ? <br /> : ' '}</span>
+        <span key={i} aria-hidden><span className="word">{[...word.trimEnd()].map((letter, j) => <span key={j} style={{ '--i': n++ } as CSSProperties}>{letter}</span>)}</span>{word.endsWith('\n') ? <br /> : ' '}</span>
       ))}
     </Tag>
   )

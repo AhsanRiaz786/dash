@@ -11,6 +11,7 @@ import { CODE, NAV, type NavItem } from '@/lib/site'
 import { OUT } from '@/lib/release'
 import { NotOut } from './Get'
 import { FeedbackLink } from './Feedback'
+import { Letters } from './Letters'
 import { Mark } from './Mark'
 import { SoundButton } from './SoundButton'
 import { ThemeMenu, ThemePicker } from './ThemeMenu'
@@ -96,10 +97,10 @@ export function Nav() {
             {NAV.map(({ title, href, items }) => {
               const here = path === href
               const look = `flex h-10 items-center gap-1 whitespace-nowrap rounded-[12px] px-2.5 lg:px-3.5 text-[0.95rem] font-[540] transition-colors ${here ? 'text-ink' : 'text-soft'} hover:text-ink data-[state=open]:bg-brand/8 data-[state=open]:text-ink`
-              if (!items) return <N.Item key={title}><N.Link asChild active={here}><Link href={href} className={`${look} hover:bg-brand/8`}>{title}</Link></N.Link></N.Item>
+              if (!items) return <N.Item key={title}><N.Link asChild active={here}><Link href={href} className={`${look} hover:bg-brand/8`}><Letters>{title}</Letters></Link></N.Link></N.Item>
               return (
                 <N.Item key={title} value={title}>
-                  <N.Trigger data-menu={title} onClick={event => press(event, title)} className={`group ${look}`}>{title}<ChevronDown size={15} className="transition-transform duration-300 ease-spring group-data-[state=open]:rotate-180" /></N.Trigger>
+                  <N.Trigger data-menu={title} onClick={event => press(event, title)} className={`group ${look}`}><Letters>{title}</Letters><ChevronDown size={15} className="transition-transform duration-300 ease-spring group-data-[state=open]:rotate-180" /></N.Trigger>
                   <N.Content className="nav-content absolute left-0 top-0 w-max p-2">
                     <div className={`isolate grid gap-0.5 ${items.length > 3 ? 'w-[620px] grid-cols-2' : 'w-[320px]'}`} onPointerLeave={() => setRow('')}>
                       {items.map(item => <Row key={item.href} item={item} on={row === item.href} onEnter={() => setRow(item.href)} />)}
