@@ -22,14 +22,14 @@ import numpy as np
 from dash_app.core import log
 from dash_app.core.keys import KeyStoreError
 from dash_app.core.settings import Settings
-from dash_app.engine import prompts, sources
+from dash_app.engine import prompts, sources, stt
 from dash_app.engine.answers import Answerer, Build
 from dash_app.engine.catalog import UNDERSTANDING, needed
 from dash_app.engine.embed import Embedder
 from dash_app.engine.errors import AnswerError, stayed_home
 from dash_app.engine.history import History, Memory
 from dash_app.engine.library import Library
-from dash_app.engine.question import NOISE, PERSONAL, QuestionClassifier
+from dash_app.engine.question import NOISE, PERSONAL, TECHNICAL, QuestionClassifier
 from dash_app.engine.sound import BLOCK, loudness
 from dash_app.engine.speech import Detector, Segmenter
 from dash_app.engine.transcribe import Transcriber
@@ -43,7 +43,25 @@ _ABOUT_YOU = re.compile(
     r"\b(yourself|have you|did you|are you|do you|would you say|(tell|describe|give) .*\btime|"
     r"your (\w+ )?(experience|background|strength|weakness|project|role|job|team|career|goal|resume|cv))",
     re.IGNORECASE)
+_QUESTION_LEAD = re.compile(
+    r"^\s*(what|why|how|when|where|who|which|can|could|would|should|do|does|did|is|are|was|were|"
+    r"have|has|will|tell|explain|describe|walk|compare|design|difference|implement|write|build|"
+    r"suppose|imagine|give)\b",
+    re.IGNORECASE)
 Emit = Callable[[str, Any], None]
+
+
+def _heuristic_classify(text: str) -> Tuple[str, float]:
+    """Lightweight fallback before the local question model is downloaded."""
+    cleaned = " ".join((text or "").split())
+    words = cleaned.split()
+    if not words:
+        return NOISE, 0.0
+    if _ABOUT_YOU.search(cleaned):
+        return PERSONAL, 80.0
+    if "?" in cleaned or (_QUESTION_LEAD.search(cleaned) and len(words) >= 3):
+        return TECHNICAL, 80.0
+    return NOISE, 20.0
 
 
 class Session:
@@ -61,6 +79,8 @@ class Session:
         self._embedder = embedder
         self._classifier: Optional[QuestionClassifier] = None
         self._sorting = threading.Lock()
+        self._prewarm_lock = threading.Lock()
+        self._prewarm: Optional[Dict[str, Any]] = None
         self._emit = emit
         self._blocks: "queue.Queue[np.ndarray]" = queue.Queue(maxsize=2000)
         self._stop = threading.Event()
@@ -87,6 +107,7 @@ class Session:
 
     def stop(self) -> None:
         self._stop.set()
+        self._invalidate_prewarm()
         thread, self._thread = self._thread, None
         if self.state == "starting":  # the files finish loading by themselves, nobody waits for that
             self._set_state("off")
@@ -101,7 +122,19 @@ class Session:
             self._emit("state", state)
 
     def warm_up(self) -> None:
-        """Load the models, so the first question is not the slow one."""
+        """Load the models needed for the chosen speech engine."""
+        if not stt.stt_needs_local_models(self.settings):
+            who = self.settings.get("stt.provider")
+            if not stt.stt_ready(self.settings):
+                label = stt.SHORT_NAMES.get(who, who)
+                if who == "other":
+                    raise AnswerError("no_model", "Your speech server needs an address and model.",
+                                      "Check them in Settings, Listening.")
+                where = "Settings, AI account." if who in stt.SHARED_KEY_PROVIDERS else "Settings, Listening."
+                raise AnswerError("no_key", f"There is no {label} key yet.", f"Add one in {where}")
+            if UNDERSTANDING.ready:
+                self._sorter()
+            return
         model = self.settings.get("audio.model")
         if not all(item.ready for item in needed(model)):
             raise AnswerError("no_models", "The speech files are not on this computer yet.",
@@ -123,8 +156,18 @@ class Session:
         except queue.Full:  # over a minute behind: drop the oldest sound
             self._blocks.get_nowait()
 
+    def _make_segmenter(self, quiet_seconds: float = 0.6) -> Optional[Segmenter]:
+        try:
+            return Segmenter(Detector(), self.settings.get("audio.sensitivity"),
+                             quiet_seconds=quiet_seconds)
+        except Exception as error:
+            _log.warning("Speech detector unavailable, using server turn detection: %s",
+                         type(error).__name__)
+            return None
+
     def _listen(self, stop: threading.Event) -> None:
         source = None
+        live_stt: Optional[stt.LiveSTT] = None
         try:
             if stop.is_set():
                 return
@@ -132,12 +175,39 @@ class Session:
             self.warm_up()
             if stop.is_set():  # stopped while the files were loading
                 return
-            source = self._open()
-            segmenter = Segmenter(Detector(), self.settings.get("audio.sensitivity"))
-            if stop.is_set():
-                return
-            self._set_state("listening")
-            self._loop(stop, source, segmenter)
+            provider = self.settings.get("stt.provider")
+            if provider == "local":
+                source = self._open()
+                segmenter = Segmenter(Detector(), self.settings.get("audio.sensitivity"))
+                if stop.is_set():
+                    return
+                self._set_state("listening")
+                self._loop(stop, source, segmenter)
+            elif provider in stt.STREAMING_PROVIDERS:
+                event_q: "queue.Queue[stt.TranscriptEvent]" = queue.Queue()
+                live_stt = stt.create_stream(self.settings)
+                live_stt.start(event_q.put)
+                if stop.is_set():
+                    return
+                source = self._open()
+                segmenter = self._make_segmenter(quiet_seconds=0.55)
+                if stop.is_set():
+                    return
+                self._set_state("listening")
+                self._loop_stream(stop, source, segmenter, live_stt, event_q)
+            else:
+                event_q = queue.Queue()
+                live_stt = stt.create_stream(self.settings)
+                live_stt.start(event_q.put)
+                if stop.is_set():
+                    return
+                source = self._open()
+                segmenter = Segmenter(Detector(), self.settings.get("audio.sensitivity"),
+                                      quiet_seconds=0.38)
+                if stop.is_set():
+                    return
+                self._set_state("listening")
+                self._loop_rest(stop, source, segmenter, live_stt, event_q)
         except (sources.AudioError, AnswerError) as problem:
             self._emit("problem", problem)
         except Exception as error:
@@ -146,6 +216,9 @@ class Session:
                 "listening", "Dash stopped listening because of a fault.",
                 f"Start again. If it keeps happening, send the log ({type(error).__name__})."))
         finally:
+            self._invalidate_prewarm()
+            if live_stt is not None:
+                live_stt.stop()
             if source is not None:
                 source.stop()
             if not stop.is_set():
@@ -159,6 +232,28 @@ class Session:
         source.start(self._receive)
         self._emit("source", source.label)
         return source
+
+    def _check_source(self, source: sources.Source, now: float, arrived: float,
+                      checked: float, before: float, reopened: float,
+                      speaking: bool) -> Tuple[float, float, float, float]:
+        slept, before = now - before > _SLEPT, now
+        if (now - checked > _CHECK and not speaking) or slept:
+            checked = now
+            gone = source.steady and now - arrived > _GONE
+            if gone and reopened and now - reopened < 20:
+                raise sources.AudioError(
+                    f"Dash no longer hears {source.label or 'the microphone'}.",
+                    "Connect it again or choose another one in Settings, Listening.")
+            trouble = source.trouble()
+            if trouble:
+                raise trouble
+            if gone or slept or source.moved():
+                reopened = now if gone else reopened
+                source.stop()
+                source.start(self._receive)
+                arrived = time.monotonic()
+                self._emit("source", source.label)
+        return arrived, checked, before, reopened
 
     def _loop(self, stop: threading.Event, source: sources.Source, segmenter: Segmenter) -> None:
         parts: List[str] = []
@@ -188,39 +283,237 @@ class Session:
                 quiet_since = now
             self._set_state("hearing" if segmenter.speaking else "listening")
             if audio is not None:
+                # Capture end-of-speech time before Whisper runs so pause timing excludes transcription lag.
+                ended_at = time.monotonic()
                 text = self.transcriber.text(audio, self.settings.get("audio.filter"))
                 if text:
                     parts.append(text)
                     self._emit("heard", " ".join(parts))
-                quiet_since = time.monotonic()
+                quiet_since = ended_at
             elif parts and now - quiet_since >= self.settings.get("question.pause"):
                 self._consider(parts)
                 parts = []
-            slept, before = now - before > _SLEPT, now
-            if (now - checked > _CHECK and not segmenter.speaking) or slept:
-                checked = now
-                gone = source.steady and now - arrived > _GONE
-                if gone and reopened and now - reopened < 20:
-                    raise sources.AudioError(
-                        f"Dash no longer hears {source.label or 'the microphone'}.",
-                        "Connect it again or choose another one in Settings, Listening.")
-                trouble = source.trouble()
-                if trouble:
-                    raise trouble
-                if gone or slept or source.moved():
-                    reopened = now if gone else reopened
-                    source.stop()
-                    source.start(self._receive)
-                    arrived = time.monotonic()
-                    self._emit("source", source.label)
+            arrived, checked, before, reopened = self._check_source(
+                source, now, arrived, checked, before, reopened, segmenter.speaking)
+
+    def _loop_stream(self, stop: threading.Event, source: sources.Source,
+                     segmenter: Optional[Segmenter], live_stt: stt.LiveSTT,
+                     event_q: "queue.Queue[stt.TranscriptEvent]") -> None:
+        parts: List[str] = []
+        interim = ""
+        quiet_since = arrived = before = time.monotonic()
+        reopened = 0.0
+        checked = started = time.monotonic()
+        audible = hinted = False
+        while not stop.is_set():
+            try:
+                first = self._blocks.get(timeout=0.04)
+                arrived = time.monotonic()
+                blocks = [first]
+                while len(blocks) < 16:
+                    try:
+                        blocks.append(self._blocks.get_nowait())
+                    except queue.Empty:
+                        break
+                has_audio = True
+            except queue.Empty:
+                blocks = [_SILENCE]
+                has_audio = False
+            level = loudness(blocks[0])
+            self._emit("level", level)
+            audible = audible or level > _AUDIBLE
+            if hinted == audible and (audible or time.monotonic() - started > _QUIET_SECONDS):
+                hinted = not audible
+                self._emit("silent", hinted)
+            if segmenter is not None:
+                segmenter.set_sensitivity(self.settings.get("audio.sensitivity"))
+            was_speaking = segmenter.speaking if segmenter is not None else False
+            for block in blocks:
+                if has_audio:
+                    live_stt.feed(block)
+                if segmenter is not None:
+                    ended = segmenter.feed(block)
+                    if ended is not None and has_audio:
+                        live_stt.flush()
+            now = time.monotonic()
+            speaking = segmenter.speaking if segmenter is not None else False
+            if speaking or was_speaking:
+                quiet_since = now
+            self._set_state("hearing" if speaking else "listening")
+            while True:
+                try:
+                    event = event_q.get_nowait()
+                except queue.Empty:
+                    break
+                if event.kind == "speech_start":
+                    self._set_state("hearing")
+                    quiet_since = now
+                elif event.kind == "interim":
+                    interim = event.text
+                    shown = " ".join([*parts, interim]).strip()
+                    if shown:
+                        self._emit("heard", shown)
+                elif event.kind == "eager":
+                    interim = event.text
+                    shown = " ".join([*parts, interim]).strip()
+                    if shown:
+                        self._emit("heard", shown)
+                        self._start_prewarm(shown)
+                elif event.kind == "resumed":
+                    self._invalidate_prewarm()
+                    quiet_since = now
+                elif event.kind == "final":
+                    interim = ""
+                    if event.text:
+                        parts.append(event.text)
+                        self._emit("heard", " ".join(parts))
+                    quiet_since = now
+                    if (event.turn_end and self.settings.get("stt.fast_end")
+                            and self._blocks.empty() and not speaking):
+                        self._consider(parts)
+                        parts = []
+                elif event.kind == "error" and event.error is not None:
+                    raise event.error
+            if parts and not speaking and now - quiet_since >= self.settings.get("question.pause"):
+                self._consider(parts)
+                parts = []
+            arrived, checked, before, reopened = self._check_source(
+                source, now, arrived, checked, before, reopened, speaking)
+
+    def _loop_rest(self, stop: threading.Event, source: sources.Source,
+                   segmenter: Segmenter, live_stt: stt.LiveSTT,
+                   event_q: "queue.Queue[stt.TranscriptEvent]") -> None:
+        parts: List[str] = []
+        quiet_since = arrived = before = time.monotonic()
+        reopened = 0.0
+        checked = started = time.monotonic()
+        audible = hinted = False
+        while not stop.is_set():
+            try:
+                blocks = [self._blocks.get(timeout=0.05)]
+                arrived = time.monotonic()
+            except queue.Empty:
+                blocks = [_SILENCE] * 2
+            segmenter.set_sensitivity(self.settings.get("audio.sensitivity"))
+            level = loudness(blocks[0])
+            self._emit("level", level)
+            audible = audible or level > _AUDIBLE
+            if hinted == audible and (audible or time.monotonic() - started > _QUIET_SECONDS):
+                hinted = not audible
+                self._emit("silent", hinted)
+            was_speaking = segmenter.speaking
+            audio = None
+            for block in blocks:
+                audio = segmenter.feed(block) if audio is None else audio
+            now = time.monotonic()
+            if segmenter.speaking or was_speaking:
+                quiet_since = now
+            self._set_state("hearing" if segmenter.speaking else "listening")
+            if audio is not None and hasattr(live_stt, "submit"):
+                live_stt.submit(audio, self.settings.get("audio.filter"))  # type: ignore[attr-defined]
+            while True:
+                try:
+                    event = event_q.get_nowait()
+                except queue.Empty:
+                    break
+                if event.kind == "final" and event.text:
+                    parts.append(event.text)
+                    self._emit("heard", " ".join(parts))
+                    quiet_since = now
+                elif event.kind == "error" and event.error is not None:
+                    raise event.error
+            pending = getattr(live_stt, "pending", 0)
+            if (parts and not segmenter.speaking and not pending
+                    and now - quiet_since >= self.settings.get("question.pause")):
+                self._consider(parts)
+                parts = []
+            arrived, checked, before, reopened = self._check_source(
+                source, now, arrived, checked, before, reopened, segmenter.speaking)
+
+    # -- speculative note pre-warming ----------------------------------------
+
+    def _invalidate_prewarm(self) -> None:
+        with self._prewarm_lock:
+            self._prewarm = None
+
+    def _start_prewarm(self, text: str) -> None:
+        key = " ".join(text.split()).lower()
+        if not key:
+            return
+        use_docs = bool(self.settings.get("documents.use"))
+        with self._prewarm_lock:
+            if self._prewarm and self._prewarm["key"] == key and self._prewarm["use_docs"] == use_docs:
+                return
+            entry: Dict[str, Any] = {
+                "key": key,
+                "use_docs": use_docs,
+                "done": threading.Event(),
+                "personal": False,
+                "passages": [],
+                "used": [],
+                "unread": False,
+                "stranger": False,
+            }
+            self._prewarm = entry
+
+        def work() -> None:
+            try:
+                sorter = self._classifier or self._sorter()
+                if sorter is not None:
+                    personal = sorter.classify(text[:600])[0] == PERSONAL
+                else:
+                    personal = _heuristic_classify(text[:600])[0] == PERSONAL
+                passages: List[str] = []
+                used: List[str] = []
+                unread = False
+                if use_docs:
+                    count = self.settings.get("documents.passages")
+                    try:
+                        found = personal and self.library.find(text, count + 2, "resume") \
+                            or self.library.find(text, count)
+                        passages = [passage for passage, _name in found]
+                        used = list(dict.fromkeys(name for _passage, name in found))
+                    except Exception:
+                        unread = bool(self._documents())
+                stranger = bool(personal and not passages and not unread
+                                and not self.settings.get("profile.about").strip())
+                with self._prewarm_lock:
+                    if self._prewarm is entry:
+                        entry.update(personal=personal, passages=passages, used=used,
+                                     unread=unread, stranger=stranger)
+            finally:
+                entry["done"].set()
+
+        threading.Thread(target=work, name="prewarm", daemon=True).start()
+
+    def _consume_prewarm(self, text: str) -> Optional[Dict[str, Any]]:
+        key = " ".join(text.split()).lower()
+        use_docs = bool(self.settings.get("documents.use"))
+        with self._prewarm_lock:
+            entry = self._prewarm
+            if entry is None:
+                return None
+            if entry["key"] != key or entry["use_docs"] != use_docs:
+                self._prewarm = None
+                return None
+            self._prewarm = None
+        if entry["done"].wait(timeout=0.05):
+            return entry
+        return None
 
     # -- questions -----------------------------------------------------------
+
+    def _classify_text(self, text: str) -> Tuple[str, float]:
+        sorter = self._classifier or self._sorter()
+        if sorter is not None:
+            return sorter.classify(text)
+        return _heuristic_classify(text)
 
     def _find_question(self, parts: List[str]) -> tuple:
         """The question in what was heard, leaving out any chatter before it."""
         for start in range(len(parts)):
             text = " ".join(parts[start:])
-            kind, confidence = self._classifier.classify(text)
+            kind, confidence = self._classify_text(text)
             if kind != NOISE and confidence >= self.settings.get("question.confidence"):
                 return text, kind
         return " ".join(parts), NOISE
@@ -228,6 +521,7 @@ class Session:
     def _consider(self, parts: List[str]) -> None:
         text, kind = self._find_question(parts)
         if kind == NOISE:
+            self._invalidate_prewarm()
             self._emit("ignored", text)
         elif not self.settings.get("answer.auto"):
             self._emit("waiting", text)
@@ -274,9 +568,24 @@ class Session:
         if after and stayed and not own:
             raise stayed_home()
         get = self.settings.get
+        warm = None if after else self._consume_prewarm(text)
+        if warm is not None:
+            if personal is None:
+                personal = warm["personal"]
+            passages = list(warm["passages"])
+            if told is not None:
+                if warm["used"]:
+                    told["used"] = list(warm["used"])
+                if warm["unread"]:
+                    told["unread"] = True
+                told["stranger"] = warm["stranger"]
+            return prompts.question(
+                text, personal=personal, passages=passages, about=get("profile.about"),
+                goal=get("profile.goal"), history=self.memory.messages(last=after, own=own),
+                style=get("answer.style"), length=get("answer.length"))
         if personal is None:
             personal = self._about_the_person(text)
-        passages: List[str] = []
+        passages = []
         if get("documents.use"):
             count = get("documents.passages")
             try:
