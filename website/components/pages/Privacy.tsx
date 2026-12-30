@@ -85,7 +85,7 @@ function OnDisk() {
   )
 }
 
-const CONNECTIONS: [string, string][] = [['Your provider', 'For each answer, with your own key.'], ['Hugging Face', 'Once, to download the speech files from huggingface.co.'], ['A web page', 'Only when you press a link in Dash. The feedback page also learns the version and the screen you came from.']]
+const CONNECTIONS: [string, string][] = [['Your provider', 'For each answer, with your own key.'], ['Hugging Face', 'Once, to download the speech files from huggingface.co.'], ['This website', 'When Dash opens and once a day, to see if there is a new version. A new one comes from GitHub.'], ['A web page', 'Only when you press a link in Dash. The feedback page also learns the version and the screen you came from.']]
 
 export const Privacy = () => (
   <>
@@ -96,7 +96,7 @@ export const Privacy = () => (
     <section className="border-t border-line bg-sunk/60">
       <div className="band wrap grid gap-14 lg:grid-cols-2 lg:gap-20">
         <div>
-          <Words className="h-two">Three places Dash connects to.</Words>
+          <Words className="h-two">Four places Dash connects to.</Words>
           <dl className="mt-8">{CONNECTIONS.map(([name, about], i) => <Rise key={name} i={i} className="border-t border-line py-4"><dt className="font-[600]">{name}</dt><dd className="text-soft">{about}</dd></Rise>)}</dl>
           <Rise className="mt-4 text-soft">The app needs no account and shows no advertising. This website counts its visits on our own server: your IP address, the rough place it belongs to, your device and browser, the site you came from and the pages you open. One cookie recognises you when you return. All of it is deleted after 90 days.</Rise>
         </div>

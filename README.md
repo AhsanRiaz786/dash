@@ -55,7 +55,14 @@ only read when you pick it.
 | Questions | Sent to the provider you chose, with matching passages from your documents. |
 | Meeting notes | With Take notes on, the text of the meeting is sent once to that provider to write the notes. |
 | Screenshots | Sent to that provider when you press the shortcut, or ask about your screen with that setting on. |
-| Usage | Dash collects nothing and has no server. |
+| New versions | When Dash opens, and once a day, it reads a small signed file on its website. Nothing about you is sent along. You can switch off that new versions go in by themselves. |
+| Usage | Dash collects nothing. |
+
+## Send out a new version
+
+New versions are signed, and Dash takes no others. After the release is online, run
+`python packaging/update_notice.py write --text "What is new." packaging/output/*` and publish the website.
+The file explains the soft, the quiet and the required kind.
 
 ## Build the installer
 

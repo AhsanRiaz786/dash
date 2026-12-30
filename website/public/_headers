@@ -19,3 +19,7 @@
 
 /makers/*
   Cache-Control: public, max-age=604800
+
+# Dash asks for this to see whether there is a new version.
+/update.json
+  Cache-Control: no-cache

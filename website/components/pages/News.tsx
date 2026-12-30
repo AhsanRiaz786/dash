@@ -13,7 +13,7 @@ const NEW: { icon: IconType; title: string; text: string; href: string }[] = [
   { icon: MessagesSquare, title: 'Practise before it counts.', text: 'See what worked and what to change.', href: '/practice/' },
 ]
 const DETAILS: [string, string[]][] = [
-  ['New', ['Meeting notes, your tasks first', 'A word list for names', 'Answers about your screen', 'Mock interviews', 'A history you can search', 'Five colour themes']],
+  ['New', ['Meeting notes, your tasks first', 'A word list for names', 'Answers about your screen', 'Mock interviews', 'A history you can search', 'Updates by itself', 'Five colour themes']],
   ['Better', ['Answers start sooner', 'Shortcuts you can change', 'A failed answer says why']],
   ['Still missing', ['Languages other than English', 'A paid certificate']],
 ]
