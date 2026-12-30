@@ -80,6 +80,7 @@ _ANSWERS = [
     Setting("answer.timeout", 45, "GEMINI_TIMEOUT", low=5, high=180),
     Setting("answer.auto", True),
     Setting("question.confidence", 65, "MIN_CLASSIFIER_CONFIDENCE", low=0, high=100),
+    Setting("question.meetings", True),  # ordinary questions too, not only those of an interview
     Setting("question.pause", 1.5, "MERGE_WINDOW_SECONDS", low=0.3, high=6.0),
 ]
 

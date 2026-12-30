@@ -34,6 +34,23 @@ def test_questions_are_told_from_chatter(models):
     assert classify("Tell me about a time you faced a difficult challenge.")[1] > 65
 
 
+def test_ordinary_meeting_questions_count_and_small_talk_does_not(models):
+    from dash_app.engine.embed import Embedder
+    from dash_app.engine.question import NOISE, QuestionClassifier
+
+    sorter = QuestionClassifier(Embedder())
+    asked = ("What did we agree about the budget last week?", "Who is going to call the supplier tomorrow?",
+             "How do we handle refunds after thirty days?", "So what exactly is included in the basic package?")
+    for text in asked:
+        kind, sure = sorter.classify(text)
+        assert kind != NOISE and sure > 65, text
+    for text in ("Can you hear me?", "How was your weekend?", "Who wants to go first?", "Let me share my screen.",
+                 "We moved the release to Thursday because of the sandbox."):
+        assert sorter.classify(text)[0] == NOISE, text
+    sorter.meetings = False
+    assert sorter.classify(asked[0])[0] == NOISE
+
+
 def test_search_goes_by_meaning(models, tmp_path):
     from dash_app.engine.embed import Embedder
     from dash_app.engine.library import Library

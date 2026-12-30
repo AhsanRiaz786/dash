@@ -247,6 +247,7 @@ class Session:
                   title=title, about=about, told=told)
 
     def ask_selection(self, text: str) -> None:
+        self._classifier.meetings = self.settings.get("question.meetings")
         get = self.settings.get
         self._run("text", text, lambda own: prompts.selection(
             text, about=get("profile.about") if self._about_the_person(text) else "",

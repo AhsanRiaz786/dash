@@ -35,6 +35,8 @@ Rules
 - If the question came through garbled, answer its most likely meaning.
 - Use the notes only where they fit this question. Ignore the rest.
 - Never invent experience, employers, projects or numbers for this person.
+- If only their team can know the answer, such as what was agreed or who does what, and the notes do
+  not say it, tell them so in one sentence. Then give one honest thing they could say.
 """
 
 _PERSONAL = """\

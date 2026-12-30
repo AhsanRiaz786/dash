@@ -11,6 +11,7 @@ from typing import Dict, Tuple
 import numpy as np
 
 from dash_app.core import paths
+from dash_app.engine import meeting
 from dash_app.engine.embed import Embedder
 
 TECHNICAL = "technical_question"
@@ -40,6 +41,8 @@ def _direction(x: np.ndarray, w: Dict[str, np.ndarray], suffix: str) -> np.ndarr
 class QuestionClassifier:
     def __init__(self, embedder: Embedder) -> None:
         self._embedder = embedder
+        self._talk = meeting.SmallTalk(embedder)
+        self.meetings = True  # also ordinary questions, which the network never learned
         with np.load(paths.asset("models", "question.npz")) as saved:
             self._names = [str(name) for name in saved["class_names"]]
             self._w = {k: saved[k].astype(np.float32) for k in saved.files if k != "class_names"}
@@ -60,7 +63,16 @@ class QuestionClassifier:
         return hidden @ w["classifier.3.weight"].T + w["classifier.3.bias"]
 
     def classify(self, text: str) -> Tuple[str, float]:
-        """Returns the label and how sure the model is, from 0 to 100."""
+        """Returns the label and how sure Dash is, from 0 to 100."""
+        label, sure = self._learned(text)
+        if label != NOISE and len(text.split()) < 9 and self._talk.is_it(text):
+            return NOISE, meeting.SURE
+        if self.meetings and (label == NOISE or sure < meeting.SURE) and meeting.asked(text, self._talk):
+            return TECHNICAL if label == NOISE else label, meeting.SURE
+        return label, sure
+
+    def _learned(self, text: str) -> Tuple[str, float]:
+        """What the network says."""
         hidden, mask = self._embedder.tokens([text])
         logits = self._logits(hidden[0][mask[0].astype(bool)])
         odds = np.exp(logits - logits.max())
