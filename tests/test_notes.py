@@ -83,6 +83,29 @@ def test_everything_that_was_said_stays_only_when_it_is_wanted(taker, settings):
 def test_a_text_to_paste():
     text = minutes.as_text("Budget", minutes.read(WROTE, SAID))
     assert "- Me: Call the printer and cancel the second order (tomorrow)" in text and "[check this]" in text
+    assert "Transcript" not in minutes.as_text("Budget", minutes.read(WROTE, SAID), whole=True), "nothing was kept"
+
+
+def test_a_file_holds_the_notes_and_the_transcript(tmp_path):
+    from types import SimpleNamespace
+
+    from PySide6.QtCore import QUrl
+
+    from dash_app.ui.bridge.notes import Notes
+
+    meetings = Meetings(tmp_path / "meetings.db")
+    notes = {**minutes.read(WROTE, SAID), "lines": [{"at": 65, "who": minutes.ME, "text": "I will call them."}, {"at": 70, "who": "", "text": "Thank you, é."}]}
+    ident = meetings.begin(time.time())
+    meetings.keep(ident, WRITTEN, notes, title="Budget", own=True)
+    bridge = Notes(meetings, SimpleNamespace(taking=False, talk=None, current=0, writing={}, problems={}))
+    target = tmp_path / "Budget.txt"
+    assert bridge.save(ident, QUrl.fromLocalFile(str(target)))
+    text = target.read_text(encoding="utf-8")
+    assert text.index("Tasks") < text.index("Transcript") and text.rstrip().endswith("1:05  You: I will call them.\n1:10  Thank you, é.")
+    assert bridge.transcript(ident) in text and "Transcript" not in bridge.text(ident)
+    assert not bridge.save(ident, QUrl.fromLocalFile(str(tmp_path / "missing" / "Budget.txt")))
+    assert not bridge.save(ident + 1, QUrl.fromLocalFile(str(target)))
+    meetings.close()
 
 
 @pytest.fixture

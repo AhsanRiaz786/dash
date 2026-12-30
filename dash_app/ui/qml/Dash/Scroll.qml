@@ -67,24 +67,11 @@ Flickable {
             Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
         }
     }
-    Rectangle {
+    Rail {
         parent: root
-        readonly property real part: root.height / Math.max(root.contentHeight, 1)
-        visible: part < 1
+        of: root; gliding: glide.running
         anchors { right: parent.right; rightMargin: 4 }
-        width: 5; radius: 2.5
-        height: Math.max(36, root.height * part)
         y: 4 + (root.height - height - 8) * (root.contentY / Math.max(1, root.end))
-        color: Theme.c.faint
-        opacity: root.moving || glide.running || grab.containsMouse || grab.pressed ? 0.7 : 0.3
-        Behavior on opacity { NumberAnimation { duration: Theme.ms(260) } }
-        MouseArea {
-            id: grab
-            property real from: 0
-            anchors { fill: parent; margins: -4 }
-            hoverEnabled: true
-            onPressed: event => { from = event.y; root.following = null }
-            onPositionChanged: event => { if (pressed) root.contentY = Math.max(0, Math.min(root.end, root.contentY + (event.y - from) / root.height * root.contentHeight)) }
-        }
+        onHeld: root.following = null
     }
 }

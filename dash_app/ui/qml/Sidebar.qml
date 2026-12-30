@@ -12,6 +12,8 @@ Rectangle {
         { id: "settings", label: "Settings", icon: "settings" }]
     readonly property int at: places.findIndex(p => p.id === page)
     property int over: -1
+    property bool settled: false       // nothing glides while the window opens
+    Timer { running: true; interval: 500; onTriggered: root.settled = true }
     readonly property bool starting: Live.state === "starting"
     readonly property bool canListen: Accounts.stt_cloud ? Accounts.stt_ready : Models.ready
     readonly property string sign: starting ? "x" : Live.on ? "square" : canListen ? "play" : Accounts.stt_cloud ? "key-round" : "download"
@@ -124,16 +126,17 @@ Rectangle {
         RollText { visible: !root.narrow; Accessible.ignored: true; lively: words.lively && !words.over; text: words.place.label; kind: "strong"; font.weight: Font.Medium; color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
     }
     Feedback {
-        // A quiet row on the floor of the bar. It keeps its place on every page.
+        // A quiet row above the button that starts Dash. Where that button is not needed, it glides down to the floor.
         id: tell
-        x: 12; width: parent.width - 24; y: parent.height - height - 12
+        x: 12; width: parent.width - 24; y: parent.height - height - (floor.away ? 12 : floor.height + 24)
+        Behavior on y { enabled: Theme.motion && root.settled; Spring { epsilon: 0.3 } }
         narrow: root.narrow; shown: root.Window.window?.calm ?? true
     }
     Column {
         id: floor
         // The Live page has its own large button while it is in view, and Practice records by itself.
         readonly property bool away: root.page === "session" && !(Live.on && root.Window.window?.adrift) || root.page === "practice" && !Live.on
-        anchors { left: parent.left; right: parent.right; bottom: tell.top; leftMargin: 14; rightMargin: 14; bottomMargin: 8 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; bottomMargin: 14 }
         spacing: 12
         opacity: away ? 0 : 1
         enabled: opacity > 0

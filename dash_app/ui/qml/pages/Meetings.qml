@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Dialogs
 import Dash
 
 Scroll {
@@ -8,12 +9,21 @@ Scroll {
     readonly property bool none: Notes.items.length === 0
     Component.onCompleted: { Notes.refresh(); const first = Notes.items[0]; if (first?.written) open = first.id }
     Connections { target: Notes; function onNoted(id) { page.open = id } }
+    FileDialog {
+        id: file
+        property int meeting: -1
+        fileMode: FileDialog.SaveFile; title: "Save these notes"; nameFilters: ["Text (*.txt)"]; defaultSuffix: "txt"
+        onAccepted: { const good = Notes.save(meeting, selectedFile); Window.window.say(good ? "Notes saved" : "Dash could not save there. Choose another folder.", good ? "check" : "triangle-alert") }
+    }
 
     Item {
         width: parent.width; height: 44
         RollText { arrive: true; text: "Meetings"; kind: "display"; font.pixelSize: 30; anchors.verticalCenter: parent.verticalCenter }
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 12
+            Txt { visible: Prefs.v.notes_on; text: "Full transcript"; kind: "label"; color: Theme.c.soft; anchors.verticalCenter: parent.verticalCenter }
+            Flip { visible: Prefs.v.notes_on; name: "Full transcript"; on: Prefs.v.notes_text; onToggled: v => Prefs.set("notes.text", v); anchors.verticalCenter: parent.verticalCenter }
+            Item { visible: Prefs.v.notes_on; width: 6; height: 1 }
             Txt { text: "Take notes"; kind: "label"; color: Theme.c.soft; anchors.verticalCenter: parent.verticalCenter }
             NotesSwitch { anchors.verticalCenter: parent.verticalCenter }
         }
@@ -106,7 +116,11 @@ Scroll {
                                 property bool shown: false
                                 visible: row.modelData.whole.length > 0
                                 width: parent.width; spacing: 10
-                                Push { small: true; kind: "ghost"; icon: "file-text"; text: whole.shown ? "Hide what was said" : "Read everything that was said"; onClicked: whole.shown = !whole.shown }
+                                Row {
+                                    spacing: 4
+                                    Push { small: true; icon: "file-text"; text: whole.shown ? "Hide the transcript" : "Full transcript"; onClicked: whole.shown = !whole.shown }
+                                    CopyPush { visible: whole.shown; anchors.verticalCenter: parent.verticalCenter; value: whole.shown ? Notes.transcript(row.modelData.id) : "" }
+                                }
                                 Repeater {
                                     model: whole.shown && row.wide ? row.modelData.whole : []
                                     Item { required property var modelData; width: parent ? parent.width : 0; height: words.implicitHeight; Txt { text: parent.modelData.time; kind: "small"; font.features: { "tnum": 1 } } Txt { id: words; x: 56; width: parent.width - 56; text: (parent.modelData.me ? "You: " : "") + parent.modelData.text; font.pixelSize: 13; color: Theme.c.soft } }
@@ -114,7 +128,7 @@ Scroll {
                             }
                             Txt { visible: !row.modelData.tasks.length && !row.modelData.decisions.length && !row.modelData.open.length; width: parent.width; text: "Dash found no tasks or decisions."; kind: "small" }
                             Txt { visible: row.modelData.alone; width: parent.width; text: "Your microphone was off, so your own words are missing."; kind: "small" }
-                            Row { spacing: 4; CopyPush { value: row.wide ? Notes.text(row.modelData.id) : "" } IconPush { size: 32; iconSize: 15; icon: "trash-2"; hint: "Delete this meeting"; onClicked: row.erase() } }
+                            Row { spacing: 4; CopyPush { size: 32; value: row.wide ? Notes.text(row.modelData.id) : "" } IconPush { size: 32; iconSize: 15; icon: "download"; hint: "Save as a file"; onClicked: { file.meeting = row.modelData.id; file.open() } } IconPush { size: 32; iconSize: 15; icon: "trash-2"; hint: "Delete this meeting"; onClicked: row.erase() } }
                         }
                     }
                 }

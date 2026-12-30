@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 import time
+from pathlib import Path
 from typing import Any, Dict, List
 
-from PySide6.QtCore import Property, QTimer, Signal, Slot
+from PySide6.QtCore import Property, QTimer, QUrl, Signal, Slot
 
 from dash_app.core import log
 from dash_app.engine import minutes
@@ -124,6 +125,24 @@ class Notes(Bridge):
         """To paste somewhere else."""
         one = next((one for one in self._all() if one.id == ident), None)
         return minutes.as_text(one.title, one.notes) if one and one.state == WRITTEN else ""
+
+    @Slot(int, result=str)
+    def transcript(self, ident: int) -> str:
+        one = next((one for one in self._all() if one.id == ident), None)
+        return minutes.transcript(one.notes) if one and one.state == WRITTEN else ""
+
+    @Slot(int, QUrl, result=bool)
+    def save(self, ident: int, url: QUrl) -> bool:
+        """The notes and the transcript in one text file."""
+        one = next((one for one in self._all() if one.id == ident), None)
+        if one is None or one.state != WRITTEN:
+            return False
+        try:
+            Path(url.toLocalFile()).write_text(minutes.as_text(one.title, one.notes, whole=True) + "\n", encoding="utf-8")
+        except OSError as error:
+            _log.warning("The notes could not be saved: %s", error)
+            return False
+        return True
 
     @Slot(int)
     def remove(self, ident: int) -> None:

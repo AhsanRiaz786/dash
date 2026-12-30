@@ -19,7 +19,7 @@ Window {
     title: "Dash"
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint
     color: "transparent"
-    width: 260; height: 150
+    width: 420; height: 190
     visible: (wanted || body.opacity > 0.01) && !answers.away
     onVisibleChanged: if (visible) { Desk.guard(root); place.restart() }
     onWantedChanged: if (wanted && !busy) drop()
@@ -31,8 +31,14 @@ Window {
     readonly property bool upright: side === "left" || side === "right"
     readonly property int gap: 6
     function along(from, size, mine) { return from + gap + mine / 2 + Prefs.v.tag_at * Math.max(0, size - gap * 2 - mine) }
-    readonly property point home: Qt.point(side === "left" ? room.x + gap + body.width / 2 : side === "right" ? room.x + room.width - gap - body.width / 2 : along(room.x, room.width, body.width),
-                                           side === "top" ? room.y + gap + body.height / 2 : side === "bottom" ? room.y + room.height - gap - body.height / 2 : along(room.y, room.height, body.height))
+    /** The middle of a tag of this size at its edge. */
+    function spot(w, h) {
+        return Qt.point(side === "left" ? room.x + gap + w / 2 : side === "right" ? room.x + room.width - gap - w / 2 : along(room.x, room.width, w),
+                        side === "top" ? room.y + gap + h / 2 : side === "bottom" ? room.y + room.height - gap - h / 2 : along(room.y, room.height, h))
+    }
+    // The window stands still while the tag grows inside it, away from the edge. Moving both at once would tremble.
+    readonly property point home: spot(body.kinds.rest[0], body.kinds.rest[1])
+    function aside(w, h) { if (dragged || flying) return Qt.point(0, 0); const to = spot(w, h); return Qt.point(Math.round(to.x - home.x), Math.round(to.y - home.y)) }
     property bool dragged: false
     property bool flying: false
     property point centre                 // while it is held or falls
@@ -53,7 +59,8 @@ Window {
         if (!Theme.motion || dragged || flying) return
         land = room; towards = side
         const far = 150
-        centre = Qt.point(home.x + (side === "left" ? far : side === "right" ? -far : 0), home.y + (side === "top" ? far : side === "bottom" ? -far : 0))
+        const from = spot(body.width, body.height)
+        centre = Qt.point(from.x + (side === "left" ? far : side === "right" ? -far : 0), from.y + (side === "top" ? far : side === "bottom" ? -far : 0))
         speed = Qt.point(0, 0); since = 0; flying = true
     }
     function let_go() {
@@ -106,7 +113,11 @@ Window {
         readonly property var kinds: ({ rest: [46, 30], wide: [132, 44], opening: [172, 44], recording: [172, 44], writing: [172, 44], typed: [96, 44] })
         readonly property string kind: root.busy ? root.phase : root.wide ? "wide" : "rest"
         width: kinds[kind][0]; height: kinds[kind][1]
-        anchors.centerIn: parent
+        readonly property point off: root.aside(width, height)
+        x: root.width / 2 + off.x - width / 2
+        y: root.height / 2 + off.y - height / 2
+        /** 0 at rest, 1 when there is room for the buttons. */
+        readonly property real open: Math.max(0, Math.min(1, (width - kinds.rest[0]) / (kinds.wide[0] - kinds.rest[0])))
         opacity: root.wanted ? 1 : 0
         Behavior on width { enabled: Theme.motion; Spring { epsilon: 0.3 } }
         Behavior on height { enabled: Theme.motion; Spring { epsilon: 0.3 } }
@@ -114,8 +125,17 @@ Window {
         onWidthChanged: place.restart()
         onHeightChanged: place.restart()
         // Clicks next to it belong to the app below. While it is open there is room for the names of its buttons.
-        Timer { id: place; interval: 60; onTriggered: { const m = body.kind === "rest" ? 16 : 52; Desk.shape(root, Math.max(0, body.x - m), Math.max(0, body.y - m), Math.min(root.width, body.width + m * 2), Math.min(root.height, body.height + m * 2)) } }
-        onKindChanged: place.restart()
+        // The room is made before it grows and taken back after it has shrunk, so that nothing of it is ever cut off.
+        function cover(before) {
+            const [w, h] = kinds[kind], to = root.aside(w, h), m = kind === "rest" ? 16 : 52
+            let left = root.width / 2 + to.x - w / 2 - m, top = root.height / 2 + to.y - h / 2 - m, right = left + w + m * 2, low = top + h + m * 2
+            if (before) { left = Math.min(left, x - 16); top = Math.min(top, y - 16); right = Math.max(right, x + width + 16); low = Math.max(low, y + height + 16) }
+            left = Math.max(0, left); top = Math.max(0, top)
+            Desk.shape(root, left, top, Math.min(root.width, right) - left, Math.min(root.height, low) - top)
+        }
+        Timer { id: place; interval: 80; onTriggered: body.cover(false) }
+        onKindChanged: { cover(true); place.restart() }
+        onOffChanged: place.restart()
         // Flat against the edge it hits, and a little longer while it falls.
         transform: Scale {
             readonly property bool flat: root.flying ? root.towards === "left" || root.towards === "right" : root.upright
@@ -136,7 +156,7 @@ Window {
             target: null
             property var trail: []          // where it was in the last moments, for its speed
             onActiveChanged: {
-                if (active) { root.centre = Qt.point(root.x + root.width / 2, root.y + root.height / 2); trail = [[Date.now(), root.centre]]; root.flying = false; root.dragged = true; return }
+                if (active) { root.centre = Qt.point(root.x + root.width / 2 + body.off.x, root.y + root.height / 2 + body.off.y); trail = [[Date.now(), root.centre]]; root.flying = false; root.dragged = true; body.cover(true); return }
                 const at = Date.now(), lately = trail.filter(one => at - one[0] < 110), first = lately[0], last = lately[lately.length - 1], most = 4200
                 const time = first ? (at - first[0]) / 1000 : 0
                 const fast = way => time < 0.01 ? 0 : Math.max(-most, Math.min(most, way / time))
@@ -157,23 +177,34 @@ Window {
             opacity: on ? 1 : 0
             visible: opacity > 0
             enabled: on
-            Behavior on opacity { SequentialAnimation { PauseAnimation { duration: Theme.ms(on ? 90 : 0) } NumberAnimation { duration: Theme.ms(on ? 140 : 50) } } }
+            // As small as the tag is: the buttons grow with it, instead of being uncovered bit by bit.
+            scale: Math.min(1, (body.width - 8) / (implicitWidth + 8), body.height / 42)
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(on ? 190 : 90) } }
         }
         component Small: IconPush { chip: true; pal: root.pal; size: 32; iconSize: 15; anchors.verticalCenter: parent.verticalCenter }
 
         Item {
-            // Nothing sticks out while it grows or shrinks.
-            anchors.fill: parent; clip: true
-            Puff { anchors.centerIn: parent; visible: opacity > 0; opacity: body.kind === "rest" ? 1 : 0; size: 24; looks: false; mode: Live.on ? "listening" : "idle"; Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } } }
+            anchors.fill: parent
+            // One mascot: it goes from the middle to its place beside the buttons, and back.
+            Puff {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: -40 * body.open * choices.scale
+                size: 28; looks: false
+                scale: (24 + 4 * body.open) / 28 * face.scale
+                visible: opacity > 0; opacity: root.busy ? 0 : 1
+                mode: Live.on ? "listening" : near.hovered ? "success" : "idle"
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(110) } }
+            }
             Side {
+                id: choices
                 on: body.kind === "wide"
                 Item {
+                    id: face
                     width: 32; height: 32
                     anchors.verticalCenter: parent.verticalCenter
                     Accessible.role: Accessible.Button; Accessible.name: "Open Dash"; Accessible.onPressAction: root.opened()
                     scale: tap.pressed ? 0.94 : near.hovered ? 1.08 : 1
                     Behavior on scale { enabled: Theme.motion; Spring { lively: true } }
-                    Puff { anchors.centerIn: parent; size: 28; looks: false; mode: Live.on ? "listening" : near.hovered ? "success" : "idle" }
                     HoverHandler { id: near; cursorShape: Qt.PointingHandCursor }
                     TapHandler { id: tap; onTapped: root.opened() }
                     Hint { text: "Open Dash"; shown: near.hovered && !tap.pressed; pal: root.pal; y: root.side === "bottom" ? -height - 13 : parent.height + 13 }

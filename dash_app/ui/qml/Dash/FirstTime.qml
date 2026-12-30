@@ -22,7 +22,7 @@ Panel {
     }
     Timer { interval: 6000; running: root.done === 3; onTriggered: root.finish() }
     Item {
-        width: parent.width; height: width < 640 ? 114 : 96
+        width: parent.width; height: row.y + row.height
         Txt { text: root.done === 3 ? "That's all there is to it" : "Your first question"; kind: "heading" }
         IconPush { anchors { right: parent.right; top: parent.top; topMargin: -7; rightMargin: -7 } icon: "x"; hint: "Hide this guide"; size: 30; onClicked: root.finish() }
         Row {
@@ -35,11 +35,11 @@ Panel {
                     required property var modelData
                     required property int index
                     readonly property bool ticked: root.done > index
-                    width: (row.width - 32) / 3; height: 60
+                    width: (row.width - 32) / 3; height: more.y + more.height
                     Rectangle { width: parent.width; height: 4; radius: 2; color: Theme.c.line }
                     Rectangle { width: step.ticked ? parent.width : 0; height: 4; radius: 2; color: Theme.c.brand; Behavior on width { enabled: Theme.motion; Spring { epsilon: 0.2 } } }
                     Txt { id: name; y: 15; width: parent.width; text: step.modelData[0]; kind: "strong"; wrapMode: Text.NoWrap; elide: Text.ElideRight; color: step.index <= root.done ? Theme.c.ink : Theme.c.soft }
-                    Txt { y: 37; width: parent.width; text: step.modelData[1]; kind: "small"; maximumLineCount: 2; elide: Text.ElideRight }
+                    Txt { id: more; y: 37; width: parent.width; text: step.modelData[1]; kind: "small" }
                 }
             }
         }

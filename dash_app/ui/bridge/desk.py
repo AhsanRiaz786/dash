@@ -230,6 +230,10 @@ class Desk(Bridge):
         """Clicks outside this part of a see-through window reach what is below it."""
         window.setMask(QRegion(QRect(round(x), round(y), round(width), round(height))))
 
+    @Slot(result=str)
+    def screen_of_mouse(self) -> str:
+        return (QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()).name()
+
     @Slot(str, result=QRect)
     def room(self, screen: str) -> QRect:
         """The part of a screen that no taskbar or menu bar covers."""

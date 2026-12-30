@@ -37,7 +37,7 @@ Scroll {
         title: "Meeting notes"; icon: "list-checks"
         SettingRow { title: "Take notes"; note: "While Dash listens. Tell the others first."; NotesSwitch {} }
         SettingRow { title: "Hear my side too"; note: "So “I’ll send it” becomes your task."; Flip { name: "Hear my side too"; on: Prefs.v.notes_voice; onToggled: v => Prefs.set("notes.voice", v) } }
-        SettingRow { title: "Keep everything that was said"; note: "Off: only the words behind each note."; Flip { name: "Keep everything that was said"; on: Prefs.v.notes_text; onToggled: v => Prefs.set("notes.text", v) } }
+        SettingRow { title: "Keep the full transcript"; note: "Off: only the words behind each note."; Flip { name: "Keep the full transcript"; on: Prefs.v.notes_text; onToggled: v => Prefs.set("notes.text", v) } }
         SettingRow { last: true; below: true; title: "What the others call you"; note: "So Dash knows which tasks are yours."; Field { width: parent.width; text: Prefs.v.notes_name; placeholder: "For example: Sam, Samira"; onEdited: Prefs.set("notes.name", text) } }
     }
     Group {

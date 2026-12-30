@@ -24,7 +24,7 @@ Scroll {
     Group {
         title: "Place"; icon: "move"
         SettingRow { title: "Corner"; note: Prefs.v.overlay_corner === "custom" ? "You moved it by hand. Pick a corner to put it back." : "Or drag the window anywhere."; last: Desk.screens.length < 2; CornerPicker {} }
-        SettingRow { last: true; visible: Desk.screens.length > 1; title: "Screen"; Pick { name: "Screen"; value: Prefs.v.overlay_screen; options: [{ id: "auto", label: "Main screen" }, ...Desk.screens.map((n, i) => ({ id: n, label: "Screen " + (i + 1), note: n }))]; onPicked: id => Prefs.set("overlay.screen", id) } }
+        SettingRow { last: true; visible: Desk.screens.length > 1; title: "Screen"; Pick { name: "Screen"; value: Prefs.v.overlay_screen; options: [{ id: "auto", label: "Main screen" }, { id: "mouse", label: "Where the mouse is" }, ...Desk.screens.map((n, i) => ({ id: n, label: "Screen " + (i + 1), note: n }))]; onPicked: id => Prefs.set("overlay.screen", id) } }
     }
     Group {
         title: "While you work"; icon: "monitor"

@@ -173,8 +173,13 @@ def heard_enough(lines: Sequence[Line]) -> bool:
     return sum(len(line.text.split()) for line in lines) >= ENOUGH
 
 
-def as_text(title: str, notes: Dict[str, Any]) -> str:
-    """To paste into a mail or a chat."""
+def transcript(notes: Dict[str, Any]) -> str:
+    """Everything that was said, one line each. Empty when it was not kept."""
+    return "\n".join(f"{clock(line['at'])}  {'You: ' if line['who'] == ME else ''}{line['text']}" for line in notes.get("lines", []))
+
+
+def as_text(title: str, notes: Dict[str, Any], whole: bool = False) -> str:
+    """To paste into a mail or a chat, or to save with everything that was said."""
     def row(item: Dict[str, Any], who: str = "") -> str:
         return f"- {who + ': ' if who else ''}{item['text']}" + (f" ({item['due']})" if item.get("due") else "") \
             + ("" if item["sure"] else " [check this]")
@@ -186,7 +191,8 @@ def as_text(title: str, notes: Dict[str, Any]) -> str:
                        ("Still open", [row(item) for item in notes["open"]])):
         if rows:
             blocks.append(name + "\n" + "\n".join(rows))
-    return "\n\n".join(blocks)
+    said = transcript(notes) if whole else ""
+    return "\n\n".join(blocks + (["Transcript\n" + said] if said else []))
 
 
 Ask = Callable[[str, int, int], str]  # one piece, its number and how many there are

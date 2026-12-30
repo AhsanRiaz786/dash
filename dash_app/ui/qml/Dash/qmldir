@@ -62,6 +62,7 @@ Puff 1.0 Puff.qml
 Push 1.0 Push.qml
 Roll 1.0 Roll.qml
 RollText 1.0 RollText.qml
+Rail 1.0 Rail.qml
 RainCloud 1.0 RainCloud.qml
 Rise 1.0 Rise.qml
 RowLight 1.0 RowLight.qml

@@ -504,6 +504,24 @@ def test_the_answer_window_stays_on_a_screen_and_explains_itself_once(open_dash,
     assert spin(app, lambda: not dash.overlay.property("open"))
 
 
+def test_earlier_answers_stand_above_the_newest_one(open_dash, app):
+    from PySide6.QtCore import QObject
+
+    keys.put("groq", "mock-good-key")
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking", "overlay.pinned": True, "overlay.cards": 3})
+    for count, words in enumerate(("What is a hash table?", "Why do we have leap years?", "How does a CDN work?", "What is a queue?"), 1):
+        dash.live.ask(words)
+        assert spin(app, lambda n=count: dash.live.turn["id"] == n and dash.live.turn["status"] == "done")
+    assert dash.live.kept == [2, 3, 4] and dash.live.read(2)["title"] == "Why do we have leap years?" and dash.live.read(2)["pieces"]
+    words = next(one for one in dash.overlay.findChildren(QObject) if one.property("touched") is not None)
+    assert spin(app, lambda: words.property("contentY") > 100), "the newest answer shows, and the others are above it"
+    before = words.property("contentY")
+    dash.live.move(-1)
+    assert spin(app, lambda: 0 < words.property("contentY") < before) and not words.property("back")
+    dash.live.clear()
+    assert dash.live.kept == [] and spin(app, lambda: words.property("contentY") == 0)
+
+
 def test_a_short_follow_up_keeps_its_question_in_the_history(open_dash, app):
     keys.put("groq", "mock-good-key")
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})

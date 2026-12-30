@@ -70,7 +70,9 @@ Window {
     visible: (wanted || body.opacity > 0.01) && !away
 
     // Place it. The window grows at once and shrinks after the card has settled.
-    readonly property var display: Application.screens.find(s => s.name === Prefs.v.overlay_screen) ?? Application.screens[0]
+    readonly property var display: Application.screens.find(s => s.name === (Prefs.v.overlay_screen === "mouse" ? near : Prefs.v.overlay_screen)) ?? Application.screens[0]
+    property string near: ""                             // the screen the mouse was on when the window came
+    onWantedChanged: if (wanted && Prefs.v.overlay_screen === "mouse") near = Desk.screen_of_mouse()
     readonly property real bound: display.height * Prefs.v.overlay_max_height / 100
     readonly property real want: body.goal
     property real room: 60
@@ -165,7 +167,7 @@ Window {
         Item {
             id: card
             anchors.fill: parent
-            implicitHeight: head.height + (root.help ? keys.implicitHeight + 28 : newer.height + asked.height + words.contentHeight + 15)
+            implicitHeight: head.height + (root.help ? keys.implicitHeight + 28 : newer.height + Math.max(reply.implicitHeight, words.back ? 280 : 0) + 15)
             opacity: root.spread ? 1 : 0
             visible: opacity > 0
             clip: true
@@ -205,30 +207,71 @@ Window {
                 Txt { anchors { left: parent.left; right: go.left; rightMargin: 12; verticalCenter: parent.verticalCenter; verticalCenterOffset: -4 } pal: root.pal; kind: "strong"; font.pixelSize: 13; wrapMode: Text.NoWrap; elide: Text.ElideRight; text: Live.heard }
                 Push { id: go; anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: -4 } height: 36; small: true; kind: "warm"; text: "Ask"; next: true; pal: root.pal; onClicked: Live.ask_waiting() }
             }
-            Item {
-                id: asked
-                visible: !root.help
-                x: 18; y: head.height - 2 + newer.height; width: parent.width - 36
-                height: ask.implicitHeight + 9
-                Txt { id: ask; width: parent.width; pal: root.pal; kind: "small"; color: root.thin ? root.pal.ink : root.pal.faint; maximumLineCount: 2; elide: Text.ElideRight; text: root.turn?.title ?? "" }
-            }
             Flickable {
                 id: words
                 visible: !root.help
-                anchors { left: parent.left; right: parent.right; top: asked.bottom; bottom: parent.bottom; leftMargin: 18; rightMargin: 18; bottomMargin: 16 }
+                anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: head.height - 2 + newer.height; bottom: parent.bottom; leftMargin: 18; rightMargin: 18; bottomMargin: 16 }
                 clip: true
-                contentHeight: reply.implicitHeight
+                // Earlier answers stand above this one. The window keeps the size of this one until somebody scrolls up to them.
+                property bool back: false
+                contentHeight: reply.y + Math.max(reply.implicitHeight, back ? 0 : height)
+                property bool touched: false        // nobody scrolled yet: this answer stays at its first line
+                readonly property bool byHand: moving || glide.running || rail.pulled
+                function start() { if (!touched && contentY !== reply.y) contentY = reply.y }
+                onByHandChanged: if (byHand) touched = true
+                onContentYChanged: if (!byHand) start(); else if (reply.y > 0 && contentY < reply.y - 6) back = true
                 boundsBehavior: Flickable.StopAtBounds
-                property int seen: -1
+                readonly property real end: Math.max(0, contentHeight - height)
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse
+                    onWheel: event => { glide.to = Math.max(0, Math.min(words.end, (glide.running ? glide.to : words.contentY) - event.angleDelta.y * 0.8)); glide.restart() }
+                }
+                NumberAnimation { id: glide; target: words; property: "contentY"; duration: Theme.ms(320); easing.type: Easing.OutCubic }
                 readonly property int number: root.turn?.id ?? -1
-                onNumberChanged: { contentY = 0; if (Theme.motion && root.spread) { turnOver.restart(); sure.restart() } }
+                onNumberChanged: { glide.stop(); back = touched = false; start(); if (Theme.motion && root.spread) { turnOver.restart(); sure.restart() } }
                 Timer { id: sure; interval: 340; onTriggered: turnOver.complete() }      // the words never wait for a busy computer
                 // Another answer fades in while the window takes its new size.
-                NumberAnimation { id: turnOver; targets: [reply, ask]; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutQuad }
+                NumberAnimation { id: turnOver; target: reply; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutQuad }
+                Column {
+                    id: earlier
+                    property real before: 0
+                    visible: !root.sampling
+                    width: parent.width
+                    onHeightChanged: { if (words.touched) words.contentY += height - before; before = height }      // what is being read stays where it is
+                    Repeater {
+                        model: ListModel {
+                            id: kept
+                            // Only what is new is drawn, so that a question never waits for old answers.
+                            function match() {
+                                const all = Live.kept
+                                while (count && get(0).number !== all[0]) remove(0)
+                                for (let n = 0; n < all.length; n++) if (n >= count) append({ number: all[n] }); else if (get(n).number !== all[n]) set(n, { number: all[n] })
+                                if (count > all.length) remove(all.length, count - all.length)
+                            }
+                        }
+                        Column {
+                            id: old
+                            required property int index
+                            required property int number
+                            readonly property var turn: { Live.kept; return visible ? Live.read(number) : null }
+                            visible: index < Live.index
+                            width: earlier.width; spacing: 8; bottomPadding: 16
+                            Txt { width: parent.width; pal: root.pal; kind: "small"; color: root.thin ? root.pal.ink : root.pal.faint; maximumLineCount: 2; elide: Text.ElideRight; text: old.turn?.title ?? "" }
+                            Answer { width: parent.width; pieces: old.turn?.pieces ?? []; pal: root.pal; size: Prefs.v.overlay_text_size }
+                            Item { width: 1; height: 4 }
+                            Rectangle { width: parent.width; height: 1; color: root.pal.line }
+                        }
+                    }
+                    Component.onCompleted: kept.match()
+                    Connections { target: Live; function onKept_changed() { kept.match() } }
+                }
                 Column {
                     id: reply
+                    y: earlier.visible ? earlier.height : 0
+                    onYChanged: words.start()
                     width: parent.width
                     spacing: 10
+                    Txt { id: ask; visible: text !== ""; width: parent.width; pal: root.pal; kind: "small"; color: root.thin ? root.pal.ink : root.pal.faint; maximumLineCount: 2; elide: Text.ElideRight; text: root.turn?.title ?? "" }
                     Answer { width: parent.width; pieces: root.sampling ? [{ code: false, text: "A year is about six hours longer than 365 days. Every fourth year gets one more day, so the seasons stay in the same months." }] : Live.pieces; pal: root.pal; size: Prefs.v.overlay_text_size }
                     Source { visible: !root.sampling && root.status === "done" && file !== ""; file: root.turn?.notes ?? ""; widest: parent.width; pal: root.pal; ink: root.thin ? root.pal.ink : root.pal.soft }
                     Txt { visible: !!root.turn?.fell_back; width: parent.width; pal: root.pal; kind: "small"; text: (root.turn?.fell_back ?? "") + " did not answer, so Dash asked the next one." }
@@ -252,6 +295,14 @@ Window {
                         }
                     }
                 }
+            }
+            Rail {
+                id: rail
+                of: words; gliding: glide.running; pal: root.pal
+                visible: words.visible && words.end > 2
+                x: parent.width - 11
+                y: words.y + (words.height - height) * Math.min(1, words.contentY / Math.max(1, words.end))
+                onHeld: glide.stop()
             }
             ShortcutList { id: keys; visible: root.help; x: 18; y: head.height; width: parent.width - 36; pal: root.pal; short_: true }
         }

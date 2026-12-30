@@ -55,6 +55,7 @@ class Live(Bridge):
     level_changed = Signal()
     heard_changed = Signal()
     turn_changed = Signal()
+    kept_changed = Signal()   # which answers there are, and that one of them is complete
     problem_changed = Signal()
     asked = Signal()
     answered = Signal()
@@ -152,6 +153,7 @@ class Live(Bridge):
         self._heard = self._waiting = ""
         self.heard_changed.emit()
         self.turn_changed.emit()
+        self.kept_changed.emit()
         self.asked.emit()
 
     def _turn(self, number: int) -> dict:
@@ -193,6 +195,7 @@ class Live(Bridge):
         if waited:
             self._next = ""
         self.turn_changed.emit()
+        self.kept_changed.emit()
         if tell:
             self.answered.emit()
         if waited and not failed:  # after a failure it stays in the box, to be sent when that is mended
@@ -272,6 +275,16 @@ class Live(Bridge):
     @Property(int, notify=turn_changed)
     def count(self) -> int:
         return len(self._turns)
+
+    @Property("QVariant", notify=kept_changed)
+    def kept(self) -> List[int]:
+        """The numbers of all answers that can still be read, oldest first."""
+        return [turn["id"] for turn in self._turns]
+
+    @Slot(int, result="QVariant")
+    def read(self, number: int) -> dict:
+        turn = self._turn(number)
+        return {"title": turn.get("title", ""), "text": turn.get("text", ""), "pieces": pieces(turn.get("text", ""))}
 
     @Slot(str, result="QVariant")
     def split(self, text: str) -> List[dict]:
@@ -390,6 +403,7 @@ class Live(Bridge):
         self._turns = [turn for turn in self._turns if turn is not gone]
         self._index = min(self._index, len(self._turns) - 1)
         self.turn_changed.emit()
+        self.kept_changed.emit()
 
     @Slot()
     def cancel(self) -> None:
@@ -410,6 +424,7 @@ class Live(Bridge):
         self._session.start_fresh()
         self._turns, self._index, self._pictures, self._next = [], -1, {}, ""
         self.turn_changed.emit()
+        self.kept_changed.emit()
 
     @Slot()
     def dismiss(self) -> None:
