@@ -577,17 +577,20 @@ def listening(private_home, monkeypatch):
 
 
 def _speak(session, seconds, loud=True):
-    """As fast as it is said."""
-    for block in _blocks(seconds):
+    """As fast as it is said. A machine that sleeps too long catches up, so that a second of sound stays a second."""
+    began = time.monotonic()
+    for count, block in enumerate(_blocks(seconds), 1):
         session.source.push(block if loud else block * 0)
-        time.sleep(BLOCK / RATE)
+        early = began + count * BLOCK / RATE - time.monotonic()
+        if early > 0:
+            time.sleep(early)
 
 
 def test_a_question_goes_out_as_soon_as_the_service_says_it_is_over(listening):
     live = _Script()
     session = listening(live, question__pause=4.0)
     _speak(session, 0.5)
-    _speak(session, 0.7, loud=False)
+    assert _wait(lambda: "hearing" in session.told("state") and session.state == "listening")  # the voice has just stopped
     began = time.monotonic()
     live.say("final", "What is a hash table?", True)
     assert _wait(lambda: session.told("waiting"), 1.5)
