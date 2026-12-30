@@ -96,7 +96,7 @@ export const Privacy = () => (
         <div>
           <Words className="h-two">Three places Dash connects to.</Words>
           <dl className="mt-8">{CONNECTIONS.map(([name, about], i) => <Rise key={name} i={i} className="border-t border-line py-4"><dt className="font-[600]">{name}</dt><dd className="text-soft">{about}</dd></Rise>)}</dl>
-          <Rise className="mt-4 text-soft">There is no Dash server, no account, no advertising and no usage tracking, in the app or on this website.</Rise>
+          <Rise className="mt-4 text-soft">The app needs no account and shows no advertising. This website counts its visits.</Rise>
         </div>
         <div>
           <Words className="h-two">Others can see it when you share.</Words>
