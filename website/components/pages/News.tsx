@@ -7,10 +7,10 @@ import { Compare, Tag, Timeline } from '@/components/ui/Show'
 import { OUT, RELEASE } from '@/lib/release'
 
 const NEW: { icon: IconType; title: string; text: string; href: string }[] = [
-  { icon: ListChecks, title: 'Your tasks after the meeting', text: 'Each with the words behind it.', href: '/features/#notes' },
-  { icon: AudioLines, title: 'Ordinary questions too', text: '“When is the next release?” gets an answer.', href: '/features/#live' },
-  { icon: FileText, title: 'Answers from your own notes', text: 'Your real facts, with the file named.', href: '/features/#documents' },
-  { icon: MessagesSquare, title: 'Practise out loud', text: 'See what worked and what to change.', href: '/practice/' },
+  { icon: ListChecks, title: 'Take notes, and see your tasks.', text: 'Each comes with the words behind it.', href: '/features/#notes' },
+  { icon: AudioLines, title: 'Get answers in any meeting.', text: 'Even to “When is the next release?”', href: '/features/#live' },
+  { icon: FileText, title: 'Add your notes to get your facts.', text: 'Dash names the file it used.', href: '/features/#documents' },
+  { icon: MessagesSquare, title: 'Practise before it counts.', text: 'See what worked and what to change.', href: '/practice/' },
 ]
 const DETAILS: [string, string[]][] = [
   ['New', ['Meeting notes, your tasks first', 'A word list for names', 'Answers about your screen', 'Mock interviews', 'A history you can search', 'Five colour themes']],

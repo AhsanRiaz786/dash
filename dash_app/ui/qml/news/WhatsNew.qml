@@ -5,10 +5,10 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneMeeting.qml", title: "Your tasks after the meeting", text: "Switch on Take notes. When you stop listening, Dash shows your tasks, the decisions and what is still open." },
-        { scene: "SceneListen.qml", title: "Ordinary questions too", text: "“When is the next release?” now gets an answer, and Dash answers sooner. Small talk is left alone." },
-        { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Only the parts that fit a question go to your AI account." },
-        { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, press Record and answer. Dash tells you what worked and what to change." }]
+        { scene: "SceneMeeting.qml", title: "Take notes, and see your tasks.", text: "When you stop listening, Dash shows what is yours to do, what was decided and what is still open." },
+        { scene: "SceneListen.qml", title: "Get answers in any meeting.", text: "“When is the next release?” now gets an answer too, and it comes sooner. Small talk is left alone." },
+        { scene: "SceneNotes.qml", title: "Add your notes to get your facts.", text: "Answers use the files you add under Documents. Only the parts that fit a question go to your AI." },
+        { scene: "ScenePractice.qml", title: "Practise before it counts.", text: "Press Record and answer. Dash tells you what worked and what to change next time." }]
     property int at: 0
     property real pos: 0                // where the row is, in cards
     property real words: 0              // the text follows a moment later
