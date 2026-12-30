@@ -73,10 +73,11 @@ export function ChoiceCards({ options, value, onPick, label, columns = 'sm:grid-
         const chosen = id === value
         return (
           <button key={id} ref={keep(id)} type="button" role="radio" aria-checked={chosen} disabled={disabled} tabIndex={chosen ? 0 : -1} onClick={() => onPick(id)}
-            className={`card lit relative p-4 pr-11 text-left transition-[border-color,transform] duration-200 active:scale-[0.985] disabled:opacity-45 ${chosen ? 'border-brand! ring-1 ring-brand' : 'hover:border-faint/50'}`}>
-            <span className="flex items-center gap-2 font-[600]">{Icon && <Icon size={17} className="text-brand" />}{label}</span>
-            <span className="mt-1 block text-[0.9rem] leading-snug text-soft">{note}</span>
-            <span className={`absolute right-3.5 top-4 grid size-5 place-items-center rounded-full border transition-colors duration-200 ${chosen ? 'border-brand bg-brand text-over' : 'border-line'}`}><Check size={12} className={`transition-transform duration-300 ease-spring ${chosen ? 'scale-100' : 'scale-0'}`} /></span>
+            className={`card lit relative isolate p-4 pr-11 text-left transition-[border-color,color,transform] duration-200 active:scale-[0.985] disabled:opacity-45 ${chosen ? 'border-brand! text-over' : 'hover:border-faint/50'}`}>
+            {chosen && <span aria-hidden className="filled spreads absolute -inset-px -z-10 rounded-[inherit]" />}
+            <span className="flex items-center gap-2 font-[600]">{Icon && <Icon size={17} className={chosen ? '' : 'text-brand'} />}{label}</span>
+            <span className={`mt-1 block text-[0.9rem] leading-snug transition-colors ${chosen ? 'text-over' : 'text-soft'}`}>{note}</span>
+            <span className={`absolute right-3.5 top-4 grid size-5 place-items-center rounded-full border transition-colors duration-200 ${chosen ? 'border-over bg-over text-brand' : 'border-line'}`}><Check size={12} className={`transition-transform duration-300 ease-spring ${chosen ? 'scale-100' : 'scale-0'}`} /></span>
           </button>
         )
       })}

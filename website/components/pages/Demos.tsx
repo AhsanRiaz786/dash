@@ -90,7 +90,7 @@ export function Find() {
   const [at, setAt] = useState(0), still = useStill(), one = FINDS[at], turn = useTurn(one.ask, one.answer)
   return (
     <div>
-      <div className="isolate grid gap-1">{FINDS.map(({ ask }, i) => <button key={ask} type="button" aria-pressed={at === i} onClick={() => { setAt(i); turn.again(FINDS[i].answer) }} className={`group relative flex min-h-12 items-center gap-3 rounded-[15px] px-4 py-2.5 text-left transition-[color,transform] duration-200 active:scale-[0.985] ${at === i ? '' : 'text-soft hover:text-ink'}`}>{at === i && <motion.span layoutId="find" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[15px] border border-brand bg-raised shadow-[inset_0_1px_0_var(--gleam),var(--low)]" />}<MousePointer2 size={16} className={at === i ? 'shrink-0 text-brand' : 'shrink-0 text-faint'} />{ask}</button>)}</div>
+      <div className="isolate grid gap-1">{FINDS.map(({ ask }, i) => <button key={ask} type="button" aria-pressed={at === i} onClick={() => { setAt(i); turn.again(FINDS[i].answer) }} className={`group relative flex min-h-12 items-center gap-3 rounded-[15px] px-4 py-2.5 text-left transition-[color,transform] duration-200 active:scale-[0.985] ${at === i ? 'text-over' : 'text-soft hover:text-ink'}`}>{at === i && <motion.span layoutId="find" transition={still ? { duration: 0 } : GLIDE} className="filled absolute inset-0 -z-10 rounded-[15px]" />}<MousePointer2 size={16} className={at === i ? 'shrink-0' : 'shrink-0 text-faint'} />{ask}</button>)}</div>
       <ul className="isolate mt-5 grid gap-2.5 sm:grid-cols-3">
         {SHEETS.map(({ file, text }, i) => (
           <li key={file} className="relative rounded-[16px] p-4">

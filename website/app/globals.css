@@ -529,6 +529,16 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
   .chip.round { width: 36px; padding: 0; }
   .chip.chosen { background: var(--picked); color: var(--picked-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 16px -8px rgb(0 0 0 / 0.55); }
   .chip.chosen svg { color: var(--picked-mark); }
+  /* The colour of what is chosen in a list of cards. A streak of light runs over it once. */
+  .filled { overflow: hidden; background: linear-gradient(120deg, var(--brand), color-mix(in oklab, var(--brand) 80%, var(--fill-to, #000))); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 12px 26px -16px var(--brand); }
+  [data-theme='dark'] .filled { --fill-to: #fff; }
+  .filled::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 30%; rotate: 14deg; translate: -160% 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.38), transparent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .filled::after { animation: streak 0.8s 0.18s ease-in-out both; }
+    .spreads { animation: spreads 0.5s var(--ease-settle); }
+  }
+  @keyframes streak { from { translate: -160% 0; } to { translate: 480% 0; } }
+  @keyframes spreads { from { clip-path: circle(0 at calc(100% - 24px) 26px); } to { clip-path: circle(150% at calc(100% - 24px) 26px); } }
   /* The dark tile behind an icon. A streak of light runs over it when its row is pointed at. */
   .sign { position: relative; display: grid; flex-shrink: 0; place-items: center; overflow: hidden; width: var(--side, 44px); height: var(--side, 44px); border-radius: calc(var(--side, 44px) * 0.32); background: linear-gradient(color-mix(in srgb, var(--picked) 82%, #fff), var(--picked) 72%); color: var(--picked-mark); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 10px 20px -12px rgb(0 0 0 / 0.6); transition: transform 0.42s var(--ease-spring); }
   .quiet-sign { background: var(--sunk); color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
