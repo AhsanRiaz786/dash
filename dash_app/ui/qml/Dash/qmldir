@@ -3,6 +3,8 @@ singleton Theme 1.0 Theme.qml
 ThemePicker 1.0 ThemePicker.qml
 singleton Words 1.0 Words.qml
 AboutYou 1.0 AboutYou.qml
+NoteLine 1.0 NoteLine.qml
+NotesSwitch 1.0 NotesSwitch.qml
 Answer 1.0 Answer.qml
 Area 1.0 Area.qml
 Beam 1.0 Beam.qml

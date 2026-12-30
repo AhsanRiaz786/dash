@@ -23,6 +23,7 @@ from dash_app.core.settings import Settings, Unreadable
 from dash_app.engine.embed import Embedder
 from dash_app.engine.history import History
 from dash_app.engine.library import Library
+from dash_app.engine.meetings import Meetings
 from dash_app.engine.session import Session
 from dash_app.system import desktop
 from dash_app.ui import icons, opening
@@ -30,6 +31,7 @@ from dash_app.ui.bridge.coach import Coach, SoundCheck
 from dash_app.ui.bridge.desk import Desk
 from dash_app.ui.bridge.files import Docs, Models, Past
 from dash_app.ui.bridge.live import Live
+from dash_app.ui.bridge.notes import Notes
 from dash_app.ui.bridge.prefs import Keys, Prefs
 from dash_app.ui.door import Door, knock
 
@@ -64,7 +66,8 @@ class Shell(QObject):
         self._new_model = False
         embedder = Embedder()
         self.library, self.history = Library(embedder), History()
-        self.session = Session(self.settings, self.library, self.history, embedder, self._heard)
+        self.meetings = Meetings()
+        self.session = Session(self.settings, self.library, self.history, embedder, self._heard, self.meetings)
         self._icons, self._shots = icons.IconProvider(), icons.ShotProvider()
 
         self.prefs, self.keys = Prefs(self.settings), Keys(self.settings)
@@ -72,6 +75,7 @@ class Shell(QObject):
         self.docs, self.past = Docs(self.library, self.models), Past(
             self.history, self.session.memory)
         self.live, self.coach = Live(self.session), Coach(self.session)
+        self.notes = Notes(self.meetings, self.session.notes)
         self.sound = SoundCheck(self.settings)
         self.desk = Desk(self.settings, self._shots, hidden)
 
@@ -83,7 +87,7 @@ class Shell(QObject):
         self.engine.addImageProvider("shot", self._shots)
         self.engine.addImportPath(str(QML))
         context = self.engine.rootContext()
-        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Desk"):
+        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Notes", "Desk"):
             context.setContextProperty(name, getattr(self, name.lower()))
         context.setContextProperty("Sound", self.sound)
         context.setContextProperty("Accounts", self.keys)  # `Keys` belongs to the language
@@ -118,6 +122,7 @@ class Shell(QObject):
             if store.closed:
                 self.library.rejoin()
                 self.history.rejoin()
+                self.meetings.rejoin()
                 store.closed.clear()
             return self.coach.mend()
 
@@ -125,6 +130,7 @@ class Shell(QObject):
             self.docs.changed.emit()
             self.desk.changed.emit()
             self.past.refresh()
+            self.notes.refresh()
             self.coach.mended()
             if was:
                 self.desk.notice.emit("Dash can save again. Nothing was lost.", "check")
@@ -134,7 +140,7 @@ class Shell(QObject):
         self.desk.run(work, done, lambda _error: self._mending.start())
 
     def _heard(self, name: str, value) -> None:
-        self.live.receive(name, value)
+        (self.notes if name in ("notes", "noted") else self.live).receive(name, value)
 
     def _connect(self) -> None:
         self.desk.pressed.connect(self._pressed)
@@ -330,17 +336,19 @@ class Shell(QObject):
         """Take the interface down first; it still points at everything else."""
         shiboken6.delete(self.window)
         shiboken6.delete(self.engine)
-        for last in (self.library.rejoin, self.history.rejoin, self.past.pay, self.coach.mend):
+        for last in (self.library.rejoin, self.history.rejoin, self.meetings.rejoin, self.past.pay, self.coach.mend):
             with contextlib.suppress(sqlite3.Error, OSError):  # one more try for what was busy
                 last()
         self.library.close()
         self.history.close()
+        self.meetings.close()
 
     def _quitting(self) -> None:
         self.desk.stop()
         self.models.stop()
         self.sound.close()
         self.coach.drop()
+        self.session.closing = True  # the notes are written the next time Dash is open
         self.session.stop()
         self.settings.flush()
         self.tray.hide()

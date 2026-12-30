@@ -99,6 +99,11 @@ Scroll {
         }
     }
     Panel {
+        visible: Models.ready && !page.talking
+        width: parent.width; pad: 0; implicitHeight: 64
+        SettingRow { x: 20; width: parent.width - 40; height: 64; last: true; title: Notes.taking ? "Taking notes, " + Notes.lasted : "Take notes"; note: Notes.taking ? "Your tasks and the decisions are ready when you stop." : "Get your tasks and the decisions after the meeting."; NotesSwitch {} }
+    }
+    Panel {
         // Answering by itself is off, so the question waits for a press.
         visible: Live.waiting
         width: parent.width; pad: 14

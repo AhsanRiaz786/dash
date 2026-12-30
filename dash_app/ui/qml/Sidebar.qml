@@ -7,7 +7,7 @@ Rectangle {
     property bool narrow: false
     signal picked(string id)
     readonly property var places: [
-        { id: "session", label: "Live", icon: "audio-lines" }, { id: "practice", label: "Practice", icon: "messages-square" },
+        { id: "session", label: "Live", icon: "audio-lines" }, { id: "meetings", label: "Meetings", icon: "list-checks" }, { id: "practice", label: "Practice", icon: "messages-square" },
         { id: "history", label: "History", icon: "history" }, { id: "documents", label: "Documents", icon: "file-text" },
         { id: "settings", label: "Settings", icon: "settings" }]
     readonly property int at: places.findIndex(p => p.id === page)

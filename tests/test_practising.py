@@ -8,7 +8,7 @@ from test_interface import app, open_dash, spin  # noqa: F401
 from dash_app.engine import practice
 from dash_app.engine.history import History
 
-READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "desktop"}
+READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "meetings"}
 SAID = "WORKED: You led with the team.\nIMPROVE: Name the result.\nTRY: We cut the queue in half."
 
 
@@ -194,7 +194,7 @@ def test_every_page_begins_at_the_same_left_edge(open_dash, app):  # noqa: F811
     for width in (780, 1060, 1440):
         dash.window.resize(width, 740)
         edges = set()
-        for page, title in (("practice", "Practice"), ("history", "History"), ("documents", "Documents"), ("settings", "Settings")):
+        for page, title in (("meetings", "Meetings"), ("practice", "Practice"), ("history", "History"), ("documents", "Documents"), ("settings", "Settings")):
             dash.window.setProperty("page", page)
             spin(app, lambda: False, 0.3)
             edges |= {round(one.mapToScene(QPointF(0, 0)).x()) for one in texts(dash.window.contentItem())

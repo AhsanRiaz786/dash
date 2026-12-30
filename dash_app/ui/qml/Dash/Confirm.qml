@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Asks before something that cannot be undone.
+// Asks before something that cannot be undone, or that others should know about.
 T.Popup {
     id: root
     property string title: ""
@@ -10,8 +10,9 @@ T.Popup {
     property string icon: "trash-2"
     property string stay: "Cancel"       // the safe way out, in words that cannot mean the other one
     property var then: null
-    function ask(title, note, action, then, icon, keep) {
-        root.stay = keep || "Cancel"; root.title = title; root.note = note; root.action = action; root.then = then; root.icon = icon || "trash-2"; open()
+    property bool gentle: false          // nothing is lost
+    function ask(title, note, action, then, icon, keep, gentle) {
+        root.gentle = !!gentle; root.stay = keep || "Cancel"; root.title = title; root.note = note; root.action = action; root.then = then; root.icon = icon || "trash-2"; open()
     }
     parent: T.Overlay.overlay
     anchors.centerIn: parent
@@ -40,8 +41,8 @@ T.Popup {
             Rectangle {
                 id: sign
                 x: 22; y: 24; width: 38; height: 38; radius: 12
-                color: Theme.c.badTint
-                Icon { anchors.centerIn: parent; name: root.icon; size: 19; color: Theme.c.bad }
+                color: root.gentle ? Theme.c.tint : Theme.c.badTint
+                Icon { anchors.centerIn: parent; name: root.icon; size: 19; color: root.gentle ? Theme.c.brand : Theme.c.bad }
             }
             Column {
                 id: words
@@ -60,7 +61,7 @@ T.Popup {
                 anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 spacing: 10
                 Push { id: keep; text: root.stay; icon: root.icon === "x" ? "check" : "x"; onClicked: root.close() }
-                Push { text: root.action; kind: "bad"; icon: root.icon; onClicked: { root.close(); root.then() } }
+                Push { text: root.action; kind: root.gentle ? "main" : "bad"; icon: root.icon; onClicked: { root.close(); root.then() } }
             }
         }
     }

@@ -14,6 +14,7 @@ Scroll {
                 ["messages-square", "Practice", whom ? "The text of your answer is sent for feedback. The sound stays here." : "Stays on this computer, feedback included."],
                 ["file-text", "Documents", whom ? "The files stay here. Parts that match a question are sent with it." : "The files stay here, and so does what Dash reads in them."],
                 ["user-round", "About you", whom ? "Sent with questions about you. What you are preparing for goes with every question." : "Stays on this computer."],
+                ["list-checks", "Meetings", Prefs.v.notes_on ? (whom ? "The text of the whole meeting is sent once, to write the notes." : "Stay on this computer, notes included.") + (Prefs.v.notes_text ? " Dash keeps all of it here." : " Afterwards only the notes and the words behind them are kept.") : "Nothing is written down. Notes are off."],
                 ["scan", "Screenshots", (whom ? "Sent only when you press the shortcut" : "Stay on this computer. Taken only when you press the shortcut") + (Prefs.v.screen_look ? ", or when a question points at your screen." : ".")],
                 ["key-round", "Keys", "Kept by " + (Desk.mac ? "your Keychain" : "Windows Credential Manager") + "."],
                 ["gauge", "Usage", "Dash collects nothing and has no server of its own. The feedback page opens in your browser and is told only the version and the screen you came from."]]
@@ -25,9 +26,16 @@ Scroll {
                 Icon { id: sign; name: row.modelData[0]; size: 17; color: Theme.c.brand; anchors.verticalCenter: parent.verticalCenter }
                 Txt { x: 32; width: 104; text: row.modelData[1]; kind: "strong"; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                 Txt { id: tells; x: 140; width: parent.width - 140; text: row.modelData[2]; font.pixelSize: 13; color: Theme.c.soft; anchors.verticalCenter: parent.verticalCenter }
-                Rectangle { visible: row.index < 7; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.c.line; opacity: 0.75 }
+                Rectangle { visible: row.index < 8; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.c.line; opacity: 0.75 }
             }
         }
+    }
+    Group {
+        title: "Meeting notes"; icon: "list-checks"
+        SettingRow { title: "Take notes"; note: "While Dash listens. Tell the others first."; NotesSwitch {} }
+        SettingRow { title: "Hear my side too"; note: "Your microphone next to the call, so “I’ll send it” becomes your task."; Flip { name: "Hear my side too"; on: Prefs.v.notes_voice; onToggled: v => Prefs.set("notes.voice", v) } }
+        SettingRow { title: "Keep everything that was said"; note: "Otherwise only the words behind each note are kept."; Flip { name: "Keep everything that was said"; on: Prefs.v.notes_text; onToggled: v => Prefs.set("notes.text", v) } }
+        SettingRow { last: true; below: true; title: "What the others call you"; note: "So Dash knows which tasks are yours. Use commas for more than one name."; Field { width: parent.width; text: Prefs.v.notes_name; placeholder: "For example: Sam, Samira"; onEdited: Prefs.set("notes.name", text) } }
     }
     Group {
         title: "Memory"; icon: "history"
@@ -38,8 +46,9 @@ Scroll {
         title: "Your data"; icon: "hard-drive"
         SettingRow { title: "Open the data folder"; note: "Settings, history, documents and speech files."; Push { small: true; text: "Open"; icon: "folder"; onClicked: Desk.open("data") } }
         SettingRow { title: "Delete history"; Push { small: true; kind: "bad"; text: "Delete"; icon: "trash-2"; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }, "", "Keep my history") } }
+        SettingRow { title: "Delete meetings"; Push { small: true; kind: "bad"; text: "Delete"; icon: "trash-2"; onClicked: Window.window.ask("Delete all meetings?", "Every note and task goes for good.", "Delete all", () => { if (Notes.clear()) Window.window.say("Meetings deleted", "check"); else Window.window.say(page.failed, "triangle-alert") }, "", "Keep them") } }
         SettingRow { title: "Delete documents"; note: "Only Dash's copies. Your own files stay."; Push { small: true; kind: "bad"; text: "Delete"; icon: "trash-2"; onClicked: Window.window.ask("Delete Dash's copies of your documents?", "Your own files are not touched. You can add them again later.", "Delete copies", () => { if (Docs.clear()) Window.window.say("Documents deleted from Dash", "check"); else Window.window.say(page.failed, "triangle-alert") }, "", "Keep them") } }
         SettingRow { title: "Remove keys"; Push { small: true; kind: "bad"; text: "Remove"; icon: "trash-2"; onClicked: Window.window.ask("Remove all keys?", "Dash cannot answer until you add one again.", "Remove keys", () => { if (Accounts.forget_all()) Window.window.say("Keys removed", "check"); else Window.window.say("Your computer did not let Dash remove every key", "triangle-alert") }, "", "Keep them") } }
-        SettingRow { last: true; title: "Delete everything about me"; note: "History, documents, About you, your word list, your own questions and your keys. Settings stay."; Push { small: true; kind: "bad"; text: "Delete all"; icon: "trash-2"; onClicked: Window.window.ask("Delete everything about you?", "History, Dash's copies of your documents, what you wrote about yourself, your own practice questions and your keys. This cannot be undone.", "Delete everything", () => { Live.clear(); const all = [Coach.forget(), Prefs.forget(), Past.clear(), Docs.clear(), Accounts.forget_all(), Desk.drop_damaged()]; if (all.every(Boolean)) Window.window.say("Everything about you is deleted", "check"); else Window.window.say(page.failed, "triangle-alert") }, "", "Keep everything") } }
+        SettingRow { last: true; title: "Delete everything about me"; note: "History, meetings, documents, About you, your word list, your own questions and your keys. Settings stay."; Push { small: true; kind: "bad"; text: "Delete all"; icon: "trash-2"; onClicked: Window.window.ask("Delete everything about you?", "History, meetings, Dash's copies of your documents, what you wrote about yourself, your own practice questions and your keys. This cannot be undone.", "Delete everything", () => { Live.clear(); const all = [Coach.forget(), Prefs.forget(), Past.clear(), Notes.clear(), Docs.clear(), Accounts.forget_all(), Desk.drop_damaged()]; if (all.every(Boolean)) Window.window.say("Everything about you is deleted", "check"); else Window.window.say(page.failed, "triangle-alert") }, "", "Keep everything") } }
     }
 }

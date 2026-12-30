@@ -45,7 +45,7 @@ Window {
     readonly property bool calm: !Live.on && Coach.phase !== "recording" && !confirm.opened && !news.active && !(overlay.wanted && (overlay.open || overlay.sampling))
     readonly property string spot: welcome ? "setup/" + (hello.item?.spot ?? "") : page === "session" ? "live" : page === "settings" ? "settings/" + section : page
     function feedback(kind) { Desk.feedback(kind, spot); say("The feedback page opens in your browser", "external-link") }
-    function ask(title, note, action, then, icon, keep) { confirm.ask(title, note, action, then, icon, keep) }
+    function ask(title, note, action, then, icon, keep, gentle) { confirm.ask(title, note, action, then, icon, keep, gentle) }
 
     width: 1060
     height: 740
@@ -82,7 +82,7 @@ Window {
         // Reads the other pages while nothing happens, so that the first press on one is quick too.
         property var read: []
         interval: 700; running: !root.welcome && root.visible
-        onTriggered: read = ["pages/Practice", "pages/History", "pages/Documents", "pages/Settings", "settings/General", "settings/Answers", "settings/ProviderKeys", "settings/Listening", "settings/Overlay", "settings/Shortcuts", "settings/Privacy"].map(name => Qt.createComponent(Qt.resolvedUrl(name + ".qml"), Component.Asynchronous))
+        onTriggered: read = ["pages/Meetings", "pages/Practice", "pages/History", "pages/Documents", "pages/Settings", "settings/General", "settings/Answers", "settings/ProviderKeys", "settings/Listening", "settings/Overlay", "settings/Shortcuts", "settings/Privacy"].map(name => Qt.createComponent(Qt.resolvedUrl(name + ".qml"), Component.Asynchronous))
     }
     Item {
         id: shell
@@ -100,7 +100,7 @@ Window {
             id: view
             anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
             active: !root.welcome
-            readonly property var pages: ["Session", "Practice", "History", "Documents", "Settings"]
+            readonly property var pages: ["Session", "Meetings", "Practice", "History", "Documents", "Settings"]
             readonly property int at: pages.findIndex(name => name.toLowerCase() === root.page)
             show: ({ page: Qt.resolvedUrl("pages/" + pages[at] + ".qml"), at: at })
         }
@@ -135,6 +135,15 @@ Window {
             const all = ids
             root.say(all.length === 1 ? "Answer deleted" : all.length + " answers deleted", "trash-2", "Undo", () => all.forEach(one => Past.undo(one)), "deleted")
         }
+    }
+    Connections {
+        target: Notes
+        function onNoted(id, title, mine) {
+            if (root.page === "meetings" && root.active) return
+            const text = "Notes ready" + (mine ? ", " + mine + (mine === 1 ? " task for you" : " tasks for you") : "")
+            if (root.active) root.say(text, "list-checks", "Open", () => root.open("meetings")); else overlay.tell(text, "list-checks")
+        }
+        function onFailed(text) { root.say(text, "triangle-alert") }
     }
     readonly property string look: Theme.c.bg + " " + Theme.c.field + " " + Theme.c.ink
     onLookChanged: tint()
