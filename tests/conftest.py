@@ -95,3 +95,15 @@ def settings(provider, monkeypatch):
     values.update({"groq.url": f"{provider}/openai/v1", "gemini.url": f"{provider}/v1beta",
                    "ollama.url": provider})
     return values
+
+
+@pytest.fixture(autouse=True)
+def moves(monkeypatch):
+    """Says whether this computer wants movement. Machines without a screen often do not, so it is never left to them."""
+    from dash_app.system import desktop
+
+    def say(yes):
+        monkeypatch.setattr(desktop, "reduce_motion", lambda: not yes)
+
+    say(True)
+    return say

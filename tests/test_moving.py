@@ -12,18 +12,6 @@ from test_interface import app, open_dash, shown, spin  # noqa: F401
 READY = {"app.welcomed": True, "app.seen_edition": "meetings"}
 
 
-@pytest.fixture
-def moves(monkeypatch):
-    """Says whether this computer wants movement. Machines without a screen often do not."""
-    from dash_app.system import desktop
-
-    def say(yes):
-        monkeypatch.setattr(desktop, "reduce_motion", lambda: not yes)
-
-    say(True)
-    return say
-
-
 def chime(dash, name="ready"):
     QMetaObject.invokeMethod(dash.window, "chime", Q_ARG("QVariant", name))
 
