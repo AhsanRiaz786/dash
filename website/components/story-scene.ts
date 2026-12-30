@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { bubble, makePuff } from './crowd-scene'
+import { GASP, HAPPY, SAD, SMILE, saying } from './mouth'
 import { calm } from '@/lib/calm'
 
 const ASKED = ['What did we agree?', 'What did you do last week?', 'Who sends it?', 'By when?', 'And the budget?', 'Any updates?', 'You were there, right?', 'Can you sum it up?', 'What was the main point?', 'Did you write it down?']
@@ -84,7 +85,8 @@ export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal:
     const one = new Group(), label = new Mesh(face, signs[i % signs.length])
     label.position.set(0, 0.1, 0.36); one.add(new Mesh(form, paints[i % 3]), label); scene.add(one)
     const a = i * 2.39996 + 0.6
-    return { one, a, far: 2.1 + (i % 4) * 0.55, from: 0.16 + (i / 20) * 0.27 }
+    // One comes alone at first. The others follow with the scroll.
+    return { one, a, far: 2.1 + (i % 4) * 0.55, from: i ? 0.212 + (i / 20) * 0.218 : 0.15 }
   })
 
   const many = innerWidth > 900 ? 15000 : 7000, grains = new BufferGeometry(), seeds = new Float32Array(many * 4).map(() => Math.random())
@@ -92,7 +94,7 @@ export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal:
   const dustLook = new ShaderMaterial({ ...DUST, transparent: true, depthTest: false, depthWrite: false, blending: NormalBlending, uniforms: { gone: { value: 0 }, back: { value: 0 }, time: { value: 0 }, dot: { value: 2 }, seen: { value: 0 }, room: { value: [1, 1] } } }), dust = new Points(grains, dustLook)
   dust.frustumCulled = false; dust.renderOrder = 9; scene.add(dust);
 
-  let w = 1, h = 1, scale = 1, wide = true, seen = false, frame = 0, last = 0, time = 0, shown = -1, blink = 3
+  let w = 1, h = 1, scale = 1, wide = true, seen = false, frame = 0, last = 0, time = 0, shown = -1, blink = 3, said = '', since = 0
   const measure = () => {
     w = stage.clientWidth; h = stage.clientHeight; wide = w >= 900
     const sharp = Math.min(devicePixelRatio, 1.6); gl.setPixelRatio(sharp); gl.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); scale = 2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.z / h
@@ -112,7 +114,7 @@ export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal:
     const act = stage.dataset.act
     if (still < 0 && act && !['no', 'walk', 'talk', 'back'].includes(act) && (act !== 'hold' || held.picture)) return
     // Puff: a dodge between the questions, a small worry under the sentence, and at your side at the end.
-    const a = spot(0.5, wide ? 0.4 : 0.36), b = spot(0.5, 0.5), c = spot(0.5, 0.76), d = wide ? spot(0.27, 0.5) : spot(0.5, 0.21), swerve = Math.sin(p * 74) * 1.15 * storm
+    const a = spot(0.5, wide ? 0.4 : 0.36), b = spot(0.5, 0.5), c = spot(0.5, 0.76), d = wide ? spot(0.27, 0.5) : spot(0.5, 0.21), swerve = Math.sin(p * 74) * (wide ? 1.15 : 0.5) * storm
     const inStorm = part(p, 0.17, 0.24), after = part(p, 0.48, 0.55), end = kept
     const x = mix(mix(mix(a[0], b[0], inStorm), c[0], after), d[0], end) + swerve, y = mix(mix(mix(a[1], b[1], inStorm), c[1], after), d[1], end) + Math.sin(end * Math.PI) * 1.4 + Math.cos(p * 51) * 0.5 * storm
     const big = h * scale, first = Math.min(0.125, 0.218 * w / h), size = mix(mix(mix(first, 0.07, inStorm), 0.062, after), wide ? 0.17 : 0.085, end) * big * part(p, 0.03, 0.09)
@@ -122,9 +124,10 @@ export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal:
     blink -= dt; if (blink < -0.15) blink = 2.4 + Math.random() * 3
     const lid = blink < 0 ? 0.1 : 1
     for (const eye of puff.eyes) eye.scale.y = lid
-    const gasp = storm * 0.7 + end * 0.75 + (act === 'walk' || act === 'talk' || act === 'back' ? 0.12 + 0.4 * Math.abs(Math.sin(time * 13)) : 0); puff.smile.visible = gasp < 0.1; puff.mouth.visible = gasp >= 0.1; puff.tongue.visible = end > 0.3
-    puff.smile.rotation.z = lost > 0.4 ? 0 : Math.PI; puff.smile.position.y = lost > 0.4 ? -0.24 : -0.12
-    puff.mouth.scale.set(mix(0.5, 1.05, end), 0.25 + gasp * 0.62, 0.5); puff.mouth.position.y = -0.19; puff.tongue.position.y = -0.26; puff.tongue.scale.set(1, 0.6, 0.4)
+    // The mouth follows the letters, but not every one of them: a shape stays for a tenth of a second.
+    const letter = act === 'walk' || act === 'talk' ? stage.dataset.letter ?? '' : ''
+    if (letter !== said && (!letter || time - since > 0.1)) { said = letter; since = time }
+    puff.mouth.toward(said ? saying(said) : act === 'back' ? SMILE : storm > 0.4 ? GASP : lost > 0.4 ? SAD : end > 0.5 ? HAPPY : SMILE, still < 0 ? 1 - Math.exp(-dt * 26) : 1)
 
     for (const { one, a: turn, far, from } of asks) {
       const t = (p - from) / 0.115; one.visible = t > 0 && t < 1; if (!one.visible) continue

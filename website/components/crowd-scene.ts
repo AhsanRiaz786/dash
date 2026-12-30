@@ -1,9 +1,10 @@
 import {
   AmbientLight, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, Color, DirectionalLight, ExtrudeGeometry, Group, IcosahedronGeometry, InstancedMesh,
-  Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping, PMREMGenerator, PerspectiveCamera, PointLight, Quaternion, Scene, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, WebGLRenderer,
+  Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping, PMREMGenerator, PerspectiveCamera, PointLight, Quaternion, Scene, Shape, SphereGeometry, TubeGeometry, Vector3, WebGLRenderer,
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { calm } from '@/lib/calm'
+import { GASP, SMILE, chatting, makeMouth } from './mouth'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 /** What the page tells the scene. `drawn` is how far everything has been pulled into the puff, 0 to 1. */
@@ -89,11 +90,9 @@ export function makePuff() {
     cheek.scale.set(1.15, 0.7, 0.3); cheek.position.set(side * 0.48, -0.17, 0.83); cheek.rotation.y = side * 0.55; face.add(eye, cheek)
     return eye
   })
-  const smile = new Mesh(new TorusGeometry(0.115, 0.026, 12, 30, Math.PI), dark); smile.rotation.z = Math.PI; smile.position.set(0, -0.12, 0.985)
-  const mouth = new Mesh(new SphereGeometry(0.17, 28, 20), new MeshStandardMaterial({ color: '#2b130a', roughness: 0.5 })), tongue = new Mesh(new SphereGeometry(0.09, 20, 14), new MeshStandardMaterial({ color: '#ff6a2b', roughness: 0.5 }))
-  mouth.position.set(0, -0.2, 0.94); tongue.position.set(0, -0.27, 1.01); face.add(smile, mouth, tongue)
+  const mouth = makeMouth(0.8858, 0.12); face.add(mouth.mesh)
   body.add(down, front, face); all.add(body)
-  return { all, body, eyes, smile, mouth, tongue }
+  return { all, body, eyes, mouth }
 }
 
 export async function crowd(canvas: HTMLCanvasElement, told: Told, options: { what: What; many: number; still: boolean; theme: () => string }) {
@@ -123,7 +122,7 @@ export async function crowd(canvas: HTMLCanvasElement, told: Told, options: { wh
     for (const one of [...shells, ...prints]) if (one.instanceColor) one.instanceColor.needsUpdate = true
   }
 
-  let wide = 1, high = 1, scale = 1, seen = false, frame = 0, last = 0, clock = 0, blink = 2, gape = 0, open = 0, cheered = told.cheers ?? 0
+  let wide = 1, high = 1, scale = 1, seen = false, frame = 0, last = 0, clock = 0, blink = 2, gape = 0, cheered = told.cheers ?? 0
   const hand = { x: 0, y: 0, on: 0, at: new Vector3(99, 0, 0) }, middle = new Vector3(), apart = new Vector3(), free = new Vector3(), q = new Quaternion(), m = new Matrix4(), size = new Vector3(), place = new Vector3(), spin = new Vector3(0, 0, 1)
   let freeW = 0, freeH = 0
   const fit = () => {
@@ -182,7 +181,6 @@ export async function crowd(canvas: HTMLCanvasElement, told: Told, options: { wh
     })
     for (const one of [...shells, ...prints]) one.instanceMatrix.needsUpdate = true
     gape += (Math.max(near, told.talking ? 0.32 + 0.3 * Math.abs(Math.sin(clock * 9)) : 0) - gape) * (1 - Math.exp(-dt * 14))
-    open = gape > 0.06 ? 1 : 0
     blink -= dt; if (blink < -0.16) blink = 2.6 + Math.random() * 3.4
     const lid = blink < 0 ? 0.12 : 1, bob = Math.sin(clock * 1.5) * 0.05
     puff.all.position.copy(middle); puff.all.scale.setScalar(own); puff.body.position.y = bob
@@ -190,9 +188,7 @@ export async function crowd(canvas: HTMLCanvasElement, told: Told, options: { wh
     const lookX = hand.on ? clamp((hand.at.x - middle.x) / 5, -1, 1) : Math.sin(clock * 0.5) * 0.35, lookY = hand.on ? clamp((hand.at.y - middle.y) / 3, -1, 1) : 0, t = 1 - Math.exp(-dt * 6)
     puff.body.rotation.y += (0.1 + lookX * 0.46 - puff.body.rotation.y) * t; puff.body.rotation.x += (-lookY * 0.3 - puff.body.rotation.x) * t; puff.body.rotation.z = Math.sin(clock * 0.9) * 0.05
     for (const eye of puff.eyes) eye.scale.y += (lid - eye.scale.y) * Math.min(1, dt * 34)
-    puff.smile.visible = !open; puff.mouth.visible = puff.tongue.visible = !!open
-    puff.mouth.scale.set(0.75 + gape * 0.55, 0.2 + gape * 1.05, 0.5); puff.tongue.scale.set(0.8 + gape * 0.5, 0.2 + gape * 0.7, 0.4)
-    puff.mouth.position.y = -0.14 - gape * 0.08; puff.tongue.position.y = -0.18 - gape * 0.17
+    puff.mouth.toward(near > 0.12 ? GASP : told.talking ? chatting(clock) : SMILE, 1 - Math.exp(-dt * 24))
     paint(); gl.render(scene, camera)
   }
   const tick = (now: number) => {

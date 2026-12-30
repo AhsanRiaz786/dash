@@ -4,15 +4,15 @@ import { Letter } from '@/components/ui/Pixels'
 import { click } from '@/lib/sound'
 
 /** Words that are spoken letter by letter, at an even pace, each one heard and felt. With marked words the whole line comes slowly and without a sound, and the marked ones slower still, after a pause. */
-export function Clicks({ text, heavy = '', onHush, onHeavy, onEnd }: { text: string; heavy?: string; onHush?: () => void; onHeavy?: () => void; onEnd: () => void }) {
-  const [shown, setShown] = useState(0), line = useRef<HTMLParagraphElement>(null), tell = useRef({ onHush, onHeavy, onEnd }), from = heavy ? text.indexOf(heavy) : text.length
-  useEffect(() => { tell.current = { onHush, onHeavy, onEnd } })
+export function Clicks({ text, heavy = '', onSay, onHush, onHeavy, onEnd }: { text: string; heavy?: string; onSay?: (letter: string) => void; onHush?: () => void; onHeavy?: () => void; onEnd: () => void }) {
+  const [shown, setShown] = useState(0), line = useRef<HTMLParagraphElement>(null), tell = useRef({ onSay, onHush, onHeavy, onEnd }), from = heavy ? text.indexOf(heavy) : text.length
+  useEffect(() => { tell.current = { onSay, onHush, onHeavy, onEnd } })
   useEffect(() => {
     let at = 0, timer = 0
     const next = () => {
       const letter = text[at], hard = at >= from
       if (at === from) tell.current.onHeavy?.()
-      at++; setShown(at)
+      at++; setShown(at); tell.current.onSay?.(at < text.length ? letter : '')
       if (letter !== ' ') {
         const far = hard ? 4 : 2, side = at % 2 ? far : -far
         line.current?.parentElement?.animate([{ transform: `translate(${side}px, ${-far / 2}px)` }, { transform: 'none' }], { duration: 80, easing: 'steps(2)' })
