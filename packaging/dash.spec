@@ -15,7 +15,7 @@ datas = [(str(ROOT / "dash_app/assets"), "dash_app/assets"),
          (str(ROOT / "dash_app/ui/qml"), "dash_app/ui/qml"),
          (str(ROOT / "build/LICENCES.txt"), "."),
          *collect_data_files("faster_whisper")]
-hidden = ["keyring.backends.macOS"] if MAC else ["keyring.backends.Windows"]
+hidden = ["keyring.backends.macOS" if MAC else "keyring.backends.Windows", "websockets.sync.client"]
 # The media decoder and the tools for making models never run in the app.
 excluded = ["av", "hf_xet", "tkinter", "PIL", "matplotlib", "torch", "pytest", "IPython", "pandas", "scipy",
             "onnxruntime.quantization", "onnxruntime.transformers", "onnxruntime.tools",

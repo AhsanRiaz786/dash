@@ -15,7 +15,8 @@ Panel {
     property var trouble: null
     property bool editing: false
     property bool steps: false               // spell out how to get a key
-    readonly property string maker: ({ groq: "Groq", groq_backup: "Groq", gemini: "Google" })[which] ?? ""
+    readonly property string maker: ({ groq: "Groq", groq_backup: "Groq", gemini: "Google", elevenlabs: "ElevenLabs", deepgram: "Deepgram", assemblyai: "AssemblyAI", openai: "OpenAI", mistral: "Mistral" })[which] ?? ""
+    readonly property bool hasLogo: ["groq", "gemini", "ollama"].includes(which.split("_")[0])
     readonly property bool lacks: !local && (hint === "" || editing)
     property bool wide: true                 // in a list, only the open one shows its tools
     signal turned()
@@ -48,7 +49,7 @@ Panel {
             Keys.onSpacePressed: if (root.bare) root.turned()
             FocusRing { target: head; anchors.margins: -8; radius: 12 }
             MouseArea { id: over; anchors { fill: parent; margins: -14 } enabled: root.bare; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.turned() }
-            Chip { id: chip; name: "plug"; maker: root.open ? "" : root.which.split("_")[0] }
+            Chip { id: chip; name: root.open ? "plug" : "audio-lines"; maker: root.hasLogo ? root.which.split("_")[0] : "" }
             Column {
                 id: words
                 anchors { left: chip.right; leftMargin: 11; right: state.left; rightMargin: 10 }

@@ -30,8 +30,9 @@ def _imports() -> str:
     import onnxruntime
     import pypdf
     import tokenizers
+    import websockets
 
-    parts = (onnxruntime, tokenizers, faster_whisper, numpy, pypdf, sound_library())
+    parts = (onnxruntime, tokenizers, faster_whisper, numpy, pypdf, websockets, sound_library())
     return ", ".join(f"{part.__name__} {getattr(part, '__version__', '')}" for part in parts)
 
 

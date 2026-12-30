@@ -9,9 +9,10 @@ Scroll {
         title: "What goes where"; icon: "shield"
         Repeater {
             readonly property string whom: Accounts.local ? "" : Accounts.cloud ? "Ollama's own servers" : Prefs.v.provider === "ollama" ? "the computer your Ollama runs on" : Prefs.v.provider === "other" ? "the provider you added" : Words.makers[Prefs.v.provider] + ", the company you chose"
-            model: [["ear", "Sound", "Stays on this computer. Turned into text here, then thrown away."],
+            readonly property string ears: Accounts.stt_private ? "" : (Words.sttMakers[Prefs.v.stt_provider] ?? "your speech provider")
+            model: [["ear", "Sound", ears ? "Streamed to " + ears + " for transcription, never saved on disk." : "Stays on this computer. Turned into text here, then thrown away."],
                 ["message-circle", "Questions", whom ? "Sent to " + whom + ", with a few earlier answers so follow-ups make sense. Selected text too." + (Accounts.reserves.length ? " If that fails, " + Accounts.reserves.join(" or ") + " gets it. You can switch that off under AI account." : "") : "Stay on this computer. Ollama answers them here."],
-                ["messages-square", "Practice", whom ? "The text of your answer is sent for feedback. The sound stays here." : "Stays on this computer, feedback included."],
+                ["messages-square", "Practice", whom ? (ears ? "Voice is sent to " + ears + " to transcribe, and the text is sent to " + whom + " for feedback." : "The text of your answer is sent for feedback. The sound stays here.") : (ears ? "Voice is sent to " + ears + " to transcribe. Feedback stays on this computer." : "Stays on this computer, feedback included.")],
                 ["file-text", "Documents", whom ? "The files stay here. Parts that match a question are sent with it." : "The files stay here, and so does what Dash reads in them."],
                 ["user-round", "About you", whom ? "Sent with questions about you. What you are preparing for goes with every question." : "Stays on this computer."],
                 ["scan", "Screenshots", whom ? "Sent only when you press the shortcut." : "Stay on this computer. Taken only when you press the shortcut."],
