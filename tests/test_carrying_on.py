@@ -10,7 +10,7 @@ from test_interface import app, open_dash, spin  # noqa: F401
 
 from dash_app.engine import catalog
 
-READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "desktop"}
+READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "meetings"}
 DATA = bytes(range(256)) * 8000
 
 

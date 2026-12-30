@@ -22,7 +22,7 @@ from dash_app.ui.icons import ShotProvider
 _log = log.get("desk")
 
 # Change this only when there is something new to tell. Each person sees it once.
-EDITION = "desktop"
+EDITION = "meetings"
 
 LINKS = {
     "groq": "https://console.groq.com/keys",

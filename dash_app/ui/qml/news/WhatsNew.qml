@@ -5,8 +5,8 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneSetup.qml", title: "Set up by pressing buttons", text: "Paste your key, the password to your AI account, and press Test. Your computer keeps it safe." },
-        { scene: "SceneListen.qml", title: "One press to listen", text: "Press Start listening, and answers open at the edge of your screen. In an interview, ask first." },
+        { scene: "SceneMeeting.qml", title: "Your tasks after the meeting", text: "Switch on Take notes. When you stop listening, Dash shows your tasks, the decisions and what is still open." },
+        { scene: "SceneListen.qml", title: "Ordinary questions too", text: "“When is the next release?” now gets an answer, and Dash answers sooner. Small talk is left alone." },
         { scene: "SceneNotes.qml", title: "Answers from your own notes", text: "Add your résumé under Documents. Only the parts that fit a question go to your AI account." },
         { scene: "ScenePractice.qml", title: "Practise out loud", text: "Open Practice, press Record and answer. Dash tells you what worked and what to change." }]
     property int at: 0
