@@ -98,7 +98,7 @@ export const Privacy = () => (
         <div>
           <Words className="h-two">Three places Dash connects to.</Words>
           <dl className="mt-8">{CONNECTIONS.map(([name, about], i) => <Rise key={name} i={i} className="border-t border-line py-4"><dt className="font-[600]">{name}</dt><dd className="text-soft">{about}</dd></Rise>)}</dl>
-          <Rise className="mt-4 text-soft">The app needs no account and shows no advertising. This website counts its visits.</Rise>
+          <Rise className="mt-4 text-soft">The app needs no account and shows no advertising. This website counts its visits on our own server: your IP address, the rough place it belongs to, your device and browser, the site you came from and the pages you open. One cookie recognises you when you return. All of it is deleted after 90 days.</Rise>
         </div>
         <div>
           <Words className="h-two">Others can see it when you share.</Words>
