@@ -35,6 +35,7 @@ APP = {
     "move": "arrows-out-cardinal", "ear": "ear", "type": "text-t", "scale": "scales",
     "plug": "plugs", "timer": "timer", "hard-drive": "hard-drive", "megaphone": "megaphone",
     "lightbulb": "lightbulb", "bug": "bug", "heart": "heart",
+    "list-checks": "list-checks",
 }
 SITE = {
     "AlignLeft": "text-align-left", "AppWindow": "app-window", "ArrowUp": "arrow-up",
@@ -70,9 +71,12 @@ SITE = {
     "Target": "target", "Trash2": "trash", "Type": "text-t", "Upload": "upload-simple",
     "UserRound": "user", "Users": "users", "Video": "video-camera", "Volume2": "speaker-high",
     "VolumeX": "speaker-slash", "X": "x",
+    "Teams": "microsoft-teams-logo", "Slack": "slack-logo", "Discord": "discord-logo",
+    "WhatsApp": "whatsapp-logo",
 }
 SOLID = {"play", "pause", "square", "star", "pin", "heart",
-         "Play", "Pause", "Square", "Star", "Pin", "Heart"}
+         "Play", "Pause", "Square", "Star", "Pin", "Heart",
+         "Teams", "Slack", "Discord", "WhatsApp"}
 
 # The small move an icon makes when the pointer is on its button. Everything else grows a little.
 MOVES = {
