@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'What it does', description: 'Live an
 export default function Page() {
   return (
     <>
-      <PageTop view="high" title="Everything Dash does.">It listens, it reads, it remembers your notes, and it stays out of the way.</PageTop>
+      <PageTop shape="features" view="high" title="Everything Dash does.">It listens, it reads, it remembers your notes, and it stays out of the way.</PageTop>
       <Features />
       <End title="Now try it on a real question." text="64 of them are here, for any job and for programming."><Main /><Second /></End>
     </>

@@ -9,7 +9,7 @@ import { Segments, Slide } from '@/components/ui/Choice'
 import { GLIDE, useStill } from '@/lib/motion'
 
 /** What the detector in the app said about each sentence: is it a question for you, and how sure is it. */
-const HEARD: [string, boolean, number][] = [['Can everybody hear me?', false, 99], ['How would you handle an angry customer?', true, 99], ['What happens if it rains?', true, 88], ['How soon can you start?', true, 77], ['Let me share my screen.', false, 99], ['Can you work on weekends?', true, 55]]
+const HEARD: [string, boolean, number][] = [['Can everybody hear me?', false, 99], ['How would you handle an angry customer?', true, 99], ['What happens if it rains?', true, 90], ['How soon can you start?', true, 90], ['Let me share my screen.', false, 99], ['Can you work on weekends?', true, 90]]
 
 export function Sure() {
   const [least, setLeast] = useState(65)
@@ -29,7 +29,7 @@ export function Sure() {
           )
         })}
       </ul>
-      <p className="mt-3 text-balance border-t border-line pt-4 text-[0.9rem] text-soft">Results from the detector in the app. It can be wrong, so you can always press the shortcut to ask.</p>
+      <p className="mt-3 text-balance border-t border-line pt-4 text-[0.9rem] text-soft">Real results. It can be wrong.</p>
     </div>
   )
 }

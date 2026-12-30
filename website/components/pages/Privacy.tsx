@@ -1,5 +1,5 @@
 'use client'
-import { AppWindow, AudioLines, FileText, KeyRound, Laptop, MessageCircle, Mic, Scan, Send, Target, UserRound, type IconType } from '@/components/icons'
+import { AppWindow, AudioLines, FileText, KeyRound, Laptop, ListChecks, MessageCircle, Mic, Scan, Send, Target, UserRound, type IconType } from '@/components/icons'
 import { useState } from 'react'
 import { Rise, Words } from '@/components/Rise'
 import { CopyButton, LinkPill } from '@/components/ui/Button'
@@ -11,11 +11,12 @@ import { source } from '@/lib/site'
 const THINGS: { icon: IconType; name: string; here: string; sent?: string }[] = [
   { icon: AudioLines, name: 'Sound', here: 'Turned into text on your computer, then thrown away.' },
   { icon: MessageCircle, name: 'Questions', here: 'Kept in your history, until you delete it or switch it off.', sent: 'The question in writing, with a few earlier answers.' },
+  { icon: ListChecks, name: 'Meeting notes', here: 'The notes, each with its sentence. The rest only if you ask for it.', sent: 'The text of the meeting, once, when Take notes is on.' },
   { icon: FileText, name: 'Documents', here: 'The files, and the index Dash searches.', sent: 'Only the parts that match a question.' },
   { icon: UserRound, name: 'About you', here: 'What you wrote about yourself.', sent: 'Only with questions about you.' },
   { icon: Target, name: 'What you prepare for', here: 'The job description or topic you pasted.', sent: 'With every question.' },
   { icon: Mic, name: 'Practice answers', here: 'Your words and the feedback, in your history.', sent: 'What you said, in writing, to get feedback.' },
-  { icon: Scan, name: 'Screenshots', here: 'Never saved to a file.', sent: 'The picture, when you press the shortcut.' },
+  { icon: Scan, name: 'Screenshots', here: 'Never saved to a file.', sent: 'The picture, when you press the shortcut or ask about your screen with that setting on.' },
   { icon: KeyRound, name: 'Keys', here: 'In the key store of your system.', sent: 'Each key, to its own provider only.' },
 ]
 
@@ -58,7 +59,7 @@ function Sent() {
       <div className="band wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <div>
           <Words className="h-two">See exactly what is sent.</Words>
-          <Rise className="lead mt-5">Switch things off and watch the message change. In the app you can switch your documents off, empty About you and what you prepare for, and choose how many earlier answers go along.</Rise>
+          <Rise className="lead mt-5">Switch things off and watch the message change.</Rise>
           <Rise className="mt-8 grid gap-1">{flips.map(([label, on, set]) => <div key={label} className="flex min-h-12 items-center justify-between gap-6 border-t border-line py-2"><span>{label}</span><Toggle label={label} on={on} onSet={set} /></div>)}</Rise>
           {OUT && <Rise className="mt-7"><LinkPill href={source('dash_app/engine/prompts.py')}>Read the full wording</LinkPill></Rise>}
         </div>
@@ -73,7 +74,7 @@ function Sent() {
 
 function OnDisk() {
   const folder = '%LOCALAPPDATA%\\Dash'
-  const files: [string, string][] = [['dash.db', 'History and the index of your documents'], ['settings.json', 'Every setting, never a key'], ['my-questions.json', 'Practice questions you added'], ['documents', "Dash's copies of the files you added"], ['models', 'The speech files, about 240 MB'], ['logs', 'Technical messages, never a question or an answer']]
+  const files: [string, string][] = [['dash.db', 'History, meeting notes and the index of your documents'], ['settings.json', 'Every setting, never a key'], ['my-questions.json', 'Practice questions you added'], ['documents', "Dash's copies of the files you added"], ['models', 'The speech files, about 240 MB'], ['logs', 'Technical messages, never a question or an answer']]
   return (
     <section className="band wrap">
       <Words className="h-two">One folder holds it all.</Words><Rise className="lead mt-4 max-w-2xl">Delete it and Dash forgets everything. Remove your keys in Dash first, because Windows keeps those.</Rise>
@@ -100,7 +101,7 @@ export const Privacy = () => (
         <div>
           <Words className="h-two">Others can see it when you share.</Words>
           <Rise className="mt-8 flex gap-4 border-t border-line pt-5"><AppWindow size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-balance text-soft">Assume that others can see the answer window when you share or record your screen. Dash does not hide from monitoring software.</p></Rise>
-          <Rise i={1} className="mt-6 flex gap-4 border-t border-line pt-5"><AudioLines size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-balance text-soft">Dash writes down questions other people ask. In some places everyone has to agree to that. Tell them, and check the law where you are.</p></Rise>
+          <Rise i={1} className="mt-6 flex gap-4 border-t border-line pt-5"><AudioLines size={21} className="mt-0.5 shrink-0 text-brand" /><p className="text-balance text-soft">Dash writes down what other people ask. In some places everyone has to agree to that.</p></Rise>
         </div>
       </div>
     </section>

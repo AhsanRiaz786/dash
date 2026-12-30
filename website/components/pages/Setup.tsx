@@ -14,7 +14,7 @@ const Steps = ({ items }: { items: string[] }) => <ol className="mt-5 grid gap-3
 
 const Open = () => (
   <>
-    <p className="mb-7 max-w-xl text-balance text-soft">Windows asks you once, because Dash has no paid certificate yet. It asks this about every new app without one. It does not mean that something is wrong.</p>
+    <p className="mb-7 max-w-xl text-balance text-soft">Windows asks once, because Dash has no paid certificate yet.</p>
     <Warning />
     <p className="mt-6 text-[0.95rem] text-soft">No file yet? It is on <a className="link" href="/download/">our download page</a>.</p>
   </>
@@ -30,7 +30,7 @@ function Key({ who, setWho }: { who: string; setWho: (who: string) => void }) {
   const provider = PROVIDERS.find(p => p.name === who)!
   return (
     <>
-      <p className="text-soft">A provider is the company whose AI writes your answers. A key is a password that lets Dash use your account there. There is no Dash account.</p>
+      <p className="text-soft">Its AI writes your answers. A key is the password to your account there.</p>
       <div className="mt-5"><Segments label="Provider" value={who} onPick={setWho} options={Object.keys(KEYS).map(id => ({ id, icon: MAKERS[id], label: id === 'Google Gemini' ? 'Gemini' : id }))} /></div>
       <Steps key={who} items={KEYS[who]} />
       <div className="mt-6"><Button href={provider.url}>{who === 'Ollama' ? 'Open the Ollama website' : `Open the ${who === 'Groq' ? 'Groq' : 'Gemini'} key page`}</Button></div>
@@ -38,15 +38,15 @@ function Key({ who, setWho }: { who: string; setWho: (who: string) => void }) {
   )
 }
 
-const Sound = <Steps items={['Choose Computer sound for calls and videos, or Microphone for people in the room.', 'Press Check the sound and play something. The ring moves when Dash hears it.']} />
+const Sound = <Steps items={['Computer sound for calls, Microphone for people in the room.', 'Play something. The ring moves when Dash hears it.']} />
 
 const PARTS: { id: string; icon: IconType; title: string; name?: string; body: ReactNode; shot?: ShotName; alt?: string }[] = [
   { id: 'open', icon: PackageOpen, title: 'Open the installer', body: <Open /> },
   { id: 'key', icon: KeyRound, title: 'Choose who answers', name: 'Answers', body: null, shot: 'step-key', alt: 'The step in Dash where a key is pasted and tested' },
   { id: 'sound', icon: Headphones, title: 'Choose what it hears', name: 'Sound', body: Sound, shot: 'step-sound', alt: 'The step in Dash that checks the sound' },
-  { id: 'notes', icon: FileText, title: 'Tell it about you', name: 'About you', body: <Steps items={['Drop in your résumé or notes. PDF, Word, text and code all work.', 'Write a line about yourself and what you are preparing for.', 'Or skip this. You can add them later under Documents.']} />, shot: 'step-notes', alt: 'The step in Dash where notes are added' },
-  { id: 'controls', icon: Keyboard, title: 'Learn three shortcuts', name: 'Controls', body: <Steps items={['Read where answers appear: a small window at the edge of your screen.', 'Try the three shortcuts: listen, ask about selected text, and hide.', 'If one is taken by another app, click it and press new keys.']} />, shot: 'step-controls', alt: 'The step in Dash that shows where answers appear' },
-  { id: 'try', icon: Play, title: 'Ask your first question', name: 'Try it', body: <Steps items={['Press one of the example questions. The answer opens at the edge of your screen.', 'Press Open Dash, then Start listening.', 'Play a video with a question in it. Dash answers when the question ends.']} />, shot: 'step-try', alt: 'The last step in Dash with a first answer' },
+  { id: 'notes', icon: FileText, title: 'Tell it about you', name: 'About you', body: <Steps items={['Drop in your notes or résumé.', 'Or skip this and add them later.']} />, shot: 'step-notes', alt: 'The step in Dash where notes are added' },
+  { id: 'controls', icon: Keyboard, title: 'Learn three shortcuts', name: 'Controls', body: <Steps items={['Listen, ask about selected text, hide.', 'Is one taken? Click it and press new keys.']} />, shot: 'step-controls', alt: 'The step in Dash that shows where answers appear' },
+  { id: 'try', icon: Play, title: 'Ask your first question', name: 'Try it', body: <Steps items={['Press an example. The answer opens at the edge of your screen.', 'Then press Start listening.']} />, shot: 'step-try', alt: 'The last step in Dash with a first answer' },
 ]
 
 export function Setup() {
@@ -62,7 +62,7 @@ export function Setup() {
       <div>
         {PARTS.map(({ id, icon: Icon, title, name, body, shot, alt }, i) => (
           <section key={id} id={id} className="border-t border-line py-12 first:border-0 first:pt-0 sm:py-16">
-            <Rise className="flex items-center gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-[15px] bg-brand/14 text-brand"><Icon size={23} /></span><span className="text-[0.95rem] text-faint">{name ? <>In the app: <strong className="font-[600] text-ink">{name}</strong></> : 'Before the app opens'}</span></Rise>
+            <Rise className="flex items-center gap-4"><span className="sign" style={{ '--side': '48px' } as React.CSSProperties}><Icon size={23} /></span><span className="text-[0.95rem] text-faint">{name ? <>In the app: <strong className="font-[600] text-ink">{name}</strong></> : 'Before the app opens'}</span></Rise>
             <div className={`mt-5 grid gap-10 ${shot ? 'md:grid-cols-[1fr_1fr]' : ''}`}>
               <div className={shot ? 'max-w-xl' : 'max-w-4xl'}><Words className="h-two">{title}</Words><div className="mt-4">{id === 'key' ? <Key who={who} setWho={setWho} /> : body}</div></div>
               {shot && <Rise i={2} className="max-w-[460px]"><Shot close key={who} name={id === 'key' ? PICTURES[who] : shot} alt={alt!} className={id === 'key' ? 'appear' : ''} /></Rise>}

@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, FileText, KeyRound, MessagesSquare, type IconType } from '@/components/icons'
+import { AudioLines, FileText, ListChecks, MessagesSquare, type IconType } from '@/components/icons'
 import Link from 'next/link'
 import { Shot } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
@@ -7,15 +7,15 @@ import { Compare, Tag, Timeline } from '@/components/ui/Show'
 import { OUT, RELEASE } from '@/lib/release'
 
 const NEW: { icon: IconType; title: string; text: string; href: string }[] = [
-  { icon: KeyRound, title: 'Set up by pressing buttons', text: 'Paste your key, the password to your AI account, and press Test. Your computer keeps it safe.', href: '/setup/#key' },
-  { icon: AudioLines, title: 'One press to listen', text: 'When Dash hears a question, the answer opens at the edge of your screen.', href: '/features/#live' },
-  { icon: FileText, title: 'Answers from your own notes', text: 'Add your résumé, and questions about you use your real experience.', href: '/features/#documents' },
-  { icon: MessagesSquare, title: 'Practise out loud', text: 'Answer a question and see what worked and what to change.', href: '/practice/' },
+  { icon: ListChecks, title: 'Your tasks after the meeting', text: 'Each with the words behind it.', href: '/features/#notes' },
+  { icon: AudioLines, title: 'Ordinary questions too', text: '“When is the next release?” gets an answer.', href: '/features/#live' },
+  { icon: FileText, title: 'Answers from your own notes', text: 'Your real facts, with the file named.', href: '/features/#documents' },
+  { icon: MessagesSquare, title: 'Practise out loud', text: 'See what worked and what to change.', href: '/practice/' },
 ]
 const DETAILS: [string, string[]][] = [
-  ['New', ['A real app for Windows, with its own installer', 'Mock interviews made from a job description', 'History you can search, star and export', 'Other AI companies, next to Groq, Gemini and Ollama', 'Five colour themes, or the same one as your device', 'A mode without movement']],
-  ['Better', ['Every setting has a switch or a slider, and changes at once', 'Shortcuts can be changed, and Dash says when another app has them', 'A failed answer says why, and what to do', 'Downloads carry on where they stopped']],
-  ['Still missing', ['Languages other than English', 'A certificate, so your computer warns you the first time']],
+  ['New', ['Meeting notes, your tasks first', 'A word list for names', 'Answers about your screen', 'Mock interviews', 'A history you can search', 'Five colour themes']],
+  ['Better', ['Answers start sooner', 'Shortcuts you can change', 'A failed answer says why']],
+  ['Still missing', ['Languages other than English', 'A paid certificate']],
 ]
 
 /** What setting up looked like before. The values are made up. */
@@ -30,11 +30,11 @@ export const News = () => (
     <section className="wrap pb-[clamp(76px,10vw,148px)]">
       <ul className="grid gap-4 sm:grid-cols-2">
         {NEW.map(({ icon: Icon, title, text, href }, i) => (
-          <Rise as="li" key={title} i={i}><Link href={href} className="card lit group flex h-full gap-4 p-6 transition-transform duration-200 active:scale-[0.99]"><span className="grid size-11 shrink-0 place-items-center rounded-[13px] bg-brand/12 text-brand"><Icon size={20} className="transition-transform duration-300 ease-spring group-hover:scale-110" /></span><span><span className="block text-[1.12rem] font-[600]">{title}</span><span className="mt-1 block text-soft">{text}</span></span></Link></Rise>
+          <Rise as="li" key={title} i={i}><Link href={href} className="card lit group flex h-full gap-4 p-6 transition-transform duration-200 active:scale-[0.99]"><span className="sign"><Icon size={20} className="transition-transform duration-300 ease-spring group-hover:scale-110" /></span><span><span className="block text-[1.12rem] font-[600]">{title}</span><span className="mt-1 block text-soft">{text}</span></span></Link></Rise>
         ))}
       </ul>
       <div className="mt-[clamp(64px,8vw,112px)] grid items-center gap-x-16 gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
-        <div><Words className="h-two">Nine typed lines, or one window.</Words><Rise className="lead mt-4">The first Dash was set up by typing commands. Drag the handle to compare the two.</Rise></div>
+        <div><Words className="h-two">Nine typed lines, or one window.</Words><Rise className="lead mt-4">Drag the handle.</Rise></div>
         <Rise><Compare label="Compare the old setup with the new one" names={['Before', 'Now']} before={<Terminal />} after={<Shot name="step-key" alt="Pasting a key in the welcome of Dash" className="h-full rounded-none border-0 shadow-none" />} /></Rise>
       </div>
     </section>
@@ -45,7 +45,7 @@ export const News = () => (
       </div>
     </section>
     <section className="band wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-      <div><Words className="h-two">Where Dash is now.</Words><Rise className="lead mt-5">No dates we can&rsquo;t keep. This is what is done, and what is next.</Rise></div>
+      <div><Words className="h-two">Where Dash is now.</Words><Rise className="lead mt-5">What is done, and what is next.</Rise></div>
       <Rise><Timeline steps={[
         { title: 'The first Dash', note: 'For people who don’t mind typing commands.' },
         { title: `Version ${RELEASE.version} for Windows`, note: 'Built, and tested on Windows 11.' },

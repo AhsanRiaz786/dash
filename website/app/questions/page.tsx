@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Questions', description: 'What Dash 
 export default function Page() {
   return (
     <>
-      <PageTop mood="thinking" title="Good questions, straight answers.">Search them all, or ask the maker if yours is missing.</PageTop>
+      <PageTop shape="questions" mood="thinking" title="Good questions, straight answers.">Search them all, or ask the maker if yours is missing.</PageTop>
       <section className="wrap pb-[clamp(76px,10vw,148px)]"><Ask all={QUESTIONS} /></section>
       <End title="Rather see it than read it?" text="Play a question to Dash on the first page and watch the answer arrive."><Button href="/#try" kind="main" size="large" next>Ask it something</Button><Button href="/setup/" size="large" next>See the setup</Button></End>
     </>

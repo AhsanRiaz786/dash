@@ -65,7 +65,7 @@ function Try({ bank, wanted }: { bank: Bank; wanted?: { topic: number; at: numbe
       <div className="deep stage p-6 sm:p-9">
         <div className="sm:hidden"><Select wide label="Topic" value={String(topic)} onPick={to => move(Number(to))} options={bank.map(({ topic: name }, i) => ({ id: String(i), label: name }))} /></div>
         <div className="grid gap-y-3 max-sm:hidden">{GROUPS.map(([group, from, to]) => <div key={group} className="grid grid-cols-[104px_1fr] items-baseline"><p className="text-[0.86rem] text-faint">{group}</p><div className="flex flex-wrap gap-2">{bank.slice(from, to).map(({ topic: name }, i) => <LinkPill key={name} chosen={from + i === topic} onClick={() => { if (from + i !== topic) move(from + i) }}>{name}</LinkPill>)}</div></div>)}</div>
-        <div aria-live="polite"><p key={one.ask} ref={top} tabIndex={-1} className="appear mt-6 min-h-[2.3em] max-w-3xl font-display sm:mt-9 text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.01em] outline-none">{one.ask}</p></div>
+        <div aria-live="polite"><p key={one.ask} ref={top} tabIndex={-1} className="appear mt-6 min-h-[2.3em] max-w-3xl font-display sm:mt-9 text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] font-[600] leading-[1.12] tracking-[-0.03em] outline-none">{one.ask}</p></div>
       </div>
       <div className="grid gap-5 p-6 sm:p-9">
         <Area id="answer" aria-label="Your answer" placeholder="Say it out loud, then write down what you said." value={said} onChange={event => setDrafts({ ...drafts, [one.ask]: event.target.value })} note={count ? `${count} ${count === 1 ? 'word' : 'words'}. Spoken answers work best between 60 and 100.` : 'Nothing you write here leaves this page.'} />
@@ -98,7 +98,7 @@ function Bank_({ bank, onPractise }: { bank: Bank; onPractise: (topic: number, a
     <section className="border-y border-line bg-sunk/60">
       <div className="band wrap">
         <Words className="h-two">{`All ${total} questions, ready to try.`}</Words>
-        <Rise className="lead mt-4">Press one to answer it at the top of this page.</Rise>
+        
         <Rise className="mt-8"><SearchBox label="Search the practice questions" hints={HINTS} value={words} onValue={setWords} count={`${found.length} found`} /></Rise>
         <Rise className="mt-4 flex flex-wrap gap-2"><LinkPill chosen={topic === 'all'} onClick={() => setTopic('all')}>All</LinkPill>{bank.map(b => <LinkPill key={b.topic} chosen={topic === b.topic} onClick={() => setTopic(b.topic)}>{b.topic}</LinkPill>)}</Rise>
         <ul ref={list} tabIndex={-1} aria-label="Questions" className="mt-6 grid gap-x-12 outline-none md:grid-cols-2">{(short ? found.filter(q => q.place[1] < 2) : found).map(q => <li key={q.ask} className="appear border-t border-line"><button type="button" onClick={() => onPractise(...q.place)} className="group flex w-full items-center gap-4 rounded-[12px] py-4 text-left transition-transform duration-200 active:scale-[0.99]"><span className="min-w-0 flex-1"><span className="block font-[550]">{q.ask}</span><span className="mt-0.5 block text-[0.92rem] text-soft">{q.cover.replace(/\.$/, '')}</span></span><span className="flex shrink-0 items-center gap-2 text-[0.88rem] text-brand"><span className="opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 max-sm:sr-only">Practise</span><ArrowUp size={18} className="text-faint transition-[transform,color] duration-200 ease-spring group-hover:-translate-y-0.5 group-hover:text-brand" /></span></button></li>)}</ul>
@@ -148,7 +148,7 @@ export function Practice({ bank }: { bank: Bank }) {
         <div className="band wrap grid items-center gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
           <div>
             <Words className="h-two">A mock interview for the job you want.</Words>
-            <Rise className="lead mt-5">Paste the job description into Dash. It writes the questions, asks them one by one, and waits with the feedback until the end.</Rise>
+            <Rise className="lead mt-5">The feedback comes at the end.</Rise>
             <Rise as="ol" className="mt-6 grid gap-2.5 text-soft">{['Paste the job description', 'Answer 3, 5 or 8 questions out loud', 'Read what worked and what to change'].map(text => <li key={text} className="flex gap-3"><ChevronRight size={19} className="mt-1 shrink-0 text-warm" />{text}</li>)}</Rise>
             <Rise><Plan /></Rise>
           </div>
