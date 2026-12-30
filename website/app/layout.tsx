@@ -1,4 +1,5 @@
 import '@fontsource-variable/geist-mono'
+import '@fontsource-variable/host-grotesk'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { PageChange, PointerLight } from '@/components/Client'
