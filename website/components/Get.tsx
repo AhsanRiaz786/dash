@@ -13,7 +13,7 @@ const LEAD = 'lead-get bg-brand', PLAIN = 'plain-get bg-raised'
 /** Gets the app for one kind of computer. A Mac has two files, so its button leads to the place where one chooses. */
 export function GetFor({ system, lead, to = '/download/#mac', className = '', children }: { system: System; lead?: boolean; to?: string; className?: string; children?: React.ReactNode }) {
   const look = `${LOOK} ${lead ? LEAD : PLAIN} ${className}`
-  const inside = <><span aria-hidden className="get-flood" /><Logo of={system} size={system === 'mac' ? 23 : 20} className={system === 'mac' ? '-mt-1' : ''} /><span>{children ?? `Download for ${NAMES[system]}`}</span></>
+  const inside = <><span aria-hidden className="get-flood" /><Logo of={system} size={system === 'mac' ? 23 : 20} className={system === 'mac' ? '-mt-1' : ''} /><span>{children ?? <><span className="sr-only">{`Download for ${NAMES[system]}`}</span><span aria-hidden>{NAMES[system]}</span></>}</span>{!children && <Download size={18} className="opacity-70" />}</>
   if (system === 'windows') return <a href={FILE} download className={look}>{inside}</a>
   return to.startsWith('#') ? <a href={to} className={look}>{inside}</a> : <Link href={to} className={look}>{inside}</Link>
 }

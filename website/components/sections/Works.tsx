@@ -13,10 +13,10 @@ const APPS = [
 /** The programs people have their calls in. Dash hears the sound of the computer, so it needs no link with any of them. */
 export const Works = () => (
   <section className="relative isolate overflow-x-clip pt-[clamp(36px,6vw,90px)]"><Ribbon /><div className="wrap">
-    <Rise className="text-center text-soft">Dash hears what your computer plays, so your call can be in any of these.</Rise>
+    <Rise className="text-center text-soft">Works in any call.</Rise>
     <ul className="mt-6 flex flex-wrap justify-center gap-2.5">
       {APPS.map(({ name, Logo, hue }, i) => (
-        <Rise as="li" key={name} i={i} className="app-mark" style={{ '--hue': hue } as React.CSSProperties}><Logo size={22} /><span>{name}</span></Rise>
+        <Rise as="li" key={name} i={i} className="app-mark" style={{ '--hue': hue } as React.CSSProperties}><span title={name} className="grid"><Logo size={28} /></span><span className="sr-only">{name}</span></Rise>
       ))}
     </ul>
   </div></section>

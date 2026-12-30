@@ -73,7 +73,7 @@ export function Player({ src, words, start, children }: { src: string; words?: s
       <div aria-hidden inert className={`absolute inset-0 transition-opacity duration-500 ${state === 'still' ? '' : state === 'waiting' && !at ? 'pointer-events-none' : 'pointer-events-none opacity-0'}`}>{children}</div>
       {early && (
         <div className="film-start">
-          <button type="button" onClick={turn} className="film-sound press"><Play size={20} solid />Play with sound{length > 0 && <span className="-ml-2.5 @max-[560px]:hidden">, {Math.round(length)} seconds</span>}</button>
+          <button type="button" onClick={turn} aria-label="Play the film with sound" title="Play" className="film-sound press"><Play size={26} solid /></button>
           {state === 'preview' && <button type="button" onClick={hush} aria-label="Stop the silent film" className="film-hush press"><Pause size={18} solid /></button>}
         </div>
       )}

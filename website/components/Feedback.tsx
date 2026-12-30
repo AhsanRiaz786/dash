@@ -15,7 +15,7 @@ export function Feedback() {
   const link = useFeedback(), [at, setAt] = useState(-1), still = useStill()
   return (
     <M.Root modal={false} onOpenChange={() => setAt(-1)}>
-      <M.Trigger className="feedback needs-js group/b" aria-label="Feedback"><Megaphone size={19} /><span className="hidden sm:block">Feedback</span></M.Trigger>
+      <M.Trigger title="Feedback" className="feedback needs-js group/b" aria-label="Feedback"><Megaphone size={22} /></M.Trigger>
       <M.Portal>
         <M.Content side="left" align="center" sideOffset={10} collisionPadding={12} className="pop isolate z-40 w-64 rounded-[18px] border border-line bg-panel p-1.5 text-ink shadow-[inset_0_1px_0_var(--gleam),0_22px_50px_-20px_rgb(0_0_0/0.4)]">
           {KINDS.map(([kind, label, Icon], i) => (

@@ -71,7 +71,7 @@
 .fs-pick > i { position: absolute; z-index: -1; inset: 0; background: rgb(255 255 255 / .15); transform: scaleX(0); transform-origin: 0 50%; }
 .fs-pick:not([aria-pressed='true']) > i { opacity: 0; }
 .fs-round { width: 46px; }
-.fs-sound { padding: 0 18px 0 15px; }
+.fs-sound { width: 46px; }
 :is(.fs-pick, .fs-round, .fs-sound):hover { background: rgb(255 255 255 / .2); color: #fff; }
 :is(.fs-pick, .fs-round, .fs-sound):active { scale: .96; }
 .fs-get.fs-get { height: 46px; padding-inline: 20px; gap: 10px; margin-left: 4px; font-size: .98rem; }
@@ -87,7 +87,7 @@
 
 /* ---- large: one screen that stays while the page scrolls ---- */
 .fs[data-way='scene'] {
-  .fs-track { height: 420vh; }
+  .fs-track { height: 300vh; }
   .fs-room { position: sticky; top: 0; height: 100vh; overflow: clip; --side: max(76px, (100vw - 1440px) / 2); }
   :is(.fs-ink, .fs-glow, .fs-screen, .fs-part) { display: block; position: absolute; inset: 0; }
   .fs-ink { background: radial-gradient(90% 70% at 50% 50%, #3a1a0c, var(--night)); opacity: 0; }
@@ -132,6 +132,6 @@
 @media (max-width: 719px) {
   .fs-bar { flex-direction: column; align-items: stretch; width: calc(100% - 32px); border-radius: 30px; }
   .fs-switch { padding: 0 0 8px; border: 0; border-bottom: 1px solid rgb(255 255 255 / .16); }
-  .fs-pick, .fs-sound, .fs-get.fs-get { flex: 1 1 auto; padding-inline: 12px; }
+  .fs-pick, .fs-get.fs-get { flex: 1 1 auto; padding-inline: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .fs *, .fs *::after { animation: none !important; transition: none !important; } }

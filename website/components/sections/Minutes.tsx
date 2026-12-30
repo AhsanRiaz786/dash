@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { ListChecks, RotateCcw } from '@/components/icons'
 import { Rise, Words } from '@/components/Rise'
-import { LinkPill } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/Button'
 import { onceSeen, SOFT, useStill } from '@/lib/motion'
 import { Tick } from '@/components/ui/Tick'
 
@@ -66,7 +66,7 @@ export function Talk() {
             )
           })}
         </ul>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><p className="text-[0.9rem] text-soft">Press a time to see why.</p>{!still && <LinkPill icon={RotateCcw} onClick={again}>Play again</LinkPill>}</div>
+        {!still && <div className="mt-auto flex justify-end border-t border-line pt-3"><IconButton icon={RotateCcw} label="Play again" title="Play again" size={44} onClick={again} /></div>}
       </div>
     </div>
   )

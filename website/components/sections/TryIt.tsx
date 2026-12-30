@@ -6,7 +6,6 @@ import { CallWindow } from '@/components/product/CallWindow'
 import { Overlay } from '@/components/product/Overlay'
 import { useTurn } from '@/components/product/useTurn'
 import { Rise, Words } from '@/components/Rise'
-import { Button } from '@/components/ui/Button'
 import { Segments, Toggle, useArrows } from '@/components/ui/Choice'
 import { YourTurn } from './YourTurn'
 import { ASKS, type Style } from '@/lib/demo'
@@ -32,7 +31,7 @@ export function TryIt() {
   return (
     <section id="try" className="band wrap">
       <Words>They ask. You see this.</Words>
-      <Rise className="lead mt-4 max-w-xl">Pick a question. These answers are prepared examples.</Rise>
+      <Rise className="lead mt-4 max-w-xl">Pick a question. The answers are examples.</Rise>
       <Rise className="card zoom mt-10 grid overflow-hidden lg:grid-cols-[1fr_1.12fr]">
         <div className="grid content-start gap-7 p-5 sm:p-8">
           <div>
@@ -60,9 +59,8 @@ export function TryIt() {
         <div ref={stage} className="deep stage relative isolate flex min-h-[600px] scroll-mt-24 flex-col justify-between gap-6 p-4 sm:p-7">
           <CallWindow talking={turn.phase === 'hearing'} />
           <Overlay phase={turn.phase} ask={one.ask} heard={turn.heard} answer={text()} shown={turn.shown} from={notes ? one.notes : undefined} className="ml-auto w-full max-w-[470px]" />
-          <div className="flex items-center justify-between gap-4 max-sm:justify-end">
-            <p className="text-[0.9rem] text-faint max-sm:hidden">One shortcut hides it.</p>
-            {busy ? <span className={skips === LAST - 1 ? 'wary' : ''}><Button icon={Square} onClick={() => { skip(); turn.stop() }}>Skip to the end</Button></span> : <Button kind="main" icon={Play} onClick={() => turn.play()}>Play this question</Button>}
+          <div className="flex justify-end">
+            {busy ? <span className={skips === LAST - 1 ? 'wary' : ''}><button type="button" aria-label="Skip to the end" title="Skip to the end" onClick={() => { skip(); turn.stop() }} className="try-play press"><Square size={20} solid /></button></span> : <button type="button" aria-label="Play this question" title="Play this question" onClick={() => turn.play()} className="try-play press"><Play size={24} solid /></button>}
           </div>
           {skips === LAST && <YourTurn key={id} ask={one.ask} onAnswer={() => { forget(); turn.again(text()) }} onLeave={forget} />}
         </div>

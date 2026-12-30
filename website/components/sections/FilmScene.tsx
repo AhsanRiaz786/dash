@@ -87,7 +87,7 @@ export function FilmScene({ words }: { words?: string }) {
       <div className="fs-track">
         <div className="fs-room">
           <span className="fs-ink" aria-hidden />
-          <div className="fs-head"><h2 id="film-title" className="h-one">Before the call, and during it.</h2></div>
+          <div className="fs-head"><h2 id="film-title" className="h-one">Watch it happen.</h2></div>
           <span className="fs-glow" aria-hidden><canvas width={32} height={18} /></span>
           <div className="fs-screen">
             {LOOPS.map((name, n) => (
@@ -116,7 +116,7 @@ export function FilmScene({ words }: { words?: string }) {
             </div>
             <div className="fs-keys">
               {way && <button type="button" onClick={() => setPlays(!plays)} aria-label={plays ? 'Stop the moving pictures' : 'Let the pictures move'} className="fs-round press">{plays ? <Pause size={16} solid /> : <Play size={16} solid />}</button>}
-              <button type="button" onClick={() => setSound(true)} className="fs-sound press"><Volume2 size={18} />Watch with sound</button>
+              <button type="button" onClick={() => setSound(true)} aria-label="Watch the film with sound" title="Watch the film" className="fs-sound press"><Volume2 size={20} /></button>
               <GetFor system={MAC ? mine : 'windows'} lead to="#get" className="fs-get">Get Dash</GetFor>
             </div>
           </div>
