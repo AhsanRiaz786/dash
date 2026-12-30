@@ -21,7 +21,7 @@ def card(app: QApplication) -> QSplashScreen:
     paint.setPen(QColor("#362F2B"))
     paint.drawRoundedRect(QRectF(0.5, 0.5, _WIDE - 1, _HIGH - 1), 20, 20)
     paint.drawImage(QRectF(22, 20, 52, 52), icons.logo(208))
-    font = QFont("Inter Tight")
+    font = QFont("Host Grotesk")
     font.setPixelSize(16)
     font.setWeight(QFont.Weight.Medium)
     paint.setFont(font)

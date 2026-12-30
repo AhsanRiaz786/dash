@@ -43,7 +43,7 @@ Pane {
             wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText
             color: Theme.c.ink; selectionColor: Theme.c.brand; selectedTextColor: Theme.c.overBrand
             selectByMouse: true; activeFocusOnTab: true
-            font { family: Theme.text; pixelSize: 14; letterSpacing: 0.15 }
+            font { family: Theme.text; pixelSize: 14 }
             Accessible.name: root.placeholder
             onCursorRectangleChanged: { const r = cursorRectangle; if (view.contentY > r.y) view.contentY = r.y; else if (view.contentY + view.height < r.y + r.height) view.contentY = r.y + r.height - view.height }
             Keys.onTabPressed: event => { nextItemInFocusChain().forceActiveFocus(); event.accepted = true }

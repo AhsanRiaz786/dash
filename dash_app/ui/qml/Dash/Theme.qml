@@ -26,8 +26,8 @@ QtObject {
     // A page that was already seen arrives at once instead of card by card.
     property bool calm: false
 
-    readonly property string display: "Roundo Variable"
-    readonly property string text: "Inter Tight"
+    readonly property string display: "Host Grotesk"
+    readonly property string text: "Host Grotesk"
     readonly property string mono: "Geist Mono"
     readonly property int radius: c.plump ? 24 : 14
 
