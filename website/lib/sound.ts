@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 
 // Every sound of the page is made here, in the browser, so nothing is downloaded for it. A browser allows sound
 // after the first press or key, so that is when it begins. The button at the top switches it off for good.
-export type Sound = 'arrive' | 'rush' | 'slam' | 'melt' | 'mend' | 'blink' | 'pop' | 'dust' | 'gather' | 'land' | 'flood'
+export type Sound = 'arrive' | 'rush' | 'slam' | 'mend' | 'pop' | 'dust' | 'gather' | 'land' | 'flood'
 type State = 'on' | 'waits' | 'off'
 const KEY = 'sound', heard = new Set<() => void>(), BED = 12
 let wanted: boolean | undefined, awake = false, hushed = 0, dark = -1, afraid = 0
@@ -46,9 +46,7 @@ const glint = (after: number, loud = 0.013) => [2349, 3136, 2794, 3520].forEach(
 const PLAY: Record<Sound, () => void> = {
   arrive: () => { tap(0, 1900); glint(0.04) },
   rush: () => { beat(0); tap(0, 1300) },
-  melt: () => [330, 262, 208, 165, 131, 98].forEach((pitch, i) => note(i * 0.105, pitch, pitch * 0.92, 0.09, 0.15, 'square', 0.002)),
   mend: () => [98, 131, 165, 208, 262, 330].forEach((pitch, i) => note(i * 0.105, pitch, pitch * 1.06, 0.09, 0.14, 'square', 0.002)),
-  blink: () => { note(0, 196, 150, 0.06, 0.2, 'square', 0.001); tap(0, 900, 0.1) },
   slam: () => { note(0, 110, 36, 0.5, 0.42); note(0, 420, 90, 0.34, 0.2, 'square', 0.001); note(0, 233, 220, 0.9, 0.04, 'triangle'); note(0, 247, 233, 0.9, 0.04, 'triangle') },
   pop: () => tap(0, 1150 + Math.random() * 950, 0.075),
   dust: () => { [2100, 1850, 1600, 1400, 1200, 1050].forEach((pitch, i) => tap(i * 0.05 + Math.random() * 0.012, pitch, 0.05)); beat(0.3, 0.22) },

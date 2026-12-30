@@ -75,9 +75,10 @@ export function Story() {
           else if (stage.dataset.act === 'talk') {
             const then = (steps: [number, () => void][]) => { const [first, ...rest] = steps; if (first) timer = window.setTimeout(() => { first[1](); then(rest) }, first[0]) }
             // It goes out and comes back in hard cuts, with a pause of its own each time. Three times and not faster, so that it never flickers.
-            const off = () => { stage.dataset.out = '' }, on = () => { delete stage.dataset.out; sound('blink') }
-            const speak = () => { show('face'); off(); then([[300, on], [130, off], [90, on], [430, off], [560, () => { delete stage.dataset.out; sound('slam'); dread(0.35) }], [640, () => show('dark')]]) }
-            const turn = () => { show('cut'); sound('melt'); if (held.picture) falling = melt(blocks.current!, held.picture, dot(), speak); else speak() }
+            const off = () => { stage.dataset.out = '' }, on = () => { delete stage.dataset.out }
+            const speak = () => { show('face'); off(); then([[300, on], [130, off], [90, on], [430, off], [560, () => { delete stage.dataset.out; dread(0.35) }], [640, () => show('dark')]]) }
+            // It turns dark without a sound.
+            const turn = () => { show('cut'); if (held.picture) falling = melt(blocks.current!, held.picture, dot(), speak); else speak() }
             then([[360, () => { silence(true); show('hold') }], [260, turn]])
           }
           else timer = window.setTimeout(finish, 1700)
