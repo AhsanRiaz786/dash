@@ -23,7 +23,7 @@ export function FileDrop({ kinds, limit = 25, files, onFiles }: { kinds: string[
     <div>
       <label htmlFor={id} onDragOver={event => { event.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={event => { event.preventDefault(); setOver(false); take(event.dataTransfer.files) }}
         className={`grid justify-items-center gap-1.5 rounded-[18px] border-2 border-dashed px-6 py-9 text-center transition-[border-color,background-color,transform] duration-200 focus-within:border-brand ${over ? 'scale-[1.01] border-brand bg-tint' : 'border-line bg-panel hover:border-faint/60'}`}>
-        <span className={`mb-1 grid size-11 place-items-center rounded-[13px] bg-brand/14 text-brand transition-transform duration-300 ease-spring ${over ? '-translate-y-1 scale-110' : ''}`}><Upload size={20} /></span>
+        <span className={`mb-1 sign ${over ? '-translate-y-1 scale-110' : ''}`}><Upload size={20} /></span>
         <span className="font-[600]">{over ? 'Let go to add it' : 'Drop a file here, or choose one'}</span>
         <span className="text-[0.9rem] text-soft">{kinds.map(k => k.toUpperCase()).join(', ')}, up to {limit} MB</span>
         <input ref={input} id={id} type="file" multiple accept={kinds.map(k => `.${k}`).join(',')} onChange={event => { take(event.target.files); event.target.value = '' }} className="sr-only" />

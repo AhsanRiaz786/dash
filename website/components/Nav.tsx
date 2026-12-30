@@ -23,7 +23,7 @@ function Row({ item, on, onEnter }: { item: NavItem; on: boolean; onEnter: () =>
     <N.Link asChild>
       <Link href={item.href} onPointerEnter={onEnter} onFocus={onEnter} className="group relative flex items-start gap-3.5 rounded-[14px] p-3">
         {on && <motion.span aria-hidden layoutId="nav-row" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[14px] bg-sunk" />}
-        <span className="relative grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand/12 text-brand"><Icon size={19} className="transition-transform duration-300 ease-spring group-hover:scale-110" /></span>
+        <span className="sign" style={{ '--side': '40px' } as React.CSSProperties}><Icon size={19} className="transition-transform duration-300 ease-spring group-hover:scale-110" /></span>
         <span className="relative"><span className="block font-[600]">{item.title}</span><span className="block text-[0.9rem] text-soft">{item.line}</span></span>
       </Link>
     </N.Link>
@@ -103,7 +103,7 @@ export function Nav() {
                       {items.map(item => <Row key={item.href} item={item} on={row === item.href} onEnter={() => setRow(item.href)} />)}
                       {title === 'Help' && <N.Link asChild><FeedbackLink kind="problem" onPointerEnter={() => setRow('feedback')} onFocus={() => setRow('feedback')} className="group relative col-span-2 flex items-center gap-3.5 rounded-[14px] p-3">
                         {row === 'feedback' && <motion.span aria-hidden layoutId="nav-row" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[14px] bg-sunk" />}
-                        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand/12 text-brand"><Megaphone size={19} /></span><span><span className="font-[600]">Report a problem</span><span className="block text-[0.9rem] text-soft">Opens the feedback page. Your note goes to the maker.</span></span>
+                        <span className="sign" style={{ '--side': '40px' } as React.CSSProperties}><Megaphone size={19} /></span><span><span className="font-[600]">Report a problem</span><span className="block text-[0.9rem] text-soft">Opens the feedback page. Your note goes to the maker.</span></span>
                       </FeedbackLink></N.Link>}
                     </div>
                   </N.Content>
