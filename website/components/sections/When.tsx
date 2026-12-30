@@ -24,10 +24,13 @@ export function When() {
     if (!live) return
     return whileScrolling(box.current!, at => {
       const p = clamp(-at.top / Math.max(1, at.height - innerHeight)) * PARTS.length
+      const grown = (i: number) => i ? soft((p - i + 0.24) / 0.36) : 1
       layers.current.forEach((layer, i) => {
         if (!layer) return
+        // Once the next one covers it, a layer would only shine through as a thin line at the round corners.
+        layer.style.opacity = i < PARTS.length - 1 && grown(i + 1) === 1 ? '0' : '1'
         // The first one is there when the section arrives. Every one is finished well before the next one starts.
-        layer.style.setProperty('--in', (i ? soft((p - i + 0.24) / 0.36) : 1).toFixed(4))
+        layer.style.setProperty('--in', grown(i).toFixed(4))
         layer.style.setProperty('--on', (i ? soft((p - i + 0.14) / 0.34) : soft((innerHeight * 0.8 - at.top) / (innerHeight * 0.7))).toFixed(4))
         layer.style.setProperty('--off', (i < PARTS.length - 1 ? soft((p - i - 0.72) / 0.4) : 0).toFixed(4))
       })
