@@ -18,6 +18,7 @@ Scroll {
                 ["list-checks", "Meetings", Prefs.v.notes_on ? (whom ? "The text of the whole meeting is sent once, to write the notes." : "Stay on this computer, notes included.") + (Prefs.v.notes_text ? " Dash keeps all of it here." : " Afterwards only the notes and the words behind them are kept.") : "Nothing is written down. Notes are off."],
                 ["scan", "Screenshots", (whom ? "Sent only when you press the shortcut" : "Stay on this computer. Taken only when you press the shortcut") + (Prefs.v.screen_look ? ", or when a question points at your screen." : ".")],
                 ["key-round", "Keys", "Kept by " + (Desk.mac ? "your Keychain" : "Windows Credential Manager") + "."],
+                ["download", "New versions", "When Dash opens, and once a day, it reads a small file on its website. It sends nothing about you."],
                 ["gauge", "Usage", (Prefs.v.help_reports ? "When something breaks, a crash report goes to the makers of Dash. Never your words, sound, files or keys." : "Dash collects nothing.") + " The feedback page opens in your browser and is told only the version and the screen you came from."]]
             Item {
                 id: row
@@ -27,7 +28,7 @@ Scroll {
                 Icon { id: sign; name: row.modelData[0]; size: 17; color: Theme.c.brand; anchors.verticalCenter: parent.verticalCenter }
                 Txt { x: 32; width: 104; text: row.modelData[1]; kind: "strong"; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                 Txt { id: tells; x: 140; width: parent.width - 140; text: row.modelData[2]; font.pixelSize: 13; color: Theme.c.soft; anchors.verticalCenter: parent.verticalCenter }
-                Rectangle { visible: row.index < 8; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.c.line; opacity: 0.75 }
+                Rectangle { visible: row.index < 9; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.c.line; opacity: 0.75 }
             }
         }
     }

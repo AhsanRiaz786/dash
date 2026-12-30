@@ -69,6 +69,17 @@ def _search() -> str:
     return "one answer saved and found"
 
 
+def _signatures() -> str:
+    from dash_app.core import updates
+
+    try:
+        updates.read(b'{"body": "e30=", "signature": "' + b"A" * 86 + b'=="}')
+    except updates.Wrong as error:
+        assert "BadSignature" in str(error), error  # the check itself ran, and said no
+        return "a wrong one is turned away"
+    raise AssertionError("a wrong signature was accepted")
+
+
 def _run_checks(checks: Dict[str, Callable[[], str]]) -> Dict[str, dict]:
     results = {}
     for name, check in checks.items():
@@ -93,7 +104,7 @@ def main() -> int:
 def _look(report: Path, home: str) -> int:
     os.environ["DASH_HOME"] = home
     os.environ["DASH_KEY_SERVICE"] = "Dash self test"
-    os.environ["DASH_MODEL_HOST"] = "http://127.0.0.1:9"  # downloads nothing
+    os.environ["DASH_MODEL_HOST"] = os.environ["DASH_UPDATE_HOST"] = "http://127.0.0.1:9"  # downloads nothing
 
     from PySide6.QtCore import qInstallMessageHandler
     from dash_app.core import keys
@@ -134,7 +145,7 @@ def _look(report: Path, home: str) -> int:
 
     results = _run_checks({
         "parts": _imports, "system sound": _system_sound, "key store": _key_store,
-        "database": _search, "interface": interface,
+        "database": _search, "signatures": _signatures, "interface": interface,
         "start at sign-in": lambda: {None: "not packaged", True: "on", False: "off"}[
             desktop.starts_at_sign_in()]})
     works = all(one["works"] for one in results.values())

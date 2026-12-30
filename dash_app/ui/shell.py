@@ -33,6 +33,7 @@ from dash_app.ui.bridge.files import Docs, Models, Past
 from dash_app.ui.bridge.live import Live
 from dash_app.ui.bridge.notes import Notes
 from dash_app.ui.bridge.prefs import Keys, Prefs
+from dash_app.ui.bridge.updates import Updates
 from dash_app.ui.door import Door, knock
 
 _log = log.get("shell")
@@ -79,6 +80,7 @@ class Shell(QObject):
         self.notes = Notes(self.meetings, self.session.notes)
         self.sound = SoundCheck(self.settings)
         self.desk = Desk(self.settings, self._shots, hidden)
+        self.updates = Updates(self.settings)
 
         self.engine = QQmlApplicationEngine()
         self._no_way_out = NoWayOut()
@@ -88,7 +90,7 @@ class Shell(QObject):
         self.engine.addImageProvider("shot", self._shots)
         self.engine.addImportPath(str(QML))
         context = self.engine.rootContext()
-        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Notes", "Desk"):
+        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Notes", "Desk", "Updates"):
             context.setContextProperty(name, getattr(self, name.lower()))
         context.setContextProperty("Sound", self.sound)
         context.setContextProperty("Accounts", self.keys)  # `Keys` belongs to the language
@@ -151,6 +153,9 @@ class Shell(QObject):
             self.overlay.geometry() if self.overlay.isVisible() else QRect()))
         self.desk.wanted.connect(self.show)
         self.live.problem_changed.connect(self._explain)
+        self.updates.leave.connect(self.quit)
+        self.updates.told.connect(self.desk.notice.emit)
+        self.app.commitDataRequest.connect(lambda _manager: self.updates.signing_out())
         self.live.asked.connect(self.past.refresh)
         self.live.answered.connect(self.past.refresh)
         self.past.removed.connect(lambda _id, answer: self.live.forget(answer))
@@ -242,6 +247,9 @@ class Shell(QObject):
 
     def _pressed(self, name: str) -> None:
         actions = {
+        if self.updates.must and not self.live.on:
+            self.show()
+            return
             "listen": self.live.toggle, "text": self.desk.read_selection,
             "back": lambda: self.live.move(-1), "forward": lambda: self.live.move(1),
             "clear": self.live.clear,
@@ -288,7 +296,7 @@ class Shell(QObject):
             self._images["off"].setIsMask(True)
         self.tray = QSystemTrayIcon(self._images["off"], self)
         menu = self._menu = QMenu()
-        self._listen = QAction("Start listening", menu, triggered=self.live.toggle)
+        self._listen = QAction("Start listening", menu, triggered=lambda: self._pressed("listen"))
         menu.addAction(self._listen)
         menu.addAction(QAction("Show or hide answers", menu,
                                triggered=lambda: call(self.overlay, "shortcut", "hide")))
@@ -347,6 +355,7 @@ class Shell(QObject):
     def _quitting(self) -> None:
         self.desk.stop()
         self.models.stop()
+        self.updates.stop()
         self.sound.close()
         self.coach.drop()
         self.session.closing = True  # the notes are written the next time Dash is open
@@ -458,3 +467,4 @@ def main() -> int:
     shell.close()
     lock.unlock()
     return code
+    shell.updates.finish()  # the installer needs a Dash that is gone

@@ -32,6 +32,16 @@ Scroll {
     Group {
         title: "About"; icon: "info"
         SettingRow { title: "Dash " + Desk.version; note: Desk.about_system; Row { spacing: 8; Push { small: true; text: "What's new"; icon: "star"; onClicked: Prefs.set("app.seen_edition", "") } Push { small: true; text: "Source code"; icon: "external-link"; onClicked: Desk.open("source") } } }
+        SettingRow {
+            visible: Updates.possible
+            title: "Update by itself"
+            note: Updates.state === "ready" ? "Dash " + Updates.version + " is here. It goes in when you close Dash." : Updates.state === "loading" ? "Dash " + Updates.version + " is on its way." : Updates.version ? "Dash " + Updates.version + " is out." : "New versions go in when you close Dash."
+            Row {
+                spacing: 12
+                Push { small: true; icon: Updates.version ? "download" : "rotate-ccw"; text: Updates.version ? "Update now" : "Look now"; busy: Updates.state === "looking" || Updates.busy; onClicked: Updates.version ? Updates.go() : Updates.ask() }
+                Flip { name: "Update by itself"; on: Prefs.v.app_updates; onToggled: v => Prefs.set("app.updates", v); anchors.verticalCenter: parent.verticalCenter }
+            }
+        }
         SettingRow { title: "Licences"; note: "Free to use. Not to copy, change or sell."; Push { small: true; text: "Read them"; icon: "file-text"; onClicked: Desk.open("licences") } }
         SettingRow { last: true; title: "Something not working?"; note: "The log never holds your questions or keys."; Row { spacing: 8; Push { small: true; text: "Open the log"; icon: "file-text"; onClicked: Desk.open("logs") } Push { small: true; text: "Report it"; icon: "bug"; onClicked: Window.window.feedback("problem") } } }
     }

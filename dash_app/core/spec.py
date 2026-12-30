@@ -166,6 +166,7 @@ _APP = [
     Setting("app.welcome_step", 0, low=0, high=20),
     Setting("app.seen_edition", ""),
     Setting("app.guided", False),
+    Setting("app.updates", True),   # new versions go in by themselves when Dash closes
     Setting("help.reports", False),  # send a report when something breaks; only ever on after a yes
     Setting("help.asked", False),    # the person answered, so Dash never asks again
 ]
@@ -180,4 +181,4 @@ KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.g
                  "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
                  "audio.download", "audio.download_paused", "ollama.works", "other.url", "other.model",
                  # Nor does Dash keep or send more than it was allowed to.
-                 "documents.use", "history.save", "help.reports", "help.asked", *(one.key for one in _PRIVACY if one.key.startswith("memory.")))
+                 "documents.use", "history.save", "app.updates", "help.reports", "help.asked", *(one.key for one in _PRIVACY if one.key.startswith("memory.")))

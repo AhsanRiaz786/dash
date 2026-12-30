@@ -114,6 +114,13 @@ Window {
         }
     }
     }
+    Loader {
+        // Never in the middle of a call or an answer.
+        active: Updates.card && root.calm && !root.welcome
+        z: 55; anchors { right: parent.right; bottom: parent.bottom; margins: 22 }
+        sourceComponent: UpdateCard {}
+    }
+    Loader { anchors.fill: parent; z: 950; active: Updates.must && !Live.on && Coach.phase !== "recording"; sourceComponent: UpdateWall {} }
     Spread { id: spread; z: 900; stage: stage; Component.onCompleted: Theme.painter = () => { from = Date.now() - root.lastPress < 900 ? root.lastSpot : Qt.point(36, 38); change() } }
     Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22 + lift; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
     Confirm { id: confirm }

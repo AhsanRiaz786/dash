@@ -89,3 +89,5 @@ Sun 1.0 Sun.qml
 Before 1.0 Before.qml
 Verdict 1.0 Verdict.qml
 Even 1.0 Even.qml
+UpdateCard 1.0 UpdateCard.qml
+UpdateWall 1.0 UpdateWall.qml
