@@ -116,7 +116,7 @@ Rectangle {
             second: words.over ? Theme.c.hereMark : words.lively || words.place.id === "session" && Live.on || !Theme.c.bold ? Theme.c.warm : color
             anchors.verticalCenter: parent.verticalCenter
         }
-        Txt { visible: !root.narrow; Accessible.ignored: true; text: words.place.label; kind: "strong"; font.weight: Font.Medium; color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
+        RollText { visible: !root.narrow; Accessible.ignored: true; lively: words.lively && !words.over; text: words.place.label; kind: "strong"; font.weight: Font.Medium; color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
     }
     Feedback {
         // A quiet row on the floor of the bar. It keeps its place on every page.

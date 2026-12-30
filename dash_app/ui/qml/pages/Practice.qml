@@ -73,7 +73,7 @@ Scroll {
         Column {
             id: heads
             width: parent.width - side.width - 20; spacing: 5
-            Txt { text: Coach.mock ? "Mock interview" : "Practice"; kind: "display"; font.pixelSize: 30 }
+            RollText { arrive: true; text: Coach.mock ? "Mock interview" : "Practice"; kind: "display"; font.pixelSize: 30 }
             Txt { width: parent.width; color: Theme.c.soft; text: page.over ? "What worked in each answer, and what to change." : Coach.mock ? "Answer each question. The feedback waits until the end." : "Answer out loud or in writing, and see what to change." }
         }
         Row {

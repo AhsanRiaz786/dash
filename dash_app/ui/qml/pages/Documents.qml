@@ -5,7 +5,7 @@ Scroll {
     id: page
     Column {
         width: parent.width; spacing: 5
-        Txt { text: "Documents"; kind: "display"; font.pixelSize: 30 }
+        RollText { arrive: true; text: "Documents"; kind: "display"; font.pixelSize: 30 }
         Txt { width: parent.width; text: "Dash looks here first."; color: Theme.c.soft }
     }
     DocumentDrop { width: parent.width }

@@ -107,12 +107,16 @@ Item {
             LiveIcon { visible: opacity > 0; opacity: parent.ball ? 0 : root.busy ? 0.55 : 1; name: root.icon; size: 17; color: label.color; lively: root.hovered && root.enabled; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } }
             Orb { anchors.centerIn: parent; opacity: parent.ball ? 1 : 0; visible: opacity > 0; on: parent.ball; doing: root.doing || "working"; ink: root.ink; Behavior on opacity { NumberAnimation { duration: Theme.ms(220) } } }
         }
-        Txt {
-            id: label
-            text: root.busy && root.wait ? root.wait : root.text; kind: "strong"; font.weight: Font.Medium; color: root.ink; wrapMode: Text.NoWrap
-            Behavior on color { id: words; enabled: root.settled; SequentialAnimation { PauseAnimation { duration: root.over(words.targetValue) ? Theme.ms(90) : 0 } ColorAnimation { duration: Theme.ms(40) } } }
-            font.pixelSize: root.small ? 13 : 14
-            anchors.verticalCenter: parent.verticalCenter
+        Item {
+            implicitWidth: label.implicitWidth; implicitHeight: label.implicitHeight; anchors.verticalCenter: parent.verticalCenter
+            Txt {
+                id: label
+                opacity: roll.playing ? 0 : 1
+                text: root.busy && root.wait ? root.wait : root.text; kind: "strong"; font.weight: Font.Medium; color: root.ink; wrapMode: Text.NoWrap
+                Behavior on color { id: words; enabled: root.settled; SequentialAnimation { PauseAnimation { duration: root.over(words.targetValue) ? Theme.ms(90) : 0 } ColorAnimation { duration: Theme.ms(40) } } }
+                font.pixelSize: root.small ? 13 : 14
+            }
+            Roll { id: roll; of: label; lively: root.hovered && root.enabled && !root.busy }
         }
         LiveIcon { visible: root.next; name: "chevron-right"; size: 15; color: label.color; lively: root.hovered && root.enabled; anchors.verticalCenter: parent.verticalCenter }
     }

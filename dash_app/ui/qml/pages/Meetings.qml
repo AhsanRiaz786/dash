@@ -11,7 +11,7 @@ Scroll {
 
     Item {
         width: parent.width; height: 44
-        Txt { text: "Meetings"; kind: "display"; font.pixelSize: 30; anchors.verticalCenter: parent.verticalCenter }
+        RollText { arrive: true; text: "Meetings"; kind: "display"; font.pixelSize: 30; anchors.verticalCenter: parent.verticalCenter }
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 12
             Txt { text: "Take notes"; kind: "label"; color: Theme.c.soft; anchors.verticalCenter: parent.verticalCenter }
