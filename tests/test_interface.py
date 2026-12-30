@@ -1,5 +1,6 @@
 """The whole interface, loaded without a screen."""
 
+import gc
 import os
 import re
 import time
@@ -8,8 +9,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 import pytest
+import shiboken6
 from PySide6.QtQml import QQmlEngine, QQmlExpression
-from PySide6.QtCore import QMetaObject, QObject, QPointF, QUrl, qInstallMessageHandler
+from PySide6.QtCore import QMetaObject, QObject, QPointF, QTimer, QUrl, qInstallMessageHandler
 from PySide6.QtWidgets import QApplication
 
 import dash_app
@@ -63,6 +65,17 @@ def open_dash(app, settings, monkeypatch):
         one._quitting()
         one.close()
     app.processEvents()
+    # A real Dash ends with its process. Here dozens follow each other, and what is left of the old ones would slow down the rest.
+    for one in shells:
+        for left in [one, *vars(one).values()]:
+            if isinstance(left, QObject) and shiboken6.isValid(left) and left is not app:
+                app.removeEventFilter(left)
+                for clock in left.findChildren(QTimer):
+                    clock.stop()
+                left.blockSignals(True)
+        vars(one).clear()
+    shells.clear()
+    gc.collect()
     qInstallMessageHandler(before)
     # Fonts, shaders and window masks do not exist here; mistakes in our own files do.
     assert [line for line in said if ".qml:" in line and "Shader" not in line] == []
