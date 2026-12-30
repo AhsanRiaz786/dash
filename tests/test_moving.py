@@ -4,7 +4,7 @@ import array
 import wave
 
 import pytest
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject
+from PySide6.QtCore import Q_ARG, QCoreApplication, QEvent, QMetaObject, QObject
 
 from dash_app.core import paths
 from test_interface import app, open_dash, shown, spin  # noqa: F401
@@ -12,11 +12,23 @@ from test_interface import app, open_dash, shown, spin  # noqa: F401
 READY = {"app.welcomed": True, "app.seen_edition": "meetings"}
 
 
+@pytest.fixture
+def moves(monkeypatch):
+    """Says whether this computer wants movement. Machines without a screen often do not."""
+    from dash_app.system import desktop
+
+    def say(yes):
+        monkeypatch.setattr(desktop, "reduce_motion", lambda: not yes)
+
+    say(True)
+    return say
+
+
 def chime(dash, name="ready"):
     QMetaObject.invokeMethod(dash.window, "chime", Q_ARG("QVariant", name))
 
 
-def test_the_opening_gives_way_to_the_page(app, settings, played):  # noqa: F811
+def test_the_opening_gives_way_to_the_page(app, settings, played, moves):  # noqa: F811
     from dash_app.ui import shell as module
 
     settings.update({**READY, "hotkey.double_tap": False})
@@ -32,12 +44,13 @@ def test_the_opening_gives_way_to_the_page(app, settings, played):  # noqa: F811
         dash.close()
 
 
-@pytest.mark.parametrize("how", ["asked for less movement", "started with the computer"])
-def test_no_opening_when_it_would_be_in_the_way(app, settings, played, how):  # noqa: F811
+@pytest.mark.parametrize("how", ["asked for less movement", "started with the computer", "a computer without movement"])
+def test_no_opening_when_it_would_be_in_the_way(app, settings, played, moves, how):  # noqa: F811
     from dash_app.ui import shell as module
 
+    moves(not how.startswith("a computer"))
     settings.update({**READY, "hotkey.double_tap": False, "app.reduce_motion": how.startswith("asked")})
-    dash = module.Shell(app, hidden=how.startswith("started"), greet=how.startswith("asked"))
+    dash = module.Shell(app, hidden=how.startswith("started"), greet=not how.startswith("started"))
     try:
         assert not dash.window.property("greeting") and not dash.window.property("covered")
         spin(app, lambda: False, 0.2)
@@ -75,12 +88,16 @@ def test_the_sounds_are_short_and_soft(name):
     assert 0.2 < max(map(abs, sheet)) / 32768 < 0.35 and abs(sheet[-1]) < 40
 
 
-def test_only_one_page_is_left_after_going_through_them_quickly(open_dash, app):  # noqa: F811
+@pytest.mark.parametrize("moving", [True, False])
+def test_only_one_page_is_left_after_going_through_them_quickly(open_dash, app, moves, moving):  # noqa: F811
+    moves(moving)
     dash = open_dash(READY)
     for page in ("meetings", "history", "documents", "session", "settings", "history"):
         dash.window.setProperty("page", page)
         spin(app, lambda: False, 0.05)
     spin(app, lambda: False, 1.0)
+    # The running app clears away what is gone by itself. Here it has to be asked.
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     pages = [name for name in ("Session", "Meetings", "History", "Documents", "Settings")
              if [item for item in shown(dash, name + "_QML") if isinstance(item, QObject)]]
     assert pages == ["History"]
