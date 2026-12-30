@@ -6,8 +6,8 @@ import { Puff } from '@/components/Puff'
 import { isStill } from '@/lib/motion'
 
 const FACES = [['Sam', '#ffb48f'], ['Mia', '#f6c667'], ['Ravi', '#a9c8f5'], ['Lena', '#cdb4f0']]
-/* What happens, and how long each part lasts. The long ones are the point. */
-const PARTS = [['asked', 2600], ['still', 1700], ['turn', 3400], ['line', 3900], ['alone', 1500], ['help', 0]] as const
+/* What happens, and how long each part lasts. */
+const PARTS = [['asked', 2300], ['turn', 2600], ['help', 0]] as const
 type Part = 'wait' | (typeof PARTS)[number][0]
 const ORDER: Part[] = ['wait', ...PARTS.map(([name]) => name)]
 
@@ -26,7 +26,7 @@ function Typed({ text, pace, on, className }: { text: string; pace: number; on: 
   )
 }
 
-/** The second after a question, when everyone waits. It plays once, by itself, when it is on the screen. */
+/** Someone asks, everyone looks at you, and Dash has the answer. It plays once, by itself, when it is on the screen. */
 export function Quiet() {
   const box = useRef<HTMLElement>(null), timer = useRef(0), [part, setPart] = useState<Part>('help')
   const at = ORDER.indexOf(part), since = (name: Part) => at >= ORDER.indexOf(name)
@@ -54,15 +54,8 @@ export function Quiet() {
     return () => { seen.disconnect(); clearTimeout(timer.current) }
   }, [play])
 
-  // The menu goes away too, until the pointer or the keyboard asks for it.
-  const hush = at >= 2 && at <= 5
-  useEffect(() => {
-    document.documentElement.toggleAttribute('data-hush', hush)
-    return () => document.documentElement.removeAttribute('data-hush')
-  }, [hush])
-
   return (
-    <section ref={box} aria-labelledby="quiet" data-part={part} className="deep quiet">
+    <section ref={box} aria-labelledby="quiet" data-part={part} className="quiet">
       <Fluid strength={0.42} />
       <div className="quiet-room">
         <div aria-hidden className="quiet-faces">
@@ -72,7 +65,7 @@ export function Quiet() {
         </div>
         <Typed text="“What did we agree about the budget?”" pace={46} on={since('asked')} className="quiet-ask" />
         <div className="quiet-floor">
-          <Typed text="You knew this. On Monday." pace={92} on={part === 'line' || part === 'alone'} className="quiet-line" />
+          <Typed text="Everyone waits for your answer." pace={34} on={part === 'turn'} className="quiet-line" />
           <div className="quiet-help">
             <div data-theme="dark" className="answer-window pane quiet-answer"><Puff size={44} mood={since('help') ? 'answering' : 'asleep'} className="shrink-0" /><div><p>The total stays the same. A part of it moves from print to online ads.</p><p className="mt-1.5 flex items-center gap-1.5 text-[0.88rem] text-faint"><FileText size={15} />Monday notes.docx</p></div></div>
             <h2 id="quiet" className="h-two mt-9 text-balance">You don&rsquo;t have to remember everything.</h2>

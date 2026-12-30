@@ -31,18 +31,13 @@
 .typed i { font-style: normal; opacity: 0; }
 .typed[data-on='true'] i { opacity: 1; transition: opacity .09s var(--at); }
 
-/* First the sound goes, then the movement, then the colour. Nothing says so. */
-.quiet:is([data-part='still'], [data-part='turn'], [data-part='line'], [data-part='alone']) .quiet-face > span { animation-play-state: paused; filter: saturate(.12) brightness(.72); }
-.quiet:is([data-part='still'], [data-part='turn'], [data-part='line'], [data-part='alone'])::before { opacity: 0; }
-.quiet:is([data-part='turn'], [data-part='line'], [data-part='alone']) .quiet-face { --x: 0%; --y: 0%; }
-.quiet:is([data-part='turn'], [data-part='line'], [data-part='alone']) .quiet-face b { animation: none; scale: 1.12; transition-delay: calc(var(--i) * 760ms); }
-.quiet:is([data-part='line'], [data-part='alone']) :is(.quiet-face small, .quiet-ask) { opacity: .16; }
+/* Everyone looks at the person who has to answer, one after the other. */
+.quiet[data-part='turn'] .quiet-face { --x: 0%; --y: 0%; }
+.quiet[data-part='turn'] .quiet-face b { animation: none; scale: 1.12; transition-delay: calc(var(--i) * 260ms); }
 .quiet:is([data-part='wait']) .quiet-ask { transition: none; }
 .quiet-help > * { opacity: 0; transform: translateY(18px); visibility: hidden; }
 .quiet[data-part='help'] .quiet-help > * { opacity: 1; transform: none; visibility: visible; transition: opacity .4s, transform .6s var(--ease-spring), background-color .2s, color .2s; }
 .quiet[data-part='help'] .quiet-help > :nth-child(2) { transition-delay: 1.1s; }
 .quiet[data-part='help'] .quiet-help > :nth-child(3) { transition-delay: 1.5s, 1.5s, 0s, 0s; }
-header.fixed { transition: opacity .9s; }
-[data-hush] :is(header.fixed, .feedback):not(:hover, :focus-within) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .quiet-face :is(span, b) { animation: none; } .quiet-help > * { transition: none !important; } }
 @media (max-width: 620px) { .quiet-room { padding-top: 84px; } .quiet-face small { font-size: .84rem; } }
