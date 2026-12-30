@@ -4,7 +4,7 @@ import QtQuick
 Rectangle {
     id: root
     property string name: ""
-    property string maker: ""          // groq, gemini or ollama
+    property string maker: ""          // a company whose mark is in makers
     property bool on: false
     property bool lively: false        // the pointer is on what it belongs to
     property color tone: Theme.c.picked     // another colour says how something went

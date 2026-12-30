@@ -4,14 +4,16 @@ import Dash
 Scroll {
     id: page
     readonly property var turn: Live.turn
-    readonly property var headline: ({ off: Models.ready ? "Ready when you are" : Models.busy ? "Almost ready" : Models.paused ? (talking ? "Paused" : "Download paused") : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
+    readonly property bool canListen: Accounts.stt_cloud ? Accounts.stt_ready : Models.ready
+    readonly property var headline: ({ off: canListen ? "Ready when you are" : Accounts.stt_cloud ? "Add a speech key first" : Models.busy ? "Almost ready" : Models.paused ? (talking ? "Paused" : "Download paused") : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
     // While an answer is made, that is the news. A new voice still comes first.
     readonly property bool working: busy && (Live.state === "off" || Live.state === "listening")
     readonly property string now: working ? (turn.status === "thinking" ? "Thinking" : "Answering") : headline[Live.state]
-    readonly property string under: working ? (Live.on ? "Dash goes on listening meanwhile." : "The answer appears below.") : Live.heard || (Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? "Loading the speech files" : "Waiting for a question." + (talking ? "" : " The answer opens at the edge of your screen.")
-        : Models.busy && !Models.ready ? Models.detail + (talking ? " downloaded" : " of the speech files are here. You can type a question meanwhile.")
-        : Models.paused ? Models.detail + (talking ? " downloaded" : " of the speech files are here. Carry on when it suits you.")
-        : !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
+    readonly property string under: working ? (Live.on ? "Dash goes on listening meanwhile." : "The answer appears below.") : Live.heard || (Live.on && Live.away ? "Reaching " + Accounts.stt_label + " again. What is said is kept." : Live.on ? hushed ? "The answer window stays hidden until you press " + Desk.pretty(Prefs.v.hotkey_hide) + "." : Live.state === "starting" ? (Accounts.stt_cloud ? "Connecting to " + Accounts.stt_label : "Loading the speech files") : "Waiting for a question." + (talking ? "" : " The answer opens at the edge of your screen.")
+        : Accounts.stt_cloud && !Accounts.stt_ready ? (Prefs.v.stt_provider === "other" ? "Your speech server needs an address." : "Dash needs your " + Accounts.stt_label + " key once.")
+        : !Accounts.stt_cloud && Models.busy && !Models.ready ? Models.detail + (talking ? " downloaded" : " of the speech files are here. You can type a question meanwhile.")
+        : !Accounts.stt_cloud && Models.paused ? Models.detail + (talking ? " downloaded" : " of the speech files are here. Carry on when it suits you.")
+        : !Accounts.stt_cloud && !Models.ready ? "Dash needs its speech files once: " + Models.detail + ". After that, speech becomes text on this computer."
         : (Prefs.v.audio_source === "system" ? "Dash hears calls and videos on this computer. " : "Dash hears your microphone. ") + (talking ? "" : "In a real interview, only if they agree."))
     readonly property bool hushed: Window.window?.answers.dismissed ?? false
     readonly property bool small: height < 640
@@ -97,20 +99,40 @@ Scroll {
                 Push {
                     visible: !loading.visible
                     pal: Theme.deep; kind: Live.on ? "plain" : "warm"
-                    text: Live.state === "starting" ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : "Download, " + Models.detail; icon: Live.state === "starting" ? "x" : Live.on ? "square" : Models.ready ? "play" : "download"
-                    onClicked: if (Live.on || Models.ready) Live.toggle(); else Models.start()
+                    text: Live.state === "starting" ? "Cancel" : Live.on ? "Stop listening" : page.canListen ? "Start listening" : Accounts.stt_cloud ? "Set up speech" : "Download, " + Models.detail
+                    icon: Live.state === "starting" ? "x" : Live.on ? "square" : page.canListen ? "play" : Accounts.stt_cloud ? "key-round" : "download"
+                    onClicked: if (Live.on || page.canListen) Live.toggle(); else if (Accounts.stt_cloud) Window.window.open("settings.listening"); else Models.start()
                 }
-                Fetching { id: loading; visible: (Models.busy || Models.paused) && !Live.on; pal: Theme.deep; small: false; strong: true }
-                Chord { visible: !page.talking && Models.ready && !page.taken; anchors.verticalCenter: parent.verticalCenter; chord: Prefs.v.hotkey_listen; pal: Theme.deep }
-                Push { visible: !page.talking && Models.ready && page.taken; anchors.verticalCenter: parent.verticalCenter; small: true; kind: "ghost"; next: true; pal: Theme.deep; text: Desk.pretty(Prefs.v.hotkey_listen) + " is taken"; onClicked: Window.window.open("settings.shortcuts") }
+                Fetching { id: loading; visible: !Accounts.stt_cloud && (Models.busy || Models.paused) && !Live.on; pal: Theme.deep; small: false; strong: true }
+                Chord { visible: !page.talking && page.canListen && !page.taken; anchors.verticalCenter: parent.verticalCenter; chord: Prefs.v.hotkey_listen; pal: Theme.deep }
+                Push { visible: !page.talking && page.canListen && page.taken; anchors.verticalCenter: parent.verticalCenter; small: true; kind: "ghost"; next: true; pal: Theme.deep; text: Desk.pretty(Prefs.v.hotkey_listen) + " is taken"; onClicked: Window.window.open("settings.shortcuts") }
             }
-            Progress { visible: (Models.busy || Models.paused) && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 26; rightMargin: 26; bottomMargin: 10 } value: Models.progress; ink: Models.busy ? Theme.deep.warm : Theme.c.heroSoft; track: Theme.c.heroLine }
+            Progress { visible: !Accounts.stt_cloud && (Models.busy || Models.paused) && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 26; rightMargin: 26; bottomMargin: 10 } value: Models.progress; ink: Models.busy ? Theme.deep.warm : Theme.c.heroSoft; track: Theme.c.heroLine }
         }
     }
     Panel {
-        visible: Models.ready && !page.talking
+        visible: page.canListen && !page.talking
         width: parent.width; pad: 0; implicitHeight: 64
         SettingRow { x: 20; width: parent.width - 40; height: 64; last: true; title: Notes.taking ? "Taking notes, " + Notes.lasted : "Take notes"; note: Notes.taking ? "Your tasks and the decisions are ready when you stop." : "Get your tasks and the decisions after the meeting."; NotesSwitch {} }
+    }
+    Panel {
+        // What the person promised in earlier meetings, just before the next one.
+        id: due
+        readonly property int most: 2
+        visible: Notes.mine.length > 0 && !page.turn && !page.talking
+        width: parent.width; pad: 20
+        Column {
+            width: parent.width
+            Item {
+                width: parent.width; height: 34
+                Row { spacing: 10; Chip { name: "list-checks" } Txt { text: "Still to do"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } Tag { text: Notes.mine.length; anchors.verticalCenter: parent.verticalCenter } }
+                Push { visible: Notes.mine.length > due.most; anchors.right: parent.right; small: true; kind: "ghost"; next: true; text: "All"; onClicked: Window.window.open("meetings") }
+            }
+            Repeater {
+                model: Notes.mine.slice(0, due.most)
+                NoteLine { required property var modelData; required property int index; task: true; entry: modelData; from: modelData.from; last: index === Math.min(due.most, Notes.mine.length) - 1; onTicked: done => Notes.done(modelData.id, modelData.at, done) }
+            }
+        }
     }
     Panel {
         // Answering by itself is off, so the question waits for a press.
@@ -134,6 +156,11 @@ Scroll {
     }
     Notice { width: parent.width; problem: page.way; closable: true; onClosed: Live.dismiss(); action: "Check the sound"; onActed: Window.window.open("settings.listening") }
     Notice {
+        width: parent.width; warm: true; closable: true; onClosed: Live.forget_switch()
+        problem: Live.switched && Live.on ? { title: "This computer listens now", fix: Live.switched + " Nothing was lost.", kind: "offline" } : null
+        action: "Speech settings"; onActed: Window.window.open("settings.listening")
+    }
+    Notice {
         width: parent.width; warm: true
         problem: Live.silent && Live.on ? { title: "No sound has reached Dash yet", fix: Prefs.v.audio_source === "system" ? "Play something on this computer. If the line stays flat, check where Dash listens." : "Say something. If the line stays flat, check which microphone Dash uses.", kind: "silent" } : null
         action: "Check the sound"; onActed: { Live.stop(); Window.window.open("settings.listening") }
@@ -145,7 +172,7 @@ Scroll {
     }
     Notice {
         width: parent.width; warm: true
-        problem: Models.ready || Models.busy ? null : Models.problem
+        problem: Accounts.stt_cloud || Models.ready || Models.busy ? null : Models.problem
         action: "Carry on"; onActed: Models.start()
     }
     FirstTime { id: guide; width: parent.width; visible: wanted }
@@ -158,7 +185,7 @@ Scroll {
             working: page.busy
             light: page.turn?.status === "thinking" && page.turn.source === "typed"
             tools: IconPush { chip: true; icon: "crop"; hint: "Ask about part of the screen"; onClicked: Desk.pick_area() }
-            aside: Pill { visible: Accounts.ready; next: true; text: (({ groq: "Groq", gemini: "Gemini", ollama: "Ollama" })[Prefs.v.provider] ?? "Your server") + " answers"; hint: "Choose who answers"; onClicked: Window.window.open("settings.accounts") }
+            aside: Pill { visible: Accounts.ready; next: true; text: (Accounts.stt_cloud ? Accounts.stt_label + " listens · " : "") + (({ groq: "Groq", gemini: "Gemini", ollama: "Ollama" })[Prefs.v.provider] ?? "Your server") + " answers"; hint: "Choose who answers"; onClicked: Window.window.open("settings.accounts") }
             note: Live.queued ? "Goes out after this answer" : ""
             // The first words somebody types belong here.
             Component.onCompleted: { put(Live.draft); Qt.callLater(() => page.Window.window?.rest(type.input)) }

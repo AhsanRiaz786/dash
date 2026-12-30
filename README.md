@@ -51,7 +51,7 @@ only read when you pick it.
 
 | | |
 | --- | --- |
-| Sound | Stays on your computer. Turned into text, then thrown away. |
+| Sound | Stays on your computer. Turned into text, then thrown away. If you choose a speech service, it goes to that company instead. Dash never saves it. |
 | Questions | Sent to the provider you chose, with matching passages from your documents. |
 | Meeting notes | With Take notes on, the text of the meeting is sent once to that provider to write the notes. |
 | Screenshots | Sent to that provider when you press the shortcut, or ask about your screen with that setting on. |

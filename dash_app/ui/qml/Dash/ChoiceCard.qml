@@ -76,7 +76,7 @@ Item {
     Column {
         id: words
         anchors { left: root.marked ? chip.right : parent.left; leftMargin: root.marked ? 12 : 16; right: tick.left; rightMargin: 10 }
-        y: 16
+        y: root.note === "" && root.marked ? 20 : 16      // a title alone stands next to the middle of its icon
         spacing: 3
         Row {
             spacing: 8; height: 20
@@ -87,7 +87,7 @@ Item {
     }
     Rectangle {
         id: tick
-        anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 15 }
+        anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: root.note === "" && root.marked ? 20 : 15 }
         width: 20; height: 20; radius: 10
         color: "transparent"
         border { width: root.chosen || root.runs ? 0 : 1.5; color: Theme.c.faint }
