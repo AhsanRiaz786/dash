@@ -8,6 +8,7 @@ Item {
     property point middle: Qt.point(width / 2, height / 2)      // where the puff sits
     property bool drawn: false
     property real big: 1
+    property real aside: 0            // how far those on the right step back for the words
     // Where each one floats, as a part of the width and height, its size, and how near it is.
     property var places: [
         { x: 0.0, y: 0.30, size: 104, near: 1.0 }, { x: 0.105, y: 0.97, size: 96, near: 0.7 }, { x: 1.0, y: 0.31, size: 112, near: 0.9 },
@@ -51,7 +52,7 @@ Item {
             readonly property real beat: root.time * (0.42 + index % 3 * 0.09) + index * 2.1
             property real inside: root.drawn ? 1 : 0        // 0 is at its place, 1 is in the puff
             property real here: Theme.motion ? 0 : 1        // it comes in from beyond the edge
-            readonly property real homeX: modelData.x * root.width + Math.sin(beat) * 7 * modelData.near - root.lookX * 34 * modelData.near
+            readonly property real homeX: modelData.x * root.width + (modelData.x > 0.9 ? root.aside : 0) + Math.sin(beat) * 7 * modelData.near - root.lookX * 34 * modelData.near
             readonly property real homeY: modelData.y * root.height + Math.cos(beat * 1.23) * 8 * modelData.near - root.lookY * 26 * modelData.near
             readonly property real far: 1 + (1 - here) * 0.9
             readonly property real startX: root.middle.x + (homeX - root.middle.x) * far

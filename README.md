@@ -14,7 +14,8 @@ listening to or recording a conversation.**
 - **Live**: turns speech into text on your computer, spots the question, lets small talk pass, and answers it in a small window above your other apps.
 - **Meetings**: with Take notes on, writes down your tasks, the decisions and what is still open, each with the sentence it comes from.
 - **Practice**: 64 questions in eight topics to answer out loud or in writing, with feedback.
-- **From any app**: ask about selected text or a part of the screen with a shortcut.
+- **From any app**: ask about selected text or a part of the screen, or speak and Dash types it for you. Every shortcut can be changed.
+- **On your screen**: a small tag to start from, which you can throw to any edge, and a coloured frame while Dash listens.
 - **Documents**: answers use your résumé, notes and code first.
 - **History**: search, star and export earlier answers.
 

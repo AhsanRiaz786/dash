@@ -71,7 +71,7 @@ class Live(Bridge):
         self._draft = ""  # what is in the box and not asked yet
         self._next = ""   # a question that goes out as soon as this answer ends
         self._pictures: dict = {}  # the last few, so that one can be asked about again
-        self._away, self._switched = False, ""
+        self._away, self._switched, self._here = False, "", False
         self._draw = QTimer(self, interval=40, singleShot=True)
         self._draw.timeout.connect(self.turn_changed)
         self._heard_draw = QTimer(self, interval=40, singleShot=True)
@@ -89,7 +89,7 @@ class Live(Bridge):
             self.level_changed.emit()
             self.heard_changed.emit()
         elif _state == "starting":
-            self._away, self._switched = False, ""
+            self._away, self._switched, self._here = False, "", False
         elif _state == "listening":
             self._set_problem(None)
         self.state_changed.emit()
@@ -113,7 +113,7 @@ class Live(Bridge):
 
     def _on_switched(self, error: Exception) -> None:
         """The service was given up, and this computer goes on."""
-        self._switched = getattr(error, "message", "")
+        self._switched, self._here = getattr(error, "message", ""), True
         self.state_changed.emit()
 
     def _on_heard(self, text: str) -> None:
@@ -221,6 +221,11 @@ class Live(Bridge):
     def switched(self) -> str:
         """Why this computer took over from the speech service."""
         return self._switched
+
+    @Property(bool, notify=state_changed)
+    def here(self) -> bool:
+        """This computer has taken over until listening starts again."""
+        return self._here
 
     @Slot()
     def forget_switch(self) -> None:

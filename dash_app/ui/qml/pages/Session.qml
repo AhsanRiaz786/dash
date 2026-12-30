@@ -51,6 +51,7 @@ Scroll {
                 anchors.fill: parent; visible: opacity > 0
                 opacity: 1 - hero.shift
                 big: page.small ? 0.8 : 1
+                aside: Math.max(0, 66 * big - (hero.width - hero.wide - 24 - hero.words) / 2)
                 drawn: Live.on || page.talking
                 middle: Qt.point(ring.x + ring.width / 2, ring.y + ring.height / 2)
                 onSwallowed: puff.hop()
@@ -185,7 +186,7 @@ Scroll {
             working: page.busy
             light: page.turn?.status === "thinking" && page.turn.source === "typed"
             tools: IconPush { chip: true; icon: "crop"; hint: "Ask about part of the screen"; onClicked: Desk.pick_area() }
-            aside: Pill { visible: Accounts.ready; next: true; text: (Accounts.stt_cloud ? Accounts.stt_label + " listens · " : "") + (({ groq: "Groq", gemini: "Gemini", ollama: "Ollama" })[Prefs.v.provider] ?? "Your server") + " answers"; hint: "Choose who answers"; onClicked: Window.window.open("settings.accounts") }
+            aside: Pill { visible: Accounts.ready; next: true; text: (Accounts.stt_cloud ? (Live.on && Live.here ? "This computer" : Accounts.stt_label) + " listens · " : "") + (({ groq: "Groq", gemini: "Gemini", ollama: "Ollama" })[Prefs.v.provider] ?? "Your server") + " answers"; hint: "Choose who answers"; onClicked: Window.window.open("settings.accounts") }
             note: Live.queued ? "Goes out after this answer" : ""
             // The first words somebody types belong here.
             Component.onCompleted: { put(Live.draft); Qt.callLater(() => page.Window.window?.rest(type.input)) }
