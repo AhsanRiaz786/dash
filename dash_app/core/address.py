@@ -34,6 +34,23 @@ def sound(address: str) -> bool:
     return _parts(address)[0] in ("http", "https")
 
 
+def sound_ws(address: str) -> bool:
+    """It names one server over HTTP or WebSocket, with no ambiguity."""
+    return _parts(address)[0] in ("http", "https", "ws", "wss")
+
+
+def to_ws(address: str) -> str:
+    """Turn an http or https base address into ws or wss, leaving WebSocket addresses alone."""
+    address = address.strip()
+    if not sound_ws(address):
+        return ""
+    scheme = _parts(address)[0]
+    if scheme in ("ws", "wss"):
+        return address
+    target = "ws" if scheme == "http" else "wss"
+    return target + address[len(scheme):]
+
+
 def _number(host: str) -> Optional[Union[ipaddress.IPv4Address, ipaddress.IPv6Address]]:
     """A numbered address, also in the short forms that still reach a server: 127.1 or 2130706433."""
     try:
@@ -66,7 +83,7 @@ def nearby(address: str) -> bool:
     """Perhaps a machine of the person's own, so no company gets a question in its place.
 
     Companies always answer over https, so anything without it counts as well."""
-    return _parts(address)[0] == "http" or at_home(address)
+    return _parts(address)[0] in ("http", "ws") or at_home(address)
 
 
 def at_home(address: str) -> bool:
@@ -87,7 +104,7 @@ def site(address: str) -> str:
         port = urlsplit(address).port
     except ValueError:
         port = None
-    return f"{scheme}://{host}:{port or (80 if scheme == 'http' else 443)}" if host else ""
+    return f"{scheme}://{host}:{port or (80 if scheme in ('http', 'ws') else 443)}" if host else ""
 
 
 def complete(address: str) -> str:

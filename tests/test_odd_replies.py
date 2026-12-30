@@ -22,7 +22,7 @@ def test_only_signs_of_life_are_not_an_answer(monkeypatch):
             yield b": still here\n\n"
 
     monkeypatch.setattr(providers, "_blocks", blocks)
-    monkeypatch.setattr(providers.requests, "post", lambda *_a, **_k: Reply())
+    monkeypatch.setattr(providers.requests.Session, "post", lambda *_a, **_k: Reply())
     before = time.monotonic()
     with pytest.raises(providers.errors.AnswerError) as problem:
         providers.stream(Request("groq", "http://x/v1", "m", "k", timeout=1), [Message("user", "Hi")], lambda _t: None)

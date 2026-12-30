@@ -50,9 +50,11 @@ class Detector:
 class Segmenter:
     """Feed it blocks; it hands back a complete utterance when one ends."""
 
-    def __init__(self, detector: Detector, sensitivity: int = 50) -> None:
+    def __init__(self, detector: Detector, sensitivity: int = 50,
+                 quiet_seconds: float = 0.6) -> None:
         self._detector = detector
         self.set_sensitivity(sensitivity)
+        self._quiet_limit = max(1, int(quiet_seconds * _PER_SECOND))
         self._before: Deque[np.ndarray] = deque(maxlen=_LEAD_IN)
         self._blocks: List[np.ndarray] = []
         self._lead = 0
@@ -76,7 +78,7 @@ class Segmenter:
             return None
         self._blocks.append(block)
         self._quiet = self._quiet + 1 if chance < self._threshold - 0.15 else 0
-        if self._quiet >= _QUIET or len(self._blocks) >= _LONGEST:
+        if self._quiet >= self._quiet_limit or len(self._blocks) >= _LONGEST:
             return self._finish()
         return None
 

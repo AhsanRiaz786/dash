@@ -10,7 +10,7 @@ from typing import Any, Callable, Dict, List
 from PySide6.QtCore import Property, QTimer, Signal, Slot
 
 from dash_app.core import log
-from dash_app.engine import practice, prompts, sources
+from dash_app.engine import practice, prompts, sources, stt
 from dash_app.engine.catalog import needed
 from dash_app.engine.errors import AnswerError
 from dash_app.engine.recorder import LONGEST_MINUTES, Recorder
@@ -58,6 +58,12 @@ class Coach(Bridge):
         self._mock_size, self._dealt = 0, time.monotonic()
         self._records: Dict[int, Dict[str, Any]] = {}  # where its answers stand in the history
         self._recorder, self._line = Recorder(), threading.Lock()
+        self._live_stt: Any = None
+        self._stream_base = ""
+        self._stream_parts: List[str] = []
+        self._stream_interim = ""
+        self._stream_done = threading.Event()
+        self._stream_error: Any = None
         self._opened = 0  # how often a microphone was asked for
         self._phase = "ready"
         self._topic = session.settings.get("practice.topic")
@@ -403,11 +409,50 @@ class Coach(Bridge):
         if self._phase == "ready":
             self._answer = text
 
+    def _stop_stream(self) -> None:
+        live_stt, self._live_stt = self._live_stt, None
+        if live_stt is not None:
+            live_stt.stop()
+
+    def _stream_text(self) -> str:
+        return " ".join([*self._stream_parts, self._stream_interim]).strip()
+
+    def _show_stream(self, _unused: Any = None) -> None:
+        if self._phase == "recording" and self._live_stt is not None:
+            spoken = self._stream_text()
+            self._answer = f"{self._stream_base} {spoken}".strip() if spoken else self._stream_base
+            self.changed.emit()
+
+    def _on_stream_event(self, current: int, turn: int, event: stt.TranscriptEvent) -> None:
+        if current != self._round or turn != self._opened:
+            return
+        if event.kind in ("interim", "eager") and event.text:
+            self._stream_interim = event.text
+            self.later(self._show_stream)
+        elif event.kind == "final":
+            self._stream_interim = ""
+            if event.text:
+                self._stream_parts.append(event.text)
+            self._stream_done.set()
+            self.later(self._show_stream)
+        elif event.kind == "error" and event.error is not None:
+            self._stream_error = event.error
+            self._stream_done.set()
+
     @Slot()
     def drop(self) -> None:
         """Leave a recording without using it. What was typed stays."""
         if self._phase in ("opening", "recording"):
-            self.run(self._recorder.stop)
+            self._opened += 1
+            live_stt, self._live_stt = self._live_stt, None
+            base = self._stream_base
+            def stop_all() -> None:
+                if live_stt is not None:
+                    live_stt.stop()
+                self._recorder.stop()
+            self.run(stop_all)
+            if live_stt is not None:
+                self._answer = base
             self._set("ready")
 
     @Slot()
@@ -424,24 +469,63 @@ class Coach(Bridge):
         if self._recorder.on:
             self._write_down()
             return
-        if not all(model.ready for model in needed(self._session.settings.get("audio.model"))):
-            self._set("ready", {"title": "Recording needs the speech files first.",
-                                "fix": "One download, once. You can type your answer meanwhile.",
-                                "kind": "no_models"})
+        settings = self._session.settings
+        if stt.stt_needs_local_models(settings):
+            if not all(model.ready for model in needed(settings.get("audio.model"))):
+                self._set("ready", {"title": "Recording needs the speech files first.",
+                                    "fix": "One download, once. You can type your answer meanwhile.",
+                                    "kind": "no_models"})
+                return
+        elif not stt.stt_ready(settings):
+            who = settings.get("stt.provider")
+            label = stt.SHORT_NAMES.get(who, who)
+            if who == "other":
+                self._set("ready", {"title": "Your speech server needs an address and model.",
+                                    "fix": "Check them in Settings, Listening. You can type your answer meanwhile.",
+                                    "kind": "no_model"})
+            else:
+                where = "Settings, AI account." if who in stt.SHARED_KEY_PROVIDERS else "Settings, Listening."
+                self._set("ready", {"title": f"There is no {label} key yet.",
+                                    "fix": f"Add one in {where} You can type your answer meanwhile.",
+                                    "kind": "no_key"})
             return
         self._opened += 1
         turn, current = self._opened, self._round
+        self._stream_base = self._answer
+        self._stream_parts = []
+        self._stream_interim = ""
+        self._stream_error = None
+        self._stream_done = threading.Event()
         self._set("opening")
 
         def wanted() -> bool:
             return turn == self._opened and current == self._round and self._phase == "opening"
 
+        streaming = settings.get("stt.provider") in stt.STREAMING_PROVIDERS
+
         def work() -> bool:
             with self._line:  # a slow device from before may still be on its way
                 if not wanted():
                     return False
-                self._recorder.start(self.make_microphone(),
-                                     lambda level: self.later(self._heard, level))
+                live_stt = None
+                if streaming:
+                    live_stt = stt.create_stream(settings)
+                    live_stt.start(lambda event: self._on_stream_event(current, turn, event))
+                    self._live_stt = live_stt
+                try:
+                    if not wanted():
+                        if live_stt is not None:
+                            self._stop_stream()
+                        return False
+                    self._recorder.start(
+                        self.make_microphone(),
+                        lambda level: self.later(self._heard, level),
+                        on_block=live_stt.feed if live_stt is not None else None,
+                    )
+                except Exception:
+                    if live_stt is not None:
+                        self._stop_stream()
+                    raise
                 return True
 
         def started(on: bool) -> None:
@@ -449,18 +533,41 @@ class Coach(Bridge):
                 self._set("recording")
                 self._watch.start()
             elif on:
-                self.run(self._recorder.stop)
+                self.run(lambda: (self._stop_stream(), self._recorder.stop()))
 
         self.run(work, started, lambda error: self._set("ready", problem(error)) if wanted() else None)
 
     def _write_down(self, note: Any = None) -> None:
         current = self._round
+        settings = self._session.settings
+        live_stt, self._live_stt = self._live_stt, None
+        used_stream = live_stt is not None
+        base = self._stream_base
         self._set("writing")
 
         def work() -> str:
             audio = self._recorder.stop()
-            self._session.warm_up()
-            text = self._session.transcriber.text(audio, 20) if len(audio) else ""
+            if live_stt is not None:
+                self._stream_done.clear()
+                try:
+                    live_stt.flush()
+                    self._stream_done.wait(timeout=0.6)
+                finally:
+                    live_stt.stop()
+                text = self._stream_text()
+                if not text and len(audio):
+                    try:
+                        text = stt.transcribe_clip(settings, audio, 20)
+                    except Exception:
+                        if self._stream_error is not None:
+                            raise self._stream_error
+                        raise
+            elif stt.stt_needs_local_models(settings):
+                self._session.warm_up()
+                text = self._session.transcriber.text(audio, 20) if len(audio) else ""
+            else:
+                self._session.warm_up()
+                text = stt.transcribe_clip(settings, audio, 20) if len(audio) else ""
             if not text and (note or {}).get("kind") == "audio":
                 raise AnswerError("audio", note["title"], "Connect it again, or type your answer.")
             if not text:
@@ -470,11 +577,17 @@ class Coach(Bridge):
 
         def wrote(text: str) -> None:
             if current == self._round:
-                self._answer = f"{self._answer} {text}".strip()
+                prior = base if used_stream else self._answer
+                self._answer = f"{prior} {text}".strip()
                 self._set("ready", note)
 
-        self.run(work, wrote, lambda error: self._set("ready", problem(error))
-                 if current == self._round else None)
+        def failed(error: Exception) -> None:
+            if current == self._round:
+                if used_stream:
+                    self._answer = base
+                self._set("ready", problem(error))
+
+        self.run(work, wrote, failed)
 
     @Slot(str)
     def submit(self, answer: str) -> None:

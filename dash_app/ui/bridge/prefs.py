@@ -13,7 +13,7 @@ from PySide6.QtQml import QQmlPropertyMap
 from dash_app.core import envimport, keys, log, spec
 from dash_app.core.address import here, host, site
 from dash_app.core.settings import Settings
-from dash_app.engine import providers
+from dash_app.engine import providers, stt
 from dash_app.engine.answers import key_goes_along, private, saved_key, stays_here
 from dash_app.ui.bridge.base import Bridge, problem
 
@@ -50,7 +50,9 @@ class Prefs(QObject):
         except (TypeError, ValueError) as error:
             _log.info("A value was not taken: %s", error)
             return False
-        if after != before and key in ("groq.url", "gemini.url"):
+        if after != before and key in ("groq.url", "gemini.url", "elevenlabs.url",
+                                        "deepgram.url", "assemblyai.url", "openai.url",
+                                        "mistral.url"):
             with contextlib.suppress(keys.KeyStoreError):
                 key_goes_along(self._settings, key)
         return True
@@ -153,6 +155,31 @@ class Keys(Bridge):
         """Ollama answers on this very computer."""
         return self._settings.get("provider") == "ollama" and here(self._settings.get("ollama.url")) and not self.cloud
 
+    @Property(bool, notify=changed)
+    def stt_ready(self) -> bool:
+        """True when the selected speech engine can start listening right now."""
+        return stt.stt_ready(self._settings)
+
+    @Property(bool, notify=changed)
+    def stt_private(self) -> bool:
+        """True only when speech audio stays on this computer or the user's network."""
+        return stt.stt_private(self._settings)
+
+    @Property(bool, notify=changed)
+    def stt_cloud(self) -> bool:
+        """True when speech transcription uses a cloud or custom server instead of local Whisper."""
+        return not stt.stt_needs_local_models(self._settings)
+
+    @Property(str, notify=changed)
+    def stt_label(self) -> str:
+        """Short display name for the active speech engine."""
+        return stt.SHORT_NAMES.get(self._settings.get("stt.provider"), "This computer")
+
+    @Property("QVariant", notify=changed)
+    def stt_models(self) -> dict:
+        """Curated model options for each cloud speech provider."""
+        return dict(stt.CURATED_MODELS)
+
     @Property("QVariant", notify=changed)
     def reserves(self) -> list:
         """The companies that get the question when the first choice fails."""
@@ -175,7 +202,10 @@ class Keys(Bridge):
 
         def work() -> list:
             key = value or (saved_key(self._settings, name) if name in keys.NAMES else "")
-            found = providers.models(provider, address, key)
+            if provider in stt.DEDICATED_KEY_PROVIDERS:
+                found = stt.test_key(provider, address, key)
+            else:
+                found = providers.models(provider, address, key)
             if name in keys.NAMES and value:
                 with self._line:
                     if removed == self._removed and turn == self._asked[name]:  # otherwise it has to stay away

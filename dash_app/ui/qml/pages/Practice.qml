@@ -215,7 +215,7 @@ Scroll {
         }
     }
     Item { width: 1; height: 2 }
-    Notice { id: trouble; onProblemChanged: if (problem) Qt.callLater(page.show_trouble); width: parent.width; warm: Coach.problem?.kind === "no_models"; problem: Coach.problem?.kind === "no_models" && Models.busy ? { title: "Recording works when the download ends", fix: Models.detail + ". You can type your answer meanwhile.", kind: "wait" } : Coach.problem?.kind === "no_models" && Models.ready ? null : Coach.problem; action: Coach.problem?.kind === "no_key" ? "Add a key" : Coach.problem?.kind === "bad_key" ? "Check the key" : Coach.problem?.kind === "no_models" ? (Models.busy ? "" : Models.paused ? "Carry on" : "Download") : ["limit", "server", "timeout"].includes(Coach.problem?.kind) ? "Switch provider" : ""; onActed: if (Coach.problem.kind === "no_models") Models.start(); else Window.window.open("settings.accounts") }
+    Notice { id: trouble; onProblemChanged: if (problem) Qt.callLater(page.show_trouble); width: parent.width; warm: Coach.problem?.kind === "no_models"; problem: Coach.problem?.kind === "no_models" && Models.busy ? { title: "Recording works when the download ends", fix: Models.detail + ". You can type your answer meanwhile.", kind: "wait" } : Coach.problem?.kind === "no_models" && Models.ready ? null : Coach.problem; action: Coach.problem?.kind === "no_key" ? "Add a key" : Coach.problem?.kind === "bad_key" ? "Check the key" : Coach.problem?.kind === "no_model" ? "Check settings" : Coach.problem?.kind === "no_models" ? (Models.busy ? "" : Models.paused ? "Carry on" : "Download") : ["limit", "server", "timeout"].includes(Coach.problem?.kind) ? "Switch provider" : ""; onActed: if (Coach.problem.kind === "no_models") Models.start(); else if ((Coach.problem.kind === "no_key" || Coach.problem.kind === "no_model") && Accounts.stt_cloud && !Accounts.stt_ready) Window.window.open("settings.listening"); else Window.window.open("settings.accounts") }
     Item {
         width: parent.width
         height: say.height
@@ -232,11 +232,12 @@ Scroll {
             width: parent.width; height: say.height; color: Theme.c.raised
             VoiceGlow { anchors.fill: parent; surface: recorder.color; on: Coach.phase === "recording"; level: Coach.level }
             Row {
-                x: 16; y: 20; spacing: 11
+                x: 16; y: 20; width: parent.width - long_.width - 48; spacing: 11
                 Icon { name: "mic"; size: 18; color: Theme.c.brand; anchors.verticalCenter: parent.verticalCenter }
                 Column {
+                    width: parent.width - 29; spacing: 2
                     Txt { text: Coach.level > 0.06 ? "Hearing you" : "Go ahead, I'm listening"; kind: "strong" }
-                    Txt { text: "Take your time. The sound itself is not saved."; kind: "small" }
+                    Txt { width: parent.width; maximumLineCount: 3; elide: Text.ElideLeft; text: Accounts.stt_cloud && Coach.answer.trim() ? Coach.answer : Accounts.stt_private ? "Take your time. The sound itself is not saved." : "Streaming live to " + Accounts.stt_label + ". Audio is not saved."; kind: "small" }
                 }
             }
             Txt {

@@ -189,6 +189,12 @@ class Shell(QObject):
         elif key in ("memory.turns", "memory.images"):
             self.session.memory.resize(self.settings.get("memory.turns"),
                                        self.settings.get("memory.images"))
+        elif key.startswith("stt."):
+            if key == "stt.provider":
+                self.live.dismiss()
+            self.keys.changed.emit()
+            if self.live.on:
+                self.live.restart()
         elif key.startswith("provider") or key.endswith(".url") or key in (
                 "other.model", "ollama.model", "ollama.works"):
             self.keys.changed.emit()

@@ -73,6 +73,8 @@ class Live(Bridge):
         self._pictures: dict = {}  # the last few, so that one can be asked about again
         self._draw = QTimer(self, interval=40, singleShot=True)
         self._draw.timeout.connect(self.turn_changed)
+        self._heard_draw = QTimer(self, interval=40, singleShot=True)
+        self._heard_draw.timeout.connect(self.heard_changed)
 
     # Called by the session, on any thread.
     def receive(self, name: str, value: Any) -> None:
@@ -82,6 +84,7 @@ class Live(Bridge):
         self._silent = False
         if _state == "off":
             self._level, self._heard = 0.0, ""
+            self._heard_draw.stop()
             self.level_changed.emit()
             self.heard_changed.emit()
         elif _state == "listening":
@@ -103,13 +106,19 @@ class Live(Bridge):
 
     def _on_heard(self, text: str) -> None:
         self._heard, self._waiting = text, ""
-        self.heard_changed.emit()
+        if not text:
+            self._heard_draw.stop()
+            self.heard_changed.emit()
+        elif not self._heard_draw.isActive():
+            self.heard_changed.emit()
+            self._heard_draw.start(40)
 
     def _on_ignored(self, _text: str) -> None:
         QTimer.singleShot(1600, lambda: self._on_heard("") if not self._waiting else None)
 
     def _on_waiting(self, text: str) -> None:
         self._heard, self._waiting = text, text
+        self._heard_draw.stop()
         self.heard_changed.emit()
 
     def _on_problem(self, error: Exception) -> None:

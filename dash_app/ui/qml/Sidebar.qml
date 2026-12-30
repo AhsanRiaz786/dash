@@ -13,8 +13,9 @@ Rectangle {
     readonly property int at: places.findIndex(p => p.id === page)
     property int over: -1
     readonly property bool starting: Live.state === "starting"
-    readonly property string sign: starting ? "x" : Live.on ? "square" : Models.ready ? "play" : "download"
-    function press() { if (Live.on || Models.ready) Live.toggle(); else { Models.start(); picked("session") } }
+    readonly property bool canListen: Accounts.stt_cloud ? Accounts.stt_ready : Models.ready
+    readonly property string sign: starting ? "x" : Live.on ? "square" : canListen ? "play" : Accounts.stt_cloud ? "key-round" : "download"
+    function press() { if (Live.on || canListen) Live.toggle(); else if (Accounts.stt_cloud) Window.window.open("settings.listening"); else { Models.start(); picked("session") } }
     color: Theme.c.field
     Rectangle { visible: !Theme.c.plump; anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.fieldLine }
     Repeater {
@@ -138,11 +139,11 @@ Rectangle {
         Push {
             visible: !root.narrow
             width: parent.width
-            text: root.starting ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : Models.busy ? "Getting speech files" : Models.paused ? "Carry on download" : "Get speech files"
+            text: root.starting ? "Cancel" : Live.on ? "Stop listening" : root.canListen ? "Start listening" : Accounts.stt_cloud ? "Set up speech" : Models.busy ? "Getting speech files" : Models.paused ? "Carry on download" : "Get speech files"
             icon: root.sign
-            busy: !Live.on && Models.busy && !Models.ready; doing: ""
+            busy: !Live.on && !Accounts.stt_cloud && Models.busy && !Models.ready; doing: ""
             onClicked: root.press()
         }
-        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: root.starting ? "Cancel" : Live.on ? "Stop listening" : Models.ready ? "Start listening" : "Get speech files"; on: Live.on; onClicked: root.press() }
+        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: root.starting ? "Cancel" : Live.on ? "Stop listening" : root.canListen ? "Start listening" : Accounts.stt_cloud ? "Set up speech" : "Get speech files"; on: Live.on; onClicked: root.press() }
     }
 }
