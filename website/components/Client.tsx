@@ -13,7 +13,7 @@ export function PointerLight() {
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        const card = (event.target as Element | null)?.closest?.<HTMLElement>('.lit')
+        const card = (event.target as Element | null)?.closest?.<HTMLElement>('.get, .card, .lit')
         if (!card) return
         const box = card.getBoundingClientRect()
         card.style.setProperty('--mx', `${event.clientX - box.left}px`)

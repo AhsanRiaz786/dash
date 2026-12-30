@@ -27,14 +27,14 @@ export function useArrows(ids: string[], value: string, pick: (id: string) => vo
 export function Segments({ options, value, onPick, label, panel, fold, size = 'normal' }: { options: Option[]; value: string; onPick: (id: string) => void; label: string; panel?: string; fold?: boolean; size?: 'small' | 'normal' }) {
   const group = useId(), still = useStill(), { onKeyDown, keep } = useArrows(options.map(o => o.id), value, onPick)
   return (
-    <div role={panel ? 'tablist' : 'radiogroup'} aria-label={label} onKeyDown={onKeyDown} className={`isolate inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[14px] border border-line bg-sunk p-1 [scrollbar-width:none] ${fold ? 'max-sm:grid max-sm:grid-cols-2' : 'max-sm:flex'}`}>
+    <div role={panel ? 'tablist' : 'radiogroup'} aria-label={label} onKeyDown={onKeyDown} className={`isolate inline-flex max-w-full gap-0.5 seg overflow-x-auto rounded-[16px] p-1 [scrollbar-width:none] ${fold ? 'max-sm:grid max-sm:grid-cols-2' : 'max-sm:flex'}`}>
       {options.map(({ id, label, icon: Icon }) => {
         const chosen = id === value
         return (
           <button key={id} ref={keep(id)} type="button" role={panel ? 'tab' : 'radio'} {...(panel ? { 'aria-selected': chosen, 'aria-controls': panel } : { 'aria-checked': chosen })} tabIndex={chosen ? 0 : -1} onClick={() => onPick(id)}
-            className={`tap group relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] font-[550] transition-colors duration-200 max-sm:flex-1 max-sm:justify-center max-sm:px-2 ${size === 'small' ? 'h-8 px-3 text-[0.86rem]' : 'h-10 px-4 text-[0.94rem]'} ${chosen ? 'text-ink' : 'text-soft hover:text-ink'}`}>
-            {chosen && <motion.span layoutId={group} transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[10px] border border-line bg-raised shadow-[inset_0_1px_0_var(--gleam),0_1px_3px_rgb(26_22_19/0.1)]" />}
-            {Icon && <Icon size={16} className={`transition-transform duration-200 group-active:scale-90 max-[440px]:hidden ${chosen ? 'text-brand' : ''}`} />}
+            data-on={chosen} className={`tap group relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] font-[550] max-sm:flex-1 max-sm:justify-center max-sm:px-2 ${size === 'small' ? 'h-8 px-3 text-[0.86rem]' : 'h-10 px-4 text-[0.94rem]'} ${chosen ? '' : 'text-soft'}`}>
+            {chosen && <motion.span layoutId={group} transition={still ? { duration: 0 } : GLIDE} className="seg-at absolute inset-0 -z-10 rounded-[12px]" />}
+            {Icon && <Icon size={16} className={`transition-transform duration-200 group-active:scale-90 max-[440px]:hidden ${chosen ? 'scale-110' : ''}`} />}
             <span className="transition-transform duration-200 group-active:scale-[0.96]">{label}</span>
           </button>
         )
