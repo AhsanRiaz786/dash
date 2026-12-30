@@ -57,6 +57,8 @@ class OwnVoice:
 
     def _listen(self) -> None:
         try:
+            # The person's own voice is always written down here, also when a service does the call.
+            self._transcriber.load(self._settings.get("audio.model"))
             segmenter = Segmenter(Detector(), self._settings.get("audio.sensitivity"))
             self._source.start(self._receive)
             while not self._stop.is_set():

@@ -27,6 +27,11 @@ EDITION = "meetings"
 LINKS = {
     "groq": "https://console.groq.com/keys",
     "gemini": "https://aistudio.google.com/apikey",
+    "elevenlabs": "https://elevenlabs.io/app/settings/api-keys",
+    "deepgram": "https://console.deepgram.com",
+    "assemblyai": "https://www.assemblyai.com/app/account",
+    "openai": "https://platform.openai.com/api-keys",
+    "mistral": "https://console.mistral.ai/api-keys",
     "ollama": "https://ollama.com/download",
     "source": "https://github.com/m-faizananwar/dash",
     "licences": "https://github.com/m-faizananwar/dash/blob/main/packaging/notices.py",

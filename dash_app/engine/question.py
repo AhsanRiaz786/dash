@@ -6,6 +6,7 @@ few milliseconds, so torch is not needed at run time.
 
 from __future__ import annotations
 
+import re
 from typing import Dict, Tuple
 
 import numpy as np
@@ -17,6 +18,15 @@ from dash_app.engine.embed import Embedder
 TECHNICAL = "technical_question"
 PERSONAL = "personal_behavioral"
 NOISE = "noise"
+_ASKS = re.compile(
+    r"\?\s*$|(^|[.!,]\s+)(so |and |okay |ok |well |now |then )*(what|why|how|when|where|who|which|whose|can you|could you|would you|will you|"
+    r"do you|did you|have you|are you|is there|are there|tell (me|us)|explain|describe|walk (me|us)|give (me|us)|show (me|us)|"
+    r"talk (me|us)|compare|define)\b", re.IGNORECASE)
+
+
+def looks_like_one(text: str) -> bool:
+    """By its words alone, for as long as the files that know better are not here."""
+    return len(text.split()) > 2 and bool(_ASKS.search(text))
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:

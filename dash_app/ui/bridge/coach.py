@@ -10,7 +10,7 @@ from typing import Any, Callable, Dict, List
 from PySide6.QtCore import Property, QTimer, Signal, Slot
 
 from dash_app.core import log
-from dash_app.engine import practice, prompts, sources
+from dash_app.engine import practice, prompts, sources, stt
 from dash_app.engine.catalog import needed
 from dash_app.engine.errors import AnswerError
 from dash_app.engine.recorder import LONGEST_MINUTES, Recorder
@@ -58,6 +58,9 @@ class Coach(Bridge):
         self._mock_size, self._dealt = 0, time.monotonic()
         self._records: Dict[int, Dict[str, Any]] = {}  # where its answers stand in the history
         self._recorder, self._line = Recorder(), threading.Lock()
+        self._live: Any = None       # the service that writes along while recording
+        self._before, self._parts, self._saying, self._broken = "", [], "", False
+        self._settled = threading.Event()
         self._opened = 0  # how often a microphone was asked for
         self._phase = "ready"
         self._topic = session.settings.get("practice.topic")
@@ -403,11 +406,50 @@ class Coach(Bridge):
         if self._phase == "ready":
             self._answer = text
 
+    def _stop_stream(self) -> None:
+        live, self._live = self._live, None
+        if live is not None:
+            live.stop()
+
+    def _said(self) -> str:
+        return " ".join([*self._parts, self._saying]).strip()
+
+    def _show_said(self, _unused: Any = None) -> None:
+        if self._phase == "recording" and self._live is not None:
+            self._answer = f"{self._before} {self._said()}".strip()
+            self.changed.emit()
+
+    def _on_said(self, turn: int, event: stt.TranscriptEvent) -> None:
+        """From the thread of the service."""
+        if turn != self._opened:
+            return
+        if event.kind == "interim":
+            self._saying = event.text
+        elif event.kind == "final":
+            self._parts, self._saying = [*self._parts, event.text], ""
+            self._settled.set()
+        elif event.kind == "error":  # the whole recording is still here to be written down
+            self._broken = True
+            self._settled.set()
+        else:
+            return
+        self.later(self._show_said)
+
     @Slot()
     def drop(self) -> None:
         """Leave a recording without using it. What was typed stays."""
         if self._phase in ("opening", "recording"):
-            self.run(self._recorder.stop)
+            self._opened += 1
+            live, self._live = self._live, None
+
+            def stop() -> None:
+                self._recorder.stop()
+                if live is not None:
+                    live.stop()
+
+            self.run(stop)
+            if live is not None:
+                self._answer = self._before
             self._set("ready")
 
     @Slot()
@@ -424,13 +466,30 @@ class Coach(Bridge):
         if self._recorder.on:
             self._write_down()
             return
-        if not all(model.ready for model in needed(self._session.settings.get("audio.model"))):
-            self._set("ready", {"title": "Recording needs the speech files first.",
-                                "fix": "One download, once. You can type your answer meanwhile.",
-                                "kind": "no_models"})
+        settings = self._session.settings
+        if stt.stt_needs_local_models(settings):
+            if not all(model.ready for model in needed(settings.get("audio.model"))):
+                self._set("ready", {"title": "Recording needs the speech files first.",
+                                    "fix": "One download, once. You can type your answer meanwhile.",
+                                    "kind": "no_models"})
+                return
+        elif not stt.stt_ready(settings):
+            who = settings.get("stt.provider")
+            label = stt.SHORT_NAMES.get(who, who)
+            if who == "other":
+                self._set("ready", {"title": "Your speech server needs an address and model.",
+                                    "fix": "Check them in Settings, Listening. You can type your answer meanwhile.",
+                                    "kind": "no_model"})
+            else:
+                where = "Settings, AI account." if who in stt.SHARED_KEY_PROVIDERS else "Settings, Listening."
+                self._set("ready", {"title": f"There is no {label} key yet.",
+                                    "fix": f"Add one in {where} You can type your answer meanwhile.",
+                                    "kind": "no_key"})
             return
         self._opened += 1
         turn, current = self._opened, self._round
+        self._before, self._parts, self._saying, self._broken = self._answer, [], "", False
+        self._settled = threading.Event()
         self._set("opening")
 
         def wanted() -> bool:
@@ -440,8 +499,23 @@ class Coach(Bridge):
             with self._line:  # a slow device from before may still be on its way
                 if not wanted():
                     return False
-                self._recorder.start(self.make_microphone(),
-                                     lambda level: self.later(self._heard, level))
+                live = self._session.service()
+                if live is not None:
+                    try:
+                        live.start(lambda event: self._on_said(turn, event))
+                    except AnswerError as error:  # the recording can still be written down afterwards
+                        _log.info("No live words while recording: %s", error.kind)
+                        live = None
+                self._live = live
+                try:
+                    if not wanted():
+                        self._stop_stream()
+                        return False
+                    self._recorder.start(self.make_microphone(), lambda level: self.later(self._heard, level),
+                                         on_block=live.feed if live is not None else None)
+                except Exception:
+                    self._stop_stream()
+                    raise
                 return True
 
         def started(on: bool) -> None:
@@ -449,18 +523,28 @@ class Coach(Bridge):
                 self._set("recording")
                 self._watch.start()
             elif on:
-                self.run(self._recorder.stop)
+                self.run(lambda: (self._stop_stream(), self._recorder.stop()))
 
         self.run(work, started, lambda error: self._set("ready", problem(error)) if wanted() else None)
 
     def _write_down(self, note: Any = None) -> None:
         current = self._round
+        live, self._live = self._live, None
+        before = self._before if live is not None else self._answer
         self._set("writing")
 
         def work() -> str:
             audio = self._recorder.stop()
-            self._session.warm_up()
-            text = self._session.transcriber.text(audio, 20) if len(audio) else ""
+            text = ""
+            if live is not None:
+                self._settled.clear()
+                try:
+                    live.flush()
+                    self._settled.wait(timeout=2)
+                finally:
+                    live.stop()
+                text = "" if self._broken else self._said()
+            text = text or self._session.write_down(audio)
             if not text and (note or {}).get("kind") == "audio":
                 raise AnswerError("audio", note["title"], "Connect it again, or type your answer.")
             if not text:
@@ -470,11 +554,15 @@ class Coach(Bridge):
 
         def wrote(text: str) -> None:
             if current == self._round:
-                self._answer = f"{self._answer} {text}".strip()
+                self._answer = f"{before} {text}".strip()
                 self._set("ready", note)
 
-        self.run(work, wrote, lambda error: self._set("ready", problem(error))
-                 if current == self._round else None)
+        def failed(error: Exception) -> None:
+            if current == self._round:
+                self._answer = before
+                self._set("ready", problem(error))
+
+        self.run(work, wrote, failed)
 
     @Slot(str)
     def submit(self, answer: str) -> None:

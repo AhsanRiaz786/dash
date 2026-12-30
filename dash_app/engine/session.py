@@ -15,14 +15,15 @@ import re
 import sqlite3
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from collections import deque
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
 from dash_app.core import log
 from dash_app.core.keys import KeyStoreError
 from dash_app.core.settings import Settings
-from dash_app.engine import prompts, sources, vocabulary
+from dash_app.engine import prompts, sources, stt, vocabulary
 from dash_app.engine.answers import Answerer, Build
 from dash_app.engine.catalog import UNDERSTANDING, needed
 from dash_app.engine.embed import Embedder
@@ -31,9 +32,11 @@ from dash_app.engine.history import History, Memory
 from dash_app.engine.library import Library
 from dash_app.engine.meetings import Meetings
 from dash_app.engine.notetaker import NoteTaker
-from dash_app.engine.question import NOISE, PERSONAL, QuestionClassifier
+from dash_app.engine.onscreen import OnScreen
+from dash_app.engine.question import NOISE, PERSONAL, TECHNICAL, QuestionClassifier, looks_like_one
 from dash_app.engine.sound import BLOCK, RATE, loudness
 from dash_app.engine.speech import Detector, Segmenter
+from dash_app.engine.stt.ear import Ear, Lost
 from dash_app.engine.transcribe import Transcriber
 
 _log = log.get("session")
@@ -84,6 +87,7 @@ class Session:
         self._expected: Tuple[tuple, str] = ((), "")
         self.make_source = sources.create  # replaced in tests
         self.look: Callable[[], Optional[Tuple[str, str]]] = lambda: None  # a picture of the screen, from the interface
+        self.screen = OnScreen(settings, self.answerer, lambda: self.look())
 
     # -- listening ---------------------------------------------------------
 
@@ -116,26 +120,57 @@ class Session:
 
     def warm_up(self) -> None:
         """Load the models, so the first question is not the slow one."""
-        model = self.settings.get("audio.model")
-        if not all(item.ready for item in needed(model)):
-            raise AnswerError("no_models", "The speech files are not on this computer yet.",
-                              "Download them in Settings, Listening.")
-        self.transcriber.load(model)
+        if stt.stt_needs_local_models(self.settings):
+            if not self._at_home():
+                raise AnswerError("no_models", "The speech files are not on this computer yet.",
+                                  "Download them in Settings, Listening.")
+            self.transcriber.load(self.settings.get("audio.model"))
         self._sorter()
         self._expect()
 
+    def _at_home(self) -> bool:
+        """The files to write speech down on this computer are here."""
+        return all(item.ready for item in needed(self.settings.get("audio.model")))
+
+    def _names(self) -> List[str]:
+        """What a speech service may know: the person's own words, and the names on the screen if that is on.
+        What Dash found in the documents never goes there."""
+        return list(dict.fromkeys([*vocabulary.written(self.settings.get("audio.words")), *self.screen.names]))
+
+    def write_down(self, audio: np.ndarray, strictness: int = 20) -> str:
+        """One finished recording, by the chosen service or else by this computer."""
+        if not len(audio):
+            return ""
+        if not stt.stt_needs_local_models(self.settings):
+            try:
+                return stt.transcribe_clip(self.settings, audio, strictness, self._names())
+            except AnswerError as problem:
+                if not self._at_home():
+                    raise
+                _log.warning("A recording was written down here instead: %s", problem.kind)
+        self.transcriber.load(self.settings.get("audio.model"))
+        self._expect()
+        return self.transcriber.text(audio, strictness)
+
+    def service(self) -> Optional[stt.LiveSTT]:
+        """A live line to the chosen service, not yet opened. None when it takes whole recordings only."""
+        if self.settings.get("stt.provider") not in stt.STREAMING_PROVIDERS:
+            return None
+        return stt.create_stream(self.settings, self._names())
+
     def _expect(self) -> None:
-        """Tell the recogniser which names may come up. Nothing of this leaves the computer."""
+        """Tell the recogniser on this computer which names may come up."""
         get = self.settings.get
         try:
             learn, use = get("audio.learn"), get("documents.use")
             files = tuple(one.id for one in self.library.list()) if learn and use else ()
-            basis = (get("audio.words"), learn, get("profile.goal"), get("profile.about"), files)
+            seen = self.screen.names
+            basis = (get("audio.words"), learn, get("profile.goal"), get("profile.about"), files, tuple(seen))
             if basis == self._expected[0]:
                 return
             own = vocabulary.written(basis[0])
             texts = [basis[2], basis[3], *(self.library.texts() if files else [])] if learn else []
-            more = [word for word in vocabulary.found(texts) if word not in own]
+            more = [word for word in dict.fromkeys([*seen, *vocabulary.found(texts)]) if word not in own]
             # The last words count most, so the person's own come at the end.
             self._expected = basis, vocabulary.sentence([*reversed(more), *own])
             self.transcriber.hint = self._expected[1]
@@ -156,21 +191,50 @@ class Session:
         except queue.Full:  # over a minute behind: drop the oldest sound
             self._blocks.get_nowait()
 
+    def _hearer(self) -> Optional[Ear]:
+        """The speech service, already connected. None when this computer does the writing."""
+        if stt.stt_needs_local_models(self.settings):
+            return None
+        # With nothing to fall back on it is worth trying longer.
+        live = stt.create_stream(self.settings, self._names(), 6.0 if self._at_home() else 45.0)
+        return Ear(live, lambda away: self._emit("away", away))
+
     def _listen(self, stop: threading.Event) -> None:
-        source = None
+        source = ear = None
         try:
             if stop.is_set():
                 return
             self._set_state("starting")
+            self.screen.begin()
             self.warm_up()
             if stop.is_set():  # stopped while the files were loading
+                return
+            waiting = np.zeros(0, np.float32)
+            try:
+                ear = self._hearer()
+            except AnswerError as problem:
+                self._fall_back(problem)
+            if stop.is_set():
                 return
             source = self._open()
             segmenter = Segmenter(Detector(), self.settings.get("audio.sensitivity"))
             if stop.is_set():
                 return
             self._set_state("listening")
-            self._loop(stop, source, segmenter)
+            parts: List[str] = []
+            if ear is not None:
+                try:
+                    self._loop(stop, source, segmenter, parts, ear)
+                except Lost as lost:
+                    # This computer goes on, first with what the service never wrote down.
+                    ear.stop()
+                    self._emit("away", False)
+                    waiting = lost.sound if ear.live.streaming else np.concatenate([lost.sound, segmenter.unfinished()])
+                    ear = None
+                    self._fall_back(lost.problem)
+                    segmenter = Segmenter(Detector(), self.settings.get("audio.sensitivity"))
+            if ear is None:
+                self._loop(stop, source, segmenter, parts, None, waiting)
         except (sources.AudioError, AnswerError) as problem:
             self._emit("problem", problem)
         except Exception as error:
@@ -181,10 +245,21 @@ class Session:
         finally:
             if source is not None:
                 source.stop()
+            if ear is not None:
+                ear.stop()
+            self.screen.end()
             if self.notes:
                 self.notes.finish(write=not self.closing)
             if not stop.is_set():
                 self._set_state("off")
+
+    def _fall_back(self, problem: AnswerError) -> None:
+        """The service is of no use, so this computer writes the rest down, if it can."""
+        if not self._at_home():
+            raise problem
+        _log.warning("The speech service was given up: %s", problem.kind)
+        self.transcriber.load(self.settings.get("audio.model"))
+        self._emit("switched", problem)
 
     def _open(self) -> sources.Source:
         while not self._blocks.empty():
@@ -195,18 +270,29 @@ class Session:
         self._emit("source", source.label)
         return source
 
-    def _loop(self, stop: threading.Event, source: sources.Source, segmenter: Segmenter) -> None:
-        parts: List[str] = []
+    def _loop(self, stop: threading.Event, source: sources.Source, segmenter: Segmenter,
+              parts: Optional[List[str]] = None, ear: Optional[Ear] = None,
+              waiting: Sequence[float] = ()) -> None:
+        """`ear` is the service that writes everything down. Without it this computer does.
+        `waiting` is sound from before, which comes first."""
+        parts = [] if parts is None else parts
+        before_now = deque(np.asarray(waiting[at:at + BLOCK], np.float32) for at in range(0, len(waiting) - BLOCK + 1, BLOCK))
+        names: List[str] = self._names() if ear else []
+        shown, spoken_at = "", 0.0
         quiet_since = arrived = before = time.monotonic()
         reopened = 0.0
         checked = started = time.monotonic()
         audible = hinted = False
         while not stop.is_set():
-            try:
-                blocks = [self._blocks.get(timeout=0.1)]
+            if before_now:
+                blocks = [before_now.popleft()]
                 arrived = time.monotonic()
-            except queue.Empty:
-                blocks = [_SILENCE] * 3  # Windows sends nothing at all while nothing plays
+            else:
+                try:
+                    blocks = [self._blocks.get(timeout=0.1)]
+                    arrived = time.monotonic()
+                except queue.Empty:
+                    blocks = [_SILENCE] * 3  # Windows sends nothing at all while nothing plays
             segmenter.set_sensitivity(self.settings.get("audio.sensitivity"))  # it may just have moved
             if self.notes:
                 self.notes.follow(lambda: self.state == "hearing" or not self._blocks.empty())
@@ -223,8 +309,32 @@ class Session:
             now = time.monotonic()
             if segmenter.speaking or was_speaking:
                 quiet_since = now
+                spoken_at = now
             self._set_state("hearing" if segmenter.speaking else "listening")
-            if audio is not None:
+            self.screen.follow(now - spoken_at < 30)
+            if ear:
+                if names != self._names():
+                    names = self._names()
+                    ear.live.expect(names)
+                ended = was_speaking and not segmenter.speaking
+                if ended:
+                    quiet_since = now - _SPENT
+                for text, seconds in ear.step(blocks, audio, segmenter.speaking, ended, now,
+                                              self.settings.get("audio.filter")):
+                    parts.append(text)
+                    if self.notes:
+                        self.notes.hear(text, seconds)
+                saying = " ".join([*parts, ear.interim]).strip()
+                if saying != shown:
+                    shown = saying
+                    if saying:
+                        self._emit("heard", saying)
+                over = ear.over and self.settings.get("stt.fast_end")
+                if parts and not segmenter.speaking and self._blocks.empty() and (
+                        over or not ear.waiting and now - quiet_since >= self.settings.get("question.pause")):
+                    self._consider(parts)
+                    parts, shown = [], ""
+            elif audio is not None:
                 self._expect()
                 text = self.transcriber.text(audio, self.settings.get("audio.filter"))
                 if text:
@@ -233,7 +343,8 @@ class Session:
                         self.notes.hear(text, len(audio) / RATE)
                     self._emit("heard", " ".join(parts))
                 quiet_since = now - _SPENT  # writing it down is no reason to wait longer
-            elif parts and now - quiet_since >= self.settings.get("question.pause") and self._blocks.empty():
+            elif parts and now - quiet_since >= self.settings.get("question.pause") and self._blocks.empty() \
+                    and not before_now:
                 self._consider(parts)
                 parts = []
             slept, before = now - before > _SLEPT, now
@@ -258,6 +369,9 @@ class Session:
 
     def _find_question(self, parts: List[str]) -> tuple:
         """The question in what was heard, leaving out any chatter before it."""
+        if not self._sorter():  # its files are not here, which a speech service does not need
+            text = " ".join(parts)
+            return text, (PERSONAL if _ABOUT_YOU.search(text) else TECHNICAL) if looks_like_one(text) else NOISE
         self._classifier.meetings = self.settings.get("question.meetings")
         for start in range(len(parts)):
             text = " ".join(parts[start:])
@@ -347,7 +461,7 @@ class Session:
             text, personal=personal, passages=passages, about=get("profile.about"),
             goal=get("profile.goal"), history=self.memory.messages(last=after, own=own),
             style=get("answer.style"), length=get("answer.length"),
-            picture=(told or {}).get("picture"))
+            picture=(told or {}).get("picture"), names=self._names() if self.screen.on else ())
 
     def _documents(self) -> bool:
         try:

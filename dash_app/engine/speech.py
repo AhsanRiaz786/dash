@@ -80,6 +80,10 @@ class Segmenter:
             return self._finish()
         return None
 
+    def unfinished(self) -> np.ndarray:
+        """What was said so far, when somebody is still speaking."""
+        return np.concatenate(self._blocks) if self._blocks else np.zeros(0, np.float32)
+
     def _finish(self) -> Optional[np.ndarray]:
         spoken = len(self._blocks) - self._quiet - self._lead
         audio = np.concatenate(self._blocks) if spoken >= _SHORTEST else None
