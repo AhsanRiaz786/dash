@@ -22,7 +22,7 @@ import numpy as np
 from dash_app.core import log
 from dash_app.core.keys import KeyStoreError
 from dash_app.core.settings import Settings
-from dash_app.engine import prompts, sources
+from dash_app.engine import prompts, sources, vocabulary
 from dash_app.engine.answers import Answerer, Build
 from dash_app.engine.catalog import UNDERSTANDING, needed
 from dash_app.engine.embed import Embedder
@@ -76,6 +76,7 @@ class Session:
     @property
     def running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
+        self._expected: Tuple[tuple, str] = ((), "")
 
     def start(self) -> None:
         if self.running:
@@ -116,6 +117,25 @@ class Session:
                 self._embedder.load()
                 self._classifier = QuestionClassifier(self._embedder)
             return self._classifier
+        self._expect()
+
+    def _expect(self) -> None:
+        """Tell the recogniser which names may come up. Nothing of this leaves the computer."""
+        get = self.settings.get
+        try:
+            learn, use = get("audio.learn"), get("documents.use")
+            files = tuple(one.id for one in self.library.list()) if learn and use else ()
+            basis = (get("audio.words"), learn, get("profile.goal"), get("profile.about"), files)
+            if basis == self._expected[0]:
+                return
+            own = vocabulary.written(basis[0])
+            texts = [basis[2], basis[3], *(self.library.texts() if files else [])] if learn else []
+            more = [word for word in vocabulary.found(texts) if word not in own]
+            # The last words count most, so the person's own come at the end.
+            self._expected = basis, vocabulary.sentence([*reversed(more), *own])
+            self.transcriber.hint = self._expected[1]
+        except Exception as error:  # hearing goes on without them
+            _log.warning("The words to expect could not be read: %s", type(error).__name__)
 
     def _receive(self, block: np.ndarray) -> None:
         try:
@@ -196,6 +216,7 @@ class Session:
             elif parts and now - quiet_since >= self.settings.get("question.pause"):
                 self._consider(parts)
                 parts = []
+                self._expect()
             slept, before = now - before > _SLEPT, now
             if (now - checked > _CHECK and not segmenter.speaking) or slept:
                 checked = now

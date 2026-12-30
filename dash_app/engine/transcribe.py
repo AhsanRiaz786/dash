@@ -60,6 +60,7 @@ class Transcriber:
         self._lock = threading.Lock()
         self._model = None
         self._loaded = ""
+        self.hint = ""  # a sentence with the names to expect here
 
     def load(self, model_id: str) -> None:
         with self._lock:
@@ -87,7 +88,7 @@ class Transcriber:
         audio = np.clip(audio * min(10.0, max(0.1, 0.08 / level)), -1, 1).astype(np.float32)
         with self._lock:
             segments, _info = self._model.transcribe(
-                audio, language="en", beam_size=1, temperature=0.0, initial_prompt=_HINT,
+                audio, language="en", beam_size=1, temperature=0.0, initial_prompt=f"{_HINT} {self.hint}".strip(),
                 condition_on_previous_text=False, without_timestamps=True)
             most_silence = 0.9 - 0.6 * strictness / 100
             least_sure = -1.5 + strictness / 100

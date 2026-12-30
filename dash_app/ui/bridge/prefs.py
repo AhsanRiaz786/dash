@@ -58,7 +58,7 @@ class Prefs(QObject):
     @Slot(result=bool)
     def forget(self) -> bool:
         """Delete what the person wrote about themselves. False when it is still in the file."""
-        for key in ("profile.about", "profile.goal"):
+        for key in ("profile.about", "profile.goal", "audio.words"):
             self._settings.set(key, "")
         return not self._settings.unsaved
 

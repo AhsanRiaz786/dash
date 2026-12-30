@@ -92,6 +92,8 @@ _AUDIO = [
     Setting("audio.download_paused", False),
     Setting("audio.sensitivity", 50, low=0, high=100),
     Setting("audio.filter", 50, low=0, high=100),
+    Setting("audio.words", ""),     # names and words the person expects to hear
+    Setting("audio.learn", True),   # find more of them in the documents and in About you
 ]
 
 _OVERLAY = [
@@ -166,7 +168,7 @@ BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 
 # "Reset settings" leaves these alone: they describe the person, not a preference.
 # Who gets the questions stays as well, so that nobody else ever sees them by surprise.
-KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "memory.since",
+KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "memory.since", "audio.words",
                  "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
                  "audio.download", "audio.download_paused", "ollama.works", "other.url", "other.model",
                  # Nor does Dash keep or send more than it was allowed to.

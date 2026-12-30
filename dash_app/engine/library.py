@@ -222,6 +222,10 @@ class Library:
                 self._cache = ([row[:3] for row in rows], vectors)
             return self._cache
 
+    def texts(self, most: int = 400) -> List[str]:
+        """What the documents say, piece by piece."""
+        return [row[0] for row in self._load()[0][:most]]
+
     def search(self, query: str, count: int, kind: str = "") -> List[str]:
         return [text for text, _name in self.find(query, count, kind)]
 
