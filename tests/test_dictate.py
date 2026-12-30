@@ -123,7 +123,7 @@ def dash(open_dash, app, monkeypatch):  # noqa: F811
     from dash_app.ui.bridge import coach, dictate
     for module in (coach, dictate):
         monkeypatch.setattr(module, "trouble", lambda _settings: None)
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.pasted = []
     monkeypatch.setattr("dash_app.system.desktop.press_paste", lambda: dash.pasted.append(1))
     monkeypatch.setattr("dash_app.system.desktop.permissions", lambda: {})

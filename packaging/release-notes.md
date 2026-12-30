@@ -27,6 +27,10 @@ If you have an older version, install this one over it. Your settings, keys and 
 
 The Mac version installs and opens in our automatic tests, but nobody has used it day to day yet. Tell us what breaks.
 
+**Not tried yet**
+
+The speech services were tested against stand-ins, not yet with real keys. If one of them does not work for you, tell us which one. Speech on your own computer does not depend on them.
+
 **Good to know**
 
 You need a key from Groq or Google Gemini (both have a free plan with limits), or Ollama on your own computer.

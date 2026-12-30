@@ -98,7 +98,7 @@ def test_returning_people_see_the_cards_once(open_dash, app):
 
 
 def test_every_page_and_settings_section_opens(open_dash, app):
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     for page in PAGES:
         dash.window.setProperty("page", page)
         assert spin(app, lambda p=page: bool(shown(dash, p.title())), 3), page
@@ -127,7 +127,7 @@ def test_a_good_key_is_saved_and_only_its_end_is_shown(open_dash, app):
 
 def test_a_question_is_answered_and_kept(open_dash, app):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.live.ask("What is a hash table?")
     assert spin(app, lambda: (dash.live.turn or {}).get("status") == "done")
     assert dash.live.count == 1 and dash.live.pieces
@@ -146,7 +146,7 @@ def test_a_screen_reader_can_read_the_page_and_the_answer(open_dash, app):
             yield from heard(child, name if role in (QAccessible.Role.Button, QAccessible.Role.RadioButton) else None)
 
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.live.ask("What is recursion?")
     assert spin(app, lambda: (dash.live.turn or {}).get("status") == "done")
     spin(app, lambda: False, 0.3)
@@ -159,7 +159,7 @@ def test_a_screen_reader_can_read_the_page_and_the_answer(open_dash, app):
 
 def test_no_connection_leaves_a_way_to_ask_again(open_dash, app):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings",
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking",
                       "groq.url": "http://127.0.0.1:9/openai/v1"})
     dash.live.ask("What is a hash table?")
     assert spin(app, lambda: (dash.live.turn or {}).get("status") == "failed", 15)
@@ -232,7 +232,7 @@ def test_files_being_read_are_still_there_after_quitting(open_dash, app, monkeyp
 
 def test_a_busy_history_file_is_asked_once(open_dash, app, monkeypatch):
     import sqlite3
-    dash, asked = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"}), []
+    dash, asked = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"}), []
     dash.history.add("typed", "Kept", "Yes.", "groq", 1.0)
     dash.past.refresh()
     assert len(dash.past.items) == 1
@@ -255,7 +255,7 @@ def test_a_busy_history_file_is_asked_once(open_dash, app, monkeypatch):
 
 def test_practice_gives_feedback(open_dash, app):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.coach.submit("A hash table turns a key into a slot, so lookups take constant time.")
     assert spin(app, lambda: dash.coach.phase == "feedback"), dash.coach.phase
     assert all(dash.coach.feedback.values())
@@ -263,7 +263,7 @@ def test_practice_gives_feedback(open_dash, app):
 
 
 def test_the_stage_has_its_size_from_the_first_moment(open_dash, app):
-    dash, sizes = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "meetings"}), set()
+    dash, sizes = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "speaking"}), set()
 
     def look():
         sizes.update(round(ring.parentItem().height()) for ring in shown(dash, "VoiceRing_") if ring.property("side") > 200 and ring.isVisible())
@@ -275,7 +275,7 @@ def test_the_stage_has_its_size_from_the_first_moment(open_dash, app):
 
 def test_the_stage_says_what_dash_is_doing(open_dash, app):
     keys.put("groq", "mock-slow-key")
-    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "speaking"})
 
     def says(*words):
         return any(item.property("kind") == "title" and item.property("text") in words for item in shown(dash, "Txt_"))
@@ -291,7 +291,7 @@ def test_the_stage_says_what_dash_is_doing(open_dash, app):
 
 
 def test_nothing_jumps_when_a_voice_is_heard_or_a_recording_starts(open_dash, app):
-    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "speaking"})
 
     def place(*words):
         """How far down the page the first of these texts stands."""
@@ -328,7 +328,7 @@ def test_nothing_jumps_when_a_voice_is_heard_or_a_recording_starts(open_dash, ap
 
 def test_a_mock_interview_from_a_job_description(open_dash, app):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.window.setProperty("page", "practice")
     coach = dash.coach
     coach.make_own("Backend developer for a booking service")
@@ -349,7 +349,7 @@ def test_a_mock_interview_from_a_job_description(open_dash, app):
 
 def test_leaving_really_leaves_even_when_closing_only_hides(open_dash, app):
     from PySide6.QtCore import QEvent
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.window.close()
     assert not dash.window.isVisible() and dash.window.property("quitting") is False
     dash.show()
@@ -360,7 +360,7 @@ def test_leaving_really_leaves_even_when_closing_only_hides(open_dash, app):
 def test_starting_with_the_computer_keeps_the_window_away(app, settings):
     from dash_app.ui import shell as module
 
-    settings.update({"app.welcomed": True, "app.seen_edition": "meetings", "hotkey.double_tap": False})
+    settings.update({"app.welcomed": True, "app.seen_edition": "speaking", "hotkey.double_tap": False})
     dash = module.Shell(app, hidden=True)
     try:
         assert not dash.window.isVisible() and dash.live.on is False
@@ -385,7 +385,7 @@ class WordVectors:
 def test_files_wait_for_the_download_and_one_bad_file_stops_nothing(open_dash, app, tmp_path, monkeypatch):
     from dash_app.engine import catalog
 
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.library._embedder = WordVectors()
     for name, text in (("good.txt", "I built a booking service for forty teams."), ("bad.pdf", "no pdf"),
                        ("photo.png", "x"), ("empty.txt", "")):
@@ -404,7 +404,7 @@ def test_a_file_that_goes_leaves_no_empty_row(open_dash, app, tmp_path, monkeypa
     from dash_app.engine import catalog
 
     monkeypatch.setattr(catalog, "UNDERSTANDING", type("Ready", (), {"ready": True}))
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.library._embedder = WordVectors()
     texts = {"one.txt": "I built a booking service for forty teams.", "two.txt": "The shop opens at eight."}
     for name, text in texts.items():
@@ -430,7 +430,7 @@ def test_a_file_that_goes_leaves_no_empty_row(open_dash, app, tmp_path, monkeypa
 
 def test_deleted_history_is_not_sent_again_and_one_answer_can_come_back(open_dash, app):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.live.ask("What is a hash table?")
     assert spin(app, lambda: len(dash.past.items) == 1)
     ident = dash.past.items[0]["id"]
@@ -446,7 +446,7 @@ def test_deleted_history_is_not_sent_again_and_one_answer_can_come_back(open_das
 
 
 def test_a_typed_practice_answer_survives_another_page(open_dash, app):
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.coach.draft("I would start with the deadline.")
     dash.coach.record()
     assert dash.coach.problem["kind"] == "no_models"
@@ -454,14 +454,14 @@ def test_a_typed_practice_answer_survives_another_page(open_dash, app):
 
 
 def test_the_same_keys_twice_name_the_other_shortcut(open_dash):
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.settings.set("hotkey.clear", dash.settings.get("hotkey.listen"))
     assert dash.desk.clashes["clear"] == "listen"
 
 
 def test_other_keys_do_not_count_when_ollama_is_chosen(open_dash):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     assert dash.keys.ready
     dash.settings.set("provider", "ollama")
     assert not dash.keys.ready
@@ -470,7 +470,7 @@ def test_other_keys_do_not_count_when_ollama_is_chosen(open_dash):
 
 
 def test_an_answer_from_ollama_needs_no_separate_check(open_dash, app):
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings", "provider": "ollama"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking", "provider": "ollama"})
     assert not dash.keys.ready
     dash.live.ask("What is a hash table?")
     assert spin(app, lambda: (dash.live.turn or {}).get("status") == "done")
@@ -479,7 +479,7 @@ def test_an_answer_from_ollama_needs_no_separate_check(open_dash, app):
 
 def test_the_answer_window_stays_on_a_screen_and_explains_itself_once(open_dash, app):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings", "overlay.seconds": 4,
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking", "overlay.seconds": 4,
                       "overlay.corner": "custom", "overlay.x": -9000, "overlay.y": 90000})
     dash.live.ask("What is a hash table?")
     assert spin(app, lambda: (dash.live.turn or {}).get("status") == "done")
@@ -493,7 +493,7 @@ def test_the_answer_window_stays_on_a_screen_and_explains_itself_once(open_dash,
 
 def test_a_short_follow_up_keeps_its_question_in_the_history(open_dash, app):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.live.ask("What is a hash table?")
     assert spin(app, lambda: dash.live.turn and dash.live.turn["status"] == "done")
     for count, words in ((2, "Make it shorter"), (3, "Give an example")):
@@ -505,7 +505,7 @@ def test_a_short_follow_up_keeps_its_question_in_the_history(open_dash, app):
 
 def test_a_question_can_be_skipped_in_a_mock_interview(open_dash, app):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.coach.start_mock(2)
     dash.coach.skip()
     assert dash.coach.mock and [one["status"] for one in dash.coach.mock_answers] == ["skipped"]
@@ -516,7 +516,7 @@ def test_a_question_can_be_skipped_in_a_mock_interview(open_dash, app):
 
 
 def test_everything_about_a_person_can_go(open_dash, app):
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings", "profile.about": "A cook."})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking", "profile.about": "A cook."})
     dash.coach.add_own("What makes a good soup?")
     dash.session.history.add("typed", "A very private question", "Yes.", "groq", 1.0)
     (paths.data_dir() / "dash-damaged-20260101-000000.db").write_text("old")
@@ -541,7 +541,7 @@ def test_no_page_hides_an_object_behind_its_own_name(open_dash, app):
     assert {"Prefs", "Coach", "Accounts", "Sound"} <= given
     assert not given & {file.stem for file in module.QML.rglob("*.qml")}
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.window.setProperty("page", "settings")
     dash.window.setProperty("section", "privacy")
     assert spin(app, lambda: bool(shown(dash, "Privacy")), 3)
@@ -553,7 +553,7 @@ def test_no_page_hides_an_object_behind_its_own_name(open_dash, app):
 def test_what_was_deleted_does_not_come_back(open_dash, app):
     import mock_provider
     keys.put("groq", "mock-slow-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.coach.start_mock(2)
     dash.coach.submit("A very private answer.")
     dash.coach.make_own("A very private job")
@@ -567,7 +567,7 @@ def test_what_was_deleted_does_not_come_back(open_dash, app):
 def test_a_busy_history_never_holds_up_practice(open_dash, app):
     import sqlite3
     keys.put("groq", "mock-good-key")
-    dash, told = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"}), []
+    dash, told = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"}), []
     dash.desk.notice.connect(lambda text, _icon: told.append(text))
     holder = sqlite3.connect(paths.database_file())
     holder.execute("BEGIN EXCLUSIVE")
@@ -580,7 +580,7 @@ def test_a_busy_history_never_holds_up_practice(open_dash, app):
 def test_waiting_files_are_still_there_after_a_restart(open_dash, app, tmp_path):
     file = tmp_path / "notes.txt"
     file.write_text("I built a booking service for forty teams.", encoding="utf-8")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.docs.add([QUrl.fromLocalFile(str(file))])
     again = open_dash()
     assert again.docs.waiting == ["notes.txt"]
@@ -591,7 +591,7 @@ def test_a_copied_picture_survives_the_selected_text_shortcut(open_dash, app, mo
     from PySide6.QtGui import QGuiApplication, QImage
     from dash_app.ui.bridge import desk as module
 
-    dash, heard = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"}), []
+    dash, heard = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"}), []
     dash.desk.selected.disconnect()
     dash.desk.selected.connect(heard.append)
     clipboard, picture = QGuiApplication.clipboard(), QImage(40, 30, QImage.Format.Format_RGB32)
@@ -609,7 +609,7 @@ def test_a_copied_picture_survives_the_selected_text_shortcut(open_dash, app, mo
 
 def test_hidden_answers_stay_hidden_until_the_person_asks(open_dash, app):
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     done = lambda number: spin(app, lambda: dash.live.turn and dash.live.turn["id"] == number
                                and dash.live.turn["status"] == "done")
     dash.live.ask("What is a hash table?")
@@ -625,7 +625,7 @@ def test_hidden_answers_stay_hidden_until_the_person_asks(open_dash, app):
 def test_a_deleted_answer_is_not_carried_along(open_dash, app):
     import mock_provider
     keys.put("groq", "mock-good-key")
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings", "memory.turns": 0})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking", "memory.turns": 0})
     done = lambda number: spin(app, lambda: dash.live.turn and dash.live.turn["id"] == number
                                and dash.live.turn["status"] == "done")
     dash.live.ask("What is a hash table?")
@@ -641,7 +641,7 @@ def test_a_deleted_answer_is_not_carried_along(open_dash, app):
 
 def test_the_microphone_closes_with_the_window(open_dash, app, monkeypatch):
     from dash_app.ui.bridge import coach as module
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
 
     class Quiet:
         label, steady, stopped = "Mic", False, 0
@@ -667,7 +667,7 @@ def test_the_microphone_closes_with_the_window(open_dash, app, monkeypatch):
 def test_feedback_opens_a_page_that_learns_only_the_version_and_the_screen(open_dash, app, monkeypatch):
     opened = []
     monkeypatch.setattr("dash_app.ui.bridge.desk.QDesktopServices.openUrl", lambda url: opened.append(url.toString()))
-    shell = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    shell = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     shell.window.setProperty("page", "settings")
     shell.window.setProperty("section", "accounts")
     call(shell.window, "feedback", "review")
@@ -678,7 +678,7 @@ def test_feedback_opens_a_page_that_learns_only_the_version_and_the_screen(open_
 
 
 def test_the_feedback_button_leaves_during_a_call(open_dash, app):
-    shell = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    shell = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     assert spin(app, lambda: shell.window.property("calm"))
     for state, calm in (("listening", False), ("off", True)):
         shell.session.state = state
@@ -691,7 +691,7 @@ def test_answers_appear_although_the_main_window_never_opened(open_dash, app, mo
 
     real = module.Desk
     monkeypatch.setattr(module, "Desk", lambda settings, shots, _hidden, _greet: real(settings, shots, True))
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     assert not dash.window.isVisible()
     module.call(dash.overlay, "shortcut", "help")
     assert spin(app, dash.overlay.isVisible)
@@ -703,7 +703,7 @@ def test_a_window_that_cannot_be_hidden_says_so(open_dash, app, monkeypatch):
     told, asked = [], []
     monkeypatch.setattr(module.desktop, "prepare_overlay",
                         lambda _window, shown: asked.append(shown) or shown)
-    dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
+    dash = open_dash({"app.welcomed": True, "app.seen_edition": "speaking"})
     dash.desk.notice.connect(lambda text, _icon: told.append(text))
     dash.settings.set("overlay.in_capture", False)
     assert spin(app, lambda: told and "still see it" in told[0])

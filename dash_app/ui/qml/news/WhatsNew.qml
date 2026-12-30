@@ -5,10 +5,10 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneMeeting.qml", title: "Take notes, and see your tasks.", text: "When you stop listening, Dash shows what is yours to do, what was decided and what is still open." },
-        { scene: "SceneListen.qml", title: "Get answers in any meeting.", text: "“When is the next release?” now gets an answer too, and it comes sooner. Small talk is left alone." },
-        { scene: "SceneNotes.qml", title: "Add your notes to get your facts.", text: "Answers use the files you add under Documents. Only the parts that fit a question go to your AI." },
-        { scene: "ScenePractice.qml", title: "Practise before it counts.", text: "Press Record and answer. Dash tells you what worked and what to change next time." }]
+        { scene: "SceneSpeak.qml", title: "Speak, and Dash types it.", text: "In any app: press " + (Prefs.v.hotkey_dictate || "the microphone on the tag") + ", talk, and press it again. The words appear where your cursor is." },
+        { scene: "SceneTag.qml", title: "Throw the tag to any edge.", text: "Dash waits there while you work. Point at it to speak or to listen. Settings, Answer window switches it off." },
+        { scene: "SceneListener.qml", title: "Choose who writes along.", text: "This computer, or a speech service with your own key for more languages. If its line drops, this computer can take over." },
+        { scene: "SceneTasks.qml", title: "See your open tasks first.", text: "With Take notes on, what is left from earlier meetings shows before the next one starts." }]
     property int at: 0
     property real pos: 0                // where the row is, in cards
     property real words: 0              // the text follows a moment later
