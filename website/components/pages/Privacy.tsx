@@ -7,6 +7,7 @@ import { Segments, Toggle } from '@/components/ui/Choice'
 import { Tag } from '@/components/ui/Show'
 import { OUT } from '@/lib/release'
 import { source } from '@/lib/site'
+import { VisitsChoice } from '@/components/Visits'
 
 const THINGS: { icon: IconType; name: string; here: string; sent?: string }[] = [
   { icon: AudioLines, name: 'Sound', here: 'Turned into text on your computer, then thrown away.' },
@@ -89,6 +90,7 @@ const CONNECTIONS: [string, string][] = [['Your provider', 'For each answer, wit
 export const Privacy = () => (
   <>
     <Where />
+    <VisitsChoice />
     <Sent />
     <OnDisk />
     <section className="border-t border-line bg-sunk/60">

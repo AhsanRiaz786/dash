@@ -3,6 +3,8 @@ import '@fontsource-variable/host-grotesk'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { PageChange, PointerLight, Sounds } from '@/components/Client'
+import { Visits } from '@/components/Visits'
+import { CLARITY } from '@/lib/visits'
 import { Feedback } from '@/components/Feedback'
 import { Footer } from '@/components/Footer'
 import { Nav } from '@/components/Nav'
@@ -35,13 +37,14 @@ export default function Layout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: FIRST }} />
         <noscript><style>{PLAIN}</style></noscript>
       </head>
-      <body>
+      <body data-clarity-mask="true" data-visits={CLARITY || undefined}>
         <noscript><p className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-[14px] border border-line bg-panel px-5 py-3 text-center text-[0.95rem] text-ink">Most of the text is here. The parts you can press or try need JavaScript.</p></noscript>
         <Nav />
         <main id="main" tabIndex={-1} className="outline-none">{children}</main>
         <Footer />
         <Feedback />
         <Notes />
+        <Visits />
         <PointerLight />
         <PageChange />
         <Sounds />

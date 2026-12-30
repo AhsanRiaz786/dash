@@ -15,10 +15,13 @@ const wrong = [], must = (right, words) => { if (!right) wrong.push(words) }
 const headers = existsSync(join(out, '_headers')) ? read(join(out, '_headers')) : ''
 for (const line of ['X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Referrer-Policy: strict-origin-when-cross-origin', 'Strict-Transport-Security: max-age=', "default-src 'self'", "connect-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'", 'Permissions-Policy: camera=(), microphone=()'])
   must(headers.includes(line), `_headers lacks ${line}`)
-must(!/unsafe-eval|\*\.|https?:/.test(headers), '_headers allows too much')
-
 // The film: it starts before all of it is here, it has its words, and without it nothing on the page promises one.
 const first = read(join(out, 'index.html')), film = join(out, 'media/product-film.mp4')
+// One stranger may come in, and only on a site that asks its visitors about it: the count of visits.
+const HOSTS = ' https://*.clarity.ms https://c.bing.com', asks = / data-visits="\w+"/.test(first)
+must(!/unsafe-eval|\*\.|https?:/.test(headers.replaceAll(HOSTS, '')), '_headers allows too much')
+must(asks === headers.includes(HOSTS), asks ? '_headers does not let in the count of visits' : '_headers lets in a host that no page needs')
+
 if (first.includes('id="film"')) {
   const bytes = existsSync(film) ? readFileSync(film) : Buffer.alloc(0)
   must(bytes.length > 0, 'The film is on the page, but its file is missing')
