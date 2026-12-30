@@ -30,9 +30,10 @@ for (const { title, licence, text } of seen.values()) {
   const key = text || `Licence: ${licence}`
   groups.set(key, [...(groups.get(key) ?? []), `${title} (${licence})`])
 }
-const assets = join(root, '..', 'dash_app', 'assets'), words = (...at) => readFileSync(join(assets, ...at), 'utf8').replaceAll('\r', '').trim()
+// The entry about the icons in the file that holds the licences of everything else in Dash.
+const icons = readFileSync(join(root, '..', 'NOTICES.txt'), 'utf8').replaceAll('\r', '').split('='.repeat(78)).map(part => part.trim()).find(part => part.startsWith('Icons\n')).slice(6).trim()
 const own = readFileSync(join(root, '..', 'LICENSE'), 'utf8').replaceAll('\r', '').trim()
-const parts = [['Dash', own], ['Phosphor Icons and Lobe Icons (MIT)', words('ICONS-LICENSE.txt')], ...[...groups].map(([text, names]) => [names.sort().join('\n'), text])]
+const parts = [['Dash', own], ['Icons (MIT)', icons], ...[...groups].map(([text, names]) => [names.sort().join('\n'), text])]
 mkdirSync(join(root, 'public'), { recursive: true })
 writeFileSync(join(root, 'public', 'licences.txt'), `This site is built with the work of others. Thank you.\n\n${parts.map(([names, text]) => `${'='.repeat(72)}\n${names}\n${'='.repeat(72)}\n\n${text}\n`).join('\n')}`)
 console.log(`${seen.size} packages, ${groups.size} licence texts${missing.length ? `, without a file: ${missing.join(', ')}` : ''}`)

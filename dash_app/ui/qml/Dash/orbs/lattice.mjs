@@ -1,5 +1,5 @@
 // Balls made of rings of dots: searching (a line of light goes round), solving (bands turn) and listening (a wave rolls through).
-// Under the MIT licence, see packaging/licences/light-and-dots.txt.
+// Under the MIT licence, see NOTICES.txt.
 import { angleDelta, finalizeFrame, hashD, makeProj, radiusScale } from './core.mjs'
 
 function solveCycle(time, count, slotDur, rest) {

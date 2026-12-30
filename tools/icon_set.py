@@ -1,6 +1,6 @@
-"""Builds the icon set of the app and the website from a copy of Phosphor Icons.
+"""Builds the icon set of the app and the website from a folder of drawings.
 
-    python tools/icon_set.py <a checkout of github.com/phosphor-icons/core>
+    python tools/icon_set.py <the folder; NOTICES.txt says where the drawings come from>
 
 Every icon keeps its separate strokes and a second tone, so each part can move by itself: the lid of
 the bin lifts, the clapper of the bell swings late, the hand of the clock goes round. The table below
@@ -294,7 +294,7 @@ def parts(folder: Path, name: str) -> list:
 
 
 SITE_HEAD = """\
-// Made by tools/icon_set.py. Icons by Phosphor, MIT licence.
+// Made by tools/icon_set.py. The licence is in NOTICES.txt.
 import type { CSSProperties, SVGProps } from 'react'
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref'> & { size?: number | string; solid?: boolean }

@@ -33,7 +33,7 @@ to it. If you do not agree, do not use Dash.
 4. The work of others
 
    Dash includes parts made by others. Each has its own licence, listed in LICENCES.txt
-   in the app and in packaging/licences, and that licence decides for that part. Qt and
+   in the app and in NOTICES.txt here, and that licence decides for that part. Qt and
    PySide6 are used under the GNU Lesser General Public License, version 3: you may
    replace them with your own build, and for that you may also change Dash for your own
    use and examine how it works in order to find faults in such a change.

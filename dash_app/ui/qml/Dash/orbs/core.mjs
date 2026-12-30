@@ -1,5 +1,5 @@
 // What every ball of dots shares: turning in space, ink that carries depth, and the order of drawing.
-// Under the MIT licence, see packaging/licences/light-and-dots.txt.
+// Under the MIT licence, see NOTICES.txt.
 
 export function lerp(a, b, f) {
     return a + (b - a) * f;

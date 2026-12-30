@@ -1,5 +1,5 @@
 // Balls made of paths: working (orbits), connecting (a web), weaving (three strands), composing (a band) and breathing (a ring).
-// Under the MIT licence, see packaging/licences/light-and-dots.txt.
+// Under the MIT licence, see NOTICES.txt.
 import { fibDir, finalizeFrame, frac, hashD, lerp, makeProj, radiusScale, vnoise } from './core.mjs'
 
 export const frameOrbits = (size, t, o) => {

@@ -6,7 +6,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "dash_app" / "assets"
 SKIP = {"av", "pip", "setuptools"}  # not in the app
 
 INTRO = (ROOT / "LICENSE").read_text(encoding="utf-8") + """
@@ -66,8 +65,8 @@ def main() -> None:
                              if c.startswith("License")), "see below")
         sections.append(f"{line}\n{info['Name']} {package.version} ({kind[:80]})\n\n"
                         f"{text_of(package)}")
-    for file in sorted([*(ROOT / "packaging/licences").glob("*.txt"), *ASSETS.glob("fonts/*.txt"), *ASSETS.glob("*LICENSE.txt")]):
-        sections.append(f"{line}\n{file.stem}\n\n{file.read_text(encoding='utf-8').strip()}")
+    ours = (ROOT / "NOTICES.txt").read_text(encoding="utf-8").strip()
+    sections += [f"{line}\n{one.strip()}" for one in ours.split(line)[1:]]
     target = ROOT / "build" / "LICENCES.txt"
     target.parent.mkdir(exist_ok=True)
     target.write_text("\n\n".join(sections) + "\n", encoding="utf-8")

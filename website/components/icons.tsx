@@ -1,4 +1,4 @@
-// Made by tools/icon_set.py. Icons by Phosphor, MIT licence.
+// Made by tools/icon_set.py. The licence is in NOTICES.txt.
 import type { CSSProperties, SVGProps } from 'react'
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref'> & { size?: number | string; solid?: boolean }

@@ -1,5 +1,5 @@
 // Which ball belongs to which kind of work, at the two sizes it is drawn for.
-// Under the MIT licence, see packaging/licences/light-and-dots.txt.
+// Under the MIT licence, see NOTICES.txt.
 import { paintFrame } from './core.mjs'
 import { frameGlobe, frameRubik, frameWave } from './lattice.mjs'
 import { frameBraid, frameOrbits, frameRibbon, frameWeb } from './strands.mjs'

@@ -1,5 +1,5 @@
 // How the light follows a voice: a noise gate, soft saturation, a fast and a slow envelope,
-// and the clocks that motion runs on. Parts are under the MIT licence, see the licence file.
+// and the clocks that motion runs on. Parts are under the MIT licence, see NOTICES.txt.
 
 const TAU = Math.PI * 2, SPIN = 2.1, SETTLE_MAX = 0.3, SOFT_ATTACK = 0.35, SOFT_RELEASE = 0.9
 const one = v => v < 0 ? 0 : v > 1 ? 1 : v
