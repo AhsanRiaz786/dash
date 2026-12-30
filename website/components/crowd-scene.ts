@@ -23,7 +23,7 @@ const PAINT: Record<string, string[]> = {
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t) }
 
 /** Speech bubbles as solid things: a square one, a round one and a wide one. Each about 2 across. */
-function bubble(w: number, h: number, r: number) {
+export function bubble(w: number, h: number, r: number) {
   const s = new Shape(), x = w / 2, y = h / 2
   s.moveTo(-x + r, y); s.lineTo(x - r, y); s.quadraticCurveTo(x, y, x, y - r); s.lineTo(x, -y + r); s.quadraticCurveTo(x, -y, x - r, -y)
   s.lineTo(-x * 0.1, -y); s.quadraticCurveTo(-x * 0.35, -y - 0.4, -x * 0.72, -y - 0.42); s.quadraticCurveTo(-x * 0.48, -y - 0.2, -x * 0.5, -y)
@@ -67,7 +67,7 @@ function check(z: number) {
 }
 
 /** The puff as a soft solid ball: orange down behind, a cream face in front, and three locks that trail to the left. */
-function makePuff() {
+export function makePuff() {
   const all = new Group(), body = new Group(), face = new Group(), hot = new Color('#ff6414'), peach = new Color('#ffb27c'), cream = new Color('#fff5ec')
   const clay = new MeshPhysicalMaterial({ roughness: 0.62, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new Color('#ffd8c2') }), N = 128, lumps: [Vector3, number, Color][] = []
   for (let i = 0; i < N; i++) {
