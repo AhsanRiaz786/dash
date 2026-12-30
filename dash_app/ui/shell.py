@@ -18,7 +18,7 @@ from PySide6.QtQml import QQmlApplicationEngine, QQmlNetworkAccessManagerFactory
 from PySide6.QtWidgets import QApplication, QMenu, QMenuBar, QMessageBox, QSystemTrayIcon
 
 import dash_app
-from dash_app.core import keys, log, paths, store
+from dash_app.core import keys, log, paths, reports, store
 from dash_app.core.settings import Settings, Unreadable
 from dash_app.engine.embed import Embedder
 from dash_app.engine.history import History
@@ -63,6 +63,7 @@ class Shell(QObject):
         super().__init__()
         self.app = app
         self.settings = Settings()
+        reports.install(self.settings)
         self._new_model = False
         embedder = Embedder()
         self.library, self.history = Library(embedder), History()

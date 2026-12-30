@@ -12,7 +12,7 @@ from PySide6.QtGui import (QAccessible, QColor, QCursor, QDesktopServices, QGuiA
                            QKeySequence, QPainter, QRegion)
 
 import dash_app
-from dash_app.core import feedback, log, paths, spec, store
+from dash_app.core import feedback, log, paths, reports, spec, store
 from dash_app.engine import sources
 from dash_app.system import chords, desktop
 from dash_app.system.hotkeys import Hotkeys
@@ -65,6 +65,15 @@ class Desk(Bridge):
     @Property(str, constant=True)
     def edition(self) -> str:
         return EDITION
+
+    @Property(bool, constant=True)
+    def can_report(self) -> bool:
+        """There is a place that crash reports could go to."""
+        return reports.possible()
+
+    @Slot(result="QVariant")
+    def sample_report(self) -> List[Dict[str, str]]:
+        return reports.sample()
 
     @Property(bool, constant=True)
     def start_hidden(self) -> bool:
