@@ -15,7 +15,7 @@ import { SOFT, useStill } from '@/lib/motion'
 
 const KINDS: Record<Entry['source'], [IconType, string]> = { heard: [AudioLines, NAMES.heard], practice: [MessagesSquare, NAMES.practice], region: [Crop, NAMES.region], typed: [Pencil, NAMES.typed] }
 
-const HINTS = ['index', 'Thursday', 'closures']
+const HINTS = ['Thursday', 'Mia', 'printer']
 export function Afterwards() {
   const [words, setWords] = useState(''), [kind, setKind] = useState('all'), [only, setOnly] = useState(false), [open, setOpen] = useState(3), still = useStill(), panel = useRef<HTMLDivElement>(null)
   const [stars, setStars] = useState(() => new Set(DAY.filter(e => e.star).map(e => e.id)))
@@ -33,8 +33,8 @@ export function Afterwards() {
   return (
     <section className="band wrap grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
       <div>
-        <Words className="h-two">It keeps every answer. You keep the file.</Words>
-        <Rise className="lead mt-4">The history sits on your own disk. Search it, star the good ones, export the lot as a table.</Rise>
+        <Words className="h-two">Look it up later.</Words>
+        <Rise className="lead mt-4">Every answer, saved on your computer.</Rise>
         <Rise className="mt-7"><Button icon={Download} disabled={!found.length} onClick={save}>Download this sample</Button></Rise>
       </div>
       <Rise i={1} className="card p-4 sm:p-6">
@@ -51,7 +51,7 @@ export function Afterwards() {
                 <motion.li key={id} layout={still ? false : 'position'} transition={SOFT} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} className="border-b border-line last:border-0">
                   <div className="flex items-center gap-1">
                     <button type="button" aria-expanded={on} aria-controls={`past-${id}`} onClick={() => setOpen(on ? 0 : id)} className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl py-3 text-left">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-brand/12 text-brand" title={label}><Icon size={17} /></span>
+                      <span className="sign" style={{ '--side': '36px' } as React.CSSProperties} title={label}><Icon size={17} /></span>
                       <span className="min-w-0 flex-1 text-balance font-[550] leading-snug">{ask}</span>
                       <span className="tnum hidden text-[0.86rem] text-faint sm:block">{time}</span>
                       <ChevronDown size={17} className={`shrink-0 text-faint transition-transform duration-300 ease-spring group-hover:text-ink ${on ? 'rotate-180' : ''}`} />

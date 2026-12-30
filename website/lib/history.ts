@@ -5,9 +5,9 @@ export const KINDS: Record<Entry['source'], string> = { heard: 'Heard', practice
 export const DAY: Entry[] = [
   { id: 1, time: '16:42', source: 'heard', ask: 'Why did the release move to Thursday?', answer: 'The payment sandbox changes on Wednesday. Thursday gives one full day of tests.', star: true },
   { id: 2, time: '15:10', source: 'practice', ask: 'Tell me about a time you changed your mind.', answer: '**Worked:** you named the exact moment.\n\n**Change:** say what you did in the first week after.' },
-  { id: 3, time: '14:55', source: 'practice', ask: 'What does a database index cost?', answer: '**Worked:** you started with faster reads.\n\n**Change:** mention that every write now does more work.', star: true },
-  { id: 4, time: '11:28', source: 'region', ask: 'A part of the screen', answer: '**What it says:** the list is read one past its end.\n\n**Fix:** loop while the index is smaller than the length.' },
-  { id: 5, time: '10:04', source: 'typed', ask: 'Explain closures in one breath.', answer: 'A function that remembers the variables around it, even after that place in the code has finished.' },
+  { id: 3, time: '14:55', source: 'heard', ask: 'Can we start a week earlier?', answer: 'Only the first part. The printer needs the files by Friday, so the rest stays on the 28th.', star: true },
+  { id: 4, time: '11:28', source: 'region', ask: 'A part of the screen', answer: '**What it shows:** more people opened the newsletter in March, and fewer clicked.\n\n**Worth saying:** the first link moves to the top in April.' },
+  { id: 5, time: '10:04', source: 'typed', ask: 'What did Mia promise last week?', answer: 'The new split between print and online, by Friday.' },
 ]
 /** A table has no bold, so the marks for it stay out. */
 const plain = (text: string) => text.replaceAll('**', '')

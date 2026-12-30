@@ -46,7 +46,7 @@ export function Ask({ all, first }: { all: Question[]; first?: string[] }) {
       <Rise><SearchBox label="Search the questions" hints={HINTS} value={words} onValue={setWords} count={`${found.length} found`} /></Rise>
       {groups.map(group => (
         <div key={group} id={group ? slug(group) : undefined} className="mt-8 first-of-type:mt-6">
-          {group && <h2 className="text-[1.5rem] tracking-[-0.01em]">{group}</h2>}
+          {group && <h2 className="text-[1.5rem] tracking-[-0.03em]">{group}</h2>}
           <ul className="relative"><AnimatePresence initial={false} mode="popLayout">{found.filter(q => !group || q.group === group).map(q => <One key={q.ask} {...q} terms={terms} open={open === q.ask} onTurn={() => setOpen(open === q.ask ? '' : q.ask)} />)}</AnimatePresence></ul>
         </div>
       ))}

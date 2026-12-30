@@ -6,7 +6,7 @@ export const Poster = ({ children }: { children?: React.ReactNode }) => (
     <span aria-hidden className="film-big" />
     <Puff mood="listening" size={300} className="film-puff" />
     <div className="film-words">
-      <p className="font-display font-[600] leading-[1.06] tracking-[-0.01em]">From the question to your own words.</p>
+      <p className="font-display font-[600] leading-[1.06] tracking-[-0.03em]">From the question to your own words.</p>
       <span aria-hidden className="film-dash" />
     </div>
     {children}
