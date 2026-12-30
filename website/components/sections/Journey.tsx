@@ -60,7 +60,7 @@ export function Journey() {
   useMotionValueEvent(at, 'change', now => { setLoud(now > 0 && now < 0.38); setStep(Math.min(2, Math.floor(now * 3))) })
   const show = <T,>(value: MotionValue<T>, end: T) => (still ? end : value)
   return (
-    <section ref={ref} className="tale deep relative" style={{ height: still ? 'auto' : '270vh' }}>
+    <section ref={ref} className="tale deep relative" style={{ height: still ? 'auto' : '210vh' }}>
       <div className={`${still ? 'py-24' : 'sticky top-0 h-svh min-h-[600px]'} flex flex-col justify-center overflow-clip`}>
         <motion.div aria-hidden style={{ y: show(far, 0) }} className="stage-light absolute inset-0 bg-[radial-gradient(46%_50%_at_30%_46%,rgb(255_106_43/0.16),transparent_72%),radial-gradient(34%_44%_at_84%_44%,rgb(156_203_255/0.12),transparent_72%)]" />
         <div className="wrap relative pt-16">
