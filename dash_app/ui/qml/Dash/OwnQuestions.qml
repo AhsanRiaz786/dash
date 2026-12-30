@@ -11,7 +11,7 @@ Panel {
     Connections { target: Coach; function onChanged() { if (Coach.making) root.wrote = true; else if (root.wrote) Qt.callLater(root.finish) } }
     Column {
         width: parent.width; spacing: 12
-        Row { spacing: 9; Chip { name: "plus"; width: 22; height: 22; radius: 7 } Txt { text: "Your own questions"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
+        Row { spacing: 9; Chip { name: "plus"; width: 26; height: 26 } Txt { text: "Your own questions"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
         Txt { width: parent.width; kind: "small"; text: "Paste a job description and Dash writes questions for it. Or type your own, one on each line." }
         Area { id: words; width: parent.width; enabled: !Coach.making; name: "Job description or questions"; placeholder: "For example: We are looking for a shop manager who can lead a team of six and plan the week."; Component.onCompleted: put(Prefs.v.profile_goal) }
         Row {

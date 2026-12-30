@@ -22,7 +22,7 @@ Column {
                 visible: !!root.found[modelData[0]]
                 Column {
                     width: part.width; spacing: 6
-                    Row { spacing: 9; Chip { width: 24; height: 24; radius: 8; name: part.modelData[2]; tone: Theme.c[part.modelData[3]] } Txt { text: part.modelData[1]; kind: "strong"; anchors.verticalCenter: parent.verticalCenter } }
+                    Row { spacing: 9; Chip { width: 26; height: 26; name: part.modelData[2]; tone: Theme.c[part.modelData[3]] } Txt { text: part.modelData[1]; kind: "strong"; anchors.verticalCenter: parent.verticalCenter } }
                     Even { width: parent.width; text: root.found[part.modelData[0]] ?? ""; color: Theme.c.soft; font.pixelSize: 15 }
                 }
             }

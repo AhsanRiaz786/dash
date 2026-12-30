@@ -36,7 +36,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
     }
     Edge { }
-    Chip { id: chip; x: 16; y: 16; name: root.icon; on: root.chosen; maker: root.maker; visible: root.marked }
+    Chip { id: chip; x: 16; y: 16; name: root.icon; lively: mouse.containsMouse; on: root.chosen; maker: root.maker; visible: root.marked }
     Column {
         id: words
         anchors { left: root.marked ? chip.right : parent.left; leftMargin: root.marked ? 12 : 16; right: tick.left; rightMargin: 10 }

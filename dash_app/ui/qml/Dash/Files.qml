@@ -42,7 +42,7 @@ Frame {
                 Component.onCompleted: if (shut) { root.known = [...root.known, modelData.id]; shut = false }
                 HoverHandler { onHoveredChanged: if (hovered) root.over = row; else if (root.over === row) root.over = null }
                 Rectangle { visible: row.index > 0; x: 16; width: parent.width - 32; height: 1; color: Theme.c.line; opacity: 0.75 }
-                Chip { id: chip; x: 16; y: 16; name: ({ resume: "user-round", notes: "file-text", code: "code" })[row.modelData.kind] }
+                Chip { id: chip; lively: root.over === row; x: 16; y: 16; name: ({ resume: "user-round", notes: "file-text", code: "code" })[row.modelData.kind] }
                 Column {
                     anchors { left: chip.right; leftMargin: 12; right: sort.left; rightMargin: 12 }
                     y: 11

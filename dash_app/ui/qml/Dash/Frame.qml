@@ -19,7 +19,7 @@ Rectangle {
     Item {
         id: head
         width: parent.width; height: Math.max(48, words.height + 26, side.childrenRect.height + 18)
-        Chip { id: chip; x: 16; y: 14; name: root.icon; width: 22; height: 22; radius: 7 }
+        Chip { id: chip; x: 16; y: 14; name: root.icon; width: 26; height: 26 }
         Column {
             id: words
             anchors { left: chip.right; leftMargin: 10; right: side.left; rightMargin: 12 }

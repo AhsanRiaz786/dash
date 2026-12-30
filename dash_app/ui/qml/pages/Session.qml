@@ -210,11 +210,11 @@ Scroll {
                         scale: press.pressed ? 0.98 : 1
                         Behavior on scale { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutBack } }
                         FocusRing { parent: way; target: way; radius: Theme.radius + 3 }
-                        MouseArea { id: press; parent: way; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: way.go() }
+                        MouseArea { id: press; parent: way; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: way.go() }
                         Column {
                             id: words
                             width: parent.width; spacing: 9
-                            Chip { name: way.modelData[0] }
+                            Chip { name: way.modelData[0]; lively: press.containsMouse }
                             Txt { text: way.modelData[1]; kind: "strong" }
                             Txt { width: parent.width; text: way.taken ? "Another app has these keys. Press to change." : way.modelData[2]; kind: "small"; color: way.taken ? Theme.c.bad : Theme.c.faint }
                         }
