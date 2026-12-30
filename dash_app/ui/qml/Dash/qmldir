@@ -17,6 +17,9 @@ ChoiceCard 1.0 ChoiceCard.qml
 Chord 1.0 Chord.qml
 ChordField 1.0 ChordField.qml
 Composer 1.0 Composer.qml
+Crowd 1.0 Crowd.qml
+Opening 1.0 Opening.qml
+Seen 1.0 Seen.qml
 Confirm 1.0 Confirm.qml
 CopyPush 1.0 CopyPush.qml
 CornerPicker 1.0 CornerPicker.qml

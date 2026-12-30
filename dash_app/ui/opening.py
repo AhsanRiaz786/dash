@@ -1,12 +1,12 @@
 """The small card that shows while Dash opens. The first start after installing takes longest."""
 
-from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPixmap, QRadialGradient
 from PySide6.QtWidgets import QApplication, QSplashScreen
 
 from dash_app.ui import icons
 
-_WIDE, _HIGH = 260, 92
+_WIDE, _HIGH = 320, 176
 
 
 def card(app: QApplication) -> QSplashScreen:
@@ -17,16 +17,29 @@ def card(app: QApplication) -> QSplashScreen:
     picture.fill(Qt.GlobalColor.transparent)
     paint = QPainter(picture)
     paint.setRenderHint(QPainter.RenderHint.Antialiasing)
-    paint.setBrush(QColor("#17120F"))
-    paint.setPen(QColor("#362F2B"))
-    paint.drawRoundedRect(QRectF(0.5, 0.5, _WIDE - 1, _HIGH - 1), 20, 20)
-    paint.drawImage(QRectF(22, 20, 52, 52), icons.logo(208))
+    ground = QRadialGradient(QPointF(_WIDE / 2, _HIGH * 0.42), _WIDE * 0.62)
+    for at, colour in ((0, "#FFF3E8"), (0.4, "#FFDDC2"), (0.72, "#FFC6A0"), (1, "#FFB585")):
+        ground.setColorAt(at, QColor(colour))
+    paint.setPen(Qt.PenStyle.NoPen)
+    paint.setBrush(ground)
+    paint.drawRoundedRect(QRectF(0, 0, _WIDE, _HIGH), 28, 28)
     font = QFont("Host Grotesk")
-    font.setPixelSize(16)
-    font.setWeight(QFont.Weight.Medium)
+    font.setPixelSize(56)
+    font.setWeight(QFont.Weight.DemiBold)
+    font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, -2.8)
     paint.setFont(font)
-    paint.setPen(QColor("#F5F2F0"))
-    paint.drawText(QRectF(82, 0, _WIDE - 100, _HIGH), Qt.AlignmentFlag.AlignVCenter, "Opening Dash")
+    paint.setPen(QColor("#2B130A"))
+    paint.drawText(QRectF(0, 18, _WIDE, 70), Qt.AlignmentFlag.AlignCenter, "Dash")
+    # The mascot at the start of its trail. The window goes on from here.
+    paint.setPen(Qt.PenStyle.NoPen)
+    paint.setBrush(QColor(255, 255, 255, 140))
+    paint.drawRoundedRect(QRectF(66, 124, 188, 10), 5, 5)
+    trail = QLinearGradient(66, 0, 104, 0)
+    trail.setColorAt(0, QColor("#FF8F57"))
+    trail.setColorAt(1, QColor("#FF5D1C"))
+    paint.setBrush(trail)
+    paint.drawRoundedRect(QRectF(66, 124, 38, 10), 5, 5)
+    paint.drawImage(QRectF(70, 100, 58, 58), icons.logo(232))
     paint.end()
     splash = QSplashScreen(picture)
     splash.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)

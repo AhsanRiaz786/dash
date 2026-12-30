@@ -52,7 +52,7 @@ Flickable {
         acceptedDevices: PointerDevice.Mouse
         onWheel: event => { root.following = null; root.glideTo((glide.running ? glide.to : root.contentY) - event.angleDelta.y * 1.1) }
     }
-    NumberAnimation { id: glide; target: root; property: "contentY"; duration: Theme.ms(260); easing.type: Easing.OutCubic }
+    NumberAnimation { id: glide; target: root; property: "contentY"; duration: Theme.ms(420); easing { type: Easing.BezierSpline; bezierCurve: [0.16, 1, 0.3, 1, 1, 1] } }
     Repeater {
         // What runs under an edge fades instead of being cut.
         parent: root

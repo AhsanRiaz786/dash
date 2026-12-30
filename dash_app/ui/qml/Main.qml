@@ -43,6 +43,12 @@ Window {
     function hush(topic) { toasts.clear(topic) }
     // Not while something else asks for attention: a call, an answer, a dialog or the release cards.
     readonly property bool calm: !Live.on && Coach.phase !== "recording" && !confirm.opened && !news.active && !(overlay.wanted && (overlay.open || overlay.sampling))
+    // A few moments can be heard. Never while Dash listens or records: it would hear itself, and so would the call.
+    readonly property bool hears: Live.state !== "off" || Coach.phase === "opening" || Coach.phase === "recording"
+    readonly property string practice: Coach.phase
+    onHearsChanged: if (!hears && Coach.phase !== "writing") chime("stopped")
+    onPracticeChanged: if (practice === "feedback" || practice === "summary") chime("ready")
+    function chime(name) { if (!hears) Desk.chime(name) }
     readonly property string spot: welcome ? "setup/" + (hello.item?.spot ?? "") : page === "session" ? "live" : page === "settings" ? "settings/" + section : page
     function feedback(kind) { Desk.feedback(kind, spot); say("The feedback page opens in your browser", "external-link") }
     function ask(title, note, action, then, icon, keep, gentle) { confirm.ask(title, note, action, then, icon, keep, gentle) }
@@ -54,6 +60,8 @@ Window {
     visible: false
     title: "Dash"
     color: Theme.c.bg
+    property bool greeting: Desk.greets && Theme.motion      // the opening is on screen
+    property bool covered: greeting                         // and its sheet still hides everything
     property bool adrift: false          // the Live page is scrolled past its own Stop button
 
     onActiveFocusItemChanged: if (Date.now() - lastPress > 180) keyboard = true
@@ -76,12 +84,15 @@ Window {
     Item {
     id: stage
     anchors.fill: parent
+    // The window comes up a little as the sheet leaves it.
+    readonly property real away: root.greeting ? 1 - (start.item?.gone ?? 0) : 0
+    transform: Translate { y: stage.away * 70 }
     Rectangle { anchors.fill: parent; color: Theme.c.bg }
     Loader { id: hello; anchors.fill: parent; active: root.welcome; source: "pages/Welcome.qml" }
     Timer {
         // Reads the other pages while nothing happens, so that the first press on one is quick too.
         property var read: []
-        interval: 700; running: !root.welcome && root.visible
+        interval: 700; running: !root.welcome && root.visible && !root.greeting
         onTriggered: read = ["pages/Meetings", "pages/Practice", "pages/History", "pages/Documents", "pages/Settings", "settings/General", "settings/Answers", "settings/ProviderKeys", "settings/Listening", "settings/Overlay", "settings/Shortcuts", "settings/Privacy"].map(name => Qt.createComponent(Qt.resolvedUrl(name + ".qml"), Component.Asynchronous))
     }
     Item {
@@ -109,7 +120,7 @@ Window {
             // Release cards, only for people who used an earlier version.
             anchors.fill: parent
             z: 50
-            active: !root.welcome && Prefs.v.app_seen_edition !== Desk.edition
+            active: !root.welcome && !root.covered && Prefs.v.app_seen_edition !== Desk.edition
             source: "news/WhatsNew.qml"
         }
     }
@@ -121,6 +132,13 @@ Window {
         sourceComponent: UpdateCard {}
     }
     Loader { anchors.fill: parent; z: 950; active: Updates.must && !Live.on && Coach.phase !== "recording"; sourceComponent: UpdateWall {} }
+    Loader {
+        id: start
+        property Item was: null
+        anchors.fill: parent; z: 980; active: root.greeting
+        sourceComponent: Opening { onLifting: { root.covered = false; root.chime("opened") } onDone: { root.greeting = false; if (start.was) root.put(start.was) } }
+        Component.onCompleted: { was = root.activeFocusItem; if (item) item.forceActiveFocus() }
+    }
     Spread { id: spread; z: 900; stage: stage; Component.onCompleted: Theme.painter = () => { from = Date.now() - root.lastPress < 900 ? root.lastSpot : Qt.point(36, 38); change() } }
     Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22 + lift; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
     Confirm { id: confirm }
@@ -146,6 +164,7 @@ Window {
     Connections {
         target: Notes
         function onNoted(id, title, mine) {
+            root.chime("ready")
             if (root.page === "meetings" && root.active) return
             const text = "Notes ready" + (mine ? ", " + mine + (mine === 1 ? " task for you" : " tasks for you") : "")
             if (root.active) root.say(text, "list-checks", "Open", () => root.open("meetings")); else overlay.tell(text, "list-checks")

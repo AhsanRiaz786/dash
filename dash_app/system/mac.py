@@ -54,6 +54,15 @@ def press_copy() -> None:
         Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
 
 
+def play(file: str) -> None:
+    """A short sound, without waiting for its end."""
+    global _playing  # it stops when nothing holds it
+    from AppKit import NSSound
+    _playing = NSSound.alloc().initWithContentsOfFile_byReference_(file, True)
+    if _playing:
+        _playing.play()
+
+
 def default_sound(kind: str) -> str:
     """The id of the microphone in use, asked afresh. Computer sound follows by itself."""
     import AVFoundation

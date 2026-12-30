@@ -77,9 +77,13 @@ Rectangle {
             // The page you are on. The words are drawn a second time in here, in its own colours,
             // so they change exactly where its edge passes.
             id: plate
-            y: Math.max(0, root.at) * 42; width: parent.width; height: 40; radius: 11
+            // Its front edge leaves first and the back edge follows, so it stretches on the way.
+            property real ahead: Math.max(0, root.at) * 42
+            property real behind: Math.max(0, root.at) * 42
+            Behavior on ahead { enabled: Theme.motion; Spring {} }
+            Behavior on behind { enabled: Theme.motion; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+            y: Math.min(ahead, behind); width: parent.width; height: 40 + Math.min(110, Math.abs(ahead - behind)); radius: 11
             color: Theme.c.here
-            Behavior on y { enabled: Theme.motion; Spring {} }
             Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: "#38FFFFFF" }
             Item {
                 anchors.fill: parent; clip: true

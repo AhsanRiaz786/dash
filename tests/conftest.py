@@ -58,6 +58,16 @@ def private_home(tmp_path, monkeypatch):
     keyring.set_keyring(before)
 
 
+@pytest.fixture(autouse=True)
+def played(monkeypatch):
+    """The names of the sounds Dash would have made. Tests are silent."""
+    from dash_app.system import desktop
+
+    names = []
+    monkeypatch.setattr(desktop, "play", lambda file: names.append(Path(file).stem))
+    return names
+
+
 @pytest.fixture
 def provider():
     """A running mock provider. Gives its base address."""

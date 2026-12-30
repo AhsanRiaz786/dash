@@ -60,7 +60,7 @@ class NoWayOut(QQmlNetworkAccessManagerFactory):
 
 
 class Shell(QObject):
-    def __init__(self, app: QApplication, hidden: bool = False) -> None:
+    def __init__(self, app: QApplication, hidden: bool = False, greet: bool = False) -> None:
         super().__init__()
         self.app = app
         self.settings = Settings()
@@ -79,7 +79,7 @@ class Shell(QObject):
         self.live, self.coach = Live(self.session), Coach(self.session)
         self.notes = Notes(self.meetings, self.session.notes)
         self.sound = SoundCheck(self.settings)
-        self.desk = Desk(self.settings, self._shots, hidden)
+        self.desk = Desk(self.settings, self._shots, hidden, greet)
         self.updates = Updates(self.settings)
 
         self.engine = QQmlApplicationEngine()
@@ -421,7 +421,7 @@ def _ask_again(error: OSError) -> bool:
 def _open(app: QApplication, hidden: bool) -> Shell:
     while True:
         try:
-            return Shell(app, hidden=hidden)
+            return Shell(app, hidden=hidden, greet=not hidden)
         except Unreadable as error:
             if not _ask_again(error):
                 raise

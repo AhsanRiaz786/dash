@@ -53,6 +53,12 @@ def press_copy() -> None:
     user32.keybd_event(control, 0, up, 0)
 
 
+def play(file: str) -> None:
+    """A short sound, without waiting for its end."""
+    import winsound
+    winsound.PlaySound(file, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+
+
 def default_sound(kind: str) -> str:
     """The id of the speaker ("output") or microphone ("input") in use, asked afresh.
 

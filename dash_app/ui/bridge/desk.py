@@ -42,9 +42,9 @@ class Desk(Bridge):
     notice = Signal(str, str)      # a short message and an icon name
     wanted = Signal(str)           # bring the main window forward on this page
 
-    def __init__(self, settings, shots: ShotProvider, hidden: bool = False) -> None:
+    def __init__(self, settings, shots: ShotProvider, hidden: bool = False, greet: bool = False) -> None:
         super().__init__()
-        self._settings, self._shots, self._hidden = settings, shots, hidden
+        self._settings, self._shots, self._hidden, self._greet = settings, shots, hidden, greet
         self._microphones: List[str] = []
         self._failed: List[str] = []
         self._clashes: Dict[str, str] = {}
@@ -79,6 +79,17 @@ class Desk(Bridge):
     def start_hidden(self) -> bool:
         """The system started Dash at sign-in, so it stays out of the way."""
         return self._hidden
+
+    @Slot(str)
+    def chime(self, name: str) -> None:
+        """One of the short sounds. The window makes sure that Dash does not listen meanwhile."""
+        if self._settings.get("app.sounds"):
+            desktop.play(str(paths.asset("sounds") / f"{name}.wav"))
+
+    @Property(bool, constant=True)
+    def greets(self) -> bool:
+        """A person opened Dash, so it may begin with its opening."""
+        return self._greet
 
     @Property(bool, constant=True)
     def mac(self) -> bool:

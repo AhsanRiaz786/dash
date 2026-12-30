@@ -18,12 +18,17 @@ Item {
         id: glide
         readonly property Item goal: root.at >= 0 && root.at < tabs.count ? tabs.itemAt(root.at) : null
         visible: goal !== null
-        x: goal ? goal.x + 4 : 4; y: 4
-        width: goal ? goal.width : 0; height: parent.height - 8
+        // The side it moves to goes first and the other side follows.
+        property real begins: goal ? goal.x + 4 : 4
+        property real ends: goal ? goal.x + 4 + goal.width : 4
+        property bool forth: true
+        onGoalChanged: if (goal) forth = goal.x + 4 >= x
+        x: begins; y: 4
+        width: Math.max(0, ends - begins); height: parent.height - 8
         radius: 9
         color: Theme.c.picked
-        Behavior on x { enabled: Theme.motion; Spring {} }
-        Behavior on width { enabled: Theme.motion; Spring {} }
+        Behavior on begins { enabled: Theme.motion; NumberAnimation { duration: glide.forth ? 400 : 230; easing.type: Easing.OutCubic } }
+        Behavior on ends { enabled: Theme.motion; NumberAnimation { duration: glide.forth ? 230 : 400; easing.type: Easing.OutCubic } }
         Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; color: "#38FFFFFF" }
     }
     Row {

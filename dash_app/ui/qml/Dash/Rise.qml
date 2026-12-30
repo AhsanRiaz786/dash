@@ -6,7 +6,7 @@ Item {
     default property alias inside: slot.data
     property int order: 0
     property bool shown: true
-    property real rise: 10
+    property real rise: 22
     implicitHeight: slot.childrenRect.height
     implicitWidth: slot.childrenRect.width
     Item {
@@ -23,7 +23,7 @@ Item {
         PauseAnimation { duration: Math.min(root.order, 12) * 34 }
         ParallelAnimation {
             NumberAnimation { target: slot; property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
-            NumberAnimation { target: shift; property: "y"; from: root.rise; to: 0; duration: 380; easing.type: Easing.OutCubic }
+            NumberAnimation { target: shift; property: "y"; from: root.rise; to: 0; duration: 560; easing { type: Easing.OutBack; overshoot: 0.8 } }
         }
     }
 }

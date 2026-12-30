@@ -690,7 +690,7 @@ def test_answers_appear_although_the_main_window_never_opened(open_dash, app, mo
     from dash_app.ui import shell as module
 
     real = module.Desk
-    monkeypatch.setattr(module, "Desk", lambda settings, shots, _hidden: real(settings, shots, True))
+    monkeypatch.setattr(module, "Desk", lambda settings, shots, _hidden, _greet: real(settings, shots, True))
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
     assert not dash.window.isVisible()
     module.call(dash.overlay, "shortcut", "help")

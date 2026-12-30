@@ -16,6 +16,9 @@ Rectangle {
     radius: Theme.radius + sheet
     color: Theme.c.tray
     border { width: 1; color: Theme.c.line }
+    opacity: 0.15 + 0.85 * Math.min(1, seen.part)
+    transform: Translate { y: (1 - seen.part) * 46 }
+    Seen { id: seen }
     Item {
         id: head
         width: parent.width; height: Math.max(48, words.height + 26, side.childrenRect.height + 18)

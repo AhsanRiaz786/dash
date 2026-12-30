@@ -10,6 +10,7 @@ Scroll {
     Group {
         title: "Appearance"; icon: "sun"
         SettingRow { below: true; title: "Theme"; ThemePicker { width: parent.width } }
+        SettingRow { title: "Sounds"; note: "A few soft ones. Never while Dash listens."; Flip { name: "Sounds"; on: Prefs.v.app_sounds; onToggled: v => { Prefs.set("app.sounds", v); if (v) Window.window.chime("ready") } } }
         SettingRow { last: true; title: "Less movement"; Flip { name: "Less movement"; on: Prefs.v.app_reduce_motion; onToggled: v => Prefs.set("app.reduce_motion", v) } }
     }
     Group {

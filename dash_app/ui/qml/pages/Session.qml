@@ -45,6 +45,14 @@ Scroll {
             readonly property real wide: Math.min(page.small ? 216 : 276, width * 0.42)      // the ring of the large stage
             readonly property real words: Math.min(400, width - wide - 24 - 52)
             readonly property real start: (width - wide - 24 - words) / 2
+            Crowd {
+                anchors.fill: parent; visible: opacity > 0
+                opacity: 1 - hero.shift
+                big: page.small ? 0.8 : 1
+                drawn: Live.on || page.talking
+                middle: Qt.point(ring.x + ring.width / 2, ring.y + ring.height / 2)
+                onSwallowed: puff.hop()
+            }
             Garland { x: hero.radius; width: parent.width - x * 2; opacity: 1 - hero.shift; level: Live.level; on: Live.on }
             VoiceRing {
                 id: ring
@@ -54,6 +62,7 @@ Scroll {
                 level: Live.level
             }
             Puff {
+                id: puff
                 // Dash itself sits inside its ring.
                 size: page.small ? 84 : 108
                 scale: hero.between(1, 38 / size)

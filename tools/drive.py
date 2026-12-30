@@ -126,6 +126,7 @@ def main() -> int:
     parser.add_argument("--out", default="shots")
     parser.add_argument("--scale", default="1")
     parser.add_argument("--models", default="", help="folder that already holds the speech files")
+    parser.add_argument("--opening", action="store_true", help="begin with the opening")
     parser.add_argument("--size", default="")
     options = parser.parse_args()
     os.environ["QT_SCALE_FACTOR"] = options.scale
@@ -173,11 +174,13 @@ def run(options: argparse.Namespace, home: Path) -> int:
     for font in paths.asset("fonts").glob("*.ttf"):
         QFontDatabase.addApplicationFont(str(font))
 
+    from dash_app.system import desktop
     from dash_app.ui.shell import Shell
+    desktop.play = lambda file: print("sound:", Path(file).stem)
     scene = runpy.run_path(options.scene)
     if "prepare" in scene:
         scene["prepare"](settings, home)
-    shell = Shell(app)
+    shell = Shell(app, greet=options.opening)
     warnings: list = []
     shell.engine.warnings.connect(lambda found: warnings.extend(w.toString() for w in found))
     driver = Driver(app, shell, Path(options.out), url)
