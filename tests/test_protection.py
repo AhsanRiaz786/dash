@@ -556,7 +556,7 @@ def test_no_answer_can_keep_the_window_busy(line, app):  # noqa: F811
         page.setMarkdown("" if one["code"] else one["text"])
         page.setTextWidth(500)
         page.size()
-    assert time.process_time() - began < (12 if os.environ.get("CI") else 2) and len(parts) < 100  # GitHub's computers need 8
+    assert time.process_time() - began < (40 if os.environ.get("CI") else 2) and len(parts) < 100  # GitHub's oldest Mac needs 24
     if "x" in line:
         assert sum(one["text"].count("x") for one in parts) == whole.count("x")  # and nothing is dropped
 
