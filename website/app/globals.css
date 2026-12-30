@@ -594,7 +594,6 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
 [data-leaving] main :is(.wrap, .wide) { opacity: 0; transition: opacity 0.09s; }
 [data-moved] .page-top :is(.appear, .line-in > span) { animation-duration: 0.34s; animation-delay: 0s; }
 .pop { transform-origin: var(--radix-popper-transform-origin, 50% 0); animation: pop 0.26s var(--ease-settle) both; }
-.pop[data-state='closed'] { animation: pop-out 0.12s ease-in both; }
 .shimmer { position: relative; }
 .shimmer::before { content: attr(data-text); content: attr(data-text) / ''; position: absolute; inset: 0; overflow: hidden; text-overflow: ellipsis; color: transparent; background: linear-gradient(90deg, transparent 40%, var(--ink) 50%, transparent 60%) 100% 0 / 400% 100% no-repeat; background-clip: text; animation: words 2s linear infinite; }
 .bone { border-radius: 8px; background: linear-gradient(100deg, var(--sunk) 30%, var(--line) 50%, var(--sunk) 70%) 0 0 / 200% 100%; animation: shimmer 1.5s linear infinite; }
@@ -623,10 +622,8 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
 @keyframes sheet { from { transform: translateX(100%); } }
 .receipt { border-radius: 16px 16px 0 0; box-shadow: var(--low); filter: drop-shadow(0 1px 0 var(--line)); mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 0 90deg, transparent 0) bottom / 18px 10px repeat-x; }
 
-/* The menu panel changes shape between menus. Only its opacity moves when it opens: a scale here leaves its rows unpainted. */
+/* The menu panel changes shape between menus. How it opens and closes is in fold.css. A scale here leaves its rows unpainted. */
 .nav-view { transition: width 0.36s var(--ease-settle), height 0.36s var(--ease-settle); }
-.nav-view[data-state='open'] { animation: veil 0.18s ease-out; }
-.nav-view[data-state='closed'] { animation: veil 0.12s ease-in reverse forwards; }
 .nav-content > div > * { animation: appear 0.36s var(--ease-settle) backwards; animation-delay: calc(var(--n, 0) * 32ms); }
 .nav-content[data-motion='from-end'] { animation: slide-in 0.32s var(--ease-settle) both; --from: 48px; }
 .nav-content[data-motion='from-start'] { animation: slide-in 0.32s var(--ease-settle) both; --from: -48px; }

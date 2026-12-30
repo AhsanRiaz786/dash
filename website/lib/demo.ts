@@ -6,19 +6,19 @@ export type Ask = { id: string; topic: string; ask: string; notes?: string; answ
 export const HERO: Ask = {
   id: 'budget', topic: 'Meetings', ask: 'What did we agree about the budget last week?', notes: 'Looked up in Monday notes.docx',
   answers: {
-    spoken: 'We kept the total the same and moved a part of it from print to online ads. Mia sends the new split on Friday, and we look at it again at the end of the month.',
-    points: '- **Total:** stays the same\n- **Change:** a part moves from print to online ads\n- **Next:** Mia sends the new split on Friday',
-    detailed: '**In short:** the total stays the same, and a part of it moves from print to online ads.\n\n**Next:** Mia sends the new split on Friday.\n\n**After that:** we look at the numbers again at the end of the month.',
+    spoken: 'We kept the budget the same and moved a part of it from print to online ads. Mia sends the new plan on Friday, and we look at it again at the end of the month.',
+    points: '- **Budget:** stays the same\n- **Change:** a part moves from print to online ads\n- **Next:** Mia sends the new plan on Friday',
+    detailed: '**In short:** the budget stays the same, and a part of it moves from print to online ads.\n\n**Next:** Mia sends the new plan on Friday.\n\n**After that:** we look at the numbers again at the end of the month.',
   },
 }
 
 export const ASKS: Ask[] = [
   {
-    id: 'release', topic: 'Meetings', ask: 'Why did the release move to Thursday?', notes: 'Looked up in Monday planning.md',
+    id: 'release', topic: 'Meetings', ask: 'Why did the opening move to Thursday?', notes: 'Looked up in Monday notes.docx',
     answers: {
-      spoken: "The payment provider changes its sandbox on Wednesday, and we didn't want to ship the day before that. Moving to Thursday gives us one full day of tests against the new version. Nothing else in the plan has changed.",
-      points: '- Payment sandbox **changes on Wednesday**\n- Thursday gives **one full day** of tests\n- The rest of the plan is **unchanged**',
-      detailed: "**In short:** we moved one day so we can test against the new payment sandbox.\n\n**Why it matters:** the old sandbox closes on Wednesday. Shipping on Tuesday would have meant testing something that no longer exists.\n\n**What stays:** the scope, the demo on Friday, and the people on call.",
+      spoken: "The new sign only arrives on Wednesday, and we don't want to open without it. Thursday gives us one full day to put it up. Nothing else in the plan has changed.",
+      points: '- The new sign **arrives on Wednesday**\n- Thursday gives **one full day** to put it up\n- The rest of the plan is **unchanged**',
+      detailed: "**In short:** we open one day later, so that the new sign is up.\n\n**Why it matters:** the sign arrives on Wednesday. Opening before that would mean an empty front.\n\n**What stays:** the guest list, the party on Friday, and the team.",
     },
     without: {
       spoken: "I don't have the reason in front of me. Let me check the planning notes and come back to you today. Add your meeting notes to Dash and it can look this up for you.",

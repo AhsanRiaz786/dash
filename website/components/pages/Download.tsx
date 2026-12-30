@@ -1,5 +1,6 @@
 'use client'
-import { Bell, CalendarPlus, ChevronDown, Cpu, HardDrive, ShieldAlert, Wifi } from '@/components/icons'
+import { Fold, unfold } from '@/components/ui/Fold'
+import { Bell, CalendarPlus, Cpu, HardDrive, ShieldAlert, Wifi } from '@/components/icons'
 import { Warning } from '@/components/pages/Warning'
 import { MacLogo, WindowsLogo } from '@/components/Logos'
 import { Rise, Words } from '@/components/Rise'
@@ -65,7 +66,7 @@ function Asked() {
             <div>
               <p className="text-soft">It installs and opens in our automatic tests, but nobody has used it day to day yet. Tell us what breaks.</p>
               <p className="mt-4 flex gap-3.5 text-[0.95rem] text-soft"><ShieldAlert size={18} className="mt-0.5 shrink-0 text-brand" />Do this only for the file from our own download page.</p>
-              <p className="mt-5"><LinkPill href="#check" icon={ShieldAlert} onClick={() => document.querySelector('#check')?.setAttribute('open', '')}>Check the file first</LinkPill></p>
+              <p className="mt-5"><LinkPill href="#check" icon={ShieldAlert} onClick={() => unfold('check')}>Check the file first</LinkPill></p>
             </div>
           </div>
         )}
@@ -92,13 +93,12 @@ export function Download() {
             <Rise className="lead mt-5">Dash opens by itself and guides you.</Rise>
             <Rise className="mt-7"><Button href="/setup/" next>See every step</Button></Rise>
           </div>
-          <Rise i={2} className="card self-start"><details id="check" className="group scroll-mt-28 p-6 sm:p-7">
-            <summary className="flex cursor-pointer list-none items-center gap-3 font-[600] [&::-webkit-details-marker]:hidden"><ShieldAlert size={20} className="text-brand" />Check the file yourself <span className="font-normal text-faint">(optional)</span><ChevronDown size={18} className="ml-auto shrink-0 text-faint transition-transform duration-300 ease-spring group-open:rotate-180" /></summary>
-            <p className="mt-2 text-soft">Run this{OUT ? ' and compare.' : ' and compare it with the number on this page. It appears here with the download.'}</p>
+          <Rise i={2} className="card self-start"><Fold id="check" title={<><ShieldAlert size={20} className="text-brand" />Check the file yourself <span className="font-normal text-faint">(optional)</span></>}>
+            <p className="text-soft">Run this{OUT ? ' and compare.' : ' and compare it with the number on this page. It appears here with the download.'}</p>
             <p className="mt-5 text-[0.95rem] font-[600]">In PowerShell on Windows</p><Copied text={`Get-FileHash .\\${RELEASE.file}`} />
             {MAC && <><p className="mt-5 text-[0.95rem] font-[600]">In Terminal on a Mac</p><Copied text={`shasum -a 256 ${MACS[0].file}`} /></>}
             {OUT && <><p className="mt-7 font-[600]">SHA-256 checksums</p>{SUMS.map(([name, sum]) => <div key={name} className="mt-4"><p className="break-all text-[0.9rem] text-soft">{name}</p><Copied text={sum} /></div>)}</>}
-          </details></Rise>
+          </Fold></Rise>
         </div>
       </section>
     </>

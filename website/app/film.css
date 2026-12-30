@@ -87,7 +87,7 @@
 
 /* ---- large: one screen that stays while the page scrolls ---- */
 .fs[data-way='scene'] {
-  .fs-track { height: 300vh; }
+  .fs-track { height: 390vh; }
   .fs-room { position: sticky; top: 0; height: 100vh; overflow: clip; --side: max(76px, (100vw - 1440px) / 2); }
   :is(.fs-ink, .fs-glow, .fs-screen, .fs-part) { display: block; position: absolute; inset: 0; }
   .fs-ink { background: radial-gradient(90% 70% at 50% 50%, #3a1a0c, var(--night)); opacity: 0; }
