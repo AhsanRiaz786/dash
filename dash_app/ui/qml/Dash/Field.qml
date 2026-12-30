@@ -8,6 +8,9 @@ Item {
     property string label: ""
     property string placeholder: ""
     property string icon: ""
+    property var hints: []             // examples that pass by while it is empty
+    property int hint: 0
+    Timer { running: root.hints.length > 1 && !input.text && root.visible && Theme.motion; interval: 2400; repeat: true; onTriggered: root.hint = (root.hint + 1) % root.hints.length }
     property string error: ""
     property bool secret: false
     property bool clearable: false
@@ -29,12 +32,24 @@ Item {
         border.width: input.activeFocus || root.error ? 2 : 1
         border.color: root.error ? Theme.c.bad : input.activeFocus ? Theme.c.brand : hover.hovered ? Theme.c.faint : Theme.rim
         Behavior on border.color { ColorAnimation { duration: Theme.ms(140) } }
+        // A soft ring opens round a field that is in use.
+        Rectangle {
+            z: -1; anchors { fill: parent; margins: input.activeFocus ? -4 : 0 }
+            radius: box.radius + 4; color: "transparent"
+            border { width: 4; color: root.error ? Theme.c.bad : Theme.c.warm }
+            opacity: input.activeFocus ? 0.2 : 0
+            Behavior on anchors.margins { enabled: Theme.motion; Spring {} }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
+        }
+        Edge { radius: box.radius; active: !input.activeFocus }
         HoverHandler { id: hover; cursorShape: Qt.IBeamCursor }
         TapHandler { onTapped: input.forceActiveFocus() }
-        Icon {
+        LiveIcon {
             id: lead
+            lively: hover.hovered || input.activeFocus
             visible: root.icon !== ""
-            name: root.icon; size: 17; color: Theme.c.faint
+            name: root.icon; size: 17; color: input.activeFocus ? Theme.c.brand : hover.hovered ? Theme.c.ink : Theme.c.faint
+            Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
             x: 13; anchors.verticalCenter: parent.verticalCenter
         }
         TextInput {
@@ -54,10 +69,24 @@ Item {
             Accessible.description: root.error || (root.secret ? root.placeholder : "")     // Windows keeps the name of a hidden field to itself
             onAccepted: root.accepted()
             onTextEdited: root.edited()
-            Txt {
+            Row {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !input.text
-                text: root.placeholder; color: Theme.c.faint; wrapMode: Text.NoWrap
+                visible: !input.text; spacing: 4
+                Txt { text: root.placeholder; color: Theme.c.faint; wrapMode: Text.NoWrap }
+                Txt {
+                    id: example
+                    property string next: root.hints.length ? "“" + root.hints[root.hint % root.hints.length] + "”" : ""
+                    visible: next !== ""; color: Theme.c.faint; wrapMode: Text.NoWrap
+                    transform: Translate { id: lift }
+                    Component.onCompleted: text = next
+                    onNextChanged: if (Theme.motion && root.visible) pass.restart(); else text = next
+                    SequentialAnimation {
+                        id: pass
+                        ParallelAnimation { NumberAnimation { target: example; property: "opacity"; to: 0; duration: 140 } NumberAnimation { target: lift; property: "y"; to: -9; duration: 140 } }
+                        ScriptAction { script: { example.text = example.next; lift.y = 11 } }
+                        ParallelAnimation { NumberAnimation { target: example; property: "opacity"; to: 1; duration: 220 } NumberAnimation { target: lift; property: "y"; to: 0; duration: 380; easing.type: Easing.OutBack } }
+                    }
+                }
             }
         }
         Row {

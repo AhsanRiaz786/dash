@@ -54,7 +54,7 @@ Item {
         Row {
             y: 60; width: parent.width; spacing: 10
             visible: !top.bare
-            Field { id: find; width: parent.width - kinds.width - star.width - 20; icon: "search"; placeholder: "Search"; clearable: true; onEdited: soon.restart(); Keys.onEscapePressed: { text = ""; page.look() } }
+            Field { id: find; width: parent.width - kinds.width - star.width - 20; icon: "search"; placeholder: "Search"; hints: ["refunds", "release date", "my team"]; clearable: true; onEdited: soon.restart(); Keys.onEscapePressed: { text = ""; page.look() } }
             Segments { id: kinds; height: 42; name: "Show"; options: [{ id: "", label: "All" }, { id: "voice", label: "Heard" }, { id: "text", label: "Typed" }, { id: "screen", label: "Screen" }, { id: "practice", label: "Practice" }]; value: page.source; onPicked: id => page.source = id }
             Pill { id: star; height: 42; icon: "star"; text: "Starred"; chosen: page.saved; onClicked: page.saved = !page.saved }
         }
@@ -102,7 +102,7 @@ Item {
                     Keys.onSpacePressed: page.open = row.wide ? -1 : row.modelData.id
                     FocusRing { target: line; radius: Theme.radius; anchors.margins: 0 }
                     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.open = row.wide ? -1 : row.modelData.id }
-                    Chip { id: chip; x: 15; y: (54 - height) / 2; name: ({ voice: "audio-lines", typed: "message-circle", text: "mouse-pointer-2", screen: "scan", practice: "messages-square" })[row.modelData.source] ?? "info" }
+                    Chip { id: chip; lively: over.containsMouse; x: 15; y: (54 - height) / 2; name: ({ voice: "audio-lines", typed: "message-circle", text: "mouse-pointer-2", screen: "scan", practice: "messages-square" })[row.modelData.source] ?? "info" }
                     Txt { id: asks; anchors { left: chip.right; leftMargin: 12; right: acts.left; rightMargin: 10 } y: lineCount > 1 ? 16 : (54 - height) / 2; text: row.modelData.question; kind: "strong"; font.weight: Font.Medium; maximumLineCount: row.wide ? 100 : 1; elide: Text.ElideRight }
                     Row {
                         id: acts
