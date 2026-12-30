@@ -16,7 +16,7 @@
 .fs-card a:focus-visible, .fs-bar :focus-visible { outline: 3px solid #ff9a68; outline-offset: 3px; }
 .fs-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: rgb(255 255 255 / .14); }
 .fs-text { grid-column: 1; }
-.fs-text b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.22rem; line-height: 1.15; word-spacing: .12em; }
+.fs-text b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.22rem; line-height: 1.15; }
 .fs-text > span { display: block; margin-top: 4px; font-size: .95rem; line-height: 1.35; color: rgb(255 255 255 / .84); }
 .fs-art { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
 .fs-sheen { position: absolute; inset: -40% auto -40% -30%; width: 22%; rotate: 16deg; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .34), transparent); translate: -200% 0; pointer-events: none; }
@@ -60,24 +60,21 @@
 @keyframes fd-pop { 40% { scale: 1.5; background: #fff; } }
 @keyframes fd-draw { from { transform: scaleX(0); } }
 
-/* The bar. */
-.fs-bar { display: flex; align-items: center; gap: 6px; width: min(100% - 32px, 1000px); margin: 24px auto 0; padding: 7px; border-radius: 24px; background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), 0 26px 60px -28px rgb(0 0 0 / .55); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
-.fs-pick { position: relative; overflow: hidden; display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 6px 18px 6px 8px; border-radius: 18px; text-align: left; transition: background-color .25s, scale .2s; }
-.fs-pick:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.fs-pick:active { scale: .97; }
-.fs-pick[aria-pressed='true'] { background: var(--tint); }
-.fs-pick-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; background: var(--sunk); transition: background-color .25s, color .25s; }
-.fs-pick[aria-pressed='true'] .fs-pick-icon { background: var(--brand); color: var(--over); }
-.fs-pick b { display: block; white-space: nowrap; font-weight: 650; font-size: .98rem; line-height: 1.2; }
-.fs-pick small { display: block; font-size: .82rem; line-height: 1.25; color: var(--soft); }
-.fs-pick > i { position: absolute; left: 14px; right: 14px; bottom: 3px; height: 3px; border-radius: 9px; background: var(--brand); transform: scaleX(0); transform-origin: 0 50%; }
-.fs-gap { flex: 1; }
-.fs-round, .fs-sound, .fs-get { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 46px; border-radius: 99px; font-weight: 600; font-size: .97rem; white-space: nowrap; transition: scale .3s var(--ease-spring), filter .2s; }
-.fs-round { width: 46px; background: var(--sunk); }
-.fs-sound { padding: 0 18px; background: var(--sunk); }
-.fs-get { padding: 0 16px 0 18px; background: var(--brand); color: var(--over); }
-:is(.fs-round, .fs-sound, .fs-get):hover { scale: 1.04; filter: brightness(1.05); }
-:is(.fs-round, .fs-sound, .fs-get):active { scale: .95; }
+/* The bar: which part is playing on the left, what one can do on the right. */
+.fs-bar { display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 32px); margin: 24px auto 0; padding: 7px; border-radius: 99px; background: rgb(30 18 13 / .95); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), inset 0 1px 0 rgb(255 255 255 / .16), 0 26px 60px -24px rgb(0 0 0 / .7); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
+.fs-switch, .fs-keys { display: flex; align-items: center; gap: 4px; }
+.fs-switch { padding-right: 8px; border-right: 1px solid rgb(255 255 255 / .16); }
+.fs-pick, .fs-round, .fs-sound { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 46px; border-radius: 99px; font-size: .98rem; font-weight: 550; white-space: nowrap; color: rgb(255 255 255 / .78); transition: background-color .25s, color .25s, scale .3s var(--ease-spring); }
+.fs-pick { isolation: isolate; overflow: hidden; padding: 0 20px 0 17px; }
+.fs-pick[aria-pressed='true'] { background: rgb(255 255 255 / .13); color: #fff; }
+/* How far this part has come fills the button itself. */
+.fs-pick > i { position: absolute; z-index: -1; inset: 0; background: rgb(255 255 255 / .15); transform: scaleX(0); transform-origin: 0 50%; }
+.fs-pick:not([aria-pressed='true']) > i { opacity: 0; }
+.fs-round { width: 46px; }
+.fs-sound { padding: 0 18px 0 15px; }
+:is(.fs-pick, .fs-round, .fs-sound):hover { background: rgb(255 255 255 / .2); color: #fff; }
+:is(.fs-pick, .fs-round, .fs-sound):active { scale: .96; }
+.fs-get.fs-get { height: 46px; padding-inline: 20px; gap: 10px; margin-left: 4px; font-size: .98rem; }
 
 /* The film with its sound. */
 .fs-veil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(14 9 7 / .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: veil .25s ease-out both; }
@@ -113,7 +110,6 @@
   .fs-bar { position: absolute; z-index: 5; inset: auto 0 20px; }
 }
 @media (max-height: 720px) { .fs[data-way='scene'] { .fs-card a { min-height: 104px; padding-block: 10px; } .fs-icon { display: none; } } }
-@media (max-width: 1080px) { .fs-pick small { display: none; } }
 
 /* ---- small: the film stays under the bar, the cards pass over it ---- */
 .fs[data-way='flow'] {
@@ -130,11 +126,12 @@
   .fs-card { opacity: 0; transform: translateY(60px) rotate(2deg) scale(.95); transition: opacity .5s, transform .7s var(--ease-settle); }
   .fs-card.is-in { opacity: 1; transform: none; }
   .fs-card a { background: linear-gradient(150deg, rgb(var(--l) / .42), rgb(var(--l) / .14) 65%), #22130d; }
-  .fs-bar { position: relative; z-index: 2; flex-wrap: wrap; }
-  .fs-pick { flex: 1 1 36%; padding-right: 10px; }
-  .fs-gap { display: none; }
-  :is(.fs-sound, .fs-get) { flex: 1 1 auto; padding-inline: 12px; }
+  .fs-bar { position: relative; z-index: 2; }
 }
 .fs[data-film='0'] .fs-film[data-i='0'], .fs[data-film='1'] .fs-film[data-i='1'], .fs[data-film='2'] .fs-film[data-i='2'] { opacity: 1; }
-@media (max-width: 899px) { .fs-bar { flex-wrap: wrap; } }
+@media (max-width: 719px) {
+  .fs-bar { flex-direction: column; align-items: stretch; width: calc(100% - 32px); border-radius: 30px; }
+  .fs-switch { padding: 0 0 8px; border: 0; border-bottom: 1px solid rgb(255 255 255 / .16); }
+  .fs-pick, .fs-sound, .fs-get.fs-get { flex: 1 1 auto; padding-inline: 12px; }
+}
 @media (prefers-reduced-motion: reduce) { .fs *, .fs *::after { animation: none !important; transition: none !important; } }
