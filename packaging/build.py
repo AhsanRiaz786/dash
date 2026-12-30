@@ -30,10 +30,10 @@ VERSION_INFO = """VSVersionInfo(
   ffi=FixedFileInfo(filevers=({parts}), prodvers=({parts}), mask=0x3f, flags=0, OS=0x40004,
                     fileType=1, subtype=0, date=(0, 0)),
   kids=[StringFileInfo([StringTable('040904B0', [
-          StringStruct('CompanyName', 'Dash contributors'),
+          StringStruct('CompanyName', 'Muhammad Faizan Anwar'),
           StringStruct('FileDescription', 'Dash'), StringStruct('FileVersion', '{version}'),
           StringStruct('InternalName', 'Dash'), StringStruct('OriginalFilename', 'Dash.exe'),
-          StringStruct('LegalCopyright', 'MIT licence'), StringStruct('ProductName', 'Dash'),
+          StringStruct('LegalCopyright', '(c) 2026 Muhammad Faizan Anwar. All rights reserved.'), StringStruct('ProductName', 'Dash'),
           StringStruct('ProductVersion', '{version}')])]),
         VarFileInfo([VarStruct('Translation', [1033, 1200])])])
 """

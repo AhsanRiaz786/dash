@@ -32,7 +32,7 @@ Scroll {
     Group {
         title: "About"; icon: "info"
         SettingRow { title: "Dash " + Desk.version; note: Desk.about_system; Row { spacing: 8; Push { small: true; text: "What's new"; icon: "star"; onClicked: Prefs.set("app.seen_edition", "") } Push { small: true; text: "Source code"; icon: "external-link"; onClicked: Desk.open("source") } } }
-        SettingRow { title: "Licences"; note: "Dash is open source under the MIT licence and uses open source parts."; Push { small: true; text: "Read them"; icon: "file-text"; onClicked: Desk.open("licences") } }
+        SettingRow { title: "Licences"; note: "Dash is free to use, but not to copy, change or sell. It includes open source parts."; Push { small: true; text: "Read them"; icon: "file-text"; onClicked: Desk.open("licences") } }
         SettingRow { last: true; title: "Something not working?"; note: "The log holds technical messages only. It never contains your questions, answers or keys."; Row { spacing: 8; Push { small: true; text: "Open the log"; icon: "file-text"; onClicked: Desk.open("logs") } Push { small: true; text: "Report it"; icon: "bug"; onClicked: Window.window.feedback("problem") } } }
     }
 }

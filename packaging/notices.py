@@ -9,10 +9,9 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "dash_app" / "assets"
 SKIP = {"av", "pip", "setuptools"}  # not in the app
 
-INTRO = """Dash is open source under the MIT licence:
-https://github.com/m-faizananwar/dash
+INTRO = (ROOT / "LICENSE").read_text(encoding="utf-8") + """
 
-It includes the work of others, listed below with their licences.
+Dash includes the work of others, listed below with their licences.
 
 Qt and PySide6 are used under the GNU Lesser General Public License, version 3.
 They are separate library files next to the app, so you can replace them with your

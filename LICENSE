@@ -1,22 +1,63 @@
-MIT License
+Dash Licence, version 1.0
 
-Copyright (c) 2026 Muhammad Faizan Anwar
+Copyright (c) 2026 Muhammad Faizan Anwar. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This licence covers Dash: the app, its source code, its website, its texts, its
+drawings and its name, from the version this file came with. By using Dash you agree
+to it. If you do not agree, do not use Dash.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. What you may do
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   You may download, install and run Dash, free of charge, on any number of computers
+   that you use, for yourself and for your work. What you make with Dash is yours. You may
+   read the source code where it is published, and build it to run it for yourself.
 
+2. What you may not do without written permission from the copyright holder
+
+   a. copy, publish, share, sell, rent or give away Dash or parts of it. You may give
+      others a link to the official download page;
+   b. change Dash, or make other works that are based on it;
+   c. use its source code, texts or drawings in another product or service, or to make a
+      product that competes with Dash;
+   d. use them to train or to improve a machine learning model;
+   e. remove or change a notice about copyright or licences;
+   f. use the name Dash or its drawings in a way that suggests that something is Dash, or
+      comes from its maker.
+
+3. What always stays allowed
+
+   Nothing here limits a right that the law gives you and that a contract cannot take
+   away. The terms of a service that hosts the source code, such as the right to view it
+   there, stay as they are.
+
+4. The work of others
+
+   Dash includes parts made by others. Each has its own licence, listed in LICENCES.txt
+   in the app and in packaging/licences, and that licence decides for that part. Qt and
+   PySide6 are used under the GNU Lesser General Public License, version 3: you may
+   replace them with your own build, and for that you may also change Dash for your own
+   use and examine how it works in order to find faults in such a change.
+
+5. Earlier versions
+
+   Dash 1.0.0 and 1.0.1, and the source code published before this licence, came out
+   under the MIT licence. They keep it.
+
+6. What you send in
+
+   If you offer a change to Dash, you say that it is your own work, and you allow the
+   copyright holder to use, change, publish, license and sell it as part of Dash, for
+   good, everywhere and without payment. It stays your work as well.
+
+7. The end of this licence
+
+   Your rights under this licence end when you break it. If you stop within 30 days after you
+   were told, they come back the first time.
+
+8. No warranty
+
+   Dash comes as it is, without any warranty. As far as the law allows, the copyright
+   holder is not liable for any damage that comes from using Dash or from not being able
+   to use it.
+
+To ask for permission: https://github.com/m-faizananwar
