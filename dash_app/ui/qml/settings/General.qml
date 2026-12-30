@@ -9,8 +9,8 @@ Scroll {
     FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: page.found = Accounts.preview_env(selectedFile) }
     Group {
         title: "Appearance"; icon: "sun"
-        SettingRow { below: true; title: "Theme"; note: "The answer window has its own theme."; ThemePicker { width: parent.width } }
-        SettingRow { last: true; title: "Less movement"; note: "Everything appears in place, without animation."; Flip { name: "Less movement"; on: Prefs.v.app_reduce_motion; onToggled: v => Prefs.set("app.reduce_motion", v) } }
+        SettingRow { below: true; title: "Theme"; ThemePicker { width: parent.width } }
+        SettingRow { last: true; title: "Less movement"; Flip { name: "Less movement"; on: Prefs.v.app_reduce_motion; onToggled: v => Prefs.set("app.reduce_motion", v) } }
     }
     Group {
         title: "Running"; icon: "power"
@@ -26,13 +26,13 @@ Scroll {
                   "Found " + page.found.keys + (page.found.keys === 1 ? " key" : " keys") + " and " + page.found.settings + (page.found.settings === 1 ? " setting." : " settings.") + (page.found.notes.length ? "\n" + page.found.notes.join("\n") : "")
             Row { spacing: 8; Push { small: true; text: page.found?.ok ? "Another file" : "Choose the file"; icon: "folder"; onClicked: env.open() } Push { visible: page.found?.ok ?? false; small: true; kind: "main"; text: "Bring them in"; icon: "check"; onClicked: { const all = Accounts.apply_env(); page.found = null; Window.window.say(all ? "Your settings are in" : "Your settings are in, but not your keys. Add them under AI account.", all ? "check" : "triangle-alert") } } }
         }
-        SettingRow { title: "Run the welcome again"; note: "Your settings stay as they are."; Push { small: true; text: "Start"; next: true; onClicked: { Prefs.set("app.welcome_step", 0); Prefs.set("app.welcomed", false) } } }
-        SettingRow { last: true; title: "Reset every setting"; note: "Keys, who answers, documents, history, privacy and About you stay."; Push { small: true; kind: "bad"; text: "Reset"; icon: "rotate-ccw"; onClicked: Window.window.ask("Reset every setting?", "Shortcuts, the answer window, sound and answers go back to how they came. Who answers, and what Dash keeps, stay as you chose them.", "Reset", () => { Prefs.reset(""); Desk.claim(); Window.window.say("Settings are back to how they came", "check") }, "rotate-ccw", "Keep my settings") } }
+        SettingRow { title: "Run the welcome again"; Push { small: true; text: "Start"; next: true; onClicked: { Prefs.set("app.welcome_step", 0); Prefs.set("app.welcomed", false) } } }
+        SettingRow { last: true; title: "Reset every setting"; note: "Your keys and documents stay."; Push { small: true; kind: "bad"; text: "Reset"; icon: "rotate-ccw"; onClicked: Window.window.ask("Reset every setting?", "Shortcuts, the answer window, sound and answers go back to how they came. Who answers, and what Dash keeps, stay as you chose them.", "Reset", () => { Prefs.reset(""); Desk.claim(); Window.window.say("Settings are back to how they came", "check") }, "rotate-ccw", "Keep my settings") } }
     }
     Group {
         title: "About"; icon: "info"
         SettingRow { title: "Dash " + Desk.version; note: Desk.about_system; Row { spacing: 8; Push { small: true; text: "What's new"; icon: "star"; onClicked: Prefs.set("app.seen_edition", "") } Push { small: true; text: "Source code"; icon: "external-link"; onClicked: Desk.open("source") } } }
-        SettingRow { title: "Licences"; note: "Dash is free to use, but not to copy, change or sell. It includes open source parts."; Push { small: true; text: "Read them"; icon: "file-text"; onClicked: Desk.open("licences") } }
-        SettingRow { last: true; title: "Something not working?"; note: "The log holds technical messages only. It never contains your questions, answers or keys."; Row { spacing: 8; Push { small: true; text: "Open the log"; icon: "file-text"; onClicked: Desk.open("logs") } Push { small: true; text: "Report it"; icon: "bug"; onClicked: Window.window.feedback("problem") } } }
+        SettingRow { title: "Licences"; note: "Free to use. Not to copy, change or sell."; Push { small: true; text: "Read them"; icon: "file-text"; onClicked: Desk.open("licences") } }
+        SettingRow { last: true; title: "Something not working?"; note: "The log never holds your questions or keys."; Row { spacing: 8; Push { small: true; text: "Open the log"; icon: "file-text"; onClicked: Desk.open("logs") } Push { small: true; text: "Report it"; icon: "bug"; onClicked: Window.window.feedback("problem") } } }
     }
 }

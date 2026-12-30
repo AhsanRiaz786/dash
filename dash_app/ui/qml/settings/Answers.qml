@@ -5,7 +5,7 @@ Scroll {
     lead: 16; spacing: 26
     Column {
         width: parent.width; spacing: 10
-        Row { spacing: 9; Chip { name: "message-circle"; width: 22; height: 22; radius: 7 } Txt { text: "Style"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
+        Row { spacing: 9; Chip { name: "message-circle"; width: 26; height: 26 } Txt { text: "Style"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
         Cards {
             id: styles
             width: parent.width; columns: 3
@@ -40,23 +40,23 @@ Scroll {
     }
     Group {
         title: "When to answer"; icon: "ear"
-        SettingRow { title: "Answer questions by itself"; note: "Off: Dash shows what it heard and waits for you to press Ask."; Flip { name: "Answer questions by itself"; on: Prefs.v.answer_auto; onToggled: v => Prefs.set("answer.auto", v) } }
-        SettingRow { title: "Answer meeting questions too"; note: "Such as \"when is the next release?\" Off: only questions like those in an interview."; Flip { name: "Answer meeting questions too"; on: Prefs.v.question_meetings; onToggled: v => Prefs.set("question.meetings", v) } }
+        SettingRow { title: "Answer questions by itself"; note: "Off: you press Ask."; Flip { name: "Answer questions by itself"; on: Prefs.v.answer_auto; onToggled: v => Prefs.set("answer.auto", v) } }
+        SettingRow { title: "Answer meeting questions too"; note: "Such as \"when is the next release?\""; Flip { name: "Answer meeting questions too"; on: Prefs.v.question_meetings; onToggled: v => Prefs.set("question.meetings", v) } }
         SettingRow {
             title: "Look at my screen when asked"
             note: "For \"what does this chart show?\" One picture of the screen goes with the question, faces included." + (["groq", "gemini"].includes(Prefs.v.provider) ? "" : " Your model must be able to read pictures. If it can't, Dash uses the words alone.")
             Flip { name: "Look at my screen when asked"; on: Prefs.v.screen_look; onToggled: v => { Prefs.set("screen.look", v); if (v && Desk.permissions.screen === false) Desk.ask_permission("screen") } }
         }
-        SettingRow { title: "How sure it must be"; note: "Higher ignores more small talk. Lower misses fewer questions."; Slide { name: "How sure it must be"; unit: "%"; value: Prefs.v.question_confidence; onMoved: v => Prefs.set("question.confidence", v) } }
-        SettingRow { last: true; title: "Pause before answering"; note: "How long to wait in case the question goes on."; Slide { name: "Pause before answering"; low: 0.3; high: 6; step: 0.1; unit: " s"; value: Prefs.v.question_pause; onMoved: v => Prefs.set("question.pause", v) } }
+        SettingRow { title: "How sure it must be"; note: "Higher ignores more small talk."; Slide { name: "How sure it must be"; unit: "%"; value: Prefs.v.question_confidence; onMoved: v => Prefs.set("question.confidence", v) } }
+        SettingRow { last: true; title: "Pause before answering"; Slide { name: "Pause before answering"; low: 0.3; high: 6; step: 0.1; unit: " s"; value: Prefs.v.question_pause; onMoved: v => Prefs.set("question.pause", v) } }
     }
     Group {
-        title: "Advanced"; icon: "sliders-horizontal"; note: "Dash comes with good values for these."
-        SettingRow { title: "Creativity"; note: "Low stays close to the facts. Some models ignore this."; Slide { name: "Creativity"; low: 0; high: 1; step: 0.05; value: Prefs.v.answer_creativity; onMoved: v => Prefs.set("answer.creativity", v) } }
-        SettingRow { title: "Longest answer"; note: "Dash stops here even if there is more to say."; Slide { name: "Longest answer"; unit: " words"; low: 100; high: 6000; step: 100; value: Math.round(Prefs.v.answer_max_tokens * 0.0075) * 100; onMoved: v => Prefs.set("answer.max_tokens", Math.min(8192, Math.round(v / 0.75))) } }
-        SettingRow { title: "Answers to remember"; note: "So a follow-up such as \"how would you improve it?\" makes sense."; Slide { name: "Answers to remember"; low: 0; high: 20; value: Prefs.v.memory_turns; onMoved: v => Prefs.set("memory.turns", v) } }
+        title: "Advanced"; icon: "sliders-horizontal"
+        SettingRow { title: "Creativity"; note: "Low stays close to the facts."; Slide { name: "Creativity"; low: 0; high: 1; step: 0.05; value: Prefs.v.answer_creativity; onMoved: v => Prefs.set("answer.creativity", v) } }
+        SettingRow { title: "Longest answer"; Slide { name: "Longest answer"; unit: " words"; low: 100; high: 6000; step: 100; value: Math.round(Prefs.v.answer_max_tokens * 0.0075) * 100; onMoved: v => Prefs.set("answer.max_tokens", Math.min(8192, Math.round(v / 0.75))) } }
+        SettingRow { title: "Answers to remember"; note: "For follow-up questions."; Slide { name: "Answers to remember"; low: 0; high: 20; value: Prefs.v.memory_turns; onMoved: v => Prefs.set("memory.turns", v) } }
         SettingRow { title: "Screenshots to remember"; Slide { name: "Screenshots to remember"; low: 0; high: 6; value: Prefs.v.memory_images; onMoved: v => Prefs.set("memory.images", v) } }
-        SettingRow { title: "Carry on after a restart"; note: "Only if the last answer is not older than this."; enabled: Prefs.v.memory_resume; Slide { name: "Carry on after a restart, within"; low: 5; high: 1440; step: 5; unit: " min"; value: Prefs.v.memory_resume_minutes; onMoved: v => Prefs.set("memory.resume_minutes", v) } }
-        SettingRow { last: true; title: "Give up after"; note: "Then Dash tries the next provider."; Slide { name: "Give up after"; low: 5; high: 180; step: 5; unit: " s"; value: Prefs.v.answer_timeout; onMoved: v => Prefs.set("answer.timeout", v) } }
+        SettingRow { title: "Carry on after a restart"; enabled: Prefs.v.memory_resume; Slide { name: "Carry on after a restart, within"; low: 5; high: 1440; step: 5; unit: " min"; value: Prefs.v.memory_resume_minutes; onMoved: v => Prefs.set("memory.resume_minutes", v) } }
+        SettingRow { last: true; title: "Give up after"; Slide { name: "Give up after"; low: 5; high: 180; step: 5; unit: " s"; value: Prefs.v.answer_timeout; onMoved: v => Prefs.set("answer.timeout", v) } }
     }
 }

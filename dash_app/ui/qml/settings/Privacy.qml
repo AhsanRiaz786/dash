@@ -33,18 +33,18 @@ Scroll {
     Group {
         title: "Meeting notes"; icon: "list-checks"
         SettingRow { title: "Take notes"; note: "While Dash listens. Tell the others first."; NotesSwitch {} }
-        SettingRow { title: "Hear my side too"; note: "Your microphone next to the call, so “I’ll send it” becomes your task."; Flip { name: "Hear my side too"; on: Prefs.v.notes_voice; onToggled: v => Prefs.set("notes.voice", v) } }
-        SettingRow { title: "Keep everything that was said"; note: "Otherwise only the words behind each note are kept."; Flip { name: "Keep everything that was said"; on: Prefs.v.notes_text; onToggled: v => Prefs.set("notes.text", v) } }
-        SettingRow { last: true; below: true; title: "What the others call you"; note: "So Dash knows which tasks are yours. Use commas for more than one name."; Field { width: parent.width; text: Prefs.v.notes_name; placeholder: "For example: Sam, Samira"; onEdited: Prefs.set("notes.name", text) } }
+        SettingRow { title: "Hear my side too"; note: "So “I’ll send it” becomes your task."; Flip { name: "Hear my side too"; on: Prefs.v.notes_voice; onToggled: v => Prefs.set("notes.voice", v) } }
+        SettingRow { title: "Keep everything that was said"; note: "Off: only the words behind each note."; Flip { name: "Keep everything that was said"; on: Prefs.v.notes_text; onToggled: v => Prefs.set("notes.text", v) } }
+        SettingRow { last: true; below: true; title: "What the others call you"; note: "So Dash knows which tasks are yours."; Field { width: parent.width; text: Prefs.v.notes_name; placeholder: "For example: Sam, Samira"; onEdited: Prefs.set("notes.name", text) } }
     }
     Group {
         title: "Memory"; icon: "history"
         SettingRow { title: "Save history"; note: "On this computer only."; Flip { name: "Save history"; on: Prefs.v.history_save; onToggled: v => Prefs.set("history.save", v) } }
-        SettingRow { last: true; title: "Carry on after a restart"; note: "Remember the last conversation if it was recent."; Flip { name: "Carry on after a restart"; on: Prefs.v.memory_resume; onToggled: v => Prefs.set("memory.resume", v) } }
+        SettingRow { last: true; title: "Carry on after a restart"; Flip { name: "Carry on after a restart"; on: Prefs.v.memory_resume; onToggled: v => Prefs.set("memory.resume", v) } }
     }
     Group {
         title: "Your data"; icon: "hard-drive"
-        SettingRow { title: "Open the data folder"; note: "Settings, history, documents and speech files."; Push { small: true; text: "Open"; icon: "folder"; onClicked: Desk.open("data") } }
+        SettingRow { title: "Open the data folder"; Push { small: true; text: "Open"; icon: "folder"; onClicked: Desk.open("data") } }
         SettingRow { title: "Delete history"; Push { small: true; kind: "bad"; text: "Delete"; icon: "trash-2"; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }, "", "Keep my history") } }
         SettingRow { title: "Delete meetings"; Push { small: true; kind: "bad"; text: "Delete"; icon: "trash-2"; onClicked: Window.window.ask("Delete all meetings?", "Every note and task goes for good.", "Delete all", () => { if (Notes.clear()) Window.window.say("Meetings deleted", "check"); else Window.window.say(page.failed, "triangle-alert") }, "", "Keep them") } }
         SettingRow { title: "Delete documents"; note: "Only Dash's copies. Your own files stay."; Push { small: true; kind: "bad"; text: "Delete"; icon: "trash-2"; onClicked: Window.window.ask("Delete Dash's copies of your documents?", "Your own files are not touched. You can add them again later.", "Delete copies", () => { if (Docs.clear()) Window.window.say("Documents deleted from Dash", "check"); else Window.window.say(page.failed, "triangle-alert") }, "", "Keep them") } }

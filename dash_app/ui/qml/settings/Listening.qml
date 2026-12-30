@@ -6,13 +6,13 @@ Scroll {
     Component.onCompleted: { Desk.look_again(); Models.refresh() }
     Column {
         width: parent.width; spacing: 12
-        Row { spacing: 9; Chip { name: "headphones"; width: 22; height: 22; radius: 7 } Txt { text: "Where to listen"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
+        Row { spacing: 9; Chip { name: "headphones"; width: 26; height: 26 } Txt { text: "Where to listen"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
         SoundPicker { width: parent.width }
     }
     Column {
         width: parent.width; spacing: 12
-        Row { spacing: 9; Chip { name: "gauge"; width: 22; height: 22; radius: 7 } Txt { text: "Turning speech into text"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
-        Txt { width: parent.width; kind: "small"; text: "This happens on your computer. Sound is never sent anywhere and never saved. English only for now." }
+        Row { spacing: 9; Chip { name: "gauge"; width: 26; height: 26 } Txt { text: "Turning speech into text"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
+        Txt { width: parent.width; kind: "small"; text: "On your computer. Sound is never sent or saved. English only for now." }
         Cards {
             id: three
             width: parent.width; columns: 3
@@ -31,7 +31,7 @@ Scroll {
     Group {
         title: "Names and words"; icon: "type"
         SettingRow {
-            below: true; title: "Words Dash should know"; note: "People, products and terms that come up. Put a comma between them. They stay on this computer."
+            below: true; title: "Words Dash should know"; note: "Names and terms, with a comma between them."
             Area {
                 width: parent.width; least: 72; name: "Words Dash should know"; placeholder: "For example: Okonkwo, Nordhavn, apixaban, Q4 forecast"
                 Component.onCompleted: text = Prefs.v.audio_words
@@ -40,11 +40,11 @@ Scroll {
                 Timer { id: save; interval: 500; onTriggered: Prefs.set("audio.words", parent.text) }
             }
         }
-        SettingRow { last: true; title: "Find more in my documents"; note: "Dash picks up to 20 names from your documents and About you, to spell them right. Also only on this computer."; Flip { name: "Find more in my documents"; on: Prefs.v.audio_learn; onToggled: v => Prefs.set("audio.learn", v) } }
+        SettingRow { last: true; title: "Find more in my documents"; note: "Up to 20 names, only on this computer."; Flip { name: "Find more in my documents"; on: Prefs.v.audio_learn; onToggled: v => Prefs.set("audio.learn", v) } }
     }
     Group {
         title: "Fine tuning"; icon: "sliders-horizontal"
-        SettingRow { title: "Sensitivity"; note: "Raise it for quiet voices, lower it in a noisy room."; Slide { name: "Sensitivity"; unit: "%"; value: Prefs.v.audio_sensitivity; onMoved: v => Prefs.set("audio.sensitivity", v) } }
-        SettingRow { last: true; title: "Ignore unclear speech"; note: "Higher drops more of what Dash is unsure it heard."; Slide { name: "Ignore unclear speech"; value: Prefs.v.audio_filter; onMoved: v => Prefs.set("audio.filter", v) } }
+        SettingRow { title: "Sensitivity"; note: "Higher for quiet voices."; Slide { name: "Sensitivity"; unit: "%"; value: Prefs.v.audio_sensitivity; onMoved: v => Prefs.set("audio.sensitivity", v) } }
+        SettingRow { last: true; title: "Ignore unclear speech"; Slide { name: "Ignore unclear speech"; value: Prefs.v.audio_filter; onMoved: v => Prefs.set("audio.filter", v) } }
     }
 }

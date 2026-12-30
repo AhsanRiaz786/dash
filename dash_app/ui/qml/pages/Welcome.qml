@@ -163,7 +163,7 @@ Item {
         Scroll {
             side: 40; lead: root.short_ ? 28 : Math.max(46, (height - 540) * 0.42); most: 600; spacing: root.short_ ? 12 : root.height < 800 ? 16 : root.roomy ? 24 : 20
             FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: { const f = Accounts.preview_env(selectedFile); if (f.ok && f.keys + f.settings > 0) { const all = Accounts.apply_env(); root.imported = true; Window.window.say(f.left_out.length ? "Your settings are in, but not the server " + f.left_out[0] + ". Add it yourself if you know it." : all ? "Brought in " + (f.keys + f.settings) + " settings" : "Your settings are in, but not your keys. Add them in the next step.", all && !f.left_out.length ? "check" : "triangle-alert") } else Window.window.say("Dash found nothing to use in that file", "triangle-alert") } }
-            Head { big: root.roomy; title: "Say it better, with a little help"; note: "Dash hears the question, checks your notes and shows an answer to say your way." }
+            Head { big: root.roomy; title: "Say it better, with a little help"; note: "Dash hears the question and finds the answer in your notes." }
             Column {
                 width: parent.width; spacing: 2
                 Repeater {
@@ -191,7 +191,7 @@ Item {
         Scroll {
             id: choose
             side: 40; lead: root.short_ ? 28 : 46; most: 600; spacing: root.short_ ? 11 : 16
-            Head { title: "Who should answer?"; note: "Pick whose AI writes your answers. It gets your question and fitting notes, never sound." }
+            Head { title: "Who should answer?"; note: "It gets your question and fitting notes, never sound." }
             Item { width: 1; height: 2 }
             Cards {
                 id: four
@@ -219,7 +219,7 @@ Item {
         Scroll {
             side: 40; lead: root.short_ ? 28 : 46; most: 600
             Component.onCompleted: Desk.look_again()
-            Head { title: "What should Dash listen to?"; note: "Speech becomes text on this computer. The sound is never saved or sent." }
+            Head { title: "What should Dash listen to?"; note: "The sound is never saved or sent." }
             Item { width: 1; height: 2 }
             SoundPicker { width: parent.width; big: true }
         }
@@ -228,7 +228,7 @@ Item {
         id: you
         Scroll {
             side: 40; lead: root.short_ ? 28 : 46; most: 600
-            Head { title: "Help Dash sound like you"; note: "Add your résumé or notes and answers use your own experience. You can skip this." }
+            Head { title: "Help Dash sound like you"; note: "Add your notes or résumé, or skip this." }
             Item { width: 1; height: 2 }
             DocumentDrop { width: parent.width; height: 146; loud: false }
             FileNotes { width: parent.width }
@@ -243,12 +243,12 @@ Item {
         id: controls
         Scroll {
             side: 40; lead: root.short_ ? 28 : 46; most: 600
-            Head { title: "Where answers appear"; note: "In a small window above your other apps. It never takes the keyboard from you." }
+            Head { title: "Where answers appear"; note: "In a small window above your other apps." }
             WindowPicture { width: parent.width; height: root.height < 800 ? 124 : 158 }
             Item { width: 1; height: 2 }
             Permissions { width: parent.width; visible: needed }
             Group {
-                title: "Three shortcuts to know"; icon: "keyboard"; note: "They work in any app. Click one to change it."
+                title: "Three shortcuts to know"; icon: "keyboard"; note: "Click one to change it."
                 SettingRow { title: "Start or stop listening"; ChordField { name: "listen"; title: "Start or stop listening" } }
                 SettingRow { title: "Ask about the selected text"; ChordField { name: "text"; title: "Ask about the selected text" } }
                 SettingRow { last: true; title: "Show or hide the answer window"; ChordField { name: "hide"; title: "Show or hide the answer window" } }

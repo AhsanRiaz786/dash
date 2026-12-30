@@ -69,7 +69,7 @@ Scroll {
                         Keys.onSpacePressed: press.toggle()
                         FocusRing { target: head; radius: Theme.radius; anchors.margins: 0 }
                         MouseArea { id: press; function toggle() { page.open = row.wide ? -1 : row.modelData.id } anchors.fill: parent; enabled: row.modelData.written; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: toggle() }
-                        Chip { id: sign; x: 18; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.written ? "users" : "pencil" }
+                        Chip { id: sign; lively: press.containsMouse; x: 18; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.written ? "users" : "pencil" }
                         Column {
                             anchors { left: sign.right; leftMargin: 14; right: acts.left; rightMargin: 12; verticalCenter: parent.verticalCenter } spacing: 2
                             Txt { width: parent.width; text: row.modelData.written ? row.modelData.title : row.modelData.writing ? "Writing the notes" : row.modelData.problem?.title ?? "Notes not written yet"; kind: "strong"; maximumLineCount: 1; elide: Text.ElideRight }
@@ -112,8 +112,8 @@ Scroll {
                                     Item { required property var modelData; width: parent ? parent.width : 0; height: words.implicitHeight; Txt { text: parent.modelData.time; kind: "small"; font.features: { "tnum": 1 } } Txt { id: words; x: 56; width: parent.width - 56; text: (parent.modelData.me ? "You: " : "") + parent.modelData.text; font.pixelSize: 13; color: Theme.c.soft } }
                                 }
                             }
-                            Txt { visible: !row.modelData.tasks.length && !row.modelData.decisions.length && !row.modelData.open.length; width: parent.width; text: "Nobody took on a task or decided anything that Dash could find."; kind: "small" }
-                            Txt { visible: row.modelData.alone; width: parent.width; text: "Dash could not hear your microphone, so what you said yourself is missing."; kind: "small" }
+                            Txt { visible: !row.modelData.tasks.length && !row.modelData.decisions.length && !row.modelData.open.length; width: parent.width; text: "Dash found no tasks or decisions."; kind: "small" }
+                            Txt { visible: row.modelData.alone; width: parent.width; text: "Your microphone was off, so your own words are missing."; kind: "small" }
                             Row { spacing: 4; CopyPush { value: row.wide ? Notes.text(row.modelData.id) : "" } IconPush { size: 32; iconSize: 15; icon: "trash-2"; hint: "Delete this meeting"; onClicked: row.erase() } }
                         }
                     }
