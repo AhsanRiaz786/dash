@@ -18,6 +18,7 @@ import './quiet.css'
 import './minutes.css'
 import './motion.css'
 import './story.css'
+import './reel.css'
 import './when.css'
 
 const line = 'Dash is a free meeting assistant for Windows and Mac. Someone asks a question in your call, and Dash shows a short answer from your notes in a small window at the side.'

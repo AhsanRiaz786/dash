@@ -5,6 +5,7 @@ import { Film } from '@/components/sections/Film'
 import { Hero } from '@/components/sections/Hero'
 import { Price } from '@/components/sections/Honest'
 import { Journey } from '@/components/sections/Journey'
+import { Reel } from '@/components/sections/Reel'
 import { Story } from '@/components/sections/Story'
 import { TryIt } from '@/components/sections/TryIt'
 import { When } from '@/components/sections/When'
@@ -22,6 +23,7 @@ export default function Home() {
       <Hero />
       <Story />
       <When />
+      <Reel />
       <Works />
       <Film />
       <TryIt />
