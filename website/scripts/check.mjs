@@ -74,7 +74,7 @@ const size = `${Math.round(facts.bytes / 1e6)} MB`, address = `/releases/downloa
 if (released) {
   must(/^[0-9a-f]{64}$/.test(facts.sha256), 'The installer has no checksum')
   must(new RegExp(`<a[^>]*href="https://github\\.com/[^"]*${address.replaceAll('.', '\\.')}"[^>]*>`).test(get), 'The download button does not lead to the file')
-  must(get.includes(`Download, ${size}`) && get.includes(facts.file) && get.includes(facts.sha256), 'The download page lacks the name, the size or the checksum')
+  must(get.includes('Download for Windows') && get.includes(size) && get.includes(facts.file) && get.includes(facts.sha256), 'The download page lacks the name, the size or the checksum')
   const macs = JSON.parse(readFileSync(join(here, 'lib/mac.json'), 'utf8'))
   for (const one of macs.files) must(get.includes(`/releases/download/v${macs.version}/${one.file}`) && get.includes(one.sha256) && /^[0-9a-f]{64}$/.test(one.sha256), `The download page lacks ${one.file} or its checksum`)
   must(!/not out yet/i.test(everything.replace(/<script[\s\S]*?<\/script>/g, '')), 'A page still says that the app is not out')
