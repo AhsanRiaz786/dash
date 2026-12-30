@@ -1,6 +1,7 @@
 'use client'
 import { useState, type ReactNode } from 'react'
 import { Main, Second } from '@/components/Get'
+import { Fluid } from '@/components/Fluid'
 import { Puff } from '@/components/Puff'
 import { Rise, Words } from '@/components/Rise'
 import { Scene } from '@/components/Scene'
@@ -10,11 +11,11 @@ import { useMedia } from '@/lib/motion'
 export function Close() {
   const [near, setNear] = useState(false), wide = useMedia('(min-width: 768px)')
   return (
-    <section className="deep relative isolate overflow-clip"><Scene at="end" />
+    <section className="deep relative isolate overflow-clip"><Scene at="end" /><Fluid />
       <div className="wrap grid justify-items-center py-[clamp(110px,15vw,200px)] text-center">
-        <Words className="h-one max-w-3xl">Say your next answer out loud first.</Words>
+        <Words className="h-one max-w-3xl">Take it to your next meeting.</Words>
         <div aria-hidden className="relative h-28 w-full sm:h-32"><Puff mood={near ? 'success' : 'idle'} size={wide ? 128 : 104} className="absolute left-1/2 top-1/2 -translate-x-[58.6%] -translate-y-[45%]" /></div>
-        <Rise className="lead max-w-lg">Dash is free, and what you practise stays yours.</Rise>
+        <Rise className="lead max-w-lg">Tell the others that you use it.</Rise>
         <Rise className="mt-8 flex flex-wrap justify-center gap-3">
           <span onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)}><Main /></span>
           <Second />

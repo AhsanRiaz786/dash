@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/Button'
 import { useMedia, useStill } from '@/lib/motion'
 
 const PARTS = [
-  { icon: AudioLines, title: 'Sound comes in', text: 'Dash hears what your computer plays, or your microphone.' },
-  { icon: Type, title: 'It becomes text, here', text: 'Speech is understood on your own computer. The sound is thrown away.' },
-  { icon: MessageCircle, title: 'The question leaves', text: 'In writing, with any notes that fit it, to the company you chose. The answer comes back.' },
+  { icon: AudioLines, title: 'Sound comes in', text: 'From your computer or your microphone.' },
+  { icon: Type, title: 'It becomes text, here', text: 'On your computer. The sound is deleted.' },
+  { icon: MessageCircle, title: 'The question leaves', text: 'In writing, with the notes that fit. With Take notes on, the meeting’s text goes once too.' },
 ]
 
 /** `alone` is for a phone, where only one fits: the others wait unseen, and change over by themselves. */

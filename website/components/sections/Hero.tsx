@@ -3,6 +3,7 @@ import { AudioLines, Laptop, MessageCircle, RotateCcw, Scale, Volume2 } from '@/
 import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Both, Main, NotOut } from '@/components/Get'
+import { Fluid } from '@/components/Fluid'
 import { Puff, type Mood } from '@/components/Puff'
 import { Parallax } from '@/components/Parallax'
 import { Garland, Scene } from '@/components/Scene'
@@ -19,7 +20,7 @@ const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': 
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 const RING = { listening: 'listening', hearing: 'listening', thinking: 'processing', answering: 'idle', done: 'idle' } as const
 const MOOD: Record<Phase, Mood> = { listening: 'listening', hearing: 'hearing', thinking: 'thinking', answering: 'answering', done: 'success' }
-const PROOF = [[Scale, OUT ? 'Free and open source' : 'Free, with no Dash account'], [AudioLines, 'Your voice stays on your computer'], [Laptop, `For ${SYSTEMS}`]] as const
+const PROOF = [[Scale, OUT ? 'Free' : 'Free, with no Dash account'], [AudioLines, 'Your voice stays on your computer'], [Laptop, `For ${SYSTEMS}`]] as const
 
 export function Hero() {
   const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), [near, setNear] = useState(false), stage = useRef<HTMLDivElement>(null), answer = useRef<HTMLDivElement>(null)
@@ -40,15 +41,14 @@ export function Hero() {
       <div className="on-field wrap grid justify-items-center text-center">
         {!OUT && <Link href="/practice/" className="appear mb-3 rounded-full sm:mb-4 lg:[@media(max-height:820px)]:mb-3 transition-transform active:scale-[0.98]"><NotOut link /></Link>}
         <h1 className="h-hero">
-          <span className="line-in"><span>Hear the question.</span></span>
-          <span className="line-in"><span style={at(1)} className="text-brand">See the answer.</span></span>
+          <span className="line-in"><span>The meeting assistant</span></span>
+          <span className="line-in"><span style={at(1)} className="text-brand">that stays out of the way.</span></span>
         </h1>
-        <p className="lead appear mt-4 max-w-[45rem] lg:[@media(max-height:820px)]:mt-3" style={at(4)}>Dash hears what your computer plays, catches the question, and answers from your notes.<span className="max-sm:[@media(max-height:700px)]:hidden"> For interview practice, studying, and meetings where help is allowed.</span></p>
+        <p className="lead appear mt-4 max-w-[45rem] lg:[@media(max-height:820px)]:mt-3" style={at(4)}>Someone asks. Dash finds the answer in your notes and shows it beside your call.</p>
         <div className="appear mt-5 flex flex-wrap justify-center gap-3 sm:mt-6 lg:[@media(max-height:820px)]:mt-4" style={at(6)}>
           {OUT ? <Both mac="#get" /> : <Main />}
           {!MAC && <span className="contents max-sm:[@media(max-height:700px)]:hidden"><Button href="#try" size="large" icon={MessageCircle}>Ask it something</Button></span>}
         </div>
-        {OUT && <p className="appear mt-3 text-[0.92rem] text-soft" style={at(7)}>Your computer asks first. <Link href="/download/#ask" className="font-[550] text-ink underline decoration-brand decoration-2 underline-offset-4">See what to press</Link></p>}
         <p className="appear mt-4 flex items-center gap-2 text-[0.92rem] text-soft sm:hidden" style={at(8)}><Laptop size={16} className="shrink-0 text-brand" />Free, for {SYSTEMS}</p>
         <ul className="appear mt-5 flex flex-col max-sm:hidden lg:[@media(max-height:820px)]:mt-3.5 gap-x-7 gap-y-1.5 whitespace-nowrap text-left text-[0.92rem] text-soft min-[860px]:flex-row min-[860px]:justify-center" style={at(8)}>
           {PROOF.map(([Icon, text]) => <li key={text} className="flex items-center gap-2"><Icon size={16} className="shrink-0 text-brand" />{text}</li>)}
@@ -58,6 +58,7 @@ export function Hero() {
       <div ref={stage} className="wide appear mt-6 sm:mt-7 lg:[@media(max-height:820px)]:mt-5" style={at(9)}>
         <div onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} className="deep hero-stage relative isolate overflow-clip rounded-[30px] border border-line shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:rounded-[40px]">
           <Garland on={hearing} />
+          <Fluid strength={0.5} className="-z-20!" />
           <div data-depth aria-hidden style={layer(0.1, -12)} className="stage-light absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
           {/* On a small screen the answer opens where the ring stood. */}
           <div data-depth style={layer(wide ? 0.05 : 0, 12)} className={`absolute inset-0 -z-10 transition-opacity duration-300 ${early ? '' : 'max-lg:opacity-0'}`}>
