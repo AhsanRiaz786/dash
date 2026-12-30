@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { isStill } from '@/lib/motion'
 import { HEART, INNER, MIDDLE, OUTER, PLAIN, SIDES, SMALL, SMALL_HEART } from './puff-shapes'
 
-export type Mood = 'idle' | 'listening' | 'hearing' | 'thinking' | 'answering' | 'success' | 'worried' | 'asleep'
+export type Mood = 'idle' | 'listening' | 'hearing' | 'thinking' | 'answering' | 'success' | 'worried' | 'asleep' | 'gloomy' | 'crying'
 
-const REST = { turn: 0, lift: 0, squash: 0, swell: 1, long: 1, side: 1, wag: 0, droop: 0, look: [0, 0], shut: 0, big: 1, brow: 0, wide: 11, high: 18, drop: 13, gap: 0, blush: 0 }
+const REST = { turn: 0, lift: 0, squash: 0, swell: 1, long: 1, side: 1, wag: 0, droop: 0, look: [0, 0], shut: 0, open: 1, big: 1, brow: 0, wide: 11, high: 18, drop: 13, gap: 0, blush: 0 }
 const EARS = { turn: 9, lift: 2, swell: 1.03, long: 1.14, look: [3, 0], wide: 7, drop: 8, big: 1.08 }
 const POSES: Record<Mood, Partial<typeof REST>> = {
   idle: {}, listening: EARS, hearing: EARS,
@@ -14,6 +14,8 @@ const POSES: Record<Mood, Partial<typeof REST>> = {
   success: { turn: 6, lift: -10, swell: 1.04, long: 1.1, wag: 8, shut: -17, wide: 15, high: 14, gap: 1, drop: 24, blush: 1 },
   worried: { turn: -6, long: 0.86, side: 0.45, droop: -14, look: [0, 2], brow: 1, wide: 8, high: 25, drop: -7 },
   asleep: { lift: 8, squash: 0.06, long: 0.74, side: 0.4, droop: -16, shut: 13, wide: 6, high: 19, drop: 6 },
+  gloomy: { turn: -9, lift: 7, squash: 0.03, long: 0.78, side: 0.35, droop: -24, look: [-3, 7], open: 0.74, brow: 1, wide: 9, high: 25, drop: -9 },
+  crying: { turn: -3, lift: 9, squash: 0.05, long: 0.7, side: 0.3, droop: -28, look: [0, 3], shut: 14, brow: 1, wide: 12, high: 29, drop: -15, blush: 0.8 },
 }
 const HOT = '#ff6a2b', INK = '#2b130a'
 const move = (transform: string, origin: string): CSSProperties => ({ transform, transformOrigin: origin })
@@ -66,8 +68,9 @@ export function Puff({ mood = 'idle', size = 96, className = '', style }: { mood
           {[-1, 1].map(side => (
             <g key={side} style={move(`translateX(${side * 26}px)`, '0 0')}>
               <ellipse cx={18 * side} cy="20" rx="10.5" ry="6.5" className="puff-cheek" style={{ opacity: pose.blush }} />
-              <g key={blinks} className={blinks && !shut ? 'puff-eye puff-blink' : 'puff-eye'} style={{ opacity: shut ? 0 : 1 }}><ellipse rx={11.6 * pose.big} ry={15.4 * pose.big} fill={INK} /><circle cx="3.8" cy="-5.6" r="3.5" fill="#fff" /></g>
+              <g key={blinks} className={blinks && !shut ? 'puff-eye puff-blink' : 'puff-eye'} style={{ opacity: shut ? 0 : 1 }}><ellipse rx={11.6 * pose.big} ry={15.4 * pose.big * pose.open} fill={INK} /><circle cx="3.8" cy={-5.6 * pose.open} r="3.5" fill="#fff" /></g>
               <path d={`M-11 ${pose.shut < 0 ? 6 : 1}q11 ${pose.shut || 13} 22 0`} fill="none" stroke={INK} strokeWidth={plain ? 7.2 : 5.8} strokeLinecap="round" style={{ opacity: shut ? 1 : 0 }} />
+              {mood === 'crying' && !tiny && [0, 1].map(n => <path key={n} className="puff-tear" style={{ '--side': side, animationDelay: `${n * -0.52}s` } as CSSProperties} d="M0 -9c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z" fill="#5fb4ec" />)}
               <rect x={side - 9} y="-2.5" width="18" height="5" rx="2.5" fill={INK} style={{ ...move(`translateY(${pose.brow ? -26 : -18}px) rotate(${side * 20}deg)`, `${side}px 0`), opacity: pose.brow }} />
             </g>
           ))}

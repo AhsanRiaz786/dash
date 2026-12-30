@@ -415,6 +415,10 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
 .puff-cheek { fill: #ffc3a3; }
 .puff-hearts path { fill: #e0622e; opacity: 0; transform-box: fill-box; transform-origin: 50% 60%; }
 .puff g, .puff path, .puff ellipse, .puff rect { transition: transform .55s var(--ease-spring), opacity .18s, d .4s var(--ease-settle); }
+.puff[data-mood='crying'] { animation: puff-sob .73s ease-in-out infinite; }
+.puff-tear { animation: puff-tear 1.05s linear infinite; }
+@keyframes puff-sob { 18% { transform: translateY(2%); } 38% { transform: translateY(-1%); } 62%, 100% { transform: none; } }
+@keyframes puff-tear { from { opacity: 0; transform: translate(calc(var(--side) * 3px), 8px) scale(.4); } 14% { opacity: 1; } 80% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--side) * 12px), 68px) scale(1); } }
 .puff-blink { animation: puff-blink .28s ease-in-out; }
 .puff-down { transform-origin: 150px 130px; }
 .puff[data-mood='hearing'] .puff-down { animation: puff-hear .42s ease-in-out infinite alternate; }
