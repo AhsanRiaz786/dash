@@ -1,7 +1,7 @@
 import { siGooglemeet, siWebex, siZoom } from 'simple-icons'
 import { Discord, Slack, Teams, WhatsApp } from '@/components/icons'
 import { Rise } from '@/components/Rise'
-import { Thread } from '@/components/Thread'
+import { Ribbon } from '@/components/Ribbon'
 
 const mark = (path: string) => function Logo({ size = 24 }: { size?: number }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={path} /></svg> }
 const APPS = [
@@ -12,7 +12,7 @@ const APPS = [
 
 /** The programs people have their calls in. Dash hears the sound of the computer, so it needs no link with any of them. */
 export const Works = () => (
-  <section className="relative isolate overflow-x-clip pt-[clamp(200px,24vw,330px)]"><Thread way="said" className="thread-top" /><div className="wrap">
+  <section className="relative isolate overflow-x-clip pt-[clamp(36px,6vw,90px)]"><Ribbon /><div className="wrap">
     <Rise className="text-center text-soft">Dash hears what your computer plays, so your call can be in any of these.</Rise>
     <ul className="mt-6 flex flex-wrap justify-center gap-2.5">
       {APPS.map(({ name, Logo, hue }, i) => (

@@ -4,14 +4,7 @@ import { isStill, whileScrolling } from '@/lib/motion'
 
 type Way = (w: number, h: number) => string
 const n = (value: number) => value.toFixed(1)
-/** A voice, drawn as a wave that calms down while it runs to the right. */
-const voice = (x0: number, x1: number, y: number, tall: number, waves: number) => {
-  const steps = waves * 2, step = (x1 - x0) / steps
-  return Array.from({ length: steps }, (_, i) => { const x = x0 + i * step, high = tall * (1 - i / steps) ** 1.25 * (i % 2 ? 1 : -1); return `C${n(x + step * 0.36)} ${n(y + high)} ${n(x + step * 0.64)} ${n(y + high)} ${n(x + step)} ${n(y)}` }).join('')
-}
 const WAYS: Record<string, Way> = {
-  /** Someone speaks, and it ends as a tick. */
-  said: (w, h) => { const y = h * 0.52, end = w * 0.8, s = Math.min(w * 0.06, 74); return `M-40 ${n(y)}${voice(-40, w * 0.56, y, h * 0.62, 5)}C${n(w * 0.66)} ${n(y)} ${n(end - s * 2.6)} ${n(y - s * 0.4)} ${n(end - s)} ${n(y)}L${n(end)} ${n(y + s)}L${n(end + s * 2.1)} ${n(y - s * 1.3)}` },
   /** Comes in at the top, turns once around itself and leaves at the bottom. */
   loop: (w, h) => { const r = Math.min(w * 0.13, h * 0.24), x = w * 0.8, y = h * 0.42; return `M${n(w + 40)} ${n(h * 0.06)}C${n(x + r)} ${n(h * 0.04)} ${n(x + r * 1.7)} ${n(y + r)} ${n(x)} ${n(y + r)}S${n(x - r * 1.5)} ${n(y - r)} ${n(x)} ${n(y - r)}S${n(x + r * 1.3)} ${n(y + r * 1.9)} ${n(x - r * 1.4)} ${n(y + r * 1.7)}S${n(w * 0.2)} ${n(h * 0.72)} -40 ${n(h * 0.94)}` },
 }
