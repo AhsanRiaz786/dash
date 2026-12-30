@@ -69,7 +69,7 @@ const DUST = {
  * The story of a meeting nobody prepared for. `goal` is how far the page has been scrolled through it, 0 to 1.
  * The scene only draws: the words are ordinary text on the page, and the grains start and land exactly on them.
  */
-export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal: () => number, tell: (p: number) => void) {
+export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal: () => number, tell: (p: number) => void, held: { picture?: HTMLCanvasElement }) {
   const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }), scene = new Scene(), camera = new PerspectiveCamera(40, 1, 0.1, 90)
   gl.debug.checkShaderErrors = false; gl.toneMapping = NeutralToneMapping; gl.toneMappingExposure = 0.98
   const maker = new PMREMGenerator(gl), room = new RoomEnvironment(); scene.environment = maker.fromScene(room, 0.03).texture; maker.dispose(); room.dispose()
@@ -110,7 +110,7 @@ export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal:
     if (still < 0) tell(p)
     // While the screen is black, nothing here is seen, and nothing moves.
     const act = stage.dataset.act
-    if (still < 0 && (act === 'dark' || act === 'lit')) return
+    if (still < 0 && act && !['no', 'walk', 'talk'].includes(act) && (act !== 'hold' || held.picture)) return
     // Puff: a dodge between the questions, a small worry under the sentence, and at your side at the end.
     const a = spot(0.5, wide ? 0.4 : 0.36), b = spot(0.5, 0.5), c = spot(0.5, 0.76), d = wide ? spot(0.27, 0.5) : spot(0.5, 0.21), swerve = Math.sin(p * 74) * 1.15 * storm
     const inStorm = part(p, 0.17, 0.24), after = part(p, 0.48, 0.55), end = kept
@@ -138,6 +138,8 @@ export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal:
     const u = dustLook.uniforms; u.gone.value = part(p, 0.57, 0.7); u.back.value = clamp((p - 0.74) / 0.15); u.time.value = time
     u.seen.value = part(p, 0.565, 0.58) * (1 - part(p, 0.895, 0.93)); dust.visible = u.seen.value > 0.001
     gl.render(scene, camera)
+    // The last picture before it falls into dots.
+    if (act === 'hold') { held.picture = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }); held.picture.getContext('2d')!.drawImage(canvas, 0, 0) }
   }
   const tick = (now: number) => { frame = 0; if (!seen) return; const dt = Math.min(1 / 30, (now - last) / 1000 || 1 / 60); last = now; draw(dt); frame = requestAnimationFrame(tick) }
   const sized = new ResizeObserver(() => { measure(); if (!frame) draw(1 / 60) }), watch = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (!seen) tell(clamp(goal())); if (seen && !frame) { shown = -1; last = performance.now(); frame = requestAnimationFrame(tick) } }, { rootMargin: '60px' })

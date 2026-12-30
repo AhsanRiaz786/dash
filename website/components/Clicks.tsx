@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Letter } from '@/components/ui/Pixels'
 import { click } from '@/lib/sound'
 
-/** Words that are typed in, letter by letter, each one heard and felt. The marked words come slower, harder, and keep trembling. */
+/** Words that are spoken letter by letter, at an even pace, each one heard and felt. With marked words the whole line is said slowly, in a low voice, and the marked ones slower still. */
 export function Clicks({ text, heavy = '', onHeavy, onEnd }: { text: string; heavy?: string; onHeavy?: () => void; onEnd: () => void }) {
   const [shown, setShown] = useState(0), line = useRef<HTMLParagraphElement>(null), tell = useRef({ onHeavy, onEnd }), from = heavy ? text.indexOf(heavy) : text.length
   useEffect(() => { tell.current = { onHeavy, onEnd } })
@@ -16,10 +16,10 @@ export function Clicks({ text, heavy = '', onHeavy, onEnd }: { text: string; hea
       if (letter !== ' ') {
         const far = hard ? 4 : 2, side = at % 2 ? far : -far
         line.current?.parentElement?.animate([{ transform: `translate(${side}px, ${-far / 2}px)` }, { transform: 'none' }], { duration: 80, easing: 'steps(2)' })
-        click(hard)
+        click(heavy ? hard ? 'deep' : 'low' : 'light')
       }
       if (at >= text.length) { tell.current.onEnd(); return }
-      timer = window.setTimeout(next, at === from ? 380 : letter === '.' ? 280 : hard ? 92 : (letter === ' ' ? 76 : 44) * (heavy ? 1 : 0.76))
+      timer = window.setTimeout(next, at === from ? 520 : letter === '.' ? 300 : hard ? 165 : heavy ? 98 : 42)
     }
     timer = window.setTimeout(next, 160)
     return () => clearTimeout(timer)
@@ -30,7 +30,7 @@ export function Clicks({ text, heavy = '', onHeavy, onEnd }: { text: string; hea
       <span className="sr-only">{text}</span>
       <span aria-hidden className="clicks-line">{text.split(' ').map((word, w) => {
         const start = n; n += word.length + 1
-        return <span key={w} className="clicks-word">{[...word].map((letter, i) => <i key={i} data-in={start + i < shown} data-heavy={start + i >= from} style={{ '--i': i % 5 } as CSSProperties}><Letter of={letter} /></i>)}</span>
+        return <span key={w} className="clicks-word">{[...word].map((letter, i) => <i key={i} data-in={start + i < shown} data-next={start + i === shown || undefined} data-heavy={start + i >= from} style={{ '--i': i % 5 } as CSSProperties}><Letter of={letter} /></i>)}</span>
       })}</span>
     </p>
   )

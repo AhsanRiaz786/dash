@@ -1,7 +1,7 @@
 'use client'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect } from 'react'
-import { breeze, settleSound, sound, wake } from '@/lib/sound'
+import { settleSound, wake } from '@/lib/sound'
 
 const useEarly = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
@@ -27,17 +27,15 @@ export function PointerLight() {
   return null
 }
 
-/** Starts the sound of the page at the first press or key, and lets the air follow the scroll. Buttons stay silent. */
+/** Starts the sound of the page at the first press or key. Buttons stay silent. */
 export function Sounds() {
   useEffect(() => {
     const GESTURES = ['pointerdown', 'pointerup', 'keydown'] as const, sleep = () => GESTURES.forEach(name => document.removeEventListener(name, begin, true))
     // The button starts them by itself. Otherwise its first press would switch off what it has just begun.
     const begin = (event: Event) => { if (!(event.target as Element | null)?.closest?.('[data-sound]') && wake()) sleep() }
-    let top = scrollY, at = 0
-    const move = () => { const now = performance.now(), gap = now - at, far = Math.abs(scrollY - top); top = scrollY; at = now; if (gap < 200) breeze(far / Math.max(8, gap)) }
     GESTURES.forEach(name => document.addEventListener(name, begin, { capture: true, passive: true }))
-    addEventListener('scroll', move, { passive: true }); document.addEventListener('visibilitychange', settleSound)
-    return () => { sleep(); removeEventListener('scroll', move); document.removeEventListener('visibilitychange', settleSound) }
+    document.addEventListener('visibilitychange', settleSound)
+    return () => { sleep(); document.removeEventListener('visibilitychange', settleSound) }
   }, [])
   return null
 }
@@ -52,7 +50,6 @@ export function PageChange() {
       const link = (event.target as Element | null)?.closest?.('a')
       if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.origin !== location.origin || link.pathname === location.pathname || /\.\w+$/.test(link.pathname)) return
       Object.assign(document.documentElement.dataset, { leaving: '', moved: '' })
-      sound('page')
       clearTimeout(timer)
       timer = window.setTimeout(() => { delete document.documentElement.dataset.leaving }, 900)
     }

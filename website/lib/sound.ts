@@ -3,11 +3,11 @@ import { useSyncExternalStore } from 'react'
 
 // Every sound of the page is made here, in the browser, so nothing is downloaded for it. A browser allows sound
 // after the first press or key, so that is when it begins. The button at the top switches it off for good.
-export type Sound = 'arrive' | 'rush' | 'slam' | 'pop' | 'dust' | 'gather' | 'land' | 'flood' | 'page'
+export type Sound = 'arrive' | 'rush' | 'slam' | 'melt' | 'pop' | 'dust' | 'gather' | 'land' | 'flood'
 type State = 'on' | 'waits' | 'off'
 const KEY = 'sound', heard = new Set<() => void>(), BED = 12
-let wanted: boolean | undefined, awake = false, hushed = 0, moved = 0, dark = -1, afraid = 0
-let room: AudioContext | undefined, out: GainNode, noise: AudioBuffer, bedTone: BiquadFilterNode, air: GainNode, airTone: BiquadFilterNode, fear: GainNode, music: GainNode
+let wanted: boolean | undefined, awake = false, hushed = 0, dark = -1, afraid = 0
+let room: AudioContext | undefined, out: GainNode, bedTone: BiquadFilterNode, fear: GainNode, music: GainNode
 
 const wants = () => {
   if (wanted === undefined) {
@@ -34,54 +34,52 @@ function note(after: number, from: number, to: number, long: number, loud: numbe
   tone.connect(gain).connect(into)
   tone.start(at); tone.stop(at + long + 0.02)
 }
-/** Air that goes by: noise through a filter that moves. */
-function wind(after: number, long: number, loud: number, peak: number, pitch: [number, number, number], narrow = 0.9) {
-  const at = room!.currentTime + after, source = room!.createBufferSource(), band = room!.createBiquadFilter(), gain = room!.createGain()
-  source.buffer = noise; source.loop = true
-  band.type = 'bandpass'; band.Q.value = narrow
-  curve(band.frequency, at, pitch[0], [long * peak, pitch[1]], [long, pitch[2]])
-  curve(gain.gain, at, 0.0001, [long * peak, loud], [long, 0.0001])
-  source.connect(band).connect(gain).connect(out)
-  source.start(at, Math.random()); source.stop(at + long + 0.02)
-}
-/** Many small grains from one source, thinner and thinner. */
-function grains(long: number, many: number, loud: number, pitch: number) {
-  const at = room!.currentTime, source = room!.createBufferSource(), high = room!.createBiquadFilter(), gain = room!.createGain()
-  source.buffer = noise; source.loop = true
-  high.type = 'highpass'; high.frequency.value = pitch
-  gain.gain.setValueAtTime(0, at)
-  for (let i = 0; i < many; i++) {
-    const t = at + long * (i / many) ** 1.5 + Math.random() * 0.02
-    gain.gain.setValueAtTime(loud * (1 - i / many) * (0.35 + Math.random() * 0.65), t)
-    gain.gain.setTargetAtTime(0, t + 0.002, 0.007)
-  }
-  source.connect(high).connect(gain).connect(out)
-  source.start(at); source.stop(at + long + 0.2)
-}
+/** Several notes, one shortly after the other, each struck and left to ring. */
+const strum = (pitches: number[], gap: number, long: number, loud: number, type: OscillatorType = 'sine') => pitches.forEach((pitch, i) => note(i * gap, pitch, pitch, long, loud, type))
+/** A dry tap, over in less than a tenth of a second. */
+const tap = (after: number, pitch: number, loud = 0.06) => { note(after, pitch, pitch * 0.72, 0.045, loud, 'triangle', 0.001); note(after, pitch * 2.4, pitch * 1.9, 0.014, loud * 0.35, 'square', 0.001) }
+/** A deep, round beat that is felt more than heard. */
+const beat = (after: number, loud = 0.34) => { note(after, 104, 46, 0.42, loud); note(after, 61, 55, 0.7, loud * 0.4) }
+/** A faint glint, high up. */
+const glint = (after: number, loud = 0.013) => [2349, 3136, 2794, 3520].forEach((pitch, i) => note(after + i * 0.055, pitch, pitch, 0.2, loud))
+// Struck sounds only: short, dry, and nothing that swells or blows.
 const PLAY: Record<Sound, () => void> = {
-  arrive: () => { note(0, 440, 440, 0.28, 0.055); note(0.08, 659.3, 659.3, 0.4, 0.05) },
-  rush: () => { wind(0, 1.1, 0.2, 0.45, [240, 2100, 420]); note(0, 68, 44, 0.9, 0.12, 'sine', 0.2) },
-  slam: () => { note(0, 110, 36, 0.7, 0.42); wind(0, 0.45, 0.2, 0.06, [900, 420, 120], 0.6); note(0, 233, 220, 1.3, 0.04, 'triangle', 0.02); note(0, 247, 233, 1.3, 0.04, 'triangle', 0.02) },
-  pop: () => { const pitch = 260 + Math.random() * 240; note(0, pitch * 1.7, pitch, 0.09, 0.1); note(0.012, pitch * 3, pitch * 2, 0.05, 0.03) },
-  dust: () => { grains(1.5, 60, 0.2, 3400); wind(0, 1.4, 0.09, 0.12, [2600, 1500, 380]); note(0, 294, 140, 0.9, 0.05, 'sine', 0.05) },
-  gather: () => { wind(0, 0.95, 0.15, 0.86, [360, 2700, 1800]); note(0, 147, 294, 0.95, 0.05, 'sine', 0.7) },
-  land: () => { note(0, 120, 55, 0.26, 0.26); wind(0, 0.05, 0.1, 0.1, [700, 900, 500]);[293.7, 440, 587.3, 740].forEach((pitch, i) => note(0.05 + i * 0.05, pitch, pitch, 1.5, 0.045)) },
-  flood: () => { wind(0, 0.85, 0.17, 0.5, [170, 950, 260], 0.7); note(0, 62, 98, 0.8, 0.14, 'sine', 0.35) },
-  page: () => { wind(0, 0.6, 0.15, 0.35, [420, 2300, 700]); note(0, 196, 147, 0.4, 0.06, 'sine', 0.05) },
+  arrive: () => { tap(0, 1900); glint(0.04) },
+  rush: () => { beat(0); tap(0, 1300) },
+  melt: () => [330, 262, 208, 165, 131, 98].forEach((pitch, i) => note(i * 0.105, pitch, pitch * 0.92, 0.09, 0.09, 'square', 0.002)),
+  slam: () => { note(0, 110, 36, 0.5, 0.42); note(0, 233, 220, 0.9, 0.04, 'triangle'); note(0, 247, 233, 0.9, 0.04, 'triangle') },
+  pop: () => tap(0, 1150 + Math.random() * 950, 0.075),
+  dust: () => { [2100, 1850, 1600, 1400, 1200, 1050].forEach((pitch, i) => tap(i * 0.05 + Math.random() * 0.012, pitch, 0.05)); beat(0.3, 0.22) },
+  gather: () => { [1050, 1200, 1400, 1600, 1850, 2100].forEach((pitch, i) => tap(i * 0.05 + Math.random() * 0.012, pitch, 0.05)); glint(0.3) },
+  land: () => { beat(0); tap(0, 1900); strum([293.7, 440, 587.3, 740], 0.045, 1.4, 0.04); glint(0.12) },
+  flood: () => { beat(0, 0.4); tap(0, 1500); glint(0.08) },
 }
 
-/** The quiet chords under the page. They are worked out once, beside the page, and then only repeat. */
+/** The music under the page: a slow, deep beat, plucked notes with an echo, and chords far behind them. It is worked out once, beside the page, and then only repeats. */
 function drawn() {
   // Two rounds are drawn and only the second one is played: it already holds the end of the round before it.
-  const draw = new OfflineAudioContext(2, BED * 2 * 24000, 24000), left = draw.createStereoPanner(), right = draw.createStereoPanner()
+  const draw = new OfflineAudioContext(2, BED * 2 * 24000, 24000), left = draw.createStereoPanner(), right = draw.createStereoPanner(), STEP = 3 / 16
   left.pan.value = -0.45; right.pan.value = 0.45
   left.connect(draw.destination); right.connect(draw.destination)
-  const CHORDS = [[73.4, 146.8, 220, 277.2, 329.6], [61.7, 123.5, 185, 220, 293.7], [98, 146.8, 246.9, 293.7, 370]], BELLS = [[1.2, 740], [2.9, 987.8], [5.3, 587.3], [6.7, 880], [9.1, 659.3], [10.4, 880]]
+  // Four bars of three seconds. The numbers say which note of the chord is plucked at which sixteenth.
+  const BARS: [chord: number[], plucks: [step: number, which: number][]][] = [
+    [[73.4, 220, 293.7, 370, 440, 659.3], [[2, 3], [5, 4], [7, 2], [10, 5], [13, 3]]],
+    [[61.7, 185, 246.9, 293.7, 440, 587.3], [[3, 4], [6, 3], [8, 5], [14, 2]]],
+    [[98, 196, 246.9, 293.7, 440, 740], [[2, 2], [5, 5], [7, 4], [11, 3], [13, 4]]],
+    [[55, 164.8, 220, 293.7, 440, 659.3], [[3, 3], [6, 5], [9, 4]]],
+  ]
+  const both = (after: number, from: number, to: number, long: number, loud: number, type: OscillatorType, soft: number) => { for (const side of [left, right]) note(after, from, to, long, loud * 0.7, type, soft, draw, side) }
   for (const round of [0, BED]) {
-    CHORDS.forEach((chord, i) => chord.forEach((pitch, n) => {
-      for (const [side, off] of [[left, 0.998], [right, 1.002]] as const) note(round + i * 4, pitch * off, pitch * off, 6.4, n ? 0.03 : 0.055, n ? 'triangle' : 'sine', 2.4, draw, side)
-    }))
-    BELLS.forEach(([at, pitch], i) => note(round + at, pitch, pitch, 2.6, 0.013, 'sine', 0.03, draw, i % 2 ? left : right))
+    BARS.forEach(([chord, plucks], bar) => {
+      const at = round + bar * 3
+      for (const [step, loud] of [[0, 0.1], [12, 0.07]]) { both(at + step * STEP, 98, 42, 0.36, loud, 'sine', 0.004); both(at + step * STEP, chord[0], chord[0], step ? 0.6 : 1.5, loud * 0.55, 'triangle', 0.012) }
+      for (const [step, pitch] of [[4, 1700], [10, 1450], [15, 1900]]) note(at + step * STEP, pitch, pitch * 0.7, 0.03, 0.012, 'triangle', 0.001, draw, step === 10 ? left : right)
+      chord.slice(1, 4).forEach((pitch, n) => { for (const [side, off] of [[left, 0.998], [right, 1.002]] as const) note(at, pitch * off, pitch * off, 4.2, 0.011 - n * 0.002, 'triangle', 1.1, draw, side) })
+      plucks.forEach(([step, which], i) => {
+        const near = i % 2 ? left : right, far = i % 2 ? right : left
+        for (const [echo, loud, side] of [[0, 0.058, near], [2, 0.022, far], [4, 0.009, near]] as const) { note(at + (step + echo) * STEP, chord[which], chord[which], 0.55, loud, 'triangle', 0.003, draw, side); note(at + (step + echo) * STEP, chord[which] * 2, chord[which] * 2, 0.2, loud * 0.35, 'sine', 0.002, draw, side) }
+      })
+    })
   }
   return draw.startRendering()
 }
@@ -100,20 +98,12 @@ async function bed() {
 }
 function build() {
   room = new AudioContext({ latencyHint: 'interactive' })
-  noise = room.createBuffer(1, room.sampleRate * 2, room.sampleRate)
-  const data = noise.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   const guard = room.createDynamicsCompressor()
   guard.threshold.value = -14; guard.ratio.value = 6
   out = room.createGain(); out.gain.value = 0
   out.connect(guard).connect(room.destination)
-  bedTone = room.createBiquadFilter(); bedTone.type = 'lowpass'; bedTone.frequency.value = 1900
+  bedTone = room.createBiquadFilter(); bedTone.type = 'lowpass'; bedTone.frequency.value = 5200
   music = room.createGain(); bedTone.connect(music).connect(out)
-  airTone = room.createBiquadFilter(); airTone.type = 'bandpass'; airTone.Q.value = 0.8; airTone.frequency.value = 400
-  air = room.createGain(); air.gain.value = 0
-  const blow = room.createBufferSource()
-  blow.buffer = noise; blow.loop = true
-  blow.connect(airTone).connect(air).connect(out); blow.start()
   // Low notes that rub against each other. They are only let in for the warning.
   fear = room.createGain(); fear.gain.value = 0; fear.connect(out)
   for (const [pitch, loud] of [[55, 0.5], [58.3, 0.4], [110, 0.22], [116.5, 0.2], [174.6, 0.07]]) {
@@ -144,20 +134,11 @@ export function sound(name: Sound) {
   if (!ready() || !room) return
   PLAY[name]()
 }
-/** The air while the page moves. It follows the speed and is gone when the page stands still. */
-export function breeze(speed: number) {
-  if (!ready() || !room || performance.now() - moved < 40) return
-  moved = performance.now()
-  const now = room.currentTime, much = Math.min(1, speed / 4)
-  air.gain.cancelScheduledValues(now); airTone.frequency.cancelScheduledValues(now)
-  air.gain.setTargetAtTime(0.085 * much, now, 0.05); airTone.frequency.setTargetAtTime(300 + 1100 * much, now, 0.08)
-  air.gain.setTargetAtTime(0, now + 0.12, 0.16)
-}
 /** 0 is the open sound of the page, 1 is muffled, for the bad moments of the story. */
 export function mood(to: number) {
   if (!awake || !room || Math.abs(to - dark) < 0.04) return
   dark = to
-  bedTone.frequency.setTargetAtTime(1900 * (1 - to) + 260 * to, room.currentTime, 0.12)
+  bedTone.frequency.setTargetAtTime(5200 * (1 - to) + 260 * to, room.currentTime, 0.12)
 }
 /** The tension under the warning, 0 to 1. */
 export function dread(to: number) {
@@ -174,12 +155,13 @@ export function silence(to: boolean) {
   if (to) music.gain.setTargetAtTime(0, now, 0.012); else music.gain.setTargetAtTime(1, now, 0.35)
 }
 /** One letter that is typed: heard, and felt on a phone. */
-export function click(hard: boolean) {
+export function click(voice: 'light' | 'low' | 'deep') {
   if (!ready()) return
-  const pitch = (hard ? 118 : 188) * (0.95 + Math.random() * 0.1)
-  note(0, pitch * 1.5, pitch, hard ? 0.09 : 0.05, hard ? 0.26 : 0.16, 'triangle', 0.002)
-  wind(0, 0.022, hard ? 0.22 : 0.15, 0.1, [2100, 2500, 1500])
-  navigator.vibrate?.(hard ? 22 : 9)
+  // One pitch, hardly any change: that is what makes it a voice and not a row of notes.
+  const pitch = { light: 392, low: 147, deep: 110 }[voice] * (0.98 + Math.random() * 0.04), long = { light: 0.045, low: 0.075, deep: 0.12 }[voice]
+  note(0, pitch, pitch * 0.94, long, voice === 'light' ? 0.028 : 0.07, 'square', 0.003)
+  note(0, pitch * 2, pitch * 1.9, long, voice === 'light' ? 0.03 : 0.12, 'triangle', 0.003)
+  navigator.vibrate?.({ light: 6, low: 12, deep: 24 }[voice])
 }
 /** Plays each mark of a scene when the scroll goes past it. Only the last one, after a jump. */
 export function marks(list: [at: number, name: Sound][]) {
