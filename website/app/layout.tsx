@@ -15,12 +15,12 @@ import './quiet.css'
 import './minutes.css'
 import './motion.css'
 
-const line = 'Dash is a free desktop app that listens to your computer, spots the question and shows an answer built on your own notes. For practice, study and meetings where help is allowed.'
+const line = 'Dash is a free meeting assistant for Windows and Mac. Someone asks a question in your call, and Dash shows a short answer from your notes in a small window at the side.'
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: 'Dash: hear the question, see the answer', template: '%s | Dash' },
+  title: { default: 'Dash: the meeting assistant that stays out of the way', template: '%s | Dash' },
   description: line,
-  openGraph: { siteName: 'Dash', type: 'website', title: 'Hear the question. See the answer.', description: line, images: [{ url: '/share.png', width: 1200, height: 630 }] },
+  openGraph: { siteName: 'Dash', type: 'website', title: 'The meeting assistant that stays out of the way', description: line, images: [{ url: '/share.png', width: 1200, height: 630 }] },
   twitter: { card: 'summary_large_image' },
 }
 export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#f3f3f4' }, { media: '(prefers-color-scheme: dark)', color: '#131010' }] }
