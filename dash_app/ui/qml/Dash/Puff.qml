@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Dash's puff. It rests, leans in to listen, looks up to think, talks, is glad, worries or sleeps.
+// Dash's puff. It rests, leans in to listen, looks up to think, talks, is glad, worries, sleeps, hangs its head or cries.
 Item {
     id: root
-    property string mode: "idle"    // idle, listening, thinking, answering, success, worried, asleep
+    property string mode: "idle"    // idle, listening, thinking, answering, success, worried, asleep, gloomy, crying
     property real level: 0          // how loud the voice is, 0 to 1
     property int size: 56
     property bool rim: false
@@ -21,9 +21,11 @@ Item {
         answering: { turn: 4, long: 1.05, look: [3, 1], gap: 1, drop: 20 },
         success: { turn: 6, lift: -10, swell: 1.04, long: 1.1, wag: 8, eyes: -17, wide: 15, high: 14, gap: 1, drop: 24, blush: 1 },
         worried: { turn: -6, long: 0.86, side: 0.45, droop: -14, look: [0, 2], brow: 1, wide: 8, high: 25, drop: -7 },
-        asleep: { lift: 8, squash: 0.06, long: 0.74, side: 0.4, droop: -16, eyes: 13, wide: 6, high: 19, drop: 6 }
+        asleep: { lift: 8, squash: 0.06, long: 0.74, side: 0.4, droop: -16, eyes: 13, wide: 6, high: 19, drop: 6 },
+        gloomy: { turn: -9, lift: 7, squash: 0.03, long: 0.78, side: 0.35, droop: -24, look: [-3, 7], open: 0.74, brow: 1, wide: 9, high: 25, drop: -9 },
+        crying: { turn: -3, lift: 9, squash: 0.05, long: 0.7, side: 0.3, droop: -28, look: [0, 3], eyes: 14, brow: 1, wide: 12, high: 29, drop: -15, blush: 0.8 }
     })
-    readonly property var pose: Object.assign({ turn: 0, lift: 0, squash: 0, swell: 1, long: 1, side: 1, wag: 0, droop: 0, look: [0, 0], eyes: 0, big: 1, brow: 0, wide: 11, high: 18, drop: 13, gap: 0, blush: 0 }, poses[mode])
+    readonly property var pose: Object.assign({ turn: 0, lift: 0, squash: 0, swell: 1, long: 1, side: 1, wag: 0, droop: 0, look: [0, 0], eyes: 0, open: 1, big: 1, brow: 0, wide: 11, high: 18, drop: 13, gap: 0, blush: 0 }, poses[mode])
     readonly property bool shut: pose.eyes !== 0 || lid < 0.3
     property real lid: 1
     property real talk: 1
@@ -72,6 +74,15 @@ Item {
         NumberAnimation { target: root; property: "talk"; to: 0.6; duration: 130 }
         NumberAnimation { target: root; property: "talk"; to: 0.9; duration: 210 }
     }
+    SequentialAnimation {
+        // Small sobs.
+        running: root.awake && root.mode === "crying"; loops: Animation.Infinite
+        onRunningChanged: if (!running) sob.y = 0
+        NumberAnimation { target: sob; property: "y"; to: 5 * root.u; duration: 130; easing.type: Easing.OutQuad }
+        NumberAnimation { target: sob; property: "y"; to: -2 * root.u; duration: 150; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: sob; property: "y"; to: 0; duration: 190 }
+        PauseAnimation { duration: 260 }
+    }
     Item {
         id: body
         property real puffed: root.mode === "listening" ? 1.02 + Math.min(1, root.level) * 0.1 : root.pose.swell
@@ -80,7 +91,8 @@ Item {
             Scale { origin { x: root.midX * root.u; y: 216 * root.u } xScale: 1 + sink.v; yScale: 1 - sink.v },
             Rotation { origin { x: root.midX * root.u; y: 190 * root.u } angle: root.pose.turn; Behavior on angle { enabled: Theme.motion; Bounce {} } },
             Translate { y: root.pose.lift * root.u; Behavior on y { enabled: Theme.motion; Bounce {} } },
-            Translate { id: hops }
+            Translate { id: hops },
+            Translate { id: sob }
         ]
         QtObject { id: sink; property real v: root.pose.squash; Behavior on v { enabled: Theme.motion; Bounce {} } }
         Behavior on puffed { enabled: Theme.motion; NumberAnimation { duration: 110 } }
@@ -131,9 +143,23 @@ Item {
                         id: round
                         width: 23.2 * face.k * root.pose.big * (root.sweet && !root.tiny ? 1.12 : 1); height: width; radius: width / 2; x: -width / 2; y: -height / 2
                         color: "#2B130A"; visible: !root.shut; antialiasing: true
-                        transform: Scale { origin.y: round.height / 2; yScale: 1.33 * Math.max(0.1, root.lid) }
+                        transform: Scale { origin.y: round.height / 2; yScale: 1.33 * root.pose.open * Math.max(0.1, root.lid) }
                     }
-                    Rectangle { visible: !root.shut; width: 7 * face.k; height: width; radius: width / 2; x: 3.8 * face.k - width / 2; y: -5.6 * face.k * root.lid - height / 2; color: "#FFFFFF"; antialiasing: true }
+                    Rectangle { visible: !root.shut; width: 7 * face.k; height: width; radius: width / 2; x: 3.8 * face.k - width / 2; y: -5.6 * face.k * root.pose.open * root.lid - height / 2; color: "#FFFFFF"; antialiasing: true }
+                    Repeater {
+                        // Tears roll down from under the lid and drop off, two on each side.
+                        model: root.mode === "crying" && !root.tiny ? 2 : 0
+                        Rectangle {
+                            id: tear
+                            required property int index
+                            property real way: 0.3 + index * 0.4
+                            width: 14 * face.k * Math.min(1, 0.4 + way * 1.4); height: width * 1.35; radius: width / 2; antialiasing: true
+                            x: side.modelData * (3 + 9 * way) * face.k - width / 2; y: (7 + 62 * way * way) * face.k
+                            color: "#5FB4EC"; opacity: Math.min(1, way * 8) * Math.min(1, (1 - way) * 4)
+                            Rectangle { x: parent.width * 0.24; y: parent.height * 0.44; width: parent.width * 0.26; height: width; radius: width / 2; color: "#FFFFFF"; opacity: 0.8 }
+                            NumberAnimation on way { running: root.awake && root.mode === "crying"; from: 0; to: 1; duration: 1050; loops: Animation.Infinite }
+                        }
+                    }
                     Rectangle {
                         width: 18 * face.k; height: 5 * face.k; radius: height / 2; color: "#2B130A"; antialiasing: true
                         x: side.modelData * face.k - width / 2; y: (root.pose.brow ? -26 : -18) * face.k; rotation: side.modelData * 20; opacity: root.pose.brow
