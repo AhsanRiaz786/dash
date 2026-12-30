@@ -52,7 +52,8 @@ Column {
                 id: line
                 x: 17; anchors.verticalCenter: parent.verticalCenter
                 spacing: 9
-                Icon { name: toast.icon; size: 16; color: toast.pal.warm; anchors.verticalCenter: parent.verticalCenter }
+                Icon { visible: toast.icon !== "check"; name: toast.icon; size: 16; color: toast.pal.warm; anchors.verticalCenter: parent.verticalCenter }
+                Tick { visible: toast.icon === "check"; size: 19; color: toast.pal.warm; ink: "#2B1204"; anchors.verticalCenter: parent.verticalCenter; Component.onCompleted: celebrate() }
                 Txt { text: toast.words; kind: "strong"; font.weight: Font.Medium; color: toast.pal.ink; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
                 Push { visible: toast.action !== ""; text: toast.action; small: true; kind: "ghost"; icon: "rotate-ccw"; pal: toast.pal; anchors.verticalCenter: parent.verticalCenter; onClicked: { root.jobs[toast.key](); toast.leave() } }
             }

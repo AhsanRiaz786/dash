@@ -35,7 +35,7 @@ Item {
             Behavior on color { ColorAnimation { duration: Theme.ms(160) } }
             scale: tick.pressed ? 0.86 : 1
             Behavior on scale { enabled: Theme.motion; Spring { lively: true } }
-            Icon { anchors.centerIn: parent; name: "check"; size: 14; color: Theme.c.overBrand; scale: root.done ? 1 : 0; Behavior on scale { enabled: Theme.motion; Spring { lively: true } } }
+            Tick { anchors.centerIn: parent; seal: false; size: 20; on: root.done }
         }
         MouseArea { id: tick; anchors { fill: parent; margins: -6 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.ticked(!root.done) }
     }

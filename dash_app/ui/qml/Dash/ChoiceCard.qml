@@ -89,15 +89,10 @@ Item {
         id: tick
         anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 15 }
         width: 20; height: 20; radius: 10
-        color: root.chosen ? root.over : "transparent"
+        color: "transparent"
         border { width: root.chosen || root.runs ? 0 : 1.5; color: Theme.c.faint }
         LiveIcon { anchors.centerIn: parent; visible: root.runs && !root.chosen; name: "play"; size: 16; color: Theme.c.brand; lively: mouse.containsMouse }
-        Icon {
-            anchors.centerIn: parent
-            name: "check"; size: 13; color: Theme.c.brand
-            opacity: root.chosen ? 1 : 0; scale: root.chosen ? 1 : 0
-            Behavior on scale { enabled: Theme.motion; Spring { lively: true } }
-        }
+        Tick { anchors.centerIn: parent; size: 23; on: root.chosen; color: root.over; ink: Theme.c.brand }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPressed: event => root.from = Qt.point(event.x, event.y); onClicked: root.picked() }
 }
