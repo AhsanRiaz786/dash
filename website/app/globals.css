@@ -225,6 +225,8 @@
 /* ---- icons: one small move each, on whatever can be pressed ---------------- */
 [data-move] { transition: transform .42s var(--ease-spring); }
 @property --run { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes hint { from { opacity: 0; transform: translateY(65%); } }
+@keyframes tick { 40% { transform: scale(0.8) rotate(-14deg); } }
 @keyframes run { to { --run: 360deg; } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   :is(a, button, summary, label, [role='tab'], [role='menuitem'], [role='option']):not(:disabled):hover {
@@ -477,6 +479,15 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
   }
   .os-tile { background: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge, color-mix(in srgb, var(--warm) 30%, transparent)); transition: background-color 0.35s, color 0.35s, box-shadow 0.35s, rotate 0.5s var(--ease-spring); }
   @media (hover: hover) { .os-card:hover .os-tile { background: var(--ink); color: var(--bg); box-shadow: 0 18px 34px -16px var(--warm); rotate: -4deg; } #windows.os-card:hover .os-tile { background: #0067c0; color: #fff; } }
+  .search { display: flex; align-items: center; gap: 6px; height: 54px; padding: 0 7px; border: 1px solid var(--line); border-radius: 27px; background: var(--raised); cursor: text; transition: border-color 0.25s, box-shadow 0.35s; }
+  .search:hover { border-color: color-mix(in srgb, var(--warm) 50%, var(--line)); }
+  .search[data-on='true'] { border-color: var(--brand); box-shadow: 0 0 0 5px color-mix(in srgb, var(--warm) 18%, transparent), 0 18px 40px -24px var(--warm); }
+  .search-eye { color: var(--faint); transition: color 0.25s, background-color 0.25s, rotate 0.5s var(--ease-spring); }
+  .search[data-on='true'] .search-eye { background: var(--brand); color: var(--over); rotate: -12deg; }
+  .search-hint { animation: hint 0.5s var(--ease-settle) both; }
+  .search-tick { animation: tick 0.32s var(--ease-settle); }
+  .search-count { background: var(--tint); color: var(--warm-ink); animation: hint 0.35s var(--ease-settle) both; }
+  .found { border-radius: 5px; background: color-mix(in srgb, var(--warm) 34%, transparent); color: inherit; box-shadow: 0 0 0 2px color-mix(in srgb, var(--warm) 34%, transparent); }
   /* What Dash itself shows: its container, and the round buttons and chips on it. */
   .pane { border-radius: 20px; box-shadow: inset 0 0 0 1px var(--ring), inset 0 0 50px 0 var(--halo), var(--under, 0 0 #0000); }
   .answer-window { --under: 0 30px 70px -30px rgb(0 0 0 / 0.8); }

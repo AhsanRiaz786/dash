@@ -15,6 +15,7 @@ import { SOFT, useStill } from '@/lib/motion'
 
 const KINDS: Record<Entry['source'], [IconType, string]> = { heard: [AudioLines, NAMES.heard], practice: [MessagesSquare, NAMES.practice], region: [Crop, NAMES.region], typed: [Pencil, NAMES.typed] }
 
+const HINTS = ['index', 'Thursday', 'closures']
 export function Afterwards() {
   const [words, setWords] = useState(''), [kind, setKind] = useState('all'), [only, setOnly] = useState(false), [open, setOpen] = useState(3), still = useStill(), panel = useRef<HTMLDivElement>(null)
   const [stars, setStars] = useState(() => new Set(DAY.filter(e => e.star).map(e => e.id)))
@@ -38,7 +39,7 @@ export function Afterwards() {
       </div>
       <Rise i={1} className="card p-4 sm:p-6">
         <div ref={panel} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
-          <SearchBox label="Search the sample history" value={words} onValue={setWords} count={`${found.length} found`} />
+          <SearchBox label="Search the sample history" hints={HINTS} value={words} onValue={setWords} count={`${found.length} found`} />
           <LinkPill icon={Star} chosen={only} onClick={() => setOnly(!only)}>Starred</LinkPill>
         </div>
         <div className="mt-3"><Segments size="small" label="Kind" value={kind} onPick={setKind} options={[{ id: 'all', label: 'All' }, ...Object.entries(KINDS).map(([id, [, label]]) => ({ id, label }))]} /></div>
