@@ -11,6 +11,9 @@ import { SITE } from '@/lib/site'
 import { FIRST } from '@/lib/theme'
 import './globals.css'
 import './film.css'
+import './quiet.css'
+import './minutes.css'
+import './motion.css'
 
 const line = 'Dash is a free desktop app that listens to your computer, spots the question and shows an answer built on your own notes. For practice, study and meetings where help is allowed.'
 export const metadata: Metadata = {
