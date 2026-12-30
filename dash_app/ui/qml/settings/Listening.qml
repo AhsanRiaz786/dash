@@ -8,7 +8,7 @@ Scroll {
     readonly property string sttId: Prefs.v.stt_provider
     readonly property bool isLocal: sttId === "local"
     readonly property bool isShared: ["groq", "gemini", "other"].includes(sttId)
-    readonly property bool hasKey: Accounts.hints[sttId] !== "" || (sttId === "groq" && Accounts.hints.groq_backup !== "")
+    readonly property bool hasKey: (Accounts.hints[sttId] ?? "") !== "" || (sttId === "groq" && (Accounts.hints.groq_backup ?? "") !== "")
     readonly property var providersList: [
         { id: "local", title: "On this computer", note: "Private, offline", icon: "laptop", maker: "" },
         { id: "groq", title: "Groq", note: "Ultra-fast Whisper REST", icon: "", maker: "groq" },

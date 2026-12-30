@@ -15,7 +15,7 @@ Rectangle {
     readonly property bool starting: Live.state === "starting"
     readonly property bool canListen: Accounts.stt_cloud ? Accounts.stt_ready : Models.ready
     readonly property string sign: starting ? "x" : Live.on ? "square" : canListen ? "play" : Accounts.stt_cloud ? "key-round" : "download"
-    function press() { if (Live.on || canListen) Live.toggle(); else if (Accounts.stt_cloud) picked("settings.listening"); else { Models.start(); picked("session") } }
+    function press() { if (Live.on || canListen) Live.toggle(); else if (Accounts.stt_cloud) Window.window.open("settings.listening"); else { Models.start(); picked("session") } }
     color: Theme.c.field
     Rectangle { visible: !Theme.c.plump; anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.fieldLine }
     Repeater {

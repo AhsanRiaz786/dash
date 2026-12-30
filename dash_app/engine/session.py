@@ -304,7 +304,7 @@ class Session:
         quiet_since = arrived = before = time.monotonic()
         reopened = 0.0
         checked = started = time.monotonic()
-        audible = hinted = False
+        audible = hinted = remote_speaking = False
         while not stop.is_set():
             try:
                 first = self._blocks.get(timeout=0.04)
@@ -329,26 +329,26 @@ class Session:
                 segmenter.set_sensitivity(self.settings.get("audio.sensitivity"))
             was_speaking = segmenter.speaking if segmenter is not None else False
             for block in blocks:
-                if has_audio:
+                if has_audio or segmenter is None or segmenter.speaking or was_speaking:
                     live_stt.feed(block)
                 if segmenter is not None:
                     ended = segmenter.feed(block)
-                    if ended is not None and has_audio:
+                    if ended is not None:
                         live_stt.flush()
             now = time.monotonic()
             speaking = segmenter.speaking if segmenter is not None else False
             if speaking or was_speaking:
                 quiet_since = now
-            self._set_state("hearing" if speaking else "listening")
             while True:
                 try:
                     event = event_q.get_nowait()
                 except queue.Empty:
                     break
                 if event.kind == "speech_start":
-                    self._set_state("hearing")
+                    remote_speaking = True
                     quiet_since = now
                 elif event.kind == "interim":
+                    remote_speaking = True
                     interim = event.text
                     shown = " ".join([*parts, interim]).strip()
                     if shown:
@@ -358,11 +358,14 @@ class Session:
                     shown = " ".join([*parts, interim]).strip()
                     if shown:
                         self._emit("heard", shown)
-                        self._start_prewarm(shown)
+                        if self.settings.get("stt.eager"):
+                            self._start_prewarm(shown)
                 elif event.kind == "resumed":
+                    remote_speaking = True
                     self._invalidate_prewarm()
                     quiet_since = now
                 elif event.kind == "final":
+                    remote_speaking = False
                     interim = ""
                     if event.text:
                         parts.append(event.text)
@@ -374,6 +377,7 @@ class Session:
                         parts = []
                 elif event.kind == "error" and event.error is not None:
                     raise event.error
+            self._set_state("hearing" if (speaking or remote_speaking) else "listening")
             if parts and not speaking and now - quiet_since >= self.settings.get("question.pause"):
                 self._consider(parts)
                 parts = []

@@ -424,7 +424,7 @@ class Coach(Bridge):
             self.changed.emit()
 
     def _on_stream_event(self, current: int, turn: int, event: stt.TranscriptEvent) -> None:
-        if current != self._round or turn != self._opened or self._live_stt is None:
+        if current != self._round or turn != self._opened:
             return
         if event.kind in ("interim", "eager") and event.text:
             self._stream_interim = event.text
