@@ -1,15 +1,13 @@
 import { Ask } from '@/components/sections/Ask'
 import { Close } from '@/components/sections/Close'
 import { GetIt } from '@/components/sections/GetIt'
-import { Dive } from '@/components/sections/Dive'
 import { Film } from '@/components/sections/Film'
 import { Hero } from '@/components/sections/Hero'
 import { Price } from '@/components/sections/Honest'
 import { Journey } from '@/components/sections/Journey'
-import { Minutes } from '@/components/sections/Minutes'
-import { Quiet } from '@/components/sections/Quiet'
 import { Story } from '@/components/sections/Story'
 import { TryIt } from '@/components/sections/TryIt'
+import { When } from '@/components/sections/When'
 import { Works } from '@/components/sections/Works'
 import { Words } from '@/components/Rise'
 import { Button } from '@/components/ui/Button'
@@ -23,12 +21,10 @@ export default function Home() {
     <>
       <Hero />
       <Story />
+      <When />
       <Works />
       <Film />
       <TryIt />
-      <Dive />
-      <Minutes />
-      <Quiet />
       <Journey />
       <Price />
       {OUT && <GetIt />}
