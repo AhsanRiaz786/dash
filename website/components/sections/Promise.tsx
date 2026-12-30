@@ -22,13 +22,13 @@ export function Promise_() {
   return (
     <section className="border-y border-line bg-sunk/60">
       <div className="band wrap">
-        <p ref={ref} className="max-w-[60rem] text-balance font-display text-[clamp(1.9rem,1.1rem+3.4vw,4.1rem)] font-[600] leading-[1.08] tracking-[-0.035em]">
+        <p ref={ref} className="max-w-[60rem] text-balance font-display text-[clamp(1.9rem,1.1rem+3.4vw,4.1rem)] font-[600] leading-[1.08] tracking-[-0.01em]">
           {words.map((word, i) => <span key={i} style={{ opacity: `clamp(0.4, calc(var(--lit, 1) * ${words.length + 3} - ${i}), 1)` } as CSSProperties}>{word} </span>)}
         </p>
         <ul className="mt-16 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:mt-24 lg:grid-cols-4">
           {FACTS.map(({ value, unit, text }, i) => (
             <Rise as="li" i={i} key={text} className="border-t-2 border-ink pt-5">
-              <p className="flex items-baseline font-display text-[clamp(2.8rem,2.2rem+1.6vw,3.9rem)] font-[600] leading-none tracking-[-0.04em]"><Roll value={value} />{unit && <span className="ml-1.5 text-[0.42em] tracking-[-0.01em]">{unit}</span>}</p>
+              <p className="flex items-baseline font-display text-[clamp(2.8rem,2.2rem+1.6vw,3.9rem)] font-[600] leading-none tracking-[-0.01em]"><Roll value={value} />{unit && <span className="ml-1.5 text-[0.42em] tracking-[-0.01em]">{unit}</span>}</p>
               <p className="mt-4 text-[0.98rem] text-soft">{text}</p>
             </Rise>
           ))}

@@ -6,5 +6,4 @@ next-env.d.ts
 public/licences.txt
 
 # Fetched by scripts/fonts.mjs
-/app/fonts/chillax.woff2
-/app/fonts/supreme.woff2
+/app/fonts/*.woff2

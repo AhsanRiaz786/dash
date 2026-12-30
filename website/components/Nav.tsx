@@ -87,14 +87,14 @@ export function Nav() {
       <a href="#main" className="pointer-events-auto absolute left-6 top-5 z-10 -translate-y-24 rounded-xl bg-brand px-4 py-2 text-over focus:translate-y-0">Skip to the page</a>
       <div data-theme={dark ? 'dark' : undefined} className={`bar pointer-events-auto relative mx-auto text-ink flex h-[60px] max-w-[1160px] items-center gap-2 rounded-[20px] border pl-4 pr-2 transition-[background-color,border-color,box-shadow,color] duration-300 ${moved ? 'border-line bg-panel/95 shadow-[inset_0_1px_0_var(--gleam),0_10px_30px_-18px_rgb(0_0_0/0.35)] backdrop-blur-xl' : 'border-line/70 bg-panel/80 backdrop-blur-xl'}`}>
         <Link href="/" aria-label="Dash, home" className="group mr-1 flex lg:mr-3 items-center gap-2 rounded-lg">
-          <Mark size={40} /><span className="font-display text-[1.3rem] font-[600] tracking-[-0.03em]">Dash</span>
+          <Mark size={40} /><span className="font-display text-[1.3rem] font-[600] tracking-[-0.01em]">Dash</span>
         </Link>
         <N.Root value={menu} onValueChange={turn} delayDuration={60} className="relative hidden flex-1 md:block">
           <N.List className="flex gap-0.5">
             {NAV.map(({ title, href, items }) => {
               const here = path === href
-              const look = `flex h-10 items-center gap-1 whitespace-nowrap rounded-[12px] px-2.5 lg:px-3.5 text-[0.95rem] font-[540] transition-colors ${here ? 'text-ink' : 'text-soft'} hover:text-ink data-[state=open]:bg-ink/[0.06] data-[state=open]:text-ink`
-              if (!items) return <N.Item key={title}><N.Link asChild active={here}><Link href={href} className={`${look} hover:bg-ink/[0.06]`}>{title}</Link></N.Link></N.Item>
+              const look = `flex h-10 items-center gap-1 whitespace-nowrap rounded-[12px] px-2.5 lg:px-3.5 text-[0.95rem] font-[540] transition-colors ${here ? 'text-ink' : 'text-soft'} hover:text-ink data-[state=open]:bg-brand/8 data-[state=open]:text-ink`
+              if (!items) return <N.Item key={title}><N.Link asChild active={here}><Link href={href} className={`${look} hover:bg-brand/8`}>{title}</Link></N.Link></N.Item>
               return (
                 <N.Item key={title} value={title}>
                   <N.Trigger data-menu={title} onClick={event => press(event, title)} className={`group ${look}`}>{title}<ChevronDown size={15} className="transition-transform duration-300 ease-spring group-data-[state=open]:rotate-180" /></N.Trigger>
@@ -125,9 +125,9 @@ export function Nav() {
       <Sheet open={open} onOpen={setOpen} title="Menu" side="full">
         <nav aria-label="Pages" className="flex flex-1 flex-col">
           {[{ title: 'What it does', href: '/features/' }, { title: 'Practice', href: '/practice/' }, { title: 'Privacy', href: '/privacy/' }, { title: 'Set up Dash', href: '/setup/' }, { title: 'Questions', href: '/questions/' }, { title: 'What’s new', href: '/whats-new/' }, { title: 'Get Dash', href: '/download/' }].map(({ title, href }, i) => (
-            <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={path === href ? 'page' : undefined} className="appear flex items-center justify-between border-b border-line py-4 font-display text-[1.7rem] font-[600] tracking-[-0.03em] active:text-brand aria-[current]:text-brand" style={{ '--i': i + 1 } as React.CSSProperties}>{title}<ChevronRight size={22} className="text-faint" /></Link>
+            <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={path === href ? 'page' : undefined} className="appear flex items-center justify-between border-b border-line py-4 font-display text-[1.7rem] font-[600] tracking-[-0.01em] active:text-brand aria-[current]:text-brand" style={{ '--i': i + 1 } as React.CSSProperties}>{title}<ChevronRight size={22} className="text-faint" /></Link>
           ))}
-          <FeedbackLink kind="idea" onClick={() => setOpen(false)} className="appear flex items-center justify-between border-b border-line py-4 font-display text-[1.7rem] font-[600] tracking-[-0.03em] active:text-brand">Feedback<Megaphone size={22} className="text-faint" /></FeedbackLink>
+          <FeedbackLink kind="idea" onClick={() => setOpen(false)} className="appear flex items-center justify-between border-b border-line py-4 font-display text-[1.7rem] font-[600] tracking-[-0.01em] active:text-brand">Feedback<Megaphone size={22} className="text-faint" /></FeedbackLink>
           <div className="mt-auto grid gap-3 pt-10">
             <div className="mb-2"><p className="mb-2 text-soft">Colours</p><ThemePicker id="menu" /></div>
             <Button href={goal} kind="main" size="large" icon={OUT ? Download : MessagesSquare} onClick={() => { setOpen(false); begin() }}>{OUT ? 'Get Dash' : 'Practise now'}</Button>

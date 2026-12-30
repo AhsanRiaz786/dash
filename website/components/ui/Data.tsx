@@ -16,10 +16,10 @@ export function Table({ columns, rows, label }: { columns: Column[]; rows: Row[]
         <thead><tr className="border-b border-line">
           {columns.map(({ id, label, right }) => {
             const now = by?.id === id
-            return <th key={id} aria-sort={now ? (by.up ? 'ascending' : 'descending') : 'none'} className={`p-1.5 ${right ? 'text-right' : 'text-left'}`}><button type="button" onClick={() => setBy({ id, up: now ? !by.up : true })} className={`inline-flex h-9 items-center gap-1 rounded-lg px-3 text-[0.86rem] font-[550] transition hover:bg-ink/[0.05] active:scale-95 ${now ? 'text-ink' : 'text-soft'}`}>{label}<ChevronDown size={14} className={`transition-transform duration-300 ease-spring ${now ? (by.up ? 'rotate-180' : '') : 'opacity-30'}`} /></button></th>
+            return <th key={id} aria-sort={now ? (by.up ? 'ascending' : 'descending') : 'none'} className={`p-1.5 ${right ? 'text-right' : 'text-left'}`}><button type="button" onClick={() => setBy({ id, up: now ? !by.up : true })} className={`inline-flex h-9 items-center gap-1 rounded-lg px-3 text-[0.86rem] font-[550] transition hover:bg-brand/8 active:scale-95 ${now ? 'text-ink' : 'text-soft'}`}>{label}<ChevronDown size={14} className={`transition-transform duration-300 ease-spring ${now ? (by.up ? 'rotate-180' : '') : 'opacity-30'}`} /></button></th>
           })}
         </tr></thead>
-        <tbody>{sorted.map((row, i) => <tr key={String(row[columns[0].id]) + i} className="border-b border-line transition-colors last:border-0 hover:bg-ink/[0.03]">{columns.map(({ id, right, show }) => <td key={id} className={`px-4.5 py-3 ${right ? 'tnum text-right' : ''}`}>{show ? show(row) : row[id]}</td>)}</tr>)}</tbody>
+        <tbody>{sorted.map((row, i) => <tr key={String(row[columns[0].id]) + i} className="border-b border-line transition-colors last:border-0 hover:bg-brand/8">{columns.map(({ id, right, show }) => <td key={id} className={`px-4.5 py-3 ${right ? 'tnum text-right' : ''}`}>{show ? show(row) : row[id]}</td>)}</tr>)}</tbody>
       </table>
     </div>
   )

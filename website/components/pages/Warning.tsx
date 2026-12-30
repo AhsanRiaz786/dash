@@ -43,7 +43,7 @@ export function Warning() {
         {STEPS.map(([title, text], i) => (
           <li key={title}>
             <button type="button" aria-pressed={at === i} onClick={() => setAt(i)} onFocus={() => setAt(i)} onPointerEnter={event => event.pointerType === 'mouse' && setAt(i)} className="group relative flex w-full gap-3.5 rounded-[14px] p-3 text-left">
-              {at === i && <motion.span layoutId="warning-row" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[14px] bg-ink/[0.06]" />}
+              {at === i && <motion.span layoutId="warning-row" transition={still ? { duration: 0 } : GLIDE} className="absolute inset-0 -z-10 rounded-[14px] bg-brand/8" />}
               <span className={`tnum mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[0.82rem] font-[650] transition-colors duration-200 ${at === i ? 'bg-brand text-over' : 'bg-tint text-warm-ink'}`}>{i + 1}</span>
               <span><span className="block font-[600]">{title}</span><span className="block text-[0.95rem] text-soft">{text}</span></span>
             </button>

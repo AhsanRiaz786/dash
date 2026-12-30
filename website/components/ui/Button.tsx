@@ -8,7 +8,7 @@ export type Kind = 'main' | 'plain' | 'ghost' | 'dark'
 const KINDS: Record<Kind, string> = {
   main: 'bg-brand text-over shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_1px_2px_rgb(26_22_19/0.2)] hover:brightness-[1.07]',
   plain: 'border border-line bg-raised text-ink shadow-[inset_0_1px_0_var(--gleam),0_1px_2px_rgb(26_22_19/0.05)] hover:border-faint/50',
-  ghost: 'text-ink hover:bg-ink/[0.06]',
+  ghost: 'text-ink hover:bg-brand/8',
   dark: 'bg-graphite text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] hover:brightness-110',
 }
 const SIZES = { small: 'h-9 px-4 text-[0.88rem] gap-1.5', normal: 'h-10 px-5 text-[0.94rem] gap-2', large: 'h-[52px] px-7 text-[1.05rem] gap-2.5' }

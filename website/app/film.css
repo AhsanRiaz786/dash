@@ -16,13 +16,13 @@
 .fs-card a:focus-visible, .fs-bar :focus-visible { outline: 3px solid #ff9a68; outline-offset: 3px; }
 .fs-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: rgb(255 255 255 / .14); }
 .fs-text { grid-column: 1; }
-.fs-text b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.22rem; line-height: 1.15; letter-spacing: -.015em; }
+.fs-text b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.22rem; line-height: 1.15; word-spacing: .12em; }
 .fs-text > span { display: block; margin-top: 4px; font-size: .95rem; line-height: 1.35; color: rgb(255 255 255 / .84); }
 .fs-art { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
 .fs-sheen { position: absolute; inset: -40% auto -40% -30%; width: 22%; rotate: 16deg; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .34), transparent); translate: -200% 0; pointer-events: none; }
 .is-in .fs-sheen { animation: fs-sheen 1.1s .15s cubic-bezier(.3, .1, .3, 1); }
 @keyframes fs-sheen { to { translate: 720% 0; } }
-.fs-say h3 { font-size: clamp(2.2rem, 5.2vw, 5.6rem); line-height: .98; letter-spacing: -.035em; }
+.fs-say h3 { font-size: clamp(2.2rem, 5.2vw, 5.6rem); line-height: .98; letter-spacing: -.015em; }
 
 /* The drawings. */
 .fd { position: relative; display: block; width: 124px; height: 84px; }

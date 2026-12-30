@@ -36,7 +36,7 @@ export function Right() {
       <Rise className="card mt-7 p-6 sm:p-9">
         <div id="verdict" role="tabpanel" aria-label={place.label} aria-live="polite" key={id} className="appear flex flex-wrap items-center gap-x-8 gap-y-6">
           <span className={`pop grid size-[72px] shrink-0 place-items-center rounded-[22px] ${TONES[place.tone]}`}><Mark size={34} /></span>
-          <div className="min-w-0 flex-[1_1_320px]"><p className="font-display text-[clamp(1.45rem,1.2rem+1.1vw,2.05rem)] font-[600] leading-[1.15] tracking-[-0.03em]">{place.verdict}</p><p className="mt-2 max-w-2xl text-soft">{place.why}</p></div>
+          <div className="min-w-0 flex-[1_1_320px]"><p className="font-display text-[clamp(1.45rem,1.2rem+1.1vw,2.05rem)] font-[600] leading-[1.15] tracking-[-0.01em]">{place.verdict}</p><p className="mt-2 max-w-2xl text-soft">{place.why}</p></div>
           <Button href={place.next.href} next>{place.next.label}</Button>
         </div>
       </Rise>

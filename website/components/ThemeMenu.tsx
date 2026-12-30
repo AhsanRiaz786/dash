@@ -34,7 +34,7 @@ export function ThemeMenu() {
   const [open, setOpen] = useState(false)
   return (
     <P.Root open={open} onOpenChange={setOpen}>
-      <P.Trigger aria-label="Colours" className="flex h-10 items-center gap-1 rounded-[12px] px-2.5 text-soft transition-colors hover:bg-ink/[0.06] hover:text-ink data-[state=open]:bg-ink/[0.06]">
+      <P.Trigger aria-label="Colours" className="flex h-10 items-center gap-1 rounded-[12px] px-2.5 text-soft transition-colors hover:bg-brand/8 hover:text-ink data-[state=open]:bg-brand/8">
         <span aria-hidden className="theme-dot" /><ChevronDown size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' } as CSSProperties} className="transition-transform duration-300 ease-spring" />
       </P.Trigger>
       <P.Portal>

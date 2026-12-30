@@ -42,7 +42,7 @@ export function Covers() {
           <AnimatePresence initial={false} mode="popLayout">
             <motion.div key={id} initial={still ? false : { opacity: 0, y: 14, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, transition: { duration: still ? 0 : 0.09 } }} transition={{ type: 'spring', stiffness: 300, damping: 34, delay: still ? 0 : 0.09 }} className="grid items-center gap-8 p-5 sm:p-9 lg:min-h-[520px] lg:grid-cols-[1fr_1.5fr] lg:gap-12 lg:p-11">
               <div>
-                <h3 className="text-[clamp(1.6rem,1.3rem+1.1vw,2.2rem)] tracking-[-0.03em]">{use.title}</h3>
+                <h3 className="text-[clamp(1.6rem,1.3rem+1.1vw,2.2rem)] tracking-[-0.01em]">{use.title}</h3>
                 <p className="mt-3.5 text-soft">{use.text}</p>
                 <ul className="mt-6 grid gap-2.5">{use.points.map(point => <li key={point} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 tick" />{point}</li>)}</ul>
                 <div className="mt-8"><Button href={use.href} next>{use.more}</Button></div>
