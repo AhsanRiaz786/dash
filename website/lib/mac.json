@@ -1,19 +1,19 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "files": [
     {
       "chip": "Apple silicon",
       "about": "M1 and newer",
-      "file": "Dash-1.1.0-macos-apple-silicon.dmg",
-      "bytes": 97007839,
-      "sha256": "2379dc5874cbfa777a2869988f52c15513e032ae58c1eb1391d86075bde28d47"
+      "file": "Dash-1.2.0-macos-apple-silicon.dmg",
+      "bytes": 99028141,
+      "sha256": "c7f267710a436c12fc2ecdaae3286b87ed636e1cb2e6b208f0261310f3b474aa"
     },
     {
       "chip": "Intel",
       "about": "Most Macs before late 2020",
-      "file": "Dash-1.1.0-macos-intel.dmg",
-      "bytes": 117233463,
-      "sha256": "2dd9ad7cf9f67bb2839e1b37ce06311e6a28ee5a298e8d1677fa66b41497d0ad"
+      "file": "Dash-1.2.0-macos-intel.dmg",
+      "bytes": 117236466,
+      "sha256": "97d1d2cac91b685877e84ce76568ec586e166f4d33ad08b08b44c87a908847f0"
     }
   ]
 }
