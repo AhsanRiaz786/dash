@@ -129,6 +129,7 @@ _PRIVACY = [
     Setting("memory.resume_minutes", 120, "MEMORY_SESSION_TTL_MINUTES", low=5, high=1440),
     Setting("memory.since", 0.0),    # nothing before this moment is picked up again
     Setting("history.save", True, "QUESTION_LOG"),
+    Setting("screen.look", False),   # a picture goes with a question that points at the screen
     Setting("practice.topic", "About you"),
 ]
 

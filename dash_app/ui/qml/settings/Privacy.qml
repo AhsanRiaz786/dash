@@ -14,7 +14,7 @@ Scroll {
                 ["messages-square", "Practice", whom ? "The text of your answer is sent for feedback. The sound stays here." : "Stays on this computer, feedback included."],
                 ["file-text", "Documents", whom ? "The files stay here. Parts that match a question are sent with it." : "The files stay here, and so does what Dash reads in them."],
                 ["user-round", "About you", whom ? "Sent with questions about you. What you are preparing for goes with every question." : "Stays on this computer."],
-                ["scan", "Screenshots", whom ? "Sent only when you press the shortcut." : "Stay on this computer. Taken only when you press the shortcut."],
+                ["scan", "Screenshots", (whom ? "Sent only when you press the shortcut" : "Stay on this computer. Taken only when you press the shortcut") + (Prefs.v.screen_look ? ", or when a question points at your screen." : ".")],
                 ["key-round", "Keys", "Kept by " + (Desk.mac ? "your Keychain" : "Windows Credential Manager") + "."],
                 ["gauge", "Usage", "Dash collects nothing and has no server of its own. The feedback page opens in your browser and is told only the version and the screen you came from."]]
             Item {

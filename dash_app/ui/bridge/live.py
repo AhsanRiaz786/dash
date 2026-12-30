@@ -121,7 +121,7 @@ class Live(Bridge):
 
     def _on_asked(self, turn: dict) -> None:
         turn.update(text="", status="thinking", provider="", seconds=0.0, fell_back="", cut=False,
-                    problem=None, notes="", stranger=False, unread=False, kept=False, started=time.monotonic())
+                    problem=None, notes="", stranger=False, unread=False, kept=False, saw=False, unseen=False, started=time.monotonic())
         # A ready-made follow-up says nothing by itself, so it names its question.
         turn["title"] = f"{turn['question']}: {turn['about']}" if turn["about"] and turn["question"] in READY \
             else turn["question"]
@@ -150,7 +150,8 @@ class Live(Bridge):
                                        unsaved=value.get("lost", False), kept=value.get("kept", True),
                                        unread=value.get("unread", False), cut=answer.cut,
                                        own=answer.own, notes=_names(value.get("used", [])),
-                                       stranger=value.get("stranger", False))
+                                       stranger=value.get("stranger", False),
+                                       saw=value.get("saw", False), unseen=value.get("unseen", False))
         self._ended(True)
 
     def _on_failed(self, value: dict) -> None:
@@ -308,8 +309,9 @@ class Live(Bridge):
     def ask_selection(self, text: str) -> None:
         self._session.ask_selection(text)
 
-    def ask_image(self, image: QImage) -> None:
-        """Shrink to what the models read well, then ask about it."""
+    @staticmethod
+    def _pack(image: QImage) -> tuple:
+        """Shrink to what the models read well."""
         if max(image.width(), image.height()) > 1600:
             from PySide6.QtCore import Qt
             image = image.scaled(1600, 1600, Qt.AspectRatioMode.KeepAspectRatio,
@@ -317,7 +319,14 @@ class Live(Bridge):
         buffer = QBuffer()
         buffer.open(QIODevice.OpenModeFlag.WriteOnly)
         image.save(buffer, "PNG")
-        self._look(("image/png", base64.b64encode(bytes(buffer.data())).decode()))
+        return "image/png", base64.b64encode(bytes(buffer.data())).decode()
+
+    def ask_image(self, image: QImage) -> None:
+        self._look(self._pack(image))
+
+    def pack(self, image: Any) -> Any:
+        """The same for a question that was heard. Runs on the thread of its answer."""
+        return self._pack(image) if image is not None else None
 
     def _look(self, picture: tuple) -> None:
         number = self._session.ask_image(*picture)

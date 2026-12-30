@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import shiboken6
-from PySide6.QtCore import (Q_ARG, QEvent, QLockFile, QMetaObject, QObject, Qt, QTimer,
+from PySide6.QtCore import (Q_ARG, QEvent, QLockFile, QMetaObject, QObject, QRect, Qt, QTimer,
                             QUrl, qInstallMessageHandler)
 from PySide6.QtGui import (QAction, QCursor, QFontDatabase, QIcon, QKeySequence, QPixmap,
                            QWindow)
@@ -140,6 +140,8 @@ class Shell(QObject):
         self.desk.pressed.connect(self._pressed)
         self.desk.selected.connect(self.live.ask_selection)
         self.desk.picture.connect(self.live.ask_image)
+        self.session.look = lambda: self.live.pack(self.desk.glance(
+            self.overlay.geometry() if self.overlay.isVisible() else QRect()))
         self.desk.wanted.connect(self.show)
         self.live.problem_changed.connect(self._explain)
         self.live.asked.connect(self.past.refresh)

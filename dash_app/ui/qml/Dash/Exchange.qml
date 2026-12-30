@@ -72,6 +72,7 @@ Column {
             }
             Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
             Txt { visible: !!root.turn?.unread; width: parent.width; pal: root.pal; kind: "small"; text: Words.unread }
+            Txt { visible: !!(root.turn?.saw || root.turn?.unseen); width: parent.width; pal: root.pal; kind: "small"; text: root.turn?.saw ? Words.saw : Words.unseen }
             Row {
                 visible: root.over
                 height: root.tools ? 36 : 20; spacing: 8

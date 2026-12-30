@@ -43,6 +43,13 @@ _ABOUT_YOU = re.compile(
     r"\b(yourself|have you|did you|are you|do you|would you say|(tell|describe|give) .*\btime|"
     r"your (\w+ )?(experience|background|strength|weakness|project|role|job|team|career|goal|resume|cv))",
     re.IGNORECASE)
+# The question is about something that everybody can see.
+_POINTS = re.compile(
+    r"\bon (the|my|your|this|our) (screen|slide|page|board)\b|\b(look(ing)? at|see) (this|that|these|here|it)\b|"
+    r"\b(shown|see|looking at|written) here\b|\bon screen\b|"
+    r"\b(this|that|these|those|the) (screen|slide|chart|graph|diagram|picture|drawing|mock-?up|spreadsheet|dashboard|"
+    r"screenshot)s?\b|\b(this|these|that) (\w+ )?(code|function|snippet|query|error|table|figure|image)s?\b", re.IGNORECASE)
+_WITHOUT = ("rejected", "too_big", "model_gone", "empty", "server", "limit")  # worth asking again without the picture
 Emit = Callable[[str, Any], None]
 
 
@@ -69,14 +76,15 @@ class Session:
         self._answer_lock = threading.Lock()
         self._number = 0
         self.state = "off"
+        self._expected: Tuple[tuple, str] = ((), "")
         self.make_source = sources.create  # replaced in tests
+        self.look: Callable[[], Optional[Tuple[str, str]]] = lambda: None  # a picture of the screen, from the interface
 
     # -- listening ---------------------------------------------------------
 
     @property
     def running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
-        self._expected: Tuple[tuple, str] = ((), "")
 
     def start(self) -> None:
         if self.running:
@@ -109,14 +117,6 @@ class Session:
                               "Download them in Settings, Listening.")
         self.transcriber.load(model)
         self._sorter()
-
-    def _sorter(self) -> Optional[QuestionClassifier]:
-        """What tells questions apart, loaded on first use. None before its files are here."""
-        with self._sorting:
-            if self._classifier is None and UNDERSTANDING.ready:
-                self._embedder.load()
-                self._classifier = QuestionClassifier(self._embedder)
-            return self._classifier
         self._expect()
 
     def _expect(self) -> None:
@@ -136,6 +136,14 @@ class Session:
             self.transcriber.hint = self._expected[1]
         except Exception as error:  # hearing goes on without them
             _log.warning("The words to expect could not be read: %s", type(error).__name__)
+
+    def _sorter(self) -> Optional[QuestionClassifier]:
+        """What tells questions apart, loaded on first use. None before its files are here."""
+        with self._sorting:
+            if self._classifier is None and UNDERSTANDING.ready:
+                self._embedder.load()
+                self._classifier = QuestionClassifier(self._embedder)
+            return self._classifier
 
     def _receive(self, block: np.ndarray) -> None:
         try:
@@ -208,6 +216,7 @@ class Session:
                 quiet_since = now
             self._set_state("hearing" if segmenter.speaking else "listening")
             if audio is not None:
+                self._expect()
                 text = self.transcriber.text(audio, self.settings.get("audio.filter"))
                 if text:
                     parts.append(text)
@@ -216,7 +225,6 @@ class Session:
             elif parts and now - quiet_since >= self.settings.get("question.pause"):
                 self._consider(parts)
                 parts = []
-                self._expect()
             slept, before = now - before > _SLEPT, now
             if (now - checked > _CHECK and not segmenter.speaking) or slept:
                 checked = now
@@ -239,6 +247,7 @@ class Session:
 
     def _find_question(self, parts: List[str]) -> tuple:
         """The question in what was heard, leaving out any chatter before it."""
+        self._classifier.meetings = self.settings.get("question.meetings")
         for start in range(len(parts)):
             text = " ".join(parts[start:])
             kind, confidence = self._classifier.classify(text)
@@ -265,10 +274,10 @@ class Session:
         """
         told: Dict[str, Any] = {}
         self._run(source, text, lambda own: self._question(text, personal, after, stayed, own, told),
-                  title=title, about=about, told=told)
+                  title=title, about=about, told=told,
+                  look=source == "voice" and self.settings.get("screen.look") and bool(_POINTS.search(text)))
 
     def ask_selection(self, text: str) -> None:
-        self._classifier.meetings = self.settings.get("question.meetings")
         get = self.settings.get
         self._run("text", text, lambda own: prompts.selection(
             text, about=get("profile.about") if self._about_the_person(text) else "",
@@ -317,7 +326,8 @@ class Session:
         return prompts.question(
             text, personal=personal, passages=passages, about=get("profile.about"),
             goal=get("profile.goal"), history=self.memory.messages(last=after, own=own),
-            style=get("answer.style"), length=get("answer.length"))
+            style=get("answer.style"), length=get("answer.length"),
+            picture=(told or {}).get("picture"))
 
     def _documents(self) -> bool:
         try:
@@ -342,7 +352,7 @@ class Session:
 
     def _run(self, source: str, question: str, build: Build,
              picture: Optional[tuple] = None, title: str = "", about: str = "",
-             told: Optional[Dict[str, Any]] = None) -> int:
+             told: Optional[Dict[str, Any]] = None, look: bool = False) -> int:
         with self._answer_lock:
             self._number += 1
             number = self._number
@@ -351,12 +361,35 @@ class Session:
                              "about": about})
         threading.Thread(target=self._answer, name=f"answer-{number}", daemon=True,
                          args=(number, source, question, build, picture, cancel, title or question,
-                               {} if told is None else told)).start()
+                               {} if told is None else told, look)).start()
         return number
+
+    def _with_screen(self, build: Build, purpose: str, show: Callable[[str], None],
+                     cancel: threading.Event, told: Dict[str, Any]):
+        """Send a picture of the screen along. A model that cannot read it gets the words alone."""
+        try:
+            seen = self.look()
+        except Exception as error:  # the question matters more than its picture
+            _log.warning("The screen could not be read: %s", type(error).__name__)
+            seen = None
+        if seen:
+            told["picture"] = seen
+            try:
+                answer = self.answerer.ask(build, "image", show, cancel)
+                told["saw"] = True
+                return answer
+            except AnswerError as error:
+                if error.kind not in _WITHOUT or cancel.is_set():
+                    raise
+                _log.info("Asked again without the picture: %s", error.kind)
+            finally:
+                told.pop("picture", None)
+        told["unseen"] = True
+        return self.answerer.ask(build, purpose, show, cancel)
 
     def _answer(self, number: int, source: str, question: str, build: Build,
                 picture: Optional[tuple], cancel: threading.Event, title: str,
-                told: Dict[str, Any]) -> None:
+                told: Dict[str, Any], look: bool = False) -> None:
         purpose = {"screen": "image", "typed": "voice"}.get(source, source)
 
         def show(text: str) -> None:
@@ -366,7 +399,8 @@ class Session:
         answer = problem = None
         wiped = self.history.wiped
         try:
-            answer = self.answerer.ask(build, purpose, show, cancel)
+            answer = self._with_screen(build, purpose, show, cancel, told) if look \
+                else self.answerer.ask(build, purpose, show, cancel)
         except AnswerError as error:
             problem = error
         except KeyStoreError as error:

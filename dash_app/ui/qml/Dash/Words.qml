@@ -5,6 +5,8 @@ import QtQuick
 QtObject {
     readonly property string unsaved: "This answer could not be saved to your history. Check that your disk has space."
     readonly property string unread: "Dash could not look into your documents for this answer. Restart Dash, or add them again."
+    readonly property string saw: "Dash looked at your screen for this one."
+    readonly property string unseen: "Dash could not use a picture of your screen, so it answered from the words alone."
     readonly property string fresh: Prefs.v.history_save ? "New topic. Your earlier answers are in History." : "New topic. Ask anything."
     readonly property var makers: ({ groq: "Groq", gemini: "Google", ollama: "Ollama", other: "the provider you added" })
     readonly property var shortcuts: [

@@ -42,6 +42,11 @@ Scroll {
         title: "When to answer"; icon: "ear"
         SettingRow { title: "Answer questions by itself"; note: "Off: Dash shows what it heard and waits for you to press Ask."; Flip { name: "Answer questions by itself"; on: Prefs.v.answer_auto; onToggled: v => Prefs.set("answer.auto", v) } }
         SettingRow { title: "Answer meeting questions too"; note: "Such as \"when is the next release?\" Off: only questions like those in an interview."; Flip { name: "Answer meeting questions too"; on: Prefs.v.question_meetings; onToggled: v => Prefs.set("question.meetings", v) } }
+        SettingRow {
+            title: "Look at my screen when asked"
+            note: "For \"what does this chart show?\" One picture of the screen goes with the question, faces included." + (["groq", "gemini"].includes(Prefs.v.provider) ? "" : " Your model must be able to read pictures. If it can't, Dash uses the words alone.")
+            Flip { name: "Look at my screen when asked"; on: Prefs.v.screen_look; onToggled: v => { Prefs.set("screen.look", v); if (v && Desk.permissions.screen === false) Desk.ask_permission("screen") } }
+        }
         SettingRow { title: "How sure it must be"; note: "Higher ignores more small talk. Lower misses fewer questions."; Slide { name: "How sure it must be"; unit: "%"; value: Prefs.v.question_confidence; onMoved: v => Prefs.set("question.confidence", v) } }
         SettingRow { last: true; title: "Pause before answering"; note: "How long to wait in case the question goes on."; Slide { name: "Pause before answering"; low: 0.3; high: 6; step: 0.1; unit: " s"; value: Prefs.v.question_pause; onMoved: v => Prefs.set("question.pause", v) } }
     }

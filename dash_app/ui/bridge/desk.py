@@ -6,9 +6,10 @@ import platform
 import threading
 from typing import Dict, List
 
-from PySide6.QtCore import (Property, QMimeData, QObject, QPoint, QRect, Qt, QTimer, QUrl, Signal,
+from PySide6.QtCore import (Property, QMimeData, QObject, QPoint, QRect, QRectF, Qt, QTimer, QUrl, Signal,
                             Slot)
-from PySide6.QtGui import QAccessible, QCursor, QDesktopServices, QGuiApplication, QKeySequence, QRegion
+from PySide6.QtGui import (QAccessible, QColor, QCursor, QDesktopServices, QGuiApplication,
+                           QKeySequence, QPainter, QRegion)
 
 import dash_app
 from dash_app.core import feedback, log, paths, spec, store
@@ -294,6 +295,31 @@ class Desk(Bridge):
     def _grab(self) -> tuple:
         screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
         return screen, screen.grabWindow(0).toImage()
+
+    def glance(self, cover: QRect) -> "QImage | None":
+        """A picture of the screen in use, asked for from another thread. `cover` hides the answer window in it."""
+        got: list = []
+        done = threading.Event()
+
+        def take(_value: object) -> None:
+            try:
+                screen, image = self._grab()
+                if not image.isNull() and desktop.permissions().get("screen", True):
+                    spot = cover.intersected(screen.geometry()).translated(-screen.geometry().topLeft())
+                    scale = image.width() / max(1, screen.geometry().width())
+                    image.setDevicePixelRatio(1)
+                    if not spot.isEmpty():
+                        painter = QPainter(image)
+                        painter.fillRect(QRectF(spot.x() * scale, spot.y() * scale, spot.width() * scale,
+                                                spot.height() * scale), QColor("#808080"))
+                        painter.end()
+                    got.append(image)
+            finally:
+                done.set()
+
+        self.later(take)
+        done.wait(2)
+        return got[0] if got else None
 
     @Slot()
     def take_screen(self) -> None:

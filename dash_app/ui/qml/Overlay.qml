@@ -234,6 +234,7 @@ Window {
                     Txt { visible: !!root.turn?.fell_back; width: parent.width; pal: root.pal; kind: "small"; text: (root.turn?.fell_back ?? "") + " did not answer, so Dash asked the next one." }
                     Txt { visible: !!root.turn?.unsaved; width: parent.width; pal: root.pal; kind: "small"; text: Words.unsaved }
                     Txt { visible: !!root.turn?.unread; width: parent.width; pal: root.pal; kind: "small"; text: Words.unread }
+                    Txt { visible: !!(root.turn?.saw || root.turn?.unseen); width: parent.width; pal: root.pal; kind: "small"; text: root.turn?.saw ? Words.saw : Words.unseen }
                     Column {
                         visible: root.status === "failed"
                         width: parent.width
