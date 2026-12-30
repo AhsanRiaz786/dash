@@ -101,7 +101,17 @@ PLAN = (
     "- **Next:** I am looking for [what you want], because [your reason].")
 
 
+NOTES = """TITLE: Budget for the spring campaign
+GIST: The total stays the same. A part of it moves from print to online ads.
+TASK: ME | tomorrow | Call the printer and cancel the second order | 1
+TASK: Mia | by Friday | Send the new split | 0
+DECISION: Keep the total the same and move a part from print to online ads | 0
+OPEN: Who talks to the designers? | 2"""
+
+
 def pick(question: str, system: str) -> str:
+    if "notes of a meeting" in system:
+        return NOTES
     if "WORKED:" in system:
         people = r"team|shop|customer|yourself|proud|years|booking"
         return PEOPLE_FEEDBACK if re.search(people, question, re.IGNORECASE) else FEEDBACK

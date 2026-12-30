@@ -29,8 +29,10 @@ from dash_app.engine.embed import Embedder
 from dash_app.engine.errors import AnswerError, stayed_home
 from dash_app.engine.history import History, Memory
 from dash_app.engine.library import Library
+from dash_app.engine.meetings import Meetings
+from dash_app.engine.notetaker import NoteTaker
 from dash_app.engine.question import NOISE, PERSONAL, QuestionClassifier
-from dash_app.engine.sound import BLOCK, loudness
+from dash_app.engine.sound import BLOCK, RATE, loudness
 from dash_app.engine.speech import Detector, Segmenter
 from dash_app.engine.transcribe import Transcriber
 
@@ -58,7 +60,7 @@ class Session:
     """States: off, starting, listening, hearing. Answers have their own events."""
 
     def __init__(self, settings: Settings, library: Library, history: History,
-                 embedder: Embedder, emit: Emit) -> None:
+                 embedder: Embedder, emit: Emit, meetings: Optional[Meetings] = None) -> None:
         self.settings, self.library, self.history = settings, library, history
         self.answerer = Answerer(settings)
         self.memory = Memory(settings.get("memory.turns"), settings.get("memory.images"))
@@ -70,6 +72,7 @@ class Session:
         self._classifier: Optional[QuestionClassifier] = None
         self._sorting = threading.Lock()
         self._emit = emit
+        self.notes = NoteTaker(settings, meetings, self.answerer, self.transcriber, embedder, emit) if meetings else None
         self._blocks: "queue.Queue[np.ndarray]" = queue.Queue(maxsize=2000)
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
@@ -77,6 +80,7 @@ class Session:
         self._answer_lock = threading.Lock()
         self._number = 0
         self.state = "off"
+        self.closing = False  # Dash is being closed, so nothing new may begin
         self._expected: Tuple[tuple, str] = ((), "")
         self.make_source = sources.create  # replaced in tests
         self.look: Callable[[], Optional[Tuple[str, str]]] = lambda: None  # a picture of the screen, from the interface
@@ -177,6 +181,8 @@ class Session:
         finally:
             if source is not None:
                 source.stop()
+            if self.notes:
+                self.notes.finish(write=not self.closing)
             if not stop.is_set():
                 self._set_state("off")
 
@@ -202,6 +208,8 @@ class Session:
             except queue.Empty:
                 blocks = [_SILENCE] * 3  # Windows sends nothing at all while nothing plays
             segmenter.set_sensitivity(self.settings.get("audio.sensitivity"))  # it may just have moved
+            if self.notes:
+                self.notes.follow(lambda: self.state == "hearing" or not self._blocks.empty())
             level = loudness(blocks[0])
             self._emit("level", level)
             audible = audible or level > _AUDIBLE
@@ -221,6 +229,8 @@ class Session:
                 text = self.transcriber.text(audio, self.settings.get("audio.filter"))
                 if text:
                     parts.append(text)
+                    if self.notes:
+                        self.notes.hear(text, len(audio) / RATE)
                     self._emit("heard", " ".join(parts))
                 quiet_since = now - _SPENT  # writing it down is no reason to wait longer
             elif parts and now - quiet_since >= self.settings.get("question.pause") and self._blocks.empty():
@@ -321,8 +331,17 @@ class Session:
                 _log.warning("The documents could not be searched: %s", type(error).__name__)
                 if told is not None:
                     told["unread"] = bool(self._documents())
+        known = bool(passages)
+        if self.notes and get("documents.use") and self._classifier:
+            try:
+                agreed = self.notes.find(text, own)
+                passages = [*passages, *(passage for passage, _name in agreed)]
+                if told is not None:
+                    told["used"] = list(dict.fromkeys([*told.get("used", []), *(name for _passage, name in agreed)]))
+            except Exception as error:
+                _log.warning("The notes could not be searched: %s", type(error).__name__)
         if told is not None:
-            told["stranger"] = bool(personal and not passages and not told.get("unread")
+            told["stranger"] = bool(personal and not known and not told.get("unread")
                                     and not get("profile.about").strip())
         return prompts.question(
             text, personal=personal, passages=passages, about=get("profile.about"),

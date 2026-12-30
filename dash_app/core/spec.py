@@ -130,6 +130,11 @@ _PRIVACY = [
     Setting("memory.since", 0.0),    # nothing before this moment is picked up again
     Setting("history.save", True, "QUESTION_LOG"),
     Setting("screen.look", False),   # a picture goes with a question that points at the screen
+    Setting("notes.on", False),      # write down what is said while Dash listens, and make notes of it
+    Setting("notes.voice", True),    # hear the person's own microphone next to the call
+    Setting("notes.text", False),    # keep everything that was said, not only what the notes rest on
+    Setting("notes.name", ""),       # what the others call the person, to know which tasks are theirs
+    Setting("notes.told", False),    # the person was told to ask the others first
     Setting("practice.topic", "About you"),
 ]
 

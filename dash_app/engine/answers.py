@@ -85,6 +85,8 @@ class Answerer:
         common = {"provider": provider, "url": get(f"{provider}.url"),
                   "max_tokens": get("answer.max_tokens"),
                   "creativity": get("answer.creativity"), "timeout": get("answer.timeout")}
+        if purpose == "notes":  # long, exact, and nobody waits for it
+            common.update(max_tokens=max(3000, common["max_tokens"]), creativity=0.0, timeout=max(90, common["timeout"]))
         if provider == "ollama":
             return [Request(model=get("ollama.model"), **common)]
         if provider == "other":
@@ -107,7 +109,7 @@ class Answerer:
 
     def ask(self, messages: Union[Sequence[Message], Build], purpose: str,
             on_text: Callable[[str], None], cancel: Optional[threading.Event] = None) -> Answer:
-        """`purpose` is voice, text, image or practice. Raises the first real problem."""
+        """`purpose` is voice, text, image, practice or notes. Raises the first real problem."""
         started = time.perf_counter()
         first_problem: Optional[AnswerError] = None
         first_provider = ""
