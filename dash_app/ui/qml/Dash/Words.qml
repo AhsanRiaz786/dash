@@ -11,7 +11,7 @@ QtObject {
     readonly property var makers: ({ groq: "Groq", gemini: "Google", ollama: "Ollama", other: "the provider you added" })
     readonly property var sttMakers: ({ local: "This computer", groq: "Groq", gemini: "Google", elevenlabs: "ElevenLabs", deepgram: "Deepgram", assemblyai: "AssemblyAI", openai: "OpenAI", mistral: "Mistral", other: "the provider you added" })
     readonly property var shortcuts: [
-        ["listen", "Start or stop listening"], ["text", "Ask about the selected text"], ["region", "Ask about part of the screen"],
+        ["listen", "Start or stop listening"], ["dictate", "Speak into any app"], ["text", "Ask about the selected text"], ["region", "Ask about part of the screen"],
         ["screen", "Ask about the whole screen"], ["back", "Earlier answer"], ["forward", "Later answer"], ["pin", "Keep answers open"],
         ["hide", "Show or hide the answer window"], ["clear", "Start a new topic"], ["help", "Show this list"], ["groq", "Use Groq first"], ["gemini", "Use Gemini first"]]
     function shortcut(name) { return (shortcuts.find(one => one[0] === name) ?? ["", ""])[1] }

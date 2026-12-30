@@ -132,6 +132,12 @@ _OVERLAY = [
     Setting("overlay.pinned", False),
     Setting("overlay.told", False),  # how to bring a closed answer back was shown
     Setting("overlay.in_capture", True, "OVERLAY_DEMO_MODE"),
+    # The small tag at the edge of the screen. `at` is how far along that edge it sits.
+    Setting("tag.on", True),
+    Setting("tag.screen", "auto"),
+    Setting("tag.side", "bottom", choices=("left", "right", "top", "bottom")),
+    Setting("tag.at", 0.5, low=0.0, high=1.0),
+    Setting("frame.on", True),       # colour around the screen while Dash listens
 ]
 
 _DOCUMENTS = [
@@ -159,6 +165,7 @@ _PRIVACY = [
 
 HOTKEYS = {
     "listen": (f"{_MOD}+L", ""),
+    "dictate": (f"{_MOD}+W", ""),
     "text": (f"{_MOD}+G", "HOTKEY_TEXT"),
     "region": (f"{_MOD}+I", "HOTKEY_IMAGE"),
     "screen": (f"{_MOD}+9", "HOTKEY_SCREENSHOT"),

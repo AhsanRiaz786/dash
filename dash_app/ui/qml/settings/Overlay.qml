@@ -27,6 +27,11 @@ Scroll {
         SettingRow { last: true; visible: Desk.screens.length > 1; title: "Screen"; Pick { name: "Screen"; value: Prefs.v.overlay_screen; options: [{ id: "auto", label: "Main screen" }, ...Desk.screens.map((n, i) => ({ id: n, label: "Screen " + (i + 1), note: n }))]; onPicked: id => Prefs.set("overlay.screen", id) } }
     }
     Group {
+        title: "While you work"; icon: "monitor"
+        SettingRow { title: "Small tag on the screen"; note: "Drag it to any edge."; Flip { name: "Small tag on the screen"; on: Prefs.v.tag_on; onToggled: v => Prefs.set("tag.on", v) } }
+        SettingRow { last: true; title: "Coloured frame while Dash listens"; Flip { name: "Coloured frame while Dash listens"; on: Prefs.v.frame_on; onToggled: v => Prefs.set("frame.on", v) } }
+    }
+    Group {
         title: "Behaviour"; icon: "clock"
         SettingRow { title: "Keep answers open"; note: "Until you close them."; Flip { name: "Keep answers open"; on: Prefs.v.overlay_pinned; onToggled: v => Prefs.set("overlay.pinned", v) } }
         SettingRow { title: "Keep an answer for at least"; enabled: !Prefs.v.overlay_pinned; Slide { name: "Keep an answer for at least"; low: 4; high: 120; unit: " s"; value: Prefs.v.overlay_seconds; onMoved: v => Prefs.set("overlay.seconds", v) } }
