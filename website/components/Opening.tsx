@@ -1,12 +1,13 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
-import { Letter, Pixels, PUFF } from '@/components/ui/Pixels'
-import { fallApart } from '@/lib/blocks'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Play } from '@/components/icons'
+import { Puff } from '@/components/Puff'
+import { Button } from '@/components/ui/Button'
 import { isStill } from '@/lib/motion'
 import { howFar, isOpen, need, onReady, setOpen } from '@/lib/ready'
 import { hush, sound, tune, waits } from '@/lib/sound'
 
-const BLOCKS = 14, LATEST = 15000, ASKS = 5000
+const LATEST = 15000, ASKS = 5000
 /** Lights that are fetched on their own, and the short films of the page. */
 const fetched = () => Promise.allSettled([import('voice-ring'), import('voice-glow'), import('border-beam'), import('thinking-orbs')])
 const film = (video: HTMLVideoElement) => new Promise<void>(go => { video.addEventListener('canplaythrough', () => go(), { once: true }); video.addEventListener('error', () => go(), { once: true }); video.preload = 'auto' })
@@ -25,12 +26,12 @@ async function tour(tell: (far: number) => void, over: () => boolean) {
  * is prepared while somebody scrolls. A press opens the page with sound, because a browser allows none before that. Without a press it opens by itself.
  */
 export function Opening() {
-  const [here, setHere] = useState(!isOpen()), [ready, setReady] = useState(false), root = useRef<HTMLDivElement>(null), ground = useRef<HTMLCanvasElement>(null), start = useRef<HTMLButtonElement>(null)
+  const [here, setHere] = useState(!isOpen()), [ready, setReady] = useState(false), root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const cover = root.current
     if (!cover) return
     const page = document.documentElement, began = performance.now(), wheel = { passive: false, capture: true } as const
-    let asked = false, left = false, toured = isStill() ? 1 : 0, touring = false, asks = 0, fall = () => {}
+    let asked = false, left = false, toured = isStill() ? 1 : 0, touring = false, asks = 0, lift = 0
     const loud = hush()
     // What moves in at the start does so once behind the black, where it is prepared, and again from its beginning when the page opens.
     const entries = document.getAnimations().filter(one => one instanceof CSSAnimation && ['appear', 'line-in', 'hero-in'].includes(one.animationName))
@@ -43,12 +44,13 @@ export function Opening() {
       setOpen()
       setTimeout(() => sound('flood'), 60)
       if (isStill()) { setHere(false); return }
-      fall = fallApart(ground.current!, 620, () => setHere(false))
+      // The mascot dashes off, and the screen lifts behind it.
+      lift = window.setTimeout(() => setHere(false), 1000)
     }
     const look = () => {
       if (left) return
       const late = performance.now() - began > LATEST, all = howFar(), far = all * 0.7 + toured * 0.3
-      cover.style.setProperty('--far', String(Math.round(far * BLOCKS) / BLOCKS))
+      cover.style.setProperty('--far', Math.max(0.05, far).toFixed(3))
       if (all === 1 && !touring && !toured) { touring = true; void tour(at => { toured = Math.min(0.99, at); look() }, () => left || performance.now() - began > LATEST).then(() => { toured = 1; look() }) }
       if (asked || (far < 0.9999 && !late)) return
       asked = true
@@ -64,17 +66,17 @@ export function Opening() {
     const first = setTimeout(() => { off = onReady(look); look() }, 260), last = setTimeout(look, LATEST + 50)
     addEventListener('wheel', hold, wheel); addEventListener('touchmove', hold, wheel); addEventListener('keydown', key); cover.addEventListener('click', press)
     const free = () => { removeEventListener('wheel', hold, wheel); removeEventListener('touchmove', hold, wheel); removeEventListener('keydown', key) }, opened = onReady(() => { if (isOpen()) free() })
-    return () => { clearTimeout(first); clearTimeout(last); clearTimeout(asks); fall(); off(); opened(); free(); cover.removeEventListener('click', press); delete page.dataset.covered; if (!left) { loud(); setOpen() } left = true }
+    return () => { clearTimeout(first); clearTimeout(last); clearTimeout(asks); clearTimeout(lift); off(); opened(); free(); cover.removeEventListener('click', press); delete page.dataset.covered; if (!left) { loud(); setOpen() } left = true }
   }, [])
-  useEffect(() => { if (ready) start.current?.focus({ preventScroll: true }) }, [ready])
+  useEffect(() => { if (ready) root.current?.querySelector('button')?.focus({ preventScroll: true }) }, [ready])
   if (!here) return null
   return (
     <div ref={root} id="opening" data-up="" data-ready={ready} suppressHydrationWarning>
-      <canvas ref={ground} aria-hidden />
+      <div className="opening-sheet" />
       <div className="opening-in">
-        <Pixels rows={PUFF} className="opening-puff" />
-        <div role="status" className="opening-bar"><span className="sr-only">{ready ? 'Ready' : 'Dash is loading'}</span><i /></div>
-        <button ref={start} type="button" tabIndex={ready ? 0 : -1} aria-label="Start" className="opening-start"><svg aria-hidden viewBox="0 0 5 9" shapeRendering="crispEdges"><path d="M0 0h1v9h-1zM1 1h1v7h-1zM2 2h1v5h-1zM3 3h1v3h-1zM4 4h1v1h-1z" /></svg><span>{[...'Start'].map((one, i) => <Letter key={i} of={one} />)}</span></button>
+        <p aria-hidden className="opening-name">{[...'Dash'].map((letter, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{letter}</span>)}</p>
+        <div role="status" className="opening-way"><span className="sr-only">{ready ? 'Ready' : 'Dash is loading'}</span><div className="opening-trail"><i /></div><div className="opening-tip"><div><Puff mood={ready ? 'success' : 'idle'} size={256} className="size-full!" /></div></div></div>
+        <div className="opening-start"><Button kind="dark" size="large" icon={Play}>Start</Button></div>
       </div>
     </div>
   )

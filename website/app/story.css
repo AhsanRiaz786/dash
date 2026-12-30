@@ -41,9 +41,9 @@ html:has(.story-view:is([data-act='dark'], [data-act='lit'])) :is(header, .feedb
 .story[data-live] :is(.story-first, .story-box, .story-point, .story-gone) { position: absolute; left: 50%; translate: -50% 0; }
 .story[data-live] .story-first { z-index: 2; top: 40%; width: 100%; margin: 0; white-space: nowrap; transform: scale(calc(1 + var(--fly, 0) * 2.4)); }
 .story[data-live] .story-first span { display: inline-block; white-space: pre; opacity: calc(1 - var(--fly, 0) * 1.25); transform: translate3d(calc(var(--i) * var(--fly, 0) * 12vw), 0, 0); }
-.story[data-live] .story-box { z-index: 5; bottom: 12vh; width: min(640px, calc(100% - 40px)); visibility: hidden; }
+.story[data-live] .story-box { min-height: calc(var(--dot) * 22 + 58px); z-index: 5; bottom: 12vh; width: min(640px, calc(100% - 40px)); visibility: hidden; }
 .story-view:not([data-act='no'])[data-act] .story-box { visibility: visible; }
-.story-view[data-act='talk'] .story-box { animation: box-in .2s steps(5); }
+.story-view[data-act='walk'] .story-box { animation: box-in .2s steps(5); }
 @keyframes box-in { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
 .story[data-live] .story-ring { display: block; position: absolute; z-index: 1; left: 50%; top: 50%; width: 30vmax; aspect-ratio: 1; translate: -50% -50%; will-change: transform, opacity; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 106 43 / .34), rgb(255 106 43 / 0)); opacity: var(--storm, 0); transform: scale(calc(3 + var(--storm, 0) * 2)); }
 .story[data-live] .story-point { z-index: 2; top: 34%; width: 100%; padding-inline: 20px; opacity: var(--point, 0); }

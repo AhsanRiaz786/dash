@@ -1,24 +1,27 @@
-/* Pictures made of dots, and the black screen before the first page. */
+/* Pictures made of dots, and the bright screen before the first page. */
 .pixels { display: block; width: calc(var(--dot, 4px) * var(--w)); height: calc(var(--dot, 4px) * var(--h)); fill: currentColor; overflow: visible; }
-html[data-covered] { overflow: hidden; scrollbar-gutter: stable; background: #000; }
-#opening { --dot: round(clamp(4px, .5vw, 8px), 1px); --far: 0; position: fixed; z-index: 90; inset: 0; color: #fff; }
+html[data-covered] { overflow: hidden; scrollbar-gutter: stable; background: #ffb585; }
+#opening { --far: .05; --size: clamp(104px, 11vw, 168px); position: fixed; z-index: 90; inset: 0; overflow: clip; color: #2b130a; }
 /* Not quite opaque, or the browser would skip whatever is behind it, and the page could not be drawn ahead of time. */
 #opening[data-up][data-ready='false'] { opacity: .996; }
 #opening:not([data-up]) { pointer-events: none; }
-#opening[data-up] { background: #000; }
-#opening > canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-#opening:not([data-up]) .opening-in, #opening[data-up] > canvas { visibility: hidden; }
-.opening-in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(var(--dot) * 7); }
-.opening-puff { translate: calc(var(--dot) * -5) 0; animation: hop .9s steps(1) infinite; }
-@keyframes hop { 0%, 100% { transform: none; } 50% { transform: translateY(calc(var(--dot) * -2)); } }
-.opening-bar, .opening-start { grid-area: 2 / 1; }
-.opening-bar { width: calc(var(--dot) * 58); height: calc(var(--dot) * 5); padding: var(--dot); border: var(--dot) solid #fff; }
-.opening-bar i { display: block; height: 100%; background: #fff; transform: scaleX(var(--far)); transform-origin: 0 0; }
-.opening-start { display: flex; align-items: center; gap: calc(var(--dot) * 4); visibility: hidden; align-self: center; padding: calc(var(--dot) * 3) calc(var(--dot) * 5); outline: 0; cursor: pointer; }
-.opening-start > svg { width: calc(var(--dot) * 5); height: calc(var(--dot) * 9); fill: currentColor; animation: nudge .8s steps(1) infinite; }
-.opening-start span { display: flex; gap: var(--dot); translate: 0 var(--dot); }
-.opening-start:focus-visible { box-shadow: inset 0 0 0 var(--dot) #fff; }
-@keyframes nudge { 50% { transform: translateX(var(--dot)); } }
-#opening[data-ready='true'] .opening-bar { visibility: hidden; }
-#opening[data-up][data-ready='true'] .opening-start { visibility: visible; }
-@media (prefers-reduced-motion: reduce) { .opening-puff, .opening-start > svg { animation: none; } }
+.opening-sheet { position: absolute; inset: 0 -12% -16vh; border-radius: 0 0 50% 50% / 0 0 16vh 16vh; background: radial-gradient(circle closest-side at 50% 44%, #fff3e8, #ffddc2 38%, #ffc6a0 70%, #ffb585); }
+.opening-in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
+.opening-name { display: flex; font-family: var(--font-display); font-size: clamp(5rem, 2rem + 13vw, 13rem); font-weight: 600; line-height: .9; letter-spacing: -.055em; }
+.opening-name span { animation: name-in .7s calc(var(--i) * 70ms) var(--ease-spring) backwards; }
+@keyframes name-in { from { opacity: 0; transform: translateY(.35em) scale(.9); } }
+.opening-way { position: relative; width: min(620px, 88vw - var(--size)); height: var(--size); margin-top: clamp(14px, 3vh, 34px); }
+/* The trail is as long as the way that is done, and the mascot runs at its tip. */
+.opening-trail { position: absolute; inset: calc(50% - 13px) 0 auto; height: 26px; overflow: clip; border-radius: 13px; background: rgb(255 255 255 / .55); }
+.opening-trail i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff8f57, #ff5d1c); }
+.opening-trail i, .opening-tip { transform: translateX(calc((var(--far) - 1) * 100%)); transition: transform .8s cubic-bezier(.3, .7, .2, 1); }
+.opening-tip { position: absolute; inset: 0; }
+.opening-tip > div { position: absolute; right: calc(var(--size) * -.42); top: 0; width: var(--size); height: var(--size); animation: run .5s ease-in-out infinite alternate; }
+@keyframes run { from { transform: translateY(5%) rotate(3deg); } to { transform: translateY(-8%) rotate(-4deg); } }
+.opening-start { margin-top: clamp(18px, 4vh, 44px); opacity: 0; visibility: hidden; transform: translateY(18px) scale(.9); }
+#opening[data-ready='true'] .opening-start { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .55s var(--ease-spring); }
+/* It dashes off to the right, and the sheet is pulled up. */
+#opening:not([data-up]) .opening-tip { transform: translateX(110vw); transition: transform .5s cubic-bezier(.6, -.25, .8, .5); }
+#opening:not([data-up]) :is(.opening-name, .opening-trail, .opening-start) { opacity: 0; transform: translateY(-40px); transition: opacity .25s, transform .35s ease-in; }
+#opening:not([data-up]) .opening-sheet { transform: translateY(-118vh); transition: transform .72s .2s cubic-bezier(.7, 0, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .opening-tip > div { animation: none; } }

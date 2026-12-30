@@ -19,11 +19,11 @@ export function Clicks({ text, heavy = '', onHeavy, onEnd }: { text: string; hea
         click(hard)
       }
       if (at >= text.length) { tell.current.onEnd(); return }
-      timer = window.setTimeout(next, at === from ? 380 : letter === '.' ? 300 : letter === ' ' ? 80 : hard ? 92 : 46)
+      timer = window.setTimeout(next, at === from ? 380 : letter === '.' ? 280 : hard ? 92 : (letter === ' ' ? 76 : 44) * (heavy ? 1 : 0.76))
     }
     timer = window.setTimeout(next, 160)
     return () => clearTimeout(timer)
-  }, [text, from])
+  }, [text, from, heavy])
   let n = 0
   return (
     <p ref={line} className="clicks">
