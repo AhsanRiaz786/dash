@@ -3,7 +3,7 @@ import { AudioLines, Laptop, MessageCircle, RotateCcw, Scale, Volume2 } from '@/
 import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Both, Main, NotOut } from '@/components/Get'
-import { Fluid } from '@/components/Fluid'
+import { Crowd } from '@/components/Crowd'
 import { Puff, type Mood } from '@/components/Puff'
 import { Parallax } from '@/components/Parallax'
 import { Garland, Scene } from '@/components/Scene'
@@ -13,7 +13,7 @@ import { useTurn } from '@/components/product/useTurn'
 import { Wave } from '@/components/product/Wave'
 import { Button } from '@/components/ui/Button'
 import { HERO } from '@/lib/demo'
-import { isStill, onceSeen, useMedia } from '@/lib/motion'
+import { isStill, onceSeen, useMedia, whileScrolling } from '@/lib/motion'
 import { MAC, OUT, SYSTEMS } from '@/lib/release'
 
 const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': reach }) as CSSProperties
@@ -23,7 +23,7 @@ const MOOD: Record<Phase, Mood> = { listening: 'listening', hearing: 'hearing', 
 const PROOF = [[Scale, OUT ? 'Free' : 'Free, with no Dash account'], [AudioLines, 'Your voice stays on your computer'], [Laptop, `For ${SYSTEMS}`]] as const
 
 export function Hero() {
-  const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), [near, setNear] = useState(false), stage = useRef<HTMLDivElement>(null), answer = useRef<HTMLDivElement>(null)
+  const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), [near, setNear] = useState(false), stage = useRef<HTMLDivElement>(null), answer = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), drawn = useRef(0), [solid, setSolid] = useState(false)
   const wide = useMedia('(min-width: 1024px)'), hearing = turn.phase === 'hearing', early = hearing || turn.phase === 'listening', waiting = turn.phase === 'listening' && turn.heard === Infinity
   useEffect(() => {
     if (isStill()) { setWoken(true); turn.stop(); return }
@@ -35,8 +35,21 @@ export function Hero() {
     // Once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // The stage opens up to the whole screen, stands still, and the crowd is pulled into the puff until only the answer is left.
+  useEffect(() => {
+    const pin = stage.current
+    if (!pin || isStill()) return
+    return whileScrolling(pin, box => {
+      const held = pin.dataset.held !== undefined && matchMedia('(min-width: 1024px)').matches, high = innerHeight, room = box.height - high
+      const grow = Math.min(1, Math.max(0, 1 - box.top / (high * 0.46))), pull = held ? -box.top / (room * 0.8) : (high * 0.1 - box.top) / (box.height * 0.8)
+      drawn.current = Math.min(1, Math.max(0, pull))
+      pin.style.setProperty('--grow', grow.toFixed(4))
+      pin.style.setProperty('--edge', Math.min(grow, Math.max(0, 1 - (high - box.bottom) / (high * 0.3))).toFixed(4))
+      pin.style.setProperty('--drawn', drawn.current.toFixed(4))
+    })
+  }, [])
   return (
-    <Parallax className="relative isolate overflow-clip pb-6 pt-[92px] sm:pt-[104px] lg:[@media(max-height:820px)]:pt-[88px]">
+    <Parallax className="relative isolate pb-6 pt-[92px] sm:pt-[104px] lg:[@media(max-height:820px)]:pt-[88px]">
       <Scene at="first" />
       <div className="on-field wrap grid justify-items-center text-center">
         {!OUT && <Link href="/practice/" className="appear mb-3 rounded-full sm:mb-4 lg:[@media(max-height:820px)]:mb-3 transition-transform active:scale-[0.98]"><NotOut link /></Link>}
@@ -55,19 +68,20 @@ export function Hero() {
         </ul>
       </div>
 
-      <div ref={stage} className="wide appear mt-6 sm:mt-7 lg:[@media(max-height:820px)]:mt-5" style={at(9)}>
-        <div onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} className="deep hero-stage relative isolate overflow-clip rounded-[30px] border border-line shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:rounded-[40px]">
+      <div ref={stage} data-held="" className="hero-pin mt-6 sm:mt-7 lg:[@media(max-height:820px)]:mt-5">
+        <div onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} className="deep hero-stage">
           <Garland on={hearing} />
-          <Fluid strength={0.5} className="-z-20!" />
+          <Crowd drawn={drawn} talking={turn.phase === 'answering'} middle={ring} onReady={() => setSolid(true)} />
           <div data-depth aria-hidden style={layer(0.1, -12)} className="stage-light absolute -inset-20 -z-10 bg-[radial-gradient(44%_50%_at_44%_56%,rgb(255_106_43/0.2),transparent_72%),radial-gradient(30%_44%_at_96%_4%,rgb(156_203_255/0.12),transparent_72%)]" />
           {/* On a small screen the answer opens where the ring stood. */}
-          <div data-depth style={layer(wide ? 0.05 : 0, 12)} className={`absolute inset-0 -z-10 transition-opacity duration-300 ${early ? '' : 'max-lg:opacity-0'}`}>
-            <Ring state={!woken || waiting ? 'idle' : RING[turn.phase]} level={hearing ? voice : 0} size={wide ? 470 : 240} near={near} className="absolute left-1/2 top-[288px] -translate-x-1/2 -translate-y-1/2 lg:left-[44%] lg:top-[46%]" />
-            <Puff mood={!woken || waiting ? 'idle' : MOOD[turn.phase]} size={wide ? 176 : 96} className="absolute left-1/2 top-[288px] -translate-x-[58.6%] -translate-y-[51%] lg:left-[44%] lg:top-[46%]" />
+          <div data-depth style={layer(0, 12)} className="hero-ring absolute inset-0 -z-20">
+            <Ring state={!woken || waiting ? 'idle' : RING[turn.phase]} level={hearing ? voice : 0} size={wide ? 470 : 240} near={near} className="hero-spot" />
+            <Puff mood={!woken || waiting ? 'idle' : MOOD[turn.phase]} size={wide ? 176 : 96} className={`hero-spot transition-opacity duration-300 ${solid ? 'opacity-0' : ''}`} />
+            <div ref={ring} aria-hidden className="hero-spot size-[104px] lg:size-[178px]" />
           </div>
-          <div className="grid gap-4 px-4 pb-20 pt-4 sm:px-8 sm:pt-6 lg:min-h-[450px] lg:grid-cols-[300px_1fr_430px] lg:items-start lg:gap-6 lg:px-8 lg:pb-16 lg:pt-8 lg:[@media(max-height:820px)]:pt-6">
-            <div data-depth style={layer(wide ? -0.05 : 0, 20)} className="mx-auto w-full max-w-[430px]">
-              <div className="rounded-[20px] border border-line bg-white/[0.045] p-4 lg:p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]">
+          <div className="hero-cards wide grid gap-4 px-4 pb-20 pt-4 sm:px-8 sm:pt-6 lg:grid-cols-[300px_1fr_430px] lg:items-start lg:gap-6 lg:px-8 lg:pb-16 lg:pt-8 lg:[@media(max-height:820px)]:pt-6">
+            <div className="hero-asked mx-auto w-full max-w-[430px]">
+              <div className="rounded-[20px] border border-line bg-[color-mix(in_oklab,var(--panel)_82%,transparent)] backdrop-blur-xl p-4 lg:p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]">
                 <p className="flex items-center gap-2 text-[0.88rem] text-faint"><Volume2 size={16} />Playing on this computer</p>
                 <Wave on={hearing} className="mt-3 h-7 lg:mt-5 lg:h-12" />
                 <p className="mt-3 min-h-[1.4em] text-[1.06rem] lg:mt-5 lg:min-h-[3.1em] font-[550] leading-snug">
@@ -76,13 +90,13 @@ export function Hero() {
               </div>
             </div>
             <span className="hidden lg:block" />
-            <div ref={answer} data-depth style={layer(wide ? -0.05 : 0, 30)} className="mx-auto w-full max-w-[430px]">
+            <div ref={answer} className="hero-answer mx-auto w-full max-w-[430px]">
               <div data-word className={`transition-[opacity,transform] duration-500 ease-settle ${early ? 'max-lg:translate-y-3 max-lg:scale-[0.97] max-lg:opacity-0' : ''}`}>
                 <Overlay phase={turn.phase} ask={ask} answer={answers.spoken} heard={turn.heard} shown={turn.shown} from={notes} />
               </div>
             </div>
           </div>
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 px-5 py-4 text-[0.86rem] text-faint sm:px-12">
+          <div className="wide absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 px-5 py-4 text-[0.86rem] text-faint sm:px-12">
             <span>A prepared example. Dash writes its own answers.</span>
             <Button size="small" kind="ghost" icon={RotateCcw} aria-disabled={turn.phase !== 'done'} onClick={() => { if (turn.phase === 'done') turn.play() }}>Play again</Button>
           </div>
