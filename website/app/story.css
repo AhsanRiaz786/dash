@@ -34,8 +34,9 @@
 .story-dark { position: fixed; z-index: 4; visibility: hidden; background: #000; }
 .story-view:is([data-act='cut'], [data-act='face'], [data-act='dark'], [data-act='lit']) .story-dark { visibility: visible; }
 .story[data-live] .story-view > .story-blocks { z-index: 6; image-rendering: pixelated; }
-.bones { --dot: round(min(1.2vh, 2.1vw), 1px); position: absolute; left: 50%; top: 40%; translate: calc(var(--dot) * -23) calc(var(--dot) * -11); color: #fff; }
-.bones-eye { animation: light .3s steps(1); }
+.stern { --dot: round(min(1.2vh, 2.1vw), 1px); position: absolute; left: 50%; top: 38.5%; translate: calc(var(--dot) * -19.5) calc(var(--dot) * -12); color: #fff; }
+.story-view[data-out] :is(.stern, .story-box) { opacity: 0; }
+.stern-eye { animation: light .3s steps(1); }
 @keyframes light { 0%, 60% { opacity: 1; } 30%, 80% { opacity: 0; } }
 html[data-held] { overflow: hidden; }
 html:has(.story-view:is([data-act='cut'], [data-act='face'], [data-act='dark'], [data-act='lit'])) :is(header, .feedback, .visits) { visibility: hidden; }
@@ -61,7 +62,7 @@ html:has(.story-view:is([data-act='cut'], [data-act='face'], [data-act='dark'], 
 @media (max-width: 899px) {
   .story[data-live] { height: 520vh; }
   .story[data-live][data-brief] { height: 456.01vh; }
-  .bones { top: 36%; }
+  .stern { top: 35.3%; }
   .story[data-live] .story-first { top: 38%; white-space: normal; }
   .story[data-live] .story-end { grid-template-columns: 1fr; grid-template-rows: 34svh auto 1fr; justify-items: center; padding-inline: 16px; }
   .story[data-live] .memo { grid-area: 2 / 1; justify-self: center; padding: 22px 20px 10px; }

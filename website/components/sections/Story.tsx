@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Bones } from '@/components/Bones'
+import { Stern } from '@/components/Stern'
 import { Clicks } from '@/components/Clicks'
 import { Tick } from '@/components/ui/Tick'
 import { isStill, whileScrolling } from '@/lib/motion'
@@ -27,7 +27,7 @@ export function Story() {
   useEffect(() => {
     if (!live) return
     const root = box.current!, stage = view.current!
-    let stop = () => {}, left = false, land = false, playing = false, played = false, brief = false, armed = false, timer = 0, falling = () => {}, held: { picture?: HTMLCanvasElement } = {}, free = () => {}
+    let stop = () => {}, left = false, land = false, playing = false, played = false, brief = false, armed = false, timer = 0, blink = 0, falling = () => {}, held: { picture?: HTMLCanvasElement } = {}, free = () => {}
     const hear = marks(HEARD)
     const goal = () => { const at = root.getBoundingClientRect(); return far(Math.min(1, Math.max(0, -at.top / Math.max(1, at.height - innerHeight))), brief) }
     // The page waits while it plays, for about ten seconds. A press goes on at once.
@@ -54,20 +54,23 @@ export function Story() {
     const finish = () => {
       if (!playing) return
       const black = ['cut', 'face', 'dark', 'lit'].includes(stage.dataset.act!)
-      playing = false; clearTimeout(timer); falling(); free(); show('no'); silence(false); dread(0)
+      playing = false; clearTimeout(timer); clearTimeout(blink); delete stage.dataset.out; falling(); free(); show('no'); silence(false); dread(0)
       if (black) { sound('flood'); falling = fallApart(blocks.current!, 460, () => {}) }
     }
     const play = () => {
       playing = played = true; free = hold(); show('walk'); sound('arrive')
       next.current = {
-        heavy: () => { show('lit'); sound('slam'); dread(1) },
+        // The screen goes out for a moment, and then the eye is there.
+        heavy: () => { stage.dataset.out = ''; blink = window.setTimeout(() => { delete stage.dataset.out; show('lit'); sound('slam'); dread(1) }, 130) },
         end: () => {
           if (!playing) return
           if (stage.dataset.act === 'walk') timer = window.setTimeout(() => show('talk'), 620)
           else if (stage.dataset.act === 'talk') {
-            const speak = () => { show('face'); sound('slam'); dread(0.35); timer = window.setTimeout(() => show('dark'), 700) }
-            const turn = () => { show('cut'); sound('melt'); if (held.picture) falling = melt(blocks.current!, held.picture, Math.max(4, Math.round(Math.min(innerHeight * 0.012, innerWidth * 0.021))), speak); else speak() }
             const then = (steps: [number, () => void][]) => { const [first, ...rest] = steps; if (first) timer = window.setTimeout(() => { first[1](); then(rest) }, first[0]) }
+            // It goes out and comes back in hard cuts, with a pause of its own each time. Three times and not faster, so that it never flickers.
+            const off = () => { stage.dataset.out = '' }, on = () => { delete stage.dataset.out; sound('blink') }
+            const speak = () => { show('face'); off(); then([[300, on], [130, off], [90, on], [430, off], [560, () => { delete stage.dataset.out; sound('slam'); dread(0.35) }], [640, () => show('dark')]]) }
+            const turn = () => { show('cut'); sound('melt'); if (held.picture) falling = melt(blocks.current!, held.picture, Math.max(4, Math.round(Math.min(innerHeight * 0.012, innerWidth * 0.021))), speak); else speak() }
             then([[360, () => { silence(true); show('hold') }], [260, turn]])
           }
           else timer = window.setTimeout(finish, 1300)
@@ -98,7 +101,7 @@ export function Story() {
     // On a large screen it is made ready while the opening is still being read.
     const early = innerWidth > 900 && !covered() ? window.setTimeout(() => calm(400, 9000).then(begin), 1600) : 0
     if (covered()) begin(); else near.observe(root)
-    return () => { left = true; alone(); near.disconnect(); clearTimeout(early); clearTimeout(timer); clearTimeout(idle); removeEventListener('scroll', rests); falling(); if (playing) { free(); silence(false); dread(0) } stop() }
+    return () => { left = true; alone(); near.disconnect(); clearTimeout(early); clearTimeout(timer); clearTimeout(blink); clearTimeout(idle); removeEventListener('scroll', rests); falling(); if (playing) { free(); silence(false); dread(0) } stop() }
   }, [live])
   const line = (who: string, what: string, when: string, tick: boolean) => (
     <li><span className="memo-mark">{tick && landed && <Tick size={26} />}</span><p><small data-ink="memo">{who}</small><b data-ink="memo">{what}</b></p>{when && <em data-ink="memo">{when}</em>}</li>
@@ -108,7 +111,7 @@ export function Story() {
       <div ref={view} className="story-view">
         <div aria-hidden className="story-ring" />
         <canvas ref={sheet} aria-hidden />
-        {live && <><div aria-hidden className="story-day" /><div aria-hidden className="story-dark">{(act === 'face' || act === 'dark' || act === 'lit') && <Bones lit={act === 'lit'} />}</div><canvas ref={blocks} aria-hidden className="story-blocks" /></>}
+        {live && <><div aria-hidden className="story-day" /><div aria-hidden className="story-dark">{(act === 'face' || act === 'dark' || act === 'lit') && <Stern lit={act === 'lit'} />}</div><canvas ref={blocks} aria-hidden className="story-blocks" /></>}
         <h2 id="story" className="story-first">{['Meeting', 'in', 'one', 'minute.'].map((word, i) => <span key={i} style={{ '--i': i - 1.5 } as React.CSSProperties}>{word}{i < 3 && '\u00a0'}</span>)}</h2>
         <div className="story-box">{!live ? <p>You’re gonna have a bad time.</p> : act === 'walk' ? <Clicks key="walk" text="You walked into a meeting without Dash." onEnd={() => next.current.end()} /> : act === 'talk' || act === 'hold' ? <Clicks key="talk" text="No notes. No plan." onEnd={() => next.current.end()} /> : (act === 'dark' || act === 'lit') && <Clicks key="dark" text="You’re gonna have a bad time." heavy="bad time." onHeavy={() => next.current.heavy()} onEnd={() => next.current.end()} />}</div>
         <div className="story-point"><small>The one thing to remember from the call</small><p data-ink="point">The budget stays the same.</p></div>
