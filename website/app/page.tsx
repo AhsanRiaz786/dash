@@ -8,6 +8,7 @@ import { Price } from '@/components/sections/Honest'
 import { Journey } from '@/components/sections/Journey'
 import { Minutes } from '@/components/sections/Minutes'
 import { Quiet } from '@/components/sections/Quiet'
+import { Story } from '@/components/sections/Story'
 import { TryIt } from '@/components/sections/TryIt'
 import { Works } from '@/components/sections/Works'
 import { Words } from '@/components/Rise'
@@ -21,6 +22,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <Story />
       <Works />
       <Film />
       <TryIt />
