@@ -9,15 +9,15 @@ import { OUT } from '@/lib/release'
 import { source } from '@/lib/site'
 import { VisitsChoice } from '@/components/Visits'
 
-const THINGS: { icon: IconType; name: string; here: string; sent?: string }[] = [
-  { icon: AudioLines, name: 'Sound', here: 'Turned into text on your computer, then thrown away.' },
+const THINGS: { icon: IconType; name: string; here: string; sent?: string; always?: string }[] = [
+  { icon: AudioLines, name: 'Sound', here: 'Turned into text on your computer, then thrown away.', always: 'Nothing, unless you choose a speech service. Then that service hears it.' },
   { icon: MessageCircle, name: 'Questions', here: 'Kept in your history, until you delete it or switch it off.', sent: 'The question in writing, with a few earlier answers.' },
   { icon: ListChecks, name: 'Meeting notes', here: 'The notes, each with its sentence. The rest only if you ask for it.', sent: 'The text of the meeting, once, when Take notes is on.' },
   { icon: FileText, name: 'Documents', here: 'The files, and the index Dash searches.', sent: 'Only the parts that match a question.' },
   { icon: UserRound, name: 'About you', here: 'What you wrote about yourself.', sent: 'Only with questions about you.' },
   { icon: Target, name: 'What you prepare for', here: 'The job description or topic you pasted.', sent: 'With every question.' },
   { icon: Mic, name: 'Practice answers', here: 'Your words and the feedback, in your history.', sent: 'What you said, in writing, to get feedback.' },
-  { icon: Scan, name: 'Screenshots', here: 'Never saved to a file.', sent: 'The picture, when you press the shortcut or ask about your screen with that setting on.' },
+  { icon: Scan, name: 'Screenshots', here: 'Never saved to a file.', sent: 'The picture, when you press the shortcut ask about your screen with that setting on, or let Dash learn names from it.' },
   { icon: KeyRound, name: 'Keys', here: 'In the key store of your system.', sent: 'Each key, to its own provider only.' },
 ]
 
@@ -29,11 +29,11 @@ function Where() {
       <Rise className="flex flex-wrap items-center justify-between gap-4"><p className="font-[600]">Who writes your answers?</p><Segments label="Who writes your answers?" value={who} onPick={setWho} options={[{ id: 'online', label: 'Online' }, { id: 'local', label: 'Ollama' }]} /></Rise>
       <Rise className="card mt-5 overflow-hidden">
         <div className="hidden grid-cols-[0.8fr_1.2fr_1.2fr] gap-6 border-b border-line px-7 py-4 text-[0.9rem] text-faint md:grid"><span /><span className="flex items-center gap-2"><Laptop size={16} />Stays on your computer</span><span className="flex items-center gap-2"><Send size={16} />Goes to your provider</span></div>
-        {THINGS.map(({ icon: Icon, name, here, sent }) => (
+        {THINGS.map(({ icon: Icon, name, here, sent, always }) => (
           <div key={name} className="grid gap-x-6 gap-y-1.5 border-b border-line px-5 py-5 last:border-0 sm:px-7 md:grid-cols-[0.8fr_1.2fr_1.2fr] md:items-center">
             <p className="flex items-center gap-3 font-[600]"><Icon size={19} className="text-brand" />{name}</p>
             <p className="text-soft max-md:pl-8">{here}</p>
-            <p key={who} className="appear max-md:pl-8">{sent && !local ? <><span className="mr-1.5 text-faint md:hidden">Sent:</span>{sent}</> : <><span className="mr-1.5 text-faint md:hidden">Sent:</span><Tag tone="good">Nothing</Tag></>}</p>
+            <p key={who} className="appear max-md:pl-8">{always || (sent && !local) ? <><span className="mr-1.5 text-faint md:hidden">Sent:</span>{always ?? sent}</> : <><span className="mr-1.5 text-faint md:hidden">Sent:</span><Tag tone="good">Nothing</Tag></>}</p>
           </div>
         ))}
       </Rise>

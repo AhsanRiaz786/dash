@@ -66,7 +66,7 @@ export function Story() {
     const play = () => {
       playing = played = true; free = hold(); show('walk'); sound('arrive')
       next.current = {
-        // Nothing is heard, the screen goes out, and then the eyes are empty.
+        // Nothing is heard, the screen goes out, and then the mouth is gone.
         hush: () => dread(0),
         heavy: () => { stage.dataset.out = ''; blink = window.setTimeout(() => { delete stage.dataset.out; show('hollow'); sound('slam'); dread(1) }, 210) },
         end: () => {
@@ -127,7 +127,7 @@ export function Story() {
       <div ref={view} className="story-view">
         <div aria-hidden className="story-ring" />
         <canvas ref={sheet} aria-hidden />
-        {live && <><div aria-hidden className="story-day" /><div aria-hidden className="story-dark">{(act === 'face' || act === 'dark' || act === 'hollow') && <Stern hollow={act === 'hollow'} />}</div><canvas ref={blocks} aria-hidden className="story-blocks" /></>}
+        {live && <><div aria-hidden className="story-day" /><div aria-hidden className="story-dark">{(act === 'face' || act === 'dark' || act === 'hollow') && <Stern mute={act === 'hollow'} />}</div><canvas ref={blocks} aria-hidden className="story-blocks" /></>}
         <h2 id="story" className="story-first">{['Meeting', 'in', 'one', 'minute.'].map((word, i) => <span key={i} style={{ '--i': i - 1.5 } as React.CSSProperties}>{word}{i < 3 && '\u00a0'}</span>)}</h2>
         <div className="story-box">{!live ? <p>You’re gonna have a bad time.</p> : act === 'walk' ? <Clicks key="walk" text="You walked into a meeting without Dash." onEnd={() => next.current.end()} /> : act === 'talk' || act === 'hold' ? <Clicks key="talk" text="No notes. No plan." onEnd={() => next.current.end()} /> : (act === 'dark' || act === 'hollow') && <Clicks key="dark" text="You’re gonna have a bad time." heavy="bad time." onHush={() => next.current.hush()} onHeavy={() => next.current.heavy()} onEnd={() => next.current.end()} />}</div>
         <div className="story-point"><small>The one thing to remember from the call</small><p data-ink="point">The budget stays the same.</p></div>

@@ -21,7 +21,7 @@ const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': 
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 const RING = { listening: 'listening', hearing: 'listening', thinking: 'processing', answering: 'idle', done: 'idle' } as const
 const MOOD: Record<Phase, Mood> = { listening: 'listening', hearing: 'hearing', thinking: 'thinking', answering: 'answering', done: 'success' }
-const PROOF = [[Scale, OUT ? 'Free' : 'Free, with no Dash account'], [AudioLines, 'Your voice stays on your computer']] as const
+const PROOF = [[Scale, OUT ? 'Free' : 'Free, with no Dash account'], [AudioLines, 'Your voice stays here by default']] as const
 
 export function Hero() {
   const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), [near, setNear] = useState(false), stage = useRef<HTMLDivElement>(null), answer = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), drawn = useRef(0), [solid, setSolid] = useState(false)

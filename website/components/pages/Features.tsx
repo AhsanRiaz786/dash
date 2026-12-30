@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, Crop, FileText, Hand, Keyboard, Laptop, ListChecks, MessagesSquare, MousePointer2, PanelTop, Pencil, Users, type IconType } from '@/components/icons'
+import { AudioLines, Crop, FileText, Hand, Keyboard, Laptop, ListChecks, MessagesSquare, Mic, MousePointer2, PanelTop, Pencil, Users, type IconType } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { Draw, Find, Playground, Sure } from '@/components/pages/Demos'
 import { Afterwards } from '@/components/sections/Afterwards'
@@ -10,7 +10,7 @@ import { LinkPill } from '@/components/ui/Button'
 const PARTS: [string, IconType, string][] = [['live', AudioLines, 'Hears the question'], ['notes', ListChecks, 'Writes down your tasks'], ['anywhere', Crop, 'Reads what you point at'], ['documents', FileText, 'Knows your notes'], ['overlay', PanelTop, 'Stays out of your way'], ['shortcuts', Keyboard, 'Shortcuts']]
 
 const KEYS: [string, string][] = [
-  ['Start or stop listening', 'Ctrl Alt L'], ['Ask about the selected text', 'Ctrl Alt G'], ['Ask about a part of the screen', 'Ctrl Alt I'], ['Ask about the whole screen', 'Ctrl Alt 9'],
+  ['Start or stop listening', 'Ctrl Alt L'], ['Speak into any app', 'Ctrl Alt W'], ['Ask about the selected text', 'Ctrl Alt G'], ['Ask about a part of the screen', 'Ctrl Alt I'], ['Ask about the whole screen', 'Ctrl Alt 9'],
   ['Earlier answer', 'Ctrl Alt ←'], ['Later answer', 'Ctrl Alt →'], ['Keep answers open', 'Ctrl Alt P'], ['Show or hide the answer window', 'Ctrl Alt H'], ['Start a new topic', 'Ctrl Alt X'], ['Show this list', 'Ctrl Alt /'],
 ]
 
@@ -42,7 +42,7 @@ export function Features() {
         <div className="band wrap">
           <Top icon={Crop} title="It reads what you point at.">Draw a box around anything. Try it here.</Top>
           <Rise className="mt-10"><Draw /></Rise>
-          <Facts className="mt-12 md:grid-cols-3" items={[[MousePointer2, 'Selected text works too'], [Hand, 'Your clipboard stays as it was']]} />
+          <Facts className="mt-12 md:grid-cols-3" items={[[MousePointer2, 'Selected text works too'], [Hand, 'Your clipboard stays as it was'], [Mic, 'Speak, and it types there']]} />
         </div>
       </section>
       <section id="documents" className="band wrap grid items-start gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-20">

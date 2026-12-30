@@ -36,7 +36,7 @@
 .story[data-live] .story-view > .story-blocks { z-index: 6; image-rendering: pixelated; }
 .stern { --dot: round(min(1.2vh, 2.1vw), 1px); position: absolute; left: 50%; top: 38.5%; translate: calc(var(--dot) * -19.5) calc(var(--dot) * -12); color: #fff; }
 .story-view[data-out] :is(.stern, .story-box) { opacity: 0; }
-.stern-eye { fill: #000; }
+.stern-face { fill: #000; }
 html[data-held] { overflow: hidden; }
 html[data-held='bar'] { scrollbar-gutter: stable; }
 html:has(.story-view:is([data-act='back'], [data-act='cut'], [data-act='face'], [data-act='dark'], [data-act='hollow'])) :is(header, .feedback, .visits) { visibility: hidden; }
