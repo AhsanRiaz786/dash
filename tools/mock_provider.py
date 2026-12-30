@@ -124,8 +124,15 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def _key(self) -> str:
-        return (self.headers.get("x-goog-api-key")
-                or self.headers.get("Authorization", "").removeprefix("Bearer "))
+        if self.headers.get("xi-api-key"):
+            return self.headers["xi-api-key"].strip()
+        if self.headers.get("x-goog-api-key"):
+            return self.headers["x-goog-api-key"].strip()
+        auth = self.headers.get("Authorization", "").strip()
+        for prefix in ("Bearer ", "Token "):
+            if auth.startswith(prefix):
+                return auth[len(prefix):].strip()
+        return auth
 
     def _json(self, status: int, body: dict) -> None:
         data = json.dumps(body).encode()
@@ -152,7 +159,16 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self._refuse():
             return
-        if self.path.startswith("/v1beta"):
+        if self.path.startswith("/v1/user"):
+            self._json(200, {"subscription": {}})
+        elif self.path.startswith("/v1/auth/token"):
+            self._json(200, {"access_token": "mock-token"})
+        elif self.path.startswith("/v2/transcript"):
+            self._json(200, {"transcripts": []})
+        elif self.path.startswith("/v1/models"):
+            self._json(200, {"data": [{"id": "gpt-transcribe"},
+                                      {"id": "voxtral-mini-transcribe-realtime-3"}]})
+        elif self.path.startswith("/v1beta"):
             self._json(200, {"models": [{"name": f"models/{name}", "supportedGenerationMethods":
                                          ["generateContent"]} for name in MODELS["gemini"]]})
         else:
@@ -160,8 +176,51 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path.startswith("/other") else "ollama"
             self._json(200, {"data": [{"id": name} for name in MODELS[kind]]})
 
+    def _handle_stt_post(self, raw: bytes) -> bool:
+        path = self.path.split("?")[0]
+        if path in ("/openai/v1/audio/transcriptions", "/other/v1/audio/transcriptions",
+                    "/v1/audio/transcriptions", "/v1/speech-to-text", "/v1/listen",
+                    "/v1beta/interactions"):
+            Handler.requests.append({"path": self.path, "headers": dict(self.headers),
+                                     "raw_len": len(raw), "key": self._key()})
+            if self._refuse():
+                return True
+            if path == "/openai/v1/audio/transcriptions":
+                if self._key() == "mock-rate-first":
+                    self._json(429, {"error": {"message": "Rate limit reached"}})
+                    return True
+                self._json(200, {
+                    "text": "What is a hash table?",
+                    "segments": [{"text": "What is a hash table?",
+                                  "no_speech_prob": 0.05, "avg_logprob": -0.2}],
+                })
+                return True
+            if path == "/other/v1/audio/transcriptions":
+                if b"verbose_json" in raw:
+                    self._json(400, {"error": {"message": "Unsupported response_format"}})
+                    return True
+                self._json(200, {"text": "How does Redis work?"})
+                return True
+            if path == "/v1/audio/transcriptions":
+                self._json(200, {"text": "Explain TCP and UDP."})
+                return True
+            if path == "/v1/speech-to-text":
+                self._json(200, {"text": "What is a mutex?"})
+                return True
+            if path == "/v1/listen":
+                self._json(200, {"results": {"channels": [
+                    {"alternatives": [{"transcript": "How do SQL indexes work?"}]}]}})
+                return True
+            if path == "/v1beta/interactions":
+                self._json(200, {"text": "Tell me about your background."})
+                return True
+        return False
+
     def do_POST(self) -> None:
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        if self._handle_stt_post(raw):
+            return
+        body = json.loads(raw)
         Handler.requests.append({"path": self.path, "body": body})
         if self._refuse():
             return
