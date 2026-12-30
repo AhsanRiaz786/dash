@@ -16,6 +16,9 @@ pypdf>=7.0,<8
 requests>=2.32,<3
 keyring>=25.0
 
+# Checks who signed a new version
+pynacl>=1.6,<2
+
 # macOS system sound, shortcuts and permissions
 # Version 13 can't load CoreMedia on macOS 15, and then Dash can't hear the computer.
 pyobjc-core>=11.0,<13; sys_platform == "darwin"
