@@ -1,6 +1,6 @@
 import QtQuick
 
-// A large choice: icon, title, one line of help and a tick that draws itself.
+// A large choice: icon, title, one line of help and a tick that draws itself. The chosen one is filled with colour.
 Item {
     id: root
     property string icon: ""
@@ -12,6 +12,29 @@ Item {
     property bool chosen: false
     property bool runs: false          // does something at once instead of being a choice
     signal picked()
+
+    // The colour spreads from where the card was pressed, or from its tick.
+    property real spread: 0
+    property real shown: 0
+    property point from: Qt.point(width - 24, 25)
+    property bool ready: false
+    readonly property color over: Theme.c.overBrand
+    Component.onCompleted: { spread = shown = chosen ? 1 : 0; ready = true }
+    onChosenChanged: {
+        if (!ready) return
+        fade.stop(); grow.stop()
+        if (!Theme.motion) { spread = shown = chosen ? 1 : 0; return }
+        if (chosen) { spread = 0; shown = 1; grow.start() } else fade.start()
+    }
+    SequentialAnimation {
+        id: grow
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "spread"; from: 0; to: 1; duration: 520; easing.type: Easing.OutCubic }
+            SequentialAnimation { PauseAnimation { duration: 220 } NumberAnimation { target: paint; property: "streak"; from: 0; to: 1; duration: 760; easing.type: Easing.InOutQuad } }
+        }
+        ScriptAction { script: root.from = Qt.point(root.width - 24, 25) }
+    }
+    NumberAnimation { id: fade; target: root; property: "shown"; to: 0; duration: 240; easing.type: Easing.OutCubic }
 
     implicitHeight: words.implicitHeight + 32
     implicitWidth: 240
@@ -31,12 +54,25 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius
-        color: root.chosen ? Theme.c.raised : mouse.containsMouse ? Theme.c.raised : Theme.c.panel
-        border { width: root.chosen ? 2 : 1; color: root.chosen ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
-        Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
+        color: root.chosen && root.spread === 1 ? Theme.c.brand : mouse.containsMouse ? Theme.c.raised : Theme.c.panel
+        border { width: 1; color: root.chosen ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
+    }
+    ShaderEffect {
+        id: paint
+        anchors.fill: parent
+        visible: root.shown > 0; opacity: root.shown
+        property real radius: Theme.radius
+        property real spread: root.spread
+        property real streak: 0
+        property size size: Qt.size(width, height)
+        property point point: root.from
+        property color one: Theme.c.brand
+        // Always away from the colour of the text, so it stays easy to read.
+        property color two: root.over.hslLightness > 0.5 ? Qt.darker(Theme.c.brand, 1.3) : Qt.lighter(Theme.c.brand, 1.14)
+        fragmentShader: "shaders/fill.frag.qsb"
     }
     Edge { }
-    Chip { id: chip; x: 16; y: 16; name: root.icon; lively: mouse.containsMouse; on: root.chosen; maker: root.maker; visible: root.marked }
+    Chip { id: chip; x: 16; y: 16; name: root.icon; lively: mouse.containsMouse; maker: root.maker; visible: root.marked }
     Column {
         id: words
         anchors { left: root.marked ? chip.right : parent.left; leftMargin: root.marked ? 12 : 16; right: tick.left; rightMargin: 10 }
@@ -44,24 +80,24 @@ Item {
         spacing: 3
         Row {
             spacing: 8; height: 20
-            Txt { text: root.title; kind: "strong"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+            Txt { text: root.title; kind: "strong"; color: root.chosen ? root.over : Theme.c.ink; Behavior on color { ColorAnimation { duration: Theme.ms(160) } } wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
             Tag { visible: root.tag !== ""; text: root.tag; anchors.verticalCenter: parent.verticalCenter }
         }
-        Txt { width: parent.width; text: root.note; kind: "small"; visible: root.note !== "" }
+        Txt { width: parent.width; text: root.note; kind: "small"; color: root.chosen ? root.over : Theme.c.soft; Behavior on color { ColorAnimation { duration: Theme.ms(160) } } visible: root.note !== "" }
     }
     Rectangle {
         id: tick
         anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 15 }
         width: 20; height: 20; radius: 10
-        color: root.chosen ? Theme.c.brand : "transparent"
+        color: root.chosen ? root.over : "transparent"
         border { width: root.chosen || root.runs ? 0 : 1.5; color: Theme.c.faint }
         LiveIcon { anchors.centerIn: parent; visible: root.runs && !root.chosen; name: "play"; size: 16; color: Theme.c.brand; lively: mouse.containsMouse }
         Icon {
             anchors.centerIn: parent
-            name: "check"; size: 13; color: Theme.c.overBrand
-            scale: root.chosen ? 1 : 0
+            name: "check"; size: 13; color: Theme.c.brand
+            opacity: root.chosen ? 1 : 0; scale: root.chosen ? 1 : 0
             Behavior on scale { enabled: Theme.motion; Spring { lively: true } }
         }
     }
-    MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.picked() }
+    MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPressed: event => root.from = Qt.point(event.x, event.y); onClicked: root.picked() }
 }
