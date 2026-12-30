@@ -9,10 +9,13 @@ from logging.handlers import RotatingFileHandler
 from dash_app.core import paths
 
 _SECRETS = re.compile(
-    r"(gsk_[A-Za-z0-9]{6})[A-Za-z0-9]+"      # Groq
-    r"|(AIza[A-Za-z0-9_-]{4})[A-Za-z0-9_-]+"  # Google
-    r"|(\bsk-[A-Za-z0-9]{2})[A-Za-z0-9_-]{12,}"  # OpenAI and many others
-    r"|(Bearer\s+)\S+"
+    r"(gsk_[A-Za-z0-9]{6})[A-Za-z0-9]+"                       # Groq
+    r"|(AIza[A-Za-z0-9_-]{4})[A-Za-z0-9_-]+"                  # Google
+    r"|(\bsk_[A-Za-z0-9]{4})[A-Za-z0-9_-]{12,}"               # ElevenLabs
+    r"|(\bsk-[A-Za-z0-9]{2})[A-Za-z0-9_-]{12,}"               # OpenAI and many others
+    r"|((?:Bearer|Token)\s+)\S+"
+    r"|(xi-api-key['\"]?\s*[:=]\s*['\"]?)[^\s'\",}]+"
+    r"|(x-goog-api-key['\"]?\s*[:=]\s*['\"]?)[^\s'\",}]+"
     r"|([?&]key=)[^&\s]+",
     re.IGNORECASE,
 )

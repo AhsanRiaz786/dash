@@ -177,7 +177,7 @@ def test_ollama_without_a_model_says_what_to_do(monkeypatch):
             pass
 
     for nothing in ([], None):
-        monkeypatch.setattr(providers.requests, "get", lambda *_a, _d=nothing, **_k: Reply(_d))
+        monkeypatch.setattr(providers.requests.Session, "get", lambda *_a, _d=nothing, **_k: Reply(_d))
         with pytest.raises(AnswerError) as problem:
             providers.models("ollama", "http://localhost:11434")
         assert problem.value.kind == "no_model" and "Download one" in problem.value.fix

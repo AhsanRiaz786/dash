@@ -200,7 +200,7 @@ def streamed(monkeypatch, *events, done=True, on_text=lambda _t: None):
         __exit__ = lambda self, *_: False
 
     monkeypatch.setattr(providers, "_blocks", lambda _reply: iter(lines))
-    monkeypatch.setattr(providers.requests, "post", lambda *_a, **_k: Reply())
+    monkeypatch.setattr(providers.requests.Session, "post", lambda *_a, **_k: Reply())
     return lambda who="groq": providers.stream(
         Request(who, "http://x/v1", "model", "key"), [Message("user", "Hi")], on_text)
 
