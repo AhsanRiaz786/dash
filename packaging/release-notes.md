@@ -6,6 +6,7 @@ Dash for Windows 10 and 11, 64-bit, and an early version for Macs with macOS 13 
 - Write down names and special words under Settings, Listening, and Dash spells them right more often.
 - If you allow it, a question about your screen takes a picture of it along.
 - Answers start sooner after a question.
+- Fixed on Macs with macOS 15: Dash could not hear the sound of the computer.
 - New icons, clearer tabs, and light on cards and fields.
 - New terms: Dash stays free at home and at work, but may not be copied, changed or sold. See the licence. Versions 1.0.0 and 1.0.1 keep the MIT licence.
 
