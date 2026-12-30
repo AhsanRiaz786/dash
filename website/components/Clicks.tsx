@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Letter } from '@/components/ui/Pixels'
 import { click } from '@/lib/sound'
 
-/** Words that are spoken letter by letter, at an even pace, each one heard and felt. With marked words the whole line is said slowly, in a low voice, and the marked ones slower still, after a silence. */
+/** Words that are spoken letter by letter, at an even pace, each one heard and felt. With marked words the whole line comes slowly and without a sound, and the marked ones slower still, after a pause. */
 export function Clicks({ text, heavy = '', onHush, onHeavy, onEnd }: { text: string; heavy?: string; onHush?: () => void; onHeavy?: () => void; onEnd: () => void }) {
   const [shown, setShown] = useState(0), line = useRef<HTMLParagraphElement>(null), tell = useRef({ onHush, onHeavy, onEnd }), from = heavy ? text.indexOf(heavy) : text.length
   useEffect(() => { tell.current = { onHush, onHeavy, onEnd } })
@@ -16,7 +16,7 @@ export function Clicks({ text, heavy = '', onHush, onHeavy, onEnd }: { text: str
       if (letter !== ' ') {
         const far = hard ? 4 : 2, side = at % 2 ? far : -far
         line.current?.parentElement?.animate([{ transform: `translate(${side}px, ${-far / 2}px)` }, { transform: 'none' }], { duration: 80, easing: 'steps(2)' })
-        click(heavy ? hard ? 'deep' : 'low' : 'light')
+        if (!heavy) click()
       }
       if (at >= text.length) { tell.current.onEnd(); return }
       if (at === from) tell.current.onHush?.()

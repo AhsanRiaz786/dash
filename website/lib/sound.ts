@@ -157,14 +157,14 @@ export function silence(to: boolean) {
   if (to) music.gain.setTargetAtTime(0, now, 0.012); else music.gain.setTargetAtTime(1, now, 0.35)
 }
 /** One letter that is typed: heard, and felt on a phone. */
-export function click(voice: 'light' | 'low' | 'deep') {
+export function click() {
   if (!ready()) return
   // One pitch, hardly any change: that is what makes it a voice and not a row of notes. Most of it lies above 300 Hz, because a small loudspeaker plays nothing below that.
-  const [pitch, long, loud] = { light: [330, 0.05, 0.075], low: [165, 0.095, 0.17], deep: [104, 0.24, 0.24] }[voice], at = pitch * (0.985 + Math.random() * 0.03)
+  const long = 0.05, loud = 0.075, at = 330 * (0.985 + Math.random() * 0.03)
   note(0, at, at * 0.93, long, loud, 'square', 0.002)
   note(0, at * 3, at * 2.8, long * 0.8, loud * 0.55, 'square', 0.002)
   note(0, at * 5.02, at * 4.6, long * 0.45, loud * 0.3, 'triangle', 0.001)
-  navigator.vibrate?.({ light: 6, low: 12, deep: 24 }[voice])
+  navigator.vibrate?.(6)
 }
 /** Plays each mark of a scene when the scroll goes past it. Only the last one, after a jump. */
 export function marks(list: [at: number, name: Sound][]) {
