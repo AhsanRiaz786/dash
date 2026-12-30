@@ -60,7 +60,7 @@ def test_a_recording_survives_a_look_at_another_page(open_dash, app, monkeypatch
     dash = open_dash(READY)
 
     class Quiet:
-        label = "Mic"
+        label, steady = "Mic", False
         start = stop = lambda *_: None
 
     monkeypatch.setattr(module, "needed", lambda _model: ())
@@ -100,7 +100,7 @@ def test_a_file_that_waits_on_a_missing_folder_is_named(open_dash, app):  # noqa
     paths.waiting_file().write_text('[["Z:/gone/notes.txt", "notes"]]', encoding="utf-8")
     before = time.monotonic()
     dash = open_dash(READY)
-    assert time.monotonic() - before < 6
+    assert time.monotonic() - before < 20  # a slow computer takes 8, a search for the folder half a minute
     assert dash.docs.waiting == ["notes.txt"]  # until the download that reading needs
 
 

@@ -645,7 +645,7 @@ def test_the_microphone_closes_with_the_window(open_dash, app, monkeypatch):
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
 
     class Quiet:
-        label, stopped = "Mic", 0
+        label, steady, stopped = "Mic", False, 0
 
         def start(self, _on_block):
             pass
