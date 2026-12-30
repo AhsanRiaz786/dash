@@ -31,7 +31,6 @@ export const Footer = () => (
     </div>
     <div className="wrap flex flex-wrap justify-between gap-x-8 gap-y-2 py-7 text-[0.9rem] text-faint">
       <p>© 2026 <a href={AUTHOR.url} target="_blank" rel="noreferrer" className="text-soft underline decoration-line underline-offset-4 transition-colors hover:text-ink">{AUTHOR.name}</a>. Free to use. Not free to copy or resell.</p>
-      <p>Many interviews forbid live help. Follow your interviewer&rsquo;s rules.</p>
     </div>
     <FootMark />
   </footer>
