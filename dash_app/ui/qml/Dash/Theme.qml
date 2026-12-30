@@ -32,8 +32,8 @@ QtObject {
     readonly property int radius: c.plump ? 24 : 14
 
     readonly property Look day: Look {
-        dark: false; bg: "#F3F3F4"; panel: "#FBFBFC"; raised: "#FFFFFF"; sunk: "#E8E8EB"; tray: "#EFEFF1"
-        line: "#DBDADF"; ink: "#1A1613"; soft: "#57504C"; faint: "#706864"; brand: "#C43E08"
+        dark: false; bg: "#FBF8F5"; panel: "#FFFFFF"; raised: "#FFFFFF"; sunk: "#F3ECE5"; tray: "#F8F3EE"
+        line: "#E8DFD7"; ink: "#1A1613"; soft: "#57504C"; faint: "#706864"; brand: "#C43E08"
         overBrand: "#FFFFFF"; tint: "#FFE5D8"; warm: "#FF6A2B"; warmInk: "#8A3A0C"; warmTint: "#FFEDE2"
         cool: "#2F6FB3"; good: "#1B7347"; bad: "#B0174B"; badTint: "#FBE4EB"; topLight: "#FFFFFF"
         shade: "#1A17120F"
