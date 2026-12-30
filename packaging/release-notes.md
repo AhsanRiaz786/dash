@@ -1,10 +1,15 @@
 Dash for Windows 10 and 11, 64-bit, and an early version for Macs with macOS 13 or newer.
 
-**New in 1.0.1**
-- Settings, Answer window: choose whether others see the answer window when you share your screen. It is visible until you turn that off, and some programs may still show it. Follow the rules of the call you are in.
-- Answers appear when Dash starts together with Windows, also before you open its main window.
+**New in 1.1.0**
+- Take notes: after a meeting you see your own tasks, the tasks of others, the decisions and the open questions. Each one shows the sentence it comes from. It is off until you switch it on.
+- Ordinary meeting questions get an answer too, such as “When is the next release?”. Small talk is left alone.
+- Write down names and special words under Settings, Listening, and Dash spells them right more often.
+- If you allow it, a question about your screen takes a picture of it along.
+- Answers start sooner after a question.
+- New icons, clearer tabs, and light on cards and fields.
+- New terms: Dash stays free at home and at work, but may not be copied, changed or sold. See the licence. Versions 1.0.0 and 1.0.1 keep the MIT licence.
 
-If you have 1.0.0, install this one over it. Your settings, keys and history stay.
+If you have an older version, install this one over it. Your settings, keys and history stay.
 
 **Install on Windows**
 

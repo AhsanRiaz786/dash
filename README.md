@@ -2,16 +2,17 @@
 
 # Dash
 
-Dash is a free desktop app that listens to your computer, notices when someone asks a
-question, and shows an answer you can say, using your own notes and résumé.
+Dash is a free meeting assistant that stays out of the way. Someone asks a question in your
+call, Dash finds the answer in your notes, and shows it in a small window at the side.
 
-Use it to practise alone, in mock interviews, and in meetings where assistance is allowed.
+Use it in meetings where assistance is allowed, for study, and to practise interviews.
 **Many interviews forbid live help. Follow your interviewer's rules, and your local law on
 listening to or recording a conversation.**
 
 ## What it does
 
-- **Live**: turns speech into text on your computer, spots the question and answers it in a small window above your other apps.
+- **Live**: turns speech into text on your computer, spots the question, lets small talk pass, and answers it in a small window above your other apps.
+- **Meetings**: with Take notes on, writes down your tasks, the decisions and what is still open, each with the sentence it comes from.
 - **Practice**: 64 questions in eight topics to answer out loud or in writing, with feedback.
 - **From any app**: ask about selected text or a part of the screen with a shortcut.
 - **Documents**: answers use your résumé, notes and code first.
@@ -52,7 +53,8 @@ only read when you pick it.
 | --- | --- |
 | Sound | Stays on your computer. Turned into text, then thrown away. |
 | Questions | Sent to the provider you chose, with matching passages from your documents. |
-| Screenshots | Sent to that provider only when you press the shortcut. |
+| Meeting notes | With Take notes on, the text of the meeting is sent once to that provider to write the notes. |
+| Screenshots | Sent to that provider when you press the shortcut, or ask about your screen with that setting on. |
 | Usage | Dash collects nothing and has no server. |
 
 ## Build the installer
@@ -92,5 +94,9 @@ Notes in `data/notes` can be added under Documents.
 
 ## Licence
 
-MIT. Qt and PySide6 are used under the LGPL 3. `packaging/notices.py` collects the licences
+Dash is free to use, at home and at work. You may read its code, but not copy, change, sell or
+publish it: see [LICENSE](LICENSE). Versions 1.0.0 and 1.0.1 came out under the MIT licence and
+keep it.
+
+Qt and PySide6 are used under the LGPL 3. `packaging/notices.py` collects the licences
 of everything that ships in the installer.
