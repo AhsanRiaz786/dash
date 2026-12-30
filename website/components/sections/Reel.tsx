@@ -44,7 +44,7 @@ function Card({ id, title, href, about }: Shot) {
       <Link href={href} onPointerEnter={wake(true)} onPointerLeave={wake(false)} onPointerMove={lean} onFocus={wake(true)} onBlur={wake(false)}>
         <span className="reel-field">
           <span className="reel-screen">
-            <video ref={film} muted loop playsInline preload="none" width={1252} height={782} poster={`/media/reel-${id}.jpg`} src={`/media/reel-${id}.mp4`} aria-label={about} tabIndex={-1} onPlaying={() => setRuns(true)} />
+            <video data-soon ref={film} muted loop playsInline preload="none" width={1252} height={782} poster={`/media/reel-${id}.jpg`} src={`/media/reel-${id}.mp4`} aria-label={about} tabIndex={-1} onPlaying={() => setRuns(true)} />
             {/* Stays on top until the film really moves, so nothing blinks. */}
             <img src={`/media/reel-${id}.jpg`} alt="" width={1252} height={782} loading="lazy" data-gone={runs} />
           </span>

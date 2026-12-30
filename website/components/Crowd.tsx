@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, type RefObject } from 'react'
 import { isStill } from '@/lib/motion'
+import { covered, need } from '@/lib/ready'
 import type { What } from './crowd-scene'
 
 /**
@@ -33,7 +34,8 @@ export function Crowd({ what = 'voices', drawn, talking = false, cheers = 0, mid
     // Made when it is nearly on screen, and in a quiet moment.
     let idle = 0
     const near = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) return; near.disconnect(); idle = window.requestIdleCallback?.(begin, { timeout: 900 }) ?? window.setTimeout(begin, 250) }, { rootMargin: '900px 0px' })
-    near.observe(canvas)
+    // Behind the opening screen it is made at once.
+    if (covered()) void begin().then(need()); else near.observe(canvas)
     return () => { left = true; near.disconnect(); window.cancelIdleCallback?.(idle); clearTimeout(idle); stop() }
   }, [what, drawn, middle, keep])
   return <canvas ref={ref} aria-hidden className="crowd" />

@@ -3,11 +3,11 @@ import { useSyncExternalStore } from 'react'
 
 // Every sound of the page is made here, in the browser, so nothing is downloaded for it. A browser allows sound
 // after the first press or key, so that is when it begins. The button at the top switches it off for good.
-export type Sound = 'arrive' | 'rush' | 'heart' | 'slam' | 'ignite' | 'pop' | 'dust' | 'gather' | 'land' | 'flood' | 'page'
+export type Sound = 'arrive' | 'rush' | 'slam' | 'pop' | 'dust' | 'gather' | 'land' | 'flood' | 'page'
 type State = 'on' | 'waits' | 'off'
 const KEY = 'sound', heard = new Set<() => void>(), BED = 12
 let wanted: boolean | undefined, awake = false, hushed = 0, moved = 0, dark = -1, afraid = 0
-let room: AudioContext | undefined, out: GainNode, noise: AudioBuffer, bedTone: BiquadFilterNode, air: GainNode, airTone: BiquadFilterNode, fear: GainNode
+let room: AudioContext | undefined, out: GainNode, noise: AudioBuffer, bedTone: BiquadFilterNode, air: GainNode, airTone: BiquadFilterNode, fear: GainNode, music: GainNode
 
 const wants = () => {
   if (wanted === undefined) {
@@ -61,9 +61,7 @@ function grains(long: number, many: number, loud: number, pitch: number) {
 const PLAY: Record<Sound, () => void> = {
   arrive: () => { note(0, 440, 440, 0.28, 0.055); note(0.08, 659.3, 659.3, 0.4, 0.05) },
   rush: () => { wind(0, 1.1, 0.2, 0.45, [240, 2100, 420]); note(0, 68, 44, 0.9, 0.12, 'sine', 0.2) },
-  heart: () => { note(0, 92, 48, 0.17, 0.34); note(0, 184, 96, 0.09, 0.06); note(0.17, 80, 44, 0.2, 0.24) },
   slam: () => { note(0, 110, 36, 0.7, 0.42); wind(0, 0.45, 0.2, 0.06, [900, 420, 120], 0.6); note(0, 233, 220, 1.3, 0.04, 'triangle', 0.02); note(0, 247, 233, 1.3, 0.04, 'triangle', 0.02) },
-  ignite: () => { note(0, 130, 34, 1, 0.45); wind(0, 1.1, 0.24, 0.12, [300, 3400, 500], 0.7); note(0, 311, 622, 0.5, 0.05, 'triangle', 0.25); note(0.02, 440, 466, 1.5, 0.05, 'triangle', 0.1) },
   pop: () => { const pitch = 260 + Math.random() * 240; note(0, pitch * 1.7, pitch, 0.09, 0.1); note(0.012, pitch * 3, pitch * 2, 0.05, 0.03) },
   dust: () => { grains(1.5, 60, 0.2, 3400); wind(0, 1.4, 0.09, 0.12, [2600, 1500, 380]); note(0, 294, 140, 0.9, 0.05, 'sine', 0.05) },
   gather: () => { wind(0, 0.95, 0.15, 0.86, [360, 2700, 1800]); note(0, 147, 294, 0.95, 0.05, 'sine', 0.7) },
@@ -73,7 +71,7 @@ const PLAY: Record<Sound, () => void> = {
 }
 
 /** The quiet chords under the page. They are worked out once, beside the page, and then only repeat. */
-async function bed() {
+function drawn() {
   // Two rounds are drawn and only the second one is played: it already holds the end of the round before it.
   const draw = new OfflineAudioContext(2, BED * 2 * 24000, 24000), left = draw.createStereoPanner(), right = draw.createStereoPanner()
   left.pan.value = -0.45; right.pan.value = 0.45
@@ -85,11 +83,18 @@ async function bed() {
     }))
     BELLS.forEach(([at, pitch], i) => note(round + at, pitch, pitch, 2.6, 0.013, 'sine', 0.03, draw, i % 2 ? left : right))
   }
+  return draw.startRendering()
+}
+let chords: Promise<AudioBuffer> | undefined
+/** Works the chords out ahead of time, so that they are there at the first press. */
+export const tune = async () => { if (wants()) await (chords ??= drawn()) }
+export const waits = () => !awake && wants()
+async function bed() {
   const source = room!.createBufferSource(), gain = room!.createGain()
-  source.buffer = await draw.startRendering()
+  source.buffer = await (chords ??= drawn())
   source.loop = true; source.loopStart = BED; source.loopEnd = BED * 2
   gain.gain.setValueAtTime(0.0001, room!.currentTime)
-  gain.gain.exponentialRampToValueAtTime(2, room!.currentTime + 2.5)
+  gain.gain.exponentialRampToValueAtTime(2, room!.currentTime + 0.9)
   source.connect(gain).connect(bedTone)
   source.start(0, BED)
 }
@@ -103,7 +108,7 @@ function build() {
   out = room.createGain(); out.gain.value = 0
   out.connect(guard).connect(room.destination)
   bedTone = room.createBiquadFilter(); bedTone.type = 'lowpass'; bedTone.frequency.value = 1900
-  bedTone.connect(out)
+  music = room.createGain(); bedTone.connect(music).connect(out)
   airTone = room.createBiquadFilter(); airTone.type = 'bandpass'; airTone.Q.value = 0.8; airTone.frequency.value = 400
   air = room.createGain(); air.gain.value = 0
   const blow = room.createBufferSource()
@@ -161,10 +166,17 @@ export function dread(to: number) {
   afraid = to
   fear.gain.setTargetAtTime(to * 0.2, room.currentTime, 0.25)
 }
-/** One letter that is hammered in: heard, and felt on a phone. */
-export function click(step: number, hard: boolean) {
+/** The music stops at once, and comes back as softly as it was. */
+export function silence(to: boolean) {
+  if (!room) return
+  const now = room.currentTime
+  music.gain.cancelScheduledValues(now)
+  if (to) music.gain.setTargetAtTime(0, now, 0.012); else music.gain.setTargetAtTime(1, now, 0.35)
+}
+/** One letter that is typed: heard, and felt on a phone. */
+export function click(hard: boolean) {
   if (!ready()) return
-  const pitch = (hard ? 118 : 196 - step * 22) * (0.95 + Math.random() * 0.1)
+  const pitch = (hard ? 118 : 188) * (0.95 + Math.random() * 0.1)
   note(0, pitch * 1.5, pitch, hard ? 0.09 : 0.05, hard ? 0.26 : 0.16, 'triangle', 0.002)
   wind(0, 0.022, hard ? 0.22 : 0.15, 0.1, [2100, 2500, 1500])
   navigator.vibrate?.(hard ? 22 : 9)

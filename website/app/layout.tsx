@@ -22,6 +22,7 @@ import './reel.css'
 import './when.css'
 import './fold.css'
 import './ask.css'
+import './opening.css'
 
 const line = 'Dash is a free meeting assistant for Windows and Mac. Someone asks a question in your call, and Dash shows a short answer from your notes in a small window at the side.'
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#f3f3f4' }, { media: '(prefers-color-scheme: dark)', color: '#131010' }] }
 
 /** Without scripts nothing folds away or waits for its turn, and what can't work is not offered. */
-const PLAIN = '[data-fold]{display:grid!important;grid-template-rows:1fr!important;opacity:1!important}[data-word]{opacity:1!important;transform:none!important}.tale{height:auto!important}.tale>div{position:static!important;height:auto!important;padding-bottom:96px}.tale li{grid-area:auto!important;opacity:1!important}#evidence,#step-picture,[data-tale],.needs-js{display:none!important}'
+const PLAIN = '[data-fold]{display:grid!important;grid-template-rows:1fr!important;opacity:1!important}[data-word]{opacity:1!important;transform:none!important}.tale{height:auto!important}.tale>div{position:static!important;height:auto!important;padding-bottom:96px}.tale li{grid-area:auto!important;opacity:1!important}#evidence,#step-picture,[data-tale],#opening,.needs-js{display:none!important}.appear,.line-in>span,.hero-pin{animation:none!important}'
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

@@ -93,7 +93,7 @@ export function makePuff() {
   const mouth = new Mesh(new SphereGeometry(0.17, 28, 20), new MeshStandardMaterial({ color: '#2b130a', roughness: 0.5 })), tongue = new Mesh(new SphereGeometry(0.09, 20, 14), new MeshStandardMaterial({ color: '#ff6a2b', roughness: 0.5 }))
   mouth.position.set(0, -0.2, 0.94); tongue.position.set(0, -0.27, 1.01); face.add(smile, mouth, tongue)
   body.add(down, front, face); all.add(body)
-  return { all, body, eyes, smile, mouth, tongue, clay, skin: [front, face] }
+  return { all, body, eyes, smile, mouth, tongue }
 }
 
 export async function crowd(canvas: HTMLCanvasElement, told: Told, options: { what: What; many: number; still: boolean; theme: () => string }) {

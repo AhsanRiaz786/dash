@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { whenOpen } from './ready'
 
 const QUERY = '(prefers-reduced-motion: reduce)'
 const watch = (query: string) => (heard: () => void) => {
@@ -29,7 +30,7 @@ export function whileScrolling(element: Element, tell: (box: DOMRect) => void) {
   return () => { seen.disconnect(); removeEventListener('scroll', ask); removeEventListener('resize', ask); cancelAnimationFrame(frame) }
 }
 
-/** Tells once, when the element first comes into view. */
+/** Tells once, when the element first comes into view. Behind the opening screen nothing counts as seen. */
 export function onceSeen(element: Element, tell: () => void, margin = '0px 0px -9% 0px') {
   // Several reports can come at once, and a jump can pass the element without ever showing it.
   const seen = new IntersectionObserver(reports => {
@@ -37,8 +38,9 @@ export function onceSeen(element: Element, tell: () => void, margin = '0px 0px -
     seen.disconnect()
     tell()
   }, { rootMargin: margin })
-  seen.observe(element)
-  return () => seen.disconnect()
+  let left = false
+  void whenOpen().then(() => { if (!left) seen.observe(element) })
+  return () => { left = true; seen.disconnect() }
 }
 
 /** Keeps what was pressed under the finger while something above it folds away. A scroll of one's own ends it. */

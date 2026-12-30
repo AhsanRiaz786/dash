@@ -1,3 +1,4 @@
+import { Opening } from '@/components/Opening'
 import { Ask } from '@/components/sections/Ask'
 import { Close } from '@/components/sections/Close'
 import { GetIt } from '@/components/sections/GetIt'
@@ -20,6 +21,7 @@ const FIRST = ['Which apps does it work with?', 'Can Dash take notes of a meetin
 export default function Home() {
   return (
     <>
+      <Opening />
       <Hero />
       <Story />
       <When />

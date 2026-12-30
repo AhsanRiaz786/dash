@@ -1,0 +1,24 @@
+/* Pictures made of dots, and the black screen before the first page. */
+.pixels { display: block; width: calc(var(--dot, 4px) * var(--w)); height: calc(var(--dot, 4px) * var(--h)); fill: currentColor; overflow: visible; }
+html[data-covered] { overflow: hidden; scrollbar-gutter: stable; background: #000; }
+#opening { --dot: round(clamp(4px, .5vw, 8px), 1px); --far: 0; position: fixed; z-index: 90; inset: 0; color: #fff; }
+/* Not quite opaque, or the browser would skip whatever is behind it, and the page could not be drawn ahead of time. */
+#opening[data-up][data-ready='false'] { opacity: .996; }
+#opening:not([data-up]) { pointer-events: none; }
+#opening[data-up] { background: #000; }
+#opening > canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#opening:not([data-up]) .opening-in, #opening[data-up] > canvas { visibility: hidden; }
+.opening-in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(var(--dot) * 7); }
+.opening-puff { translate: calc(var(--dot) * -5) 0; animation: hop .9s steps(1) infinite; }
+@keyframes hop { 0%, 100% { transform: none; } 50% { transform: translateY(calc(var(--dot) * -2)); } }
+.opening-bar, .opening-start { grid-area: 2 / 1; }
+.opening-bar { width: calc(var(--dot) * 58); height: calc(var(--dot) * 5); padding: var(--dot); border: var(--dot) solid #fff; }
+.opening-bar i { display: block; height: 100%; background: #fff; transform: scaleX(var(--far)); transform-origin: 0 0; }
+.opening-start { display: flex; align-items: center; gap: calc(var(--dot) * 4); visibility: hidden; align-self: center; padding: calc(var(--dot) * 3) calc(var(--dot) * 5); outline: 0; cursor: pointer; }
+.opening-start > svg { width: calc(var(--dot) * 5); height: calc(var(--dot) * 9); fill: currentColor; animation: nudge .8s steps(1) infinite; }
+.opening-start span { display: flex; gap: var(--dot); translate: 0 var(--dot); }
+.opening-start:focus-visible { box-shadow: inset 0 0 0 var(--dot) #fff; }
+@keyframes nudge { 50% { transform: translateX(var(--dot)); } }
+#opening[data-ready='true'] .opening-bar { visibility: hidden; }
+#opening[data-up][data-ready='true'] .opening-start { visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .opening-puff, .opening-start > svg { animation: none; } }

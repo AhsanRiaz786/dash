@@ -14,6 +14,7 @@ import { Wave } from '@/components/product/Wave'
 import { Button } from '@/components/ui/Button'
 import { HERO } from '@/lib/demo'
 import { isStill, onceSeen, useMedia, whileScrolling } from '@/lib/motion'
+import { covered } from '@/lib/ready'
 import { MAC, OUT, SYSTEMS } from '@/lib/release'
 
 const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': reach }) as CSSProperties
@@ -28,6 +29,8 @@ export function Hero() {
   useEffect(() => {
     if (isStill()) { setWoken(true); turn.stop(); return }
     let timer = 0, away = () => {}
+    // Behind the opening screen it plays once unseen, so that its lights are ready.
+    if (covered()) { setWoken(true); turn.play() }
     // The question plays when the stage is on screen. The answer waits a moment for its own part, and never longer.
     const seen = new Promise<void>(tell => { away = onceSeen(answer.current!, tell, '0px 0px -120px 0px') })
     const off = onceSeen(stage.current!, () => { timer = window.setTimeout(() => { setWoken(true); turn.play(ask, answers.spoken, seen, 900) }, 250) }, '0px 0px -90px 0px')

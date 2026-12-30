@@ -7,7 +7,7 @@ export const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['device', 'Same as
 export type Theme = (typeof THEMES)[number][0]
 
 /** Runs before the first paint, so the page never shows the wrong colours first. */
-export const FIRST = `try{var t=localStorage.getItem('theme');document.documentElement.dataset.theme=t&&t!=='device'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}`
+export const FIRST = `try{var t=localStorage.getItem('theme');document.documentElement.dataset.theme=t&&t!=='device'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}setTimeout(function(){var o=document.getElementById('opening');if(o)o.removeAttribute('data-up')},24000)`
 
 const NIGHT = '(prefers-color-scheme: dark)', heard = new Set<() => void>()
 let chosen: Theme | undefined
