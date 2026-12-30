@@ -112,7 +112,8 @@ Rectangle {
         Behavior on scale { NumberAnimation { duration: Theme.ms(130) } }
         LiveIcon {
             name: words.place.icon; size: 20; lively: words.lively; sounding: words.place.id === "session" && Live.on
-            color: words.over ? Theme.c.hereMark : Theme.c.fieldSoft
+            color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft
+            second: words.over ? Theme.c.hereMark : words.lively || words.place.id === "session" && Live.on || !Theme.c.bold ? Theme.c.warm : color
             anchors.verticalCenter: parent.verticalCenter
         }
         Txt { visible: !root.narrow; Accessible.ignored: true; text: words.place.label; kind: "strong"; font.weight: Font.Medium; color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }

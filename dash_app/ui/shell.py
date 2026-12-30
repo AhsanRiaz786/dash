@@ -86,6 +86,7 @@ class Shell(QObject):
         self._no_way_out = NoWayOut()
         self.engine.setNetworkAccessManagerFactory(self._no_way_out)
         self.engine.addImageProvider("icon", self._icons)
+        self.engine.rootContext().setContextProperty("IconSet", self._icons.set)
         self.engine.addImageProvider("puff", icons.PuffProvider())
         self.engine.addImageProvider("shot", self._shots)
         self.engine.addImportPath(str(QML))
@@ -152,10 +153,10 @@ class Shell(QObject):
         self.session.look = lambda: self.live.pack(self.desk.glance(
             self.overlay.geometry() if self.overlay.isVisible() else QRect()))
         self.desk.wanted.connect(self.show)
-        self.live.problem_changed.connect(self._explain)
         self.updates.leave.connect(self.quit)
         self.updates.told.connect(self.desk.notice.emit)
         self.app.commitDataRequest.connect(lambda _manager: self.updates.signing_out())
+        self.live.problem_changed.connect(self._explain)
         self.live.asked.connect(self.past.refresh)
         self.live.answered.connect(self.past.refresh)
         self.past.removed.connect(lambda _id, answer: self.live.forget(answer))
@@ -246,10 +247,10 @@ class Shell(QObject):
     # -- shortcuts -------------------------------------------------------------
 
     def _pressed(self, name: str) -> None:
-        actions = {
         if self.updates.must and not self.live.on:
             self.show()
             return
+        actions = {
             "listen": self.live.toggle, "text": self.desk.read_selection,
             "back": lambda: self.live.move(-1), "forward": lambda: self.live.move(1),
             "clear": self.live.clear,
@@ -354,8 +355,8 @@ class Shell(QObject):
 
     def _quitting(self) -> None:
         self.desk.stop()
-        self.models.stop()
         self.updates.stop()
+        self.models.stop()
         self.sound.close()
         self.coach.drop()
         self.session.closing = True  # the notes are written the next time Dash is open
@@ -466,5 +467,5 @@ def main() -> int:
     door.close()
     shell.close()
     lock.unlock()
-    return code
     shell.updates.finish()  # the installer needs a Dash that is gone
+    return code

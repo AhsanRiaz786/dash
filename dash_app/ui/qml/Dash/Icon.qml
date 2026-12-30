@@ -6,6 +6,9 @@ Image {
     property string name: ""
     property int size: 18
     property color color: Theme.c.ink
+    // The second tone: the brand's next to plain ink, and otherwise the icon's own colour.
+    property color second: [Theme.c.ink, Theme.c.soft, Theme.c.faint, Theme.c.warmInk, Theme.c.brand].some(one => Qt.colorEqual(one, color)) ? Theme.c.warm : color
+    readonly property string address: "image://icon/" + drawn + "/" + String(color).slice(-6) + "/" + String(second).slice(-6)
     property bool fill: false      // full, for a star, a pin or a heart that is chosen
     property string drawn: ""
     property bool empty: false     // something else draws it for now
@@ -25,6 +28,6 @@ Image {
     width: size
     height: size
     sourceSize: Qt.size(size * Screen.devicePixelRatio, size * Screen.devicePixelRatio)
-    source: drawn && !empty ? "image://icon/" + drawn + "/" + String(color).slice(-6) + (filled ? "/solid" : "") : ""
+    source: drawn && !empty ? address + (filled ? "/solid" : "") : ""
     Accessible.ignored: true
 }

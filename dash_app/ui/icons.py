@@ -12,7 +12,8 @@ from PySide6.QtSvg import QSvgRenderer
 from dash_app.core import paths
 from dash_app.ui import puff
 
-_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="{colour}">{shape}</svg>'
+_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" '
+        'stroke-linecap="round" stroke-linejoin="round">{shape}</svg>')
 
 
 def _load() -> dict:
@@ -30,19 +31,31 @@ def draw(svg: str, size: QSize) -> QImage:
 
 
 class IconProvider(QQuickImageProvider):
-    """Addresses look like image://icon/check/0e1b1f, with /solid behind it for a chosen star."""
+    """Addresses look like image://icon/check/0e1b1f/ff6a2b: the name, the lines, and the second tone.
+
+    With /solid behind it the second tone fills up, for a chosen star. With a number there is only that part."""
 
     def __init__(self) -> None:
         super().__init__(QQuickImageProvider.ImageType.Image)
-        self._shapes = _load()
+        self.set = _load()
+        self._icons = self.set["icons"]
 
-    def requestImage(self, address: str, size: QSize, wanted: QSize) -> QImage:
-        name, colour, *look = address.split("/")
+    def requestImage(self, address: str, _size: QSize, wanted: QSize) -> QImage:
+        name, colour, second, *look = address.split("/")
         side = wanted.width() if wanted.width() > 0 else 24
-        icon = self._shapes.get(name, {"shape": ""})
-        drawn = icon.get("full", icon["shape"]) if "solid" in look else icon["shape"]
-        shape = f'<path d="{drawn}"/>'
-        return draw(_SVG.format(shape=shape, colour=f"#{colour[-6:]}"), QSize(side, side))
+        full = "solid" in look
+        # Next to plain ink the second tone is a colour of its own, otherwise a lighter one of the same.
+        tone = f"#{colour}" if full else f"#{second}"
+        part = 1 if full or second != colour else 0.42
+        line = 24 if side <= 40 else 19
+        looks = {"l": f'stroke="#{colour}" stroke-width="{line}"', "d": f'fill="#{colour}"', "s": f'fill="#{colour}"',
+                 "k": f'fill="#{colour}" stroke="#{colour}" stroke-width="16"',
+                 "a": f'stroke="{tone}" stroke-width="{line}" opacity="{part}"', "t": f'fill="{tone}" opacity="{part}"',
+                 "b": f'fill="{tone}" stroke="{tone}" stroke-width="16" opacity="{part}"'}
+        only = next((int(one) for one in look if one.isdigit()), None)
+        shape = "".join(f'<path d="{part[1]}" {looks[part[0]]}/>' for place, part in enumerate(self._icons.get(name, []))
+                        if only is None or place == only)
+        return draw(_SVG.format(shape=shape), QSize(side, side))
 
 
 class PuffProvider(QQuickImageProvider):
