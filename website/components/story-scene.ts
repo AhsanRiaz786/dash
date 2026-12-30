@@ -110,7 +110,7 @@ export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal:
     if (still < 0) tell(p)
     // While the screen is black, nothing here is seen, and nothing moves.
     const act = stage.dataset.act
-    if (still < 0 && act && !['no', 'walk', 'talk'].includes(act) && (act !== 'hold' || held.picture)) return
+    if (still < 0 && act && !['no', 'walk', 'talk', 'back'].includes(act) && (act !== 'hold' || held.picture)) return
     // Puff: a dodge between the questions, a small worry under the sentence, and at your side at the end.
     const a = spot(0.5, wide ? 0.4 : 0.36), b = spot(0.5, 0.5), c = spot(0.5, 0.76), d = wide ? spot(0.27, 0.5) : spot(0.5, 0.21), swerve = Math.sin(p * 74) * 1.15 * storm
     const inStorm = part(p, 0.17, 0.24), after = part(p, 0.48, 0.55), end = kept
@@ -122,7 +122,7 @@ export async function story(canvas: HTMLCanvasElement, stage: HTMLElement, goal:
     blink -= dt; if (blink < -0.15) blink = 2.4 + Math.random() * 3
     const lid = blink < 0 ? 0.1 : 1
     for (const eye of puff.eyes) eye.scale.y = lid
-    const gasp = storm * 0.7 + end * 0.75 + (act === 'walk' || act === 'talk' ? 0.12 + 0.4 * Math.abs(Math.sin(time * 13)) : 0); puff.smile.visible = gasp < 0.1; puff.mouth.visible = gasp >= 0.1; puff.tongue.visible = end > 0.3
+    const gasp = storm * 0.7 + end * 0.75 + (act === 'walk' || act === 'talk' || act === 'back' ? 0.12 + 0.4 * Math.abs(Math.sin(time * 13)) : 0); puff.smile.visible = gasp < 0.1; puff.mouth.visible = gasp >= 0.1; puff.tongue.visible = end > 0.3
     puff.smile.rotation.z = lost > 0.4 ? 0 : Math.PI; puff.smile.position.y = lost > 0.4 ? -0.24 : -0.12
     puff.mouth.scale.set(mix(0.5, 1.05, end), 0.25 + gasp * 0.62, 0.5); puff.mouth.position.y = -0.19; puff.tongue.position.y = -0.26; puff.tongue.scale.set(1, 0.6, 0.4)
 

@@ -1,4 +1,4 @@
 import { Pixels, STERN } from '@/components/ui/Pixels'
 
-/** The mascot when it means it: in black and white dots, and it does not move. One eye lights up at the end. */
-export const Stern = ({ lit }: { lit: boolean }) => <Pixels rows={STERN} className="stern">{lit && <rect className="stern-eye" x="23" y="12" width="2" height="2" />}</Pixels>
+/** The mascot when it means it: in black and white dots, and it does not move. At the end both eyes are wide, black and empty. */
+export const Stern = ({ hollow }: { hollow: boolean }) => <Pixels rows={STERN} className="stern">{hollow && [12, 22].map(x => <path key={x} className="stern-eye" d={`M${x + 1} 8h4v1h1v5h-1v1h-4v-1h-1v-5h1z`} />)}</Pixels>

@@ -3,10 +3,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Letter } from '@/components/ui/Pixels'
 import { click } from '@/lib/sound'
 
-/** Words that are spoken letter by letter, at an even pace, each one heard and felt. With marked words the whole line is said slowly, in a low voice, and the marked ones slower still. */
-export function Clicks({ text, heavy = '', onHeavy, onEnd }: { text: string; heavy?: string; onHeavy?: () => void; onEnd: () => void }) {
-  const [shown, setShown] = useState(0), line = useRef<HTMLParagraphElement>(null), tell = useRef({ onHeavy, onEnd }), from = heavy ? text.indexOf(heavy) : text.length
-  useEffect(() => { tell.current = { onHeavy, onEnd } })
+/** Words that are spoken letter by letter, at an even pace, each one heard and felt. With marked words the whole line is said slowly, in a low voice, and the marked ones slower still, after a silence. */
+export function Clicks({ text, heavy = '', onHush, onHeavy, onEnd }: { text: string; heavy?: string; onHush?: () => void; onHeavy?: () => void; onEnd: () => void }) {
+  const [shown, setShown] = useState(0), line = useRef<HTMLParagraphElement>(null), tell = useRef({ onHush, onHeavy, onEnd }), from = heavy ? text.indexOf(heavy) : text.length
+  useEffect(() => { tell.current = { onHush, onHeavy, onEnd } })
   useEffect(() => {
     let at = 0, timer = 0
     const next = () => {
@@ -19,7 +19,8 @@ export function Clicks({ text, heavy = '', onHeavy, onEnd }: { text: string; hea
         click(heavy ? hard ? 'deep' : 'low' : 'light')
       }
       if (at >= text.length) { tell.current.onEnd(); return }
-      timer = window.setTimeout(next, at === from ? 520 : letter === '.' ? 300 : hard ? 165 : heavy ? 98 : 42)
+      if (at === from) tell.current.onHush?.()
+      timer = window.setTimeout(next, at === from ? 950 : letter === '.' ? 300 : hard ? 285 : heavy ? letter === ' ' ? 260 : 118 : 42)
     }
     timer = window.setTimeout(next, 160)
     return () => clearTimeout(timer)

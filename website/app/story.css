@@ -32,14 +32,13 @@
 .story-day, .story-dark, .story-blocks { position: absolute; inset: 0; pointer-events: none; }
 .story-day { z-index: 1; opacity: var(--day, 0); background: radial-gradient(circle at 50% 40%, #fff0e2, #ffc79f 42%, #ff8d4f 100%); }
 .story-dark { position: fixed; z-index: 4; visibility: hidden; background: #000; }
-.story-view:is([data-act='cut'], [data-act='face'], [data-act='dark'], [data-act='lit']) .story-dark { visibility: visible; }
+.story-view:is([data-act='cut'], [data-act='face'], [data-act='dark'], [data-act='hollow']) .story-dark { visibility: visible; }
 .story[data-live] .story-view > .story-blocks { z-index: 6; image-rendering: pixelated; }
 .stern { --dot: round(min(1.2vh, 2.1vw), 1px); position: absolute; left: 50%; top: 38.5%; translate: calc(var(--dot) * -19.5) calc(var(--dot) * -12); color: #fff; }
 .story-view[data-out] :is(.stern, .story-box) { opacity: 0; }
-.stern-eye { animation: light .3s steps(1); }
-@keyframes light { 0%, 60% { opacity: 1; } 30%, 80% { opacity: 0; } }
+.stern-eye { fill: #000; }
 html[data-held] { overflow: hidden; }
-html:has(.story-view:is([data-act='cut'], [data-act='face'], [data-act='dark'], [data-act='lit'])) :is(header, .feedback, .visits) { visibility: hidden; }
+html:has(.story-view:is([data-act='back'], [data-act='cut'], [data-act='face'], [data-act='dark'], [data-act='hollow'])) :is(header, .feedback, .visits) { visibility: hidden; }
 @keyframes tremble { 0% { translate: 0 0; } 25% { translate: 1px -1.5px; } 50% { translate: -1.5px 1px; } 75% { translate: 1px 1.5px; } to { translate: -1px -1px; } }
 .story[data-live] .story-view { position: sticky; top: 0; display: block; height: 100vh; height: 100svh; padding: 0; overflow: clip; border-radius: inherit; }
 .story[data-live] .story-view > canvas { display: block; position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -47,7 +46,7 @@ html:has(.story-view:is([data-act='cut'], [data-act='face'], [data-act='dark'], 
 .story[data-live] .story-first { z-index: 2; top: 40%; width: 100%; margin: 0; white-space: nowrap; transform: scale(calc(1 + var(--fly, 0) * 2.4)); }
 .story[data-live] .story-first span { display: inline-block; white-space: pre; opacity: calc(1 - var(--fly, 0) * 1.25); transform: translate3d(calc(var(--i) * var(--fly, 0) * 12vw), 0, 0); }
 .story[data-live] .story-box { min-height: calc(var(--dot) * 22 + 58px); z-index: 5; bottom: 12vh; width: min(640px, calc(100% - 40px)); visibility: hidden; }
-.story-view:is([data-act='walk'], [data-act='talk'], [data-act='hold'], [data-act='dark'], [data-act='lit']) .story-box { visibility: visible; }
+.story-view:is([data-act='walk'], [data-act='talk'], [data-act='hold'], [data-act='dark'], [data-act='hollow']) .story-box { visibility: visible; }
 .story-view:is([data-act='walk'], [data-act='dark']) .story-box { animation: box-in .2s steps(5); }
 @keyframes box-in { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
 .story[data-live] .story-ring { display: block; position: absolute; z-index: 1; left: 50%; top: 50%; width: 30vmax; aspect-ratio: 1; translate: -50% -50%; will-change: transform, opacity; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 106 43 / .34), rgb(255 106 43 / 0)); opacity: var(--storm, 0); transform: scale(calc(3 + var(--storm, 0) * 2)); }

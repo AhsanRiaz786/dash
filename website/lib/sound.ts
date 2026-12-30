@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 
 // Every sound of the page is made here, in the browser, so nothing is downloaded for it. A browser allows sound
 // after the first press or key, so that is when it begins. The button at the top switches it off for good.
-export type Sound = 'arrive' | 'rush' | 'slam' | 'melt' | 'blink' | 'pop' | 'dust' | 'gather' | 'land' | 'flood'
+export type Sound = 'arrive' | 'rush' | 'slam' | 'melt' | 'mend' | 'blink' | 'pop' | 'dust' | 'gather' | 'land' | 'flood'
 type State = 'on' | 'waits' | 'off'
 const KEY = 'sound', heard = new Set<() => void>(), BED = 12
 let wanted: boolean | undefined, awake = false, hushed = 0, dark = -1, afraid = 0
@@ -47,6 +47,7 @@ const PLAY: Record<Sound, () => void> = {
   arrive: () => { tap(0, 1900); glint(0.04) },
   rush: () => { beat(0); tap(0, 1300) },
   melt: () => [330, 262, 208, 165, 131, 98].forEach((pitch, i) => note(i * 0.105, pitch, pitch * 0.92, 0.09, 0.09, 'square', 0.002)),
+  mend: () => [98, 131, 165, 208, 262, 330].forEach((pitch, i) => note(i * 0.105, pitch, pitch * 1.06, 0.09, 0.08, 'square', 0.002)),
   blink: () => { note(0, 98, 82, 0.05, 0.16, 'square', 0.001); tap(0, 900, 0.05) },
   slam: () => { note(0, 110, 36, 0.5, 0.42); note(0, 233, 220, 0.9, 0.04, 'triangle'); note(0, 247, 233, 0.9, 0.04, 'triangle') },
   pop: () => tap(0, 1150 + Math.random() * 950, 0.075),
@@ -159,7 +160,7 @@ export function silence(to: boolean) {
 export function click(voice: 'light' | 'low' | 'deep') {
   if (!ready()) return
   // One pitch, hardly any change: that is what makes it a voice and not a row of notes.
-  const pitch = { light: 392, low: 147, deep: 110 }[voice] * (0.98 + Math.random() * 0.04), long = { light: 0.045, low: 0.075, deep: 0.12 }[voice]
+  const pitch = { light: 392, low: 123, deep: 82 }[voice] * (0.98 + Math.random() * 0.04), long = { light: 0.045, low: 0.085, deep: 0.2 }[voice]
   note(0, pitch, pitch * 0.94, long, voice === 'light' ? 0.028 : 0.07, 'square', 0.003)
   note(0, pitch * 2, pitch * 1.9, long, voice === 'light' ? 0.03 : 0.12, 'triangle', 0.003)
   navigator.vibrate?.({ light: 6, low: 12, deep: 24 }[voice])
