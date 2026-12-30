@@ -26,9 +26,8 @@ Item {
     FocusRing { target: root; anchors.margins: -4; radius: 22; pal: root.pal }
     ChipFace { anchors.fill: parent; pal: root.pal; lit: mouse.containsMouse }
     Rectangle {
-        // What is chosen is a raised tile with a rim in the accent colour. The full colour belongs to the main button.
         anchors.fill: parent; radius: height / 2
-        color: root.pal.raised; border { width: 1.5; color: root.pal.brand }
+        color: root.pal.picked
         opacity: root.chosen ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
     }
@@ -37,8 +36,8 @@ Item {
         id: line
         anchors.centerIn: parent
         spacing: 8
-        LiveIcon { visible: root.icon !== ""; name: root.icon; chosen: root.chosen; lively: mouse.containsMouse; size: 16; color: root.chosen ? root.pal.brand : root.pal.soft; anchors.verticalCenter: parent.verticalCenter }
-        Txt { text: root.text; kind: "label"; color: root.pal.ink; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+        LiveIcon { visible: root.icon !== ""; name: root.icon; fill: root.chosen; lively: mouse.containsMouse; size: 16; color: root.chosen ? root.pal.pickedMark : root.pal.soft; anchors.verticalCenter: parent.verticalCenter }
+        Txt { text: root.text; kind: "label"; color: root.chosen ? root.pal.pickedInk : root.pal.ink; Behavior on color { ColorAnimation { duration: Theme.ms(150) } } wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
         LiveIcon { visible: root.next; name: "chevron-right"; size: 14; color: root.pal.faint; lively: mouse.containsMouse; anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }

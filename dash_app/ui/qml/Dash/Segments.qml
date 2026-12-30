@@ -21,11 +21,10 @@ Item {
         x: goal ? goal.x + 4 : 4; y: 4
         width: goal ? goal.width : 0; height: parent.height - 8
         radius: 9
-        color: Theme.c.raised
-        border { width: 1.5; color: Theme.c.brand }
+        color: Theme.c.picked
         Behavior on x { enabled: Theme.motion; Spring {} }
         Behavior on width { enabled: Theme.motion; Spring {} }
-        Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; color: Theme.c.topLight }
+        Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; color: "#38FFFFFF" }
     }
     Row {
         id: row
@@ -57,14 +56,16 @@ Item {
                     scale: press.pressed ? 0.95 : 1
                     Behavior on scale { NumberAnimation { duration: Theme.ms(140) } }
                     LiveIcon {
-                        visible: !!tab.modelData.icon; chosen: tab.chosen; lively: press.containsMouse
+                        visible: !!tab.modelData.icon; lively: press.containsMouse
                         name: tab.modelData.icon ?? ""; size: 15
-                        color: tab.chosen ? Theme.c.brand : Theme.c.faint
+                        color: tab.chosen ? Theme.c.pickedMark : press.containsMouse ? Theme.c.ink : Theme.c.faint
+                        Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Txt {
                         text: tab.modelData.label; kind: "label"; wrapMode: Text.NoWrap
-                        color: tab.chosen || press.containsMouse ? Theme.c.ink : Theme.c.soft
+                        color: tab.chosen ? Theme.c.pickedInk : press.containsMouse ? Theme.c.ink : Theme.c.soft
+                        Behavior on color { ColorAnimation { duration: Theme.ms(150) } }
                         font.pixelSize: root.small ? 13 : 14
                         anchors.verticalCenter: parent.verticalCenter
                     }

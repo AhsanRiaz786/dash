@@ -158,7 +158,7 @@ Window {
                 pal: root.pal; kind: "strong"; font.weight: Font.Medium; font.pixelSize: 13
             }
             Push { visible: Live.waiting && !root.message; small: true; kind: "warm"; text: "Ask"; next: true; pal: root.pal; height: 30; anchors.verticalCenter: parent.verticalCenter; onClicked: Live.ask_waiting() }
-            IconPush { visible: Live.on && !root.message; chip: true; pal: root.pal; size: 30; iconSize: 12; icon: "square"; fill: true; hint: "Stop listening"; anchors.verticalCenter: parent.verticalCenter; onClicked: Live.stop() }
+            IconPush { visible: Live.on && !root.message; chip: true; pal: root.pal; size: 30; iconSize: 12; icon: "square"; hint: "Stop listening"; anchors.verticalCenter: parent.verticalCenter; onClicked: Live.stop() }
         }
         }
 

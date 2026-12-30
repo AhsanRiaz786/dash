@@ -47,6 +47,6 @@ Story {
         opacity: 1 - s.ease(0.46, 0.54)
         scale: s.held ? 0.88 : 1 + 0.05 * s.swing(0.26)
         Behavior on scale { NumberAnimation { duration: 110 } }
-        Icon { anchors.centerIn: parent; name: s.t < 0.24 ? "play" : "square"; size: 26; fill: true; color: "#2B1204" }
+        Icon { anchors.centerIn: parent; name: s.t < 0.24 ? "play" : "square"; size: 26; color: "#2B1204" }
     }
 }

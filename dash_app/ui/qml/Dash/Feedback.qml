@@ -34,7 +34,7 @@ Item {
     }
     Row {
         x: root.narrow ? 11 : 12; anchors.verticalCenter: parent.verticalCenter; spacing: 11
-        LiveIcon { name: "megaphone"; size: 19; color: root.pal.fieldSoft; chosen: menu.opened; lively: mouse.containsMouse || menu.opened; anchors.verticalCenter: parent.verticalCenter }
+        LiveIcon { name: "megaphone"; size: 19; color: root.pal.fieldSoft; lively: mouse.containsMouse || menu.opened; anchors.verticalCenter: parent.verticalCenter }
         Txt { visible: !root.narrow; text: "Feedback"; kind: "strong"; font.weight: Font.Medium; color: root.pal.fieldSoft; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.opened ? menu.close() : menu.open() }

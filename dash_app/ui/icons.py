@@ -30,7 +30,7 @@ def draw(svg: str, size: QSize) -> QImage:
 
 
 class IconProvider(QQuickImageProvider):
-    """Addresses look like image://icon/check/0e1b1f, with /chosen or /solid behind them."""
+    """Addresses look like image://icon/check/0e1b1f, with /solid behind it for a chosen star."""
 
     def __init__(self) -> None:
         super().__init__(QQuickImageProvider.ImageType.Image)
@@ -39,12 +39,9 @@ class IconProvider(QQuickImageProvider):
     def requestImage(self, address: str, size: QSize, wanted: QSize) -> QImage:
         name, colour, *look = address.split("/")
         side = wanted.width() if wanted.width() > 0 else 24
-        icon = self._shapes.get(name, {"line": "", "area": ""})
-        shape = f'<path d="{icon["line"]}"/>'
-        if "chosen" in look:
-            shape += f'<path d="{icon["area"]}" fill-opacity="0.22"/>'
-        elif "solid" in look:
-            shape = f'<path d="{icon.get("solid", icon["line"])}"/>'
+        icon = self._shapes.get(name, {"shape": ""})
+        drawn = icon.get("full", icon["shape"]) if "solid" in look else icon["shape"]
+        shape = f'<path d="{drawn}"/>'
         return draw(_SVG.format(shape=shape, colour=f"#{colour[-6:]}"), QSize(side, side))
 
 

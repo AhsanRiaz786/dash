@@ -21,9 +21,11 @@ QtObject {
     readonly property color chip: dark ? Qt.rgba(1, 1, 1, 0.06) : bold ? Qt.alpha(chipHue, 0.08) : Qt.rgba(0, 0, 0, 0.04)
     readonly property color chipLine: dark ? Qt.rgba(1, 1, 1, 0.04) : bold ? Qt.alpha(chipHue, 0.06) : Qt.rgba(0, 0, 0, 0.03)
     readonly property color chipTop: dark ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(1, 1, 1, 0.6)
+    // The tab, the pill or the row that is chosen, and the tile behind an icon: a full dark ground, or a light one on dark.
+    property color picked: ink; property color pickedInk: dark ? "#1A1613" : "#FFFFFF"; property color pickedMark: dark ? "#C43E08" : "#FF8A45"
     // The side bar, and the row of the page you are on.
     property color field: panel; property color fieldInk: ink; property color fieldSoft: soft; property color fieldLine: line
-    property color here: raised; property color hereInk: ink; property color hereMark: brand
+    property color here: picked; property color hereInk: pickedInk; property color hereMark: pickedMark
     // The large circle, the small one, and the circle behind an empty page.
     property color moon: tint; property color dot: brand; property color glow: tint
     // Dark cards: listening, a practice question, an example answer.

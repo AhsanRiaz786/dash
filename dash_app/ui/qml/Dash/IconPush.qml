@@ -12,7 +12,7 @@ Item {
     property int iconSize: chip ? 16 : 17
     property var pal: Theme.c
     property color ink: on ? pal.brand : pal.soft
-    property bool fill: icon === "square"
+    property bool fill: false
     property bool pressed_: false     // no tooltip over what the press just changed
     signal clicked()
 
@@ -35,15 +35,15 @@ Item {
         anchors.fill: parent
         radius: height / 2
         visible: root.on || !root.chip
-        color: root.on ? root.pal.tint : root.pal.ink
+        color: root.on ? root.pal.picked : root.pal.ink
         opacity: root.on ? 1 : mouse.containsMouse ? 0.08 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
     }
     LiveIcon {
         anchors.centerIn: parent
-        name: root.icon; size: root.iconSize; fill: root.fill; chosen: root.on
+        name: root.icon; size: root.iconSize; fill: root.fill
         lively: mouse.containsMouse && root.enabled
-        color: mouse.containsMouse && !root.on ? root.pal.ink : root.ink
+        color: root.on ? root.pal.pickedMark : mouse.containsMouse ? root.pal.ink : root.ink
     }
     MouseArea {
         id: mouse

@@ -79,9 +79,8 @@ Rectangle {
             id: plate
             y: Math.max(0, root.at) * 42; width: parent.width; height: 40; radius: 11
             color: Theme.c.here
-            border { width: Theme.c.bold ? 0 : 1; color: Theme.c.line }
             Behavior on y { enabled: Theme.motion; Spring {} }
-            Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: Theme.c.topLight; visible: !Theme.c.bold }
+            Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: "#38FFFFFF" }
             Item {
                 anchors.fill: parent; clip: true
                 Accessible.ignored: true
@@ -112,7 +111,7 @@ Rectangle {
         transformOrigin: Item.Left
         Behavior on scale { NumberAnimation { duration: Theme.ms(130) } }
         LiveIcon {
-            name: words.place.icon; size: 19; chosen: words.over; lively: words.lively
+            name: words.place.icon; size: 20; lively: words.lively; sounding: words.place.id === "session" && Live.on
             color: words.over ? Theme.c.hereMark : Theme.c.fieldSoft
             anchors.verticalCenter: parent.verticalCenter
         }

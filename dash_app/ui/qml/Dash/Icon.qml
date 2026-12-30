@@ -6,9 +6,9 @@ Image {
     property string name: ""
     property int size: 18
     property color color: Theme.c.ink
-    property bool fill: name === "square"      // solid, for what is kept or running, and for stop
-    property bool chosen: false    // a soft area behind the lines
+    property bool fill: false      // full, for a star, a pin or a heart that is chosen
     property string drawn: ""
+    property bool empty: false     // something else draws it for now
     property bool filled: false
     readonly property bool moves: Theme.motion && drawn !== "" && name !== "" && visible
     function change() { if (moves) turn.restart(); else { if (turn.running) { turn.stop(); scale = 1 } drawn = name; filled = fill } }
@@ -25,6 +25,6 @@ Image {
     width: size
     height: size
     sourceSize: Qt.size(size * Screen.devicePixelRatio, size * Screen.devicePixelRatio)
-    source: drawn ? "image://icon/" + drawn + "/" + String(color).slice(-6) + (filled ? "/solid" : chosen ? "/chosen" : "") : ""
+    source: drawn && !empty ? "image://icon/" + drawn + "/" + String(color).slice(-6) + (filled ? "/solid" : "") : ""
     Accessible.ignored: true
 }

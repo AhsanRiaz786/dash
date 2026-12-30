@@ -2,7 +2,7 @@
 
     python tools/icon_set.py <the assets folder of the @phosphor-icons/core package>
 
-Each icon keeps three drawings: bold lines, a soft area for a chosen state, and a solid one.
+Icons are solid. Arrows and other shapes without a body are bold lines.
 """
 
 import json
@@ -74,9 +74,12 @@ SITE = {
     "Teams": "microsoft-teams-logo", "Slack": "slack-logo", "Discord": "discord-logo",
     "WhatsApp": "whatsapp-logo",
 }
-SOLID = {"play", "pause", "square", "star", "pin", "heart",
-         "Play", "Pause", "Square", "Star", "Pin", "Heart",
-         "Teams", "Slack", "Discord", "WhatsApp"}
+# Shapes without a body stay lines. Filled, they would turn into a box.
+LINES = {"check", "x", "plus", "minus", "list", "list-bullets", "text-align-left", "corners-out",
+         "shuffle", "sliders-horizontal", "waveform", "download-simple", "upload-simple", "crop",
+         "code", "ear", "clock-counter-clockwise", "magnifying-glass", "headphones", "scan", "scales"}
+# These say something by being empty or full, so they keep both drawings.
+BOTH = {"star", "push-pin", "heart"}
 
 # The small move an icon makes when the pointer is on its button. Everything else grows a little.
 MOVES = {
@@ -88,19 +91,37 @@ MOVES = {
 }
 MOVE = {name: move for move, names in MOVES.items() for name in names.split()}
 
+# Icons with parts of their own that move: bars that jump, an arrow that lands, ticks that are drawn.
+PARTS = {
+    "AudioLines": ("bars", ["M48 100V156", "M88 36V220", "M128 68V188", "M168 100V156", "M208 80V176"]),
+    "Download": ("drop", ["M216 152V208H40V152", "M128 36V144M84 104L128 148L172 104"]),
+    "Upload": ("lift", ["M216 152V208H40V152", "M128 148V40M84 84L128 40L172 84"]),
+    "ListChecks": ("ticks", ["M128 72H216M128 184H216", "M40 72L60 92L100 52", "M40 184L60 204L100 164"]),
+    "Search": ("look", ["M112 40A72 72 0 1 1 111.9 40ZM164 164L220 220"]),
+}
+
 SITE_HEAD = """\
 // Made by tools/icon_set.py. Icons by Phosphor, MIT licence.
 import type { SVGProps } from 'react'
 
-export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref'> & { size?: number | string; chosen?: boolean; solid?: boolean }
+export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref'> & { size?: number | string; solid?: boolean }
 export type IconType = (props: IconProps) => React.JSX.Element
 
-/** Bold lines. A chosen icon gets a soft area behind them, a solid one is filled. */
-const icon = (move: string, line: string, area: string, full = line): IconType => {
-  const Icon = ({ size = 24, chosen, solid, ...rest }: IconProps) => (
+/** One solid drawing. A few icons are empty until they are chosen. */
+const icon = (move: string, shape: string, full = shape): IconType => {
+  const Icon = ({ size = 24, solid, ...rest }: IconProps) => (
     <svg width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden data-move={move} {...rest}>
-      <path d={area} className="icon-area" opacity={chosen && !solid ? 0.22 : 0} />
-      <path d={solid ? full : line} />
+      <path d={solid ? full : shape} />
+    </svg>
+  )
+  return Icon
+}
+
+/** Drawn in parts, so each of them can move by itself. */
+const parts = (move: string, ...lines: string[]): IconType => {
+  const Icon = ({ size = 24, solid: _, ...rest }: IconProps) => (
+    <svg width={size} height={size} viewBox="0 0 256 256" fill="none" stroke="currentColor" strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" aria-hidden data-parts={move} {...rest}>
+      {lines.map((d, i) => <path key={d} d={d} pathLength={1} style={{ '--n': i } as React.CSSProperties} />)}
     </svg>
   )
   return Icon
@@ -109,29 +130,31 @@ const icon = (move: string, line: string, area: string, full = line): IconType =
 """
 
 
-def paths(folder: Path, kind: str, name: str) -> list:
-    end = "" if kind == "regular" else f"-{kind}"
-    return re.findall(r'<path d="([^"]+)"( opacity="0.2")?', (folder / kind / f"{name}{end}.svg")
-                      .read_text(encoding="utf-8"))
+def shape(folder: Path, kind: str, name: str) -> str:
+    drawing = (folder / kind / f"{name}-{kind}.svg").read_text(encoding="utf-8")
+    return "".join(re.findall(r'<path d="([^"]+)"', drawing))
 
 
-def drawings(folder: Path, name: str) -> tuple:
-    line = "".join(d for d, _soft in paths(folder, "bold", name))
-    area = "".join(d for d, soft in paths(folder, "duotone", name) if soft)
-    return line, area, "".join(d for d, _soft in paths(folder, "fill", name))
+def drawings(folder: Path, name: str) -> list:
+    """What is shown, and for a few icons what is shown once they are chosen."""
+    lines = name in LINES or name in BOTH or name.startswith(("arrow", "caret"))
+    shown = shape(folder, "bold" if lines else "fill", name)
+    return [shown, shape(folder, "fill", name)] if name in BOTH else [shown]
 
 
 def main(folder: Path) -> None:
     app = {}
     for name, source in APP.items():
-        line, area, solid = drawings(folder, source)
-        app[name] = {"line": line, "area": area, **({"solid": solid} if name in SOLID else {})}
+        app[name] = dict(zip(("shape", "full"), drawings(folder, source)))
     (ROOT / "dash_app/assets/icons.json").write_text(
         json.dumps(app, indent=0) + "\n", encoding="utf-8", newline="\n")
     site = SITE_HEAD
     for name, source in SITE.items():
-        line, area, solid = drawings(folder, source)
-        parts = [MOVE.get(name, "grow"), line, area] + ([solid] if name in SOLID else [])
+        if name in PARTS:
+            move, lines = PARTS[name]
+            site += f"export const {name} = /*#__PURE__*/ parts({', '.join(repr(p) for p in [move, *lines])})\n"
+            continue
+        parts = [MOVE.get(name, "grow"), *drawings(folder, source)]
         site += f"export const {name} = /*#__PURE__*/ icon({', '.join(repr(p) for p in parts)})\n"
     (ROOT / "website/components/icons.tsx").write_text(site, encoding="utf-8", newline="\n")
     print(len(app), "for the app,", len(SITE), "for the website")
