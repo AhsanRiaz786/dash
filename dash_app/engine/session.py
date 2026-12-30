@@ -35,6 +35,7 @@ from dash_app.engine.speech import Detector, Segmenter
 from dash_app.engine.transcribe import Transcriber
 
 _log = log.get("session")
+_SPENT = 0.6  # seconds of silence that have passed when the end of a sentence is found
 _SILENCE = np.zeros(BLOCK, np.float32)
 _QUIET_SECONDS, _AUDIBLE = 8, 0.2  # when to mention that nothing is coming in
 _CHECK, _GONE, _SLEPT = 3, 3, 20  # seconds between looks at the device, without a block from a microphone, and without a turn of the loop
@@ -221,8 +222,8 @@ class Session:
                 if text:
                     parts.append(text)
                     self._emit("heard", " ".join(parts))
-                quiet_since = time.monotonic()
-            elif parts and now - quiet_since >= self.settings.get("question.pause"):
+                quiet_since = now - _SPENT  # writing it down is no reason to wait longer
+            elif parts and now - quiet_since >= self.settings.get("question.pause") and self._blocks.empty():
                 self._consider(parts)
                 parts = []
             slept, before = now - before > _SLEPT, now
