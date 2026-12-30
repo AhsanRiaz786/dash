@@ -1,5 +1,5 @@
 'use client'
-import { Check, FileText, Headphones, KeyRound, Keyboard, PackageOpen, Play, type IconType } from '@/components/icons'
+import { FileText, Headphones, KeyRound, Keyboard, PackageOpen, Play, type IconType } from '@/components/icons'
 import { useState, type ReactNode } from 'react'
 import { MAKERS } from '@/components/Maker'
 import { Warning } from '@/components/pages/Warning'
@@ -9,6 +9,7 @@ import { Button, LinkPill } from '@/components/ui/Button'
 import { Segments } from '@/components/ui/Choice'
 import { useWhere } from '@/lib/motion'
 import { PROVIDERS } from '@/lib/site'
+import { Tick } from '@/components/ui/Tick'
 
 const Steps = ({ items }: { items: string[] }) => <ol className="mt-5 grid gap-3">{items.map((text, i) => <li key={text} className="appear flex gap-3.5" style={{ '--i': i } as React.CSSProperties}><span className="tnum mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-tint text-[0.82rem] font-[650] text-warm-ink">{i + 1}</span><span>{text}</span></li>)}</ol>
 
@@ -56,7 +57,7 @@ export function Setup() {
       <nav aria-label="Steps" className="sticky top-[112px] hidden self-start lg:block">
         <div className="relative">
           <span aria-hidden className="absolute left-0 top-0 h-11 w-1 rounded-full bg-warm transition-transform duration-500 ease-settle" style={{ transform: `translateY(${number * 44}px)` }} />
-          <ol>{PARTS.map(({ id, title }, i) => <li key={id}><a href={`#${id}`} aria-current={at === id ? 'step' : undefined} className={`flex h-11 items-center gap-2.5 rounded-lg pl-5 transition-colors ${at === id ? 'font-[600] text-ink' : 'text-soft hover:text-ink'}`}>{title}{i < number && <Check size={15} className="appear tick" />}</a></li>)}</ol>
+          <ol>{PARTS.map(({ id, title }, i) => <li key={id}><a href={`#${id}`} aria-current={at === id ? 'step' : undefined} className={`flex h-11 items-center gap-2.5 rounded-lg pl-5 transition-colors ${at === id ? 'font-[600] text-ink' : 'text-soft hover:text-ink'}`}>{title}{i < number && <Tick size={18} />}</a></li>)}</ol>
         </div>
       </nav>
       <div>

@@ -1,10 +1,11 @@
 'use client'
-import { CircleAlert, CircleCheck, Info, X, type IconType } from '@/components/icons'
+import { CircleAlert, Info, X, type IconType } from '@/components/icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { Dialog as D, DropdownMenu as M, Tooltip as T } from 'radix-ui'
 import { useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react'
 import { SOFT, useStill } from '@/lib/motion'
 import { IconButton } from './Button'
+import { Tick } from '@/components/ui/Tick'
 
 const FLOAT = 'z-50 rounded-[16px] border border-line bg-panel text-ink shadow-[inset_0_1px_0_var(--gleam),0_22px_50px_-20px_rgb(0_0_0/0.4)]'
 
@@ -112,11 +113,11 @@ export function Notes() {
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex flex-col items-center gap-2 px-5">
       <AnimatePresence initial={false}>
         {list.map(({ id, text, tone, action }) => {
-          const Icon = tone === 'good' ? CircleCheck : tone === 'bad' ? CircleAlert : Info
+          const Icon = tone === 'bad' ? CircleAlert : Info
           return (
             <motion.div key={id} layout={!still} transition={still ? { duration: 0 } : SOFT} initial={{ opacity: 0, y: 24, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.96, transition: { duration: 0.14 } }}
               className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full border border-white/10 bg-[#2a2421] py-2 pl-4 pr-2 text-[0.94rem] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.1),0_16px_36px_-14px_rgb(0_0_0/0.5)]">
-              <Icon size={17} className={tone === 'good' ? 'text-[#6fd3a0]' : tone === 'bad' ? 'text-[#ff8fae]' : 'text-[#ff8a57]'} />
+              {tone === 'good' ? <Tick size={21} className="tick-note" /> : <Icon size={17} className={tone === 'bad' ? 'text-[#ff8fae]' : 'text-[#ff8a57]'} />}
               <span className="min-w-0">{text}</span>
               {action && <button type="button" onClick={() => { action.run(); drop(id) }} className="h-8 rounded-full px-3 font-[600] text-[#ff8a57] transition hover:bg-white/10 active:scale-95">{action.label}</button>}
               <button type="button" aria-label="Dismiss" onClick={() => drop(id)} className="grid size-8 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white active:scale-90"><X size={15} /></button>

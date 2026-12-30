@@ -5,6 +5,7 @@ import { Select as S, Slider, Switch } from 'radix-ui'
 import { useId, useRef, type KeyboardEvent } from 'react'
 import { GLIDE, useStill } from '@/lib/motion'
 import { BOX, edge } from './Field'
+import { Tick } from '@/components/ui/Tick'
 
 type Option = { id: string; label: string; icon?: IconType }
 
@@ -77,7 +78,7 @@ export function ChoiceCards({ options, value, onPick, label, columns = 'sm:grid-
             {chosen && <span aria-hidden className="filled spreads absolute -inset-px -z-10 rounded-[inherit]" />}
             <span className="flex items-center gap-2 font-[600]">{Icon && <Icon size={17} className={chosen ? '' : 'text-brand'} />}{label}</span>
             <span className={`mt-1 block text-[0.9rem] leading-snug transition-colors ${chosen ? 'text-over' : 'text-soft'}`}>{note}</span>
-            <span className={`absolute right-3.5 top-4 grid size-5 place-items-center rounded-full border transition-colors duration-200 ${chosen ? 'border-over bg-over text-brand' : 'border-line'}`}><Check size={12} className={`transition-transform duration-300 ease-spring ${chosen ? 'scale-100' : 'scale-0'}`} /></span>
+            <span className={`absolute right-3.5 top-4 grid size-5 place-items-center rounded-full border ${chosen ? 'border-transparent' : 'border-line'}`}>{chosen && <Tick size={23} className="tick-over" />}</span>
           </button>
         )
       })}

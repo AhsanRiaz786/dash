@@ -1,10 +1,11 @@
 'use client'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { Check, ListChecks, RotateCcw } from '@/components/icons'
+import { ListChecks, RotateCcw } from '@/components/icons'
 import { Rise, Words } from '@/components/Rise'
 import { LinkPill } from '@/components/ui/Button'
 import { onceSeen, SOFT, useStill } from '@/lib/motion'
+import { Tick } from '@/components/ui/Tick'
 
 /** What is said, with the words that matter between bars. */
 const TALK = [
@@ -55,7 +56,7 @@ export function Talk() {
               <motion.li key={id} initial={still ? false : { opacity: 0, x: -28 }} animate={{ opacity: 1, x: 0 }} transition={SOFT} className="border-b border-line py-3 last:border-0">
                 <p className="text-[0.86rem] font-[550] text-brand">{group}</p>
                 <div className="mt-1 flex items-start gap-3">
-                  {task ? <button type="button" role="checkbox" aria-checked={ticked} aria-label={`Done: ${text}`} onClick={() => setDone(ticked ? done.filter(d => d !== id) : [...done, id])} className="note-tick tap"><Check size={14} /></button> : <span aria-hidden className="mx-[7px] mt-[9px] size-2 shrink-0 rounded-full bg-warm" />}
+                  {task ? <button type="button" role="checkbox" aria-checked={ticked} aria-label={`Done: ${text}`} onClick={() => setDone(ticked ? done.filter(d => d !== id) : [...done, id])} className="note-tick tap">{ticked && <Tick size={20} seal={false} />}</button> : <span aria-hidden className="mx-[7px] mt-[9px] size-2 shrink-0 rounded-full bg-warm" />}
                   <button type="button" aria-pressed={at === line} onClick={() => setAt(at === line ? -1 : line)} className="group flex min-w-0 flex-1 items-start justify-between gap-3 text-left">
                     <span><span className={`transition-opacity duration-200 ${ticked ? 'line-through opacity-55' : ''}`}>{text}</span>{more && <span className="block text-[0.88rem] text-soft">{more}</span>}</span>
                     <span className="tnum shrink-0 rounded-full bg-sunk px-2.5 py-0.5 text-[0.82rem] text-soft transition-colors duration-200 group-hover:bg-(--picked) group-hover:text-(--picked-ink) group-aria-pressed:bg-(--picked) group-aria-pressed:text-(--picked-ink)">{TALK[line].time}</span>

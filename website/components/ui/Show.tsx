@@ -1,8 +1,9 @@
 'use client'
-import { Check, ChevronsLeftRight, Star, type IconType } from '@/components/icons'
+import { ChevronsLeftRight, Star, type IconType } from '@/components/icons'
 import { Puff, type Mood } from '@/components/Puff'
 import { useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from 'react'
 import { useArrows } from './Choice'
+import { Tick } from '@/components/ui/Tick'
 
 export const Card = ({ className = '', ...rest }: ComponentProps<'div'>) => <div className={`card lit p-6 ${className}`} {...rest} />
 
@@ -76,7 +77,7 @@ export const Timeline = ({ steps }: { steps: Step[] }) => (
     {steps.map(({ title, note, when, state = 'done' }, i) => (
       <li key={title} className="relative flex gap-4 pb-7 last:pb-0">
         {i < steps.length - 1 && <span aria-hidden className={`absolute left-[11px] top-7 h-[calc(100%-32px)] w-0.5 rounded-full ${state === 'done' ? 'bg-brand' : 'bg-line'}`} />}
-        <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${state === 'done' ? 'bg-brand text-over' : state === 'now' ? 'border-2 border-brand' : 'border-2 border-line'}`}>{state === 'done' ? <Check size={13} /> : state === 'now' && <span className="size-2 rounded-full bg-brand" />}</span>
+        <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${state === 'done' ? '' : state === 'now' ? 'border-2 border-brand' : 'border-2 border-line'}`}>{state === 'done' ? <Tick size={26} /> : state === 'now' && <span className="size-2 rounded-full bg-brand" />}</span>
         <div><p className="font-[600]">{title}{when && <span className="tnum ml-2 text-[0.86rem] font-normal text-faint">{when}</span>}</p><p className="mt-0.5 text-[0.95rem] text-soft">{note}</p></div>
       </li>
     ))}

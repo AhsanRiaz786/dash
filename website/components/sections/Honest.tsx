@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Segments } from '@/components/ui/Choice'
 import { Receipt } from '@/components/ui/Show'
 import { isStill, onceSeen } from '@/lib/motion'
+import { Tick } from '@/components/ui/Tick'
 
 type Place = { id: string; label: string; icon: IconType; verdict: string; why: string; tone: 'good' | 'warm' | 'bad'; mark: IconType; next: { label: string; href: string } }
 const PLACES: Place[] = [
@@ -66,7 +67,7 @@ export const Price = () => (
         <Words>Free, at home and at work.</Words>
         <Rise className="lead mt-5 max-w-xl">No trial and no paid version.</Rise>
         <Rise as="ul" className="mt-7 grid gap-3">
-          {['Answers come from Groq or Google, on their free plan', 'Or from Ollama, on your own computer'].map(text => <li key={text} className="flex gap-3"><Check size={18} className="mt-1 shrink-0 tick" />{text}</li>)}
+          {['Answers come from Groq or Google, on their free plan', 'Or from Ollama, on your own computer'].map(text => <li key={text} className="flex gap-3"><Tick size={22} className="mt-0.5" />{text}</li>)}
         </Rise>
         <Rise className="mt-9"><Main /></Rise>
       </div>

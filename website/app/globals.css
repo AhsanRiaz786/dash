@@ -400,6 +400,16 @@
 /* It steps aside while a dialog is open or something is being played or recorded. */
 body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(110%); opacity: 0; visibility: hidden; }
 
+/* ---- the tick ------------------------------------------------------------- */
+.tick-seal { overflow: visible; }
+.tick-ground { transform-origin: 12px 12px; animation: tick-seal .55s var(--ease-spring) both; }
+.tick-line { stroke-dasharray: 1; animation: tick-line .32s .13s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.tick-good { --tick: var(--good); --tick-ink: var(--panel); }
+.tick-over { --tick: var(--over); --tick-ink: var(--brand); }
+.tick-note { --tick: #6fd3a0; --tick-ink: #10261b; }
+@keyframes tick-seal { from { transform: scale(0) rotate(-50deg); } }
+@keyframes tick-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
 /* ---- the puff ------------------------------------------------------------- */
 .puff { overflow: visible; }
 .puff-cheek { fill: #ffc3a3; }
