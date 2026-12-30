@@ -112,7 +112,7 @@ def test_log_redacts_all_new_stt_credentials():
         ("Authorization: Bearer oaisecret123456", "Bearer [hidden]"),
         ("xi-api-key: elevenlabssecretvalue", "xi-api-key: [hidden]"),
         ("x-goog-api-key=geminisecretvalue", "x-goog-api-key=[hidden]"),
-        ("gsk_abcdef1234567890", "gsk_abcdef[hidden]"),
+        ("gsk_sample9876543210", "gsk_sample[hidden]"),
         ("AIzaSyAB1234567890", "AIzaSyAB[hidden]"),
         ("sk-ab12345678901234", "sk-ab[hidden]"),
     ]
