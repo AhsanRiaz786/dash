@@ -2,7 +2,7 @@ import '@fontsource-variable/geist-mono'
 import '@fontsource-variable/host-grotesk'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
-import { PageChange, PointerLight } from '@/components/Client'
+import { PageChange, PointerLight, Sounds } from '@/components/Client'
 import { Feedback } from '@/components/Feedback'
 import { Footer } from '@/components/Footer'
 import { Nav } from '@/components/Nav'
@@ -41,6 +41,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Notes />
         <PointerLight />
         <PageChange />
+        <Sounds />
       </body>
     </html>
   )

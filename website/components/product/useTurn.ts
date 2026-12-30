@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isStill } from '@/lib/motion'
+import { sound } from '@/lib/sound'
 import { countWords, type Phase } from './Overlay'
 
 /** Plays one question from the first sound to the full answer. */
@@ -13,7 +14,7 @@ export function useTurn(ask: string, answer: string, start: Phase = 'done') {
 
   const write = useCallback((text: string, start: number) => {
     const words = countWords(text)
-    later(start, () => { setShown(0); setPhase('answering') })
+    later(start, () => { setShown(0); setPhase('answering'); sound('arrive') })
     for (let i = 1; i <= words; i++) later(start + i * 34, () => setShown(i))
     later(start + words * 34 + 260, () => { setShown(Infinity); setPhase('done') })
   }, [])

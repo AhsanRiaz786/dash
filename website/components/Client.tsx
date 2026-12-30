@@ -1,6 +1,7 @@
 'use client'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect } from 'react'
+import { sound } from '@/lib/sound'
 
 const useEarly = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
@@ -22,6 +23,26 @@ export function PointerLight() {
     }
     document.addEventListener('pointermove', move, { passive: true })
     return () => { document.removeEventListener('pointermove', move); cancelAnimationFrame(frame) }
+  }, [])
+  return null
+}
+
+/** One listener for the small sounds under the pointer. They stay silent until someone switches them on. */
+export function Sounds() {
+  useEffect(() => {
+    const PRESSABLE = 'a, button, [role="radio"], [role="switch"], [role="tab"], label'
+    let last: Element | null = null
+    const over = (event: PointerEvent) => {
+      const now = event.pointerType === 'mouse' ? (event.target as Element | null)?.closest?.(PRESSABLE) ?? null : null
+      if (now && now !== last) sound('touch')
+      last = now
+    }
+    const press = (event: MouseEvent) => {
+      const now = (event.target as Element | null)?.closest?.(PRESSABLE)
+      if (now && !now.closest('[data-quiet]')) sound(now.matches('[role="checkbox"], [role="switch"], [aria-pressed]') ? 'tick' : 'press')
+    }
+    document.addEventListener('pointerover', over, { passive: true }); document.addEventListener('click', press)
+    return () => { document.removeEventListener('pointerover', over); document.removeEventListener('click', press) }
   }, [])
   return null
 }
