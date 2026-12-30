@@ -39,6 +39,7 @@ def _system_sound() -> str:
     if sys.platform == "darwin":
         from dash_app.system.mac_sound import capture_available
         assert capture_available()
+        import CoreMedia  # noqa: F401  (every block of sound goes through it)
         return "ScreenCaptureKit"
     import pyaudiowpatch
     return f"WASAPI loopback, PortAudio {pyaudiowpatch.get_portaudio_version()}"

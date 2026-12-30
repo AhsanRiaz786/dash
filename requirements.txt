@@ -17,10 +17,11 @@ requests>=2.32,<3
 keyring>=25.0
 
 # macOS system sound, shortcuts and permissions
-pyobjc-core>=11.0; sys_platform == "darwin"
-pyobjc-framework-Cocoa>=11.0; sys_platform == "darwin"
-pyobjc-framework-Quartz>=11.0; sys_platform == "darwin"
-pyobjc-framework-ApplicationServices>=11.0; sys_platform == "darwin"
-pyobjc-framework-ScreenCaptureKit>=11.0; sys_platform == "darwin"
-pyobjc-framework-AVFoundation>=11.0; sys_platform == "darwin"
-pyobjc-framework-CoreMedia>=11.0; sys_platform == "darwin"
+# Version 13 can't load CoreMedia on macOS 15, and then Dash can't hear the computer.
+pyobjc-core>=11.0,<13; sys_platform == "darwin"
+pyobjc-framework-Cocoa>=11.0,<13; sys_platform == "darwin"
+pyobjc-framework-Quartz>=11.0,<13; sys_platform == "darwin"
+pyobjc-framework-ApplicationServices>=11.0,<13; sys_platform == "darwin"
+pyobjc-framework-ScreenCaptureKit>=11.0,<13; sys_platform == "darwin"
+pyobjc-framework-AVFoundation>=11.0,<13; sys_platform == "darwin"
+pyobjc-framework-CoreMedia>=11.0,<13; sys_platform == "darwin"
