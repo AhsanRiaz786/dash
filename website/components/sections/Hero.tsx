@@ -20,7 +20,7 @@ const layer = (depth: number, reach: number) => ({ '--depth': depth, '--reach': 
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 const RING = { listening: 'listening', hearing: 'listening', thinking: 'processing', answering: 'idle', done: 'idle' } as const
 const MOOD: Record<Phase, Mood> = { listening: 'listening', hearing: 'hearing', thinking: 'thinking', answering: 'answering', done: 'success' }
-const PROOF = [[Scale, OUT ? 'Free' : 'Free, with no Dash account'], [AudioLines, 'Your voice stays on your computer'], [Laptop, `For ${SYSTEMS}`]] as const
+const PROOF = [[Scale, OUT ? 'Free' : 'Free, with no Dash account'], [AudioLines, 'Your voice stays on your computer']] as const
 
 export function Hero() {
   const { ask, answers, notes } = HERO, turn = useTurn(ask, answers.spoken, 'listening'), [woken, setWoken] = useState(false), [near, setNear] = useState(false), stage = useRef<HTMLDivElement>(null), answer = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), drawn = useRef(0), [solid, setSolid] = useState(false)
@@ -54,10 +54,10 @@ export function Hero() {
       <div className="on-field wrap grid justify-items-center text-center">
         {!OUT && <Link href="/practice/" className="appear mb-3 rounded-full sm:mb-4 lg:[@media(max-height:820px)]:mb-3 transition-transform active:scale-[0.98]"><NotOut link /></Link>}
         <h1 className="h-hero">
-          <span className="line-in"><span>The meeting assistant</span></span>
-          <span className="line-in"><span style={at(1)} className="text-brand">that stays out of the way.</span></span>
+          <span className="line-in"><span>Dashing with you,</span></span>
+          <span className="line-in"><span style={at(1)} className="text-brand">even in hard times.</span></span>
         </h1>
-        <p className="lead appear mt-4 max-w-[45rem] lg:[@media(max-height:820px)]:mt-3" style={at(4)}>Someone asks. Dash finds the answer in your notes and shows it beside your call.</p>
+        <p className="lead appear mt-4 max-w-[45rem] lg:[@media(max-height:820px)]:mt-3" style={at(4)}>The meeting assistant that has your answer ready, and your memo after.</p>
         <div className="appear mt-5 flex flex-wrap justify-center gap-3 sm:mt-6 lg:[@media(max-height:820px)]:mt-4" style={at(6)}>
           {OUT ? <Both mac="#get" /> : <Main />}
           {!MAC && <span className="contents max-sm:[@media(max-height:700px)]:hidden"><Button href="#try" size="large" icon={MessageCircle}>Ask it something</Button></span>}
@@ -82,7 +82,7 @@ export function Hero() {
           <div className="hero-cards wide grid gap-4 px-4 pb-20 pt-4 sm:px-8 sm:pt-6 lg:grid-cols-[300px_1fr_430px] lg:items-start lg:gap-6 lg:px-8 lg:pb-16 lg:pt-8 lg:[@media(max-height:820px)]:pt-6">
             <div className="hero-asked mx-auto w-full max-w-[430px]">
               <div className="rounded-[20px] border border-line bg-[color-mix(in_oklab,var(--panel)_82%,transparent)] backdrop-blur-xl p-4 lg:p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]">
-                <p className="flex items-center gap-2 text-[0.88rem] text-faint"><Volume2 size={16} />Playing on this computer</p>
+                <p className="text-faint"><Volume2 size={20} /><span className="sr-only">Someone speaks in the call</span></p>
                 <Wave on={hearing} className="mt-3 h-7 lg:mt-5 lg:h-12" />
                 <p className="mt-3 min-h-[1.4em] text-[1.06rem] lg:mt-5 lg:min-h-[3.1em] font-[550] leading-snug">
                   {ask.split(' ').map((word, i) => <span key={i} data-word className="transition-opacity duration-200" style={{ opacity: i < turn.heard ? 1 : 0 }}>{word} </span>)}
@@ -96,10 +96,7 @@ export function Hero() {
               </div>
             </div>
           </div>
-          <div className="wide absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 px-5 py-4 text-[0.86rem] text-faint sm:px-12">
-            <span>A prepared example. Dash writes its own answers.</span>
-            <Button size="small" kind="ghost" icon={RotateCcw} aria-disabled={turn.phase !== 'done'} onClick={() => { if (turn.phase === 'done') turn.play() }}>Play again</Button>
-          </div>
+          <button type="button" aria-label="Play the example again" title="Play the example again" data-on={turn.phase === 'done'} disabled={turn.phase !== 'done'} onClick={() => turn.play()} className="hero-again press"><RotateCcw size={20} /></button>
         </div>
       </div>
     </Parallax>

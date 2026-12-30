@@ -22,9 +22,9 @@ import './when.css'
 const line = 'Dash is a free meeting assistant for Windows and Mac. Someone asks a question in your call, and Dash shows a short answer from your notes in a small window at the side.'
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: 'Dash: the meeting assistant that stays out of the way', template: '%s | Dash' },
+  title: { default: 'Dash: dashing with you, even in hard times', template: '%s | Dash' },
   description: line,
-  openGraph: { siteName: 'Dash', type: 'website', title: 'The meeting assistant that stays out of the way', description: line, images: [{ url: '/share.png', width: 1200, height: 630 }] },
+  openGraph: { siteName: 'Dash', type: 'website', title: 'Dashing with you, even in hard times.', description: line, images: [{ url: '/share.png', width: 1200, height: 630 }] },
   twitter: { card: 'summary_large_image' },
 }
 export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#f3f3f4' }, { media: '(prefers-color-scheme: dark)', color: '#131010' }] }
