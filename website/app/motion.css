@@ -96,13 +96,8 @@ footer.deep.foot-stage { border-bottom-left-radius: 0; border-bottom-right-radiu
 
 /* ---- the line with the words on it ------------------------------------------ */
 .ribbon { --thick: 60px; --at: 0; position: relative; height: clamp(230px, 31vw, 460px); margin-bottom: clamp(34px, 5vw, 72px); }
-.ribbon-sheet { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.ribbon-line { fill: none; stroke: #ff6a2b; stroke-width: var(--thick); stroke-linecap: round; stroke-linejoin: round; }
-.ribbon-cover { stroke: #fff; }
-.ribbon-edge { stroke: var(--bg); stroke-width: calc(var(--thick) * 1.2); stroke-linecap: butt; }
-.ribbon text { fill: #2b130a; font-size: calc(var(--thick) * 0.42); font-weight: 480; dominant-baseline: central; white-space: pre; }
-@media (max-width: 699px) { .ribbon { height: 200px; } .ribbon text { font-size: calc(var(--thick) * 0.5); } }
-.ribbon .ribbon-clear { font-weight: 680; font-size: calc(var(--thick) * 0.47); }
+.ribbon-sheet { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-width: 699px) { .ribbon { height: 200px; } }
 .ribbon-puff { position: absolute; left: 48%; top: 60%; display: grid; place-items: center; width: calc(var(--thick) * 2.3); aspect-ratio: 1; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 calc(var(--thick) * 0.13) #ff6a2b; translate: -50% -50%; scale: var(--at); }
 .ribbon-puff > * { position: absolute; left: 50%; top: 50%; translate: -56% -50%; scale: calc(var(--thick) / 60px); }
 /* Plays the example once more. It turns once under the pointer and only shows when there is something to repeat. */
