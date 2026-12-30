@@ -32,10 +32,11 @@ export function Story() {
     const goal = () => { const at = root.getBoundingClientRect(); return far(Math.min(1, Math.max(0, -at.top / Math.max(1, at.height - innerHeight))), brief) }
     // The page waits while it plays, for about fifteen seconds. A press goes on at once.
     const hold = () => {
-      const page = document.documentElement, on = { passive: false, capture: true } as const, touch = matchMedia('(hover: none)').matches
+      const page = document.documentElement, on = { passive: false, capture: true } as const
       const wait = (event: Event) => event.preventDefault(), press = () => finish()
       const key = (event: KeyboardEvent) => { if (['Escape', 'Enter'].includes(event.key)) finish(); else if (/^( |Arrow|Page|Home|End)/.test(event.key)) event.preventDefault() }
-      if (touch) page.dataset.held = ''
+      // A swipe that is already under way can't be stopped by its events, so the page itself stands still.
+      page.dataset.held = innerWidth > page.clientWidth ? 'bar' : ''
       addEventListener('wheel', wait, on); addEventListener('touchmove', wait, on); addEventListener('keydown', key, on); stage.addEventListener('click', press)
       return () => { delete page.dataset.held; removeEventListener('wheel', wait, on); removeEventListener('touchmove', wait, on); removeEventListener('keydown', key, on); stage.removeEventListener('click', press) }
     }
@@ -88,8 +89,16 @@ export function Story() {
       set('--fly', step(p, 0, 0.085)); set('--day', step(p, 0.045, 0.08) * (1 - step(p, 0.185, 0.225)) * (brief ? 0 : 1)); set('--storm', step(p, 0.18, 0.26) * (1 - step(p, 0.45, 0.52)))
       set('--point', step(p, 0.49, 0.525) * (1 - step(p, 0.566, 0.582))); set('--gone', step(p, 0.645, 0.675) * (1 - step(p, 0.73, 0.76))); set('--sheet', step(p, 0.77, 0.87)); set('--memo', step(p, 0.885, 0.92)); set('--kept', step(p, 0.85, 0.9))
       if (p < 0.08) armed = true
-      if (p > 0.1 && armed) { armed = false; if (!played && p < 0.18 && !covered()) play() }
-      if (playing && (p < 0.06 || p > 0.2)) finish()
+      if (p > 0.1 && armed) {
+        armed = false
+        if (!played && p < 0.45 && !covered()) {
+          // A fast swipe may have gone past it already. Then the page goes back to where it plays.
+          const at = root.getBoundingClientRect(), track = at.height - innerHeight
+          if (-at.top / track > 0.15) scrollTo({ top: at.top + scrollY + track * 0.13, behavior: 'instant' })
+          play()
+        }
+      }
+      if (playing && goal() < 0.05) finish()
       if (land !== p > 0.905) { land = p > 0.905; setLanded(land) }
       hear(p); mood(step(p, 0.18, 0.26) * (1 - step(p, 0.77, 0.9)))
     }

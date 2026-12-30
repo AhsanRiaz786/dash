@@ -46,10 +46,10 @@ const glint = (after: number, loud = 0.013) => [2349, 3136, 2794, 3520].forEach(
 const PLAY: Record<Sound, () => void> = {
   arrive: () => { tap(0, 1900); glint(0.04) },
   rush: () => { beat(0); tap(0, 1300) },
-  melt: () => [330, 262, 208, 165, 131, 98].forEach((pitch, i) => note(i * 0.105, pitch, pitch * 0.92, 0.09, 0.09, 'square', 0.002)),
-  mend: () => [98, 131, 165, 208, 262, 330].forEach((pitch, i) => note(i * 0.105, pitch, pitch * 1.06, 0.09, 0.08, 'square', 0.002)),
-  blink: () => { note(0, 98, 82, 0.05, 0.16, 'square', 0.001); tap(0, 900, 0.05) },
-  slam: () => { note(0, 110, 36, 0.5, 0.42); note(0, 233, 220, 0.9, 0.04, 'triangle'); note(0, 247, 233, 0.9, 0.04, 'triangle') },
+  melt: () => [330, 262, 208, 165, 131, 98].forEach((pitch, i) => note(i * 0.105, pitch, pitch * 0.92, 0.09, 0.15, 'square', 0.002)),
+  mend: () => [98, 131, 165, 208, 262, 330].forEach((pitch, i) => note(i * 0.105, pitch, pitch * 1.06, 0.09, 0.14, 'square', 0.002)),
+  blink: () => { note(0, 196, 150, 0.06, 0.2, 'square', 0.001); tap(0, 900, 0.1) },
+  slam: () => { note(0, 110, 36, 0.5, 0.42); note(0, 420, 90, 0.34, 0.2, 'square', 0.001); note(0, 233, 220, 0.9, 0.04, 'triangle'); note(0, 247, 233, 0.9, 0.04, 'triangle') },
   pop: () => tap(0, 1150 + Math.random() * 950, 0.075),
   dust: () => { [2100, 1850, 1600, 1400, 1200, 1050].forEach((pitch, i) => tap(i * 0.05 + Math.random() * 0.012, pitch, 0.05)); beat(0.3, 0.22) },
   gather: () => { [1050, 1200, 1400, 1600, 1850, 2100].forEach((pitch, i) => tap(i * 0.05 + Math.random() * 0.012, pitch, 0.05)); glint(0.3) },
@@ -159,10 +159,11 @@ export function silence(to: boolean) {
 /** One letter that is typed: heard, and felt on a phone. */
 export function click(voice: 'light' | 'low' | 'deep') {
   if (!ready()) return
-  // One pitch, hardly any change: that is what makes it a voice and not a row of notes.
-  const pitch = { light: 392, low: 123, deep: 82 }[voice] * (0.98 + Math.random() * 0.04), long = { light: 0.045, low: 0.085, deep: 0.2 }[voice]
-  note(0, pitch, pitch * 0.94, long, voice === 'light' ? 0.028 : 0.07, 'square', 0.003)
-  note(0, pitch * 2, pitch * 1.9, long, voice === 'light' ? 0.03 : 0.12, 'triangle', 0.003)
+  // One pitch, hardly any change: that is what makes it a voice and not a row of notes. Most of it lies above 300 Hz, because a small loudspeaker plays nothing below that.
+  const [pitch, long, loud] = { light: [330, 0.05, 0.075], low: [165, 0.095, 0.17], deep: [104, 0.24, 0.24] }[voice], at = pitch * (0.985 + Math.random() * 0.03)
+  note(0, at, at * 0.93, long, loud, 'square', 0.002)
+  note(0, at * 3, at * 2.8, long * 0.8, loud * 0.55, 'square', 0.002)
+  note(0, at * 5.02, at * 4.6, long * 0.45, loud * 0.3, 'triangle', 0.001)
   navigator.vibrate?.({ light: 6, low: 12, deep: 24 }[voice])
 }
 /** Plays each mark of a scene when the scroll goes past it. Only the last one, after a jump. */

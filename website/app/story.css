@@ -38,6 +38,7 @@
 .story-view[data-out] :is(.stern, .story-box) { opacity: 0; }
 .stern-eye { fill: #000; }
 html[data-held] { overflow: hidden; }
+html[data-held='bar'] { scrollbar-gutter: stable; }
 html:has(.story-view:is([data-act='back'], [data-act='cut'], [data-act='face'], [data-act='dark'], [data-act='hollow'])) :is(header, .feedback, .visits) { visibility: hidden; }
 @keyframes tremble { 0% { translate: 0 0; } 25% { translate: 1px -1.5px; } 50% { translate: -1.5px 1px; } 75% { translate: 1px 1.5px; } to { translate: -1px -1px; } }
 .story[data-live] .story-view { position: sticky; top: 0; display: block; height: 100vh; height: 100svh; padding: 0; overflow: clip; border-radius: inherit; }
