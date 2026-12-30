@@ -417,6 +417,12 @@ body:has([role='dialog'], [data-busy='true']) .feedback { transform: translateX(
 .puff[data-mood='thinking'] .puff-thoughts circle:nth-child(3) { animation-delay: .32s; }
 .mark-trail { transform-origin: 120px 130px; transition: transform .5s var(--ease-spring); }
 @media (hover: hover) { .group:hover .mark-trail { transform: scaleX(1.16) rotate(-5deg); } }
+.your-turn { background: var(--bg); animation: veil .45s ease-out; }
+.missed { position: absolute; left: 50%; top: 0; font-family: var(--font-display); font-weight: 600; color: var(--soft); pointer-events: none; animation: missed .9s ease-out both; }
+@keyframes missed { from { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(var(--y) + 8px)); } 20%, 60% { opacity: 1; } to { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(var(--y) - 30px)); } }
+/* The button has seen this four times, and moves away a little. */
+.wary { display: inline-block; transition: transform .3s var(--ease-spring); }
+@media (hover: hover) { .wary:hover { transform: translateX(-9px); } }
 @keyframes puff-blink { 45%, 60% { transform: scaleY(.08); } }
 @keyframes puff-hear { from { transform: scale(1); } to { transform: scale(1.07); } }
 @keyframes puff-talk { from { transform: scaleY(.45); } to { transform: scaleY(1); } }

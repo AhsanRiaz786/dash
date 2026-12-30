@@ -1,22 +1,29 @@
 'use client'
 import { AlignLeft, FileText, List, MessageCircle, Play, Square } from '@/components/icons'
 import { motion } from 'motion/react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CallWindow } from '@/components/product/CallWindow'
 import { Overlay } from '@/components/product/Overlay'
 import { useTurn } from '@/components/product/useTurn'
 import { Rise, Words } from '@/components/Rise'
 import { Button } from '@/components/ui/Button'
 import { Segments, Toggle, useArrows } from '@/components/ui/Choice'
+import { YourTurn } from './YourTurn'
 import { ASKS, type Style } from '@/lib/demo'
 import { GLIDE, isStill, useStill } from '@/lib/motion'
+import { forget, LAST, rested, skip, started, useSkips } from '@/lib/skips'
 
 const STYLES = [{ id: 'spoken', label: 'Spoken', icon: MessageCircle }, { id: 'points', label: 'Key points', icon: List }, { id: 'detailed', label: 'Detailed', icon: AlignLeft }]
 
 export function TryIt() {
   const [id, setId] = useState('release'), [style, setStyle] = useState<Style>('points'), [notes, setNotes] = useState(true), still = useStill()
   const one = ASKS.find(a => a.id === id)!, text = (to = one, how = style, use = notes) => (!use && to.without ? to.without : to.answers)[how]
-  const turn = useTurn(one.ask, text()), busy = turn.phase !== 'done'
+  const turn = useTurn(one.ask, text()), busy = turn.phase !== 'done', skips = useSkips()
+  useEffect(() => {
+    if (!busy) return
+    started()
+    return rested
+  }, [busy])
   const stage = useRef<HTMLDivElement>(null)
   // On a phone the answer is below the questions, so the page brings it into view.
   const look = () => { const box = stage.current?.getBoundingClientRect(); if (box && box.bottom > innerHeight && innerWidth < 1024) stage.current!.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' }) }
@@ -55,8 +62,9 @@ export function TryIt() {
           <Overlay phase={turn.phase} ask={one.ask} heard={turn.heard} answer={text()} shown={turn.shown} from={notes ? one.notes : undefined} className="ml-auto w-full max-w-[470px]" />
           <div className="flex items-center justify-between gap-4 max-sm:justify-end">
             <p className="text-[0.9rem] text-faint max-sm:hidden">One shortcut hides it.</p>
-            {busy ? <Button icon={Square} onClick={turn.stop}>Skip to the end</Button> : <Button kind="main" icon={Play} onClick={() => turn.play()}>Play this question</Button>}
+            {busy ? <span className={skips === LAST - 1 ? 'wary' : ''}><Button icon={Square} onClick={() => { skip(); turn.stop() }}>Skip to the end</Button></span> : <Button kind="main" icon={Play} onClick={() => turn.play()}>Play this question</Button>}
           </div>
+          {skips === LAST && <YourTurn key={id} ask={one.ask} onAnswer={() => { forget(); turn.again(text()) }} onLeave={forget} />}
         </div>
       </Rise>
     </section>
