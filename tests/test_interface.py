@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 import pytest
 from PySide6.QtQml import QQmlEngine, QQmlExpression
-from PySide6.QtCore import QMetaObject, QObject, QPointF, QUrl, qInstallMessageHandler
+from PySide6.QtCore import QEvent, QMetaObject, QObject, QPointF, QUrl, qInstallMessageHandler
 from PySide6.QtWidgets import QApplication
 
 import dash_app
@@ -30,6 +30,7 @@ def spin(app, until, seconds=8.0):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         app.processEvents()
+        app.sendPostedEvents(None, QEvent.Type.DeferredDelete)  # without a running loop nobody else throws old pages away
         if until():
             return True
         time.sleep(0.005)
@@ -348,7 +349,6 @@ def test_a_mock_interview_from_a_job_description(open_dash, app):
 
 
 def test_leaving_really_leaves_even_when_closing_only_hides(open_dash, app):
-    from PySide6.QtCore import QEvent
 
     dash = open_dash({"app.welcomed": True, "app.seen_edition": "meetings"})
     dash.window.close()
