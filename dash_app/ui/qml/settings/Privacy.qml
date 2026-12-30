@@ -5,6 +5,7 @@ Scroll {
     id: page
     lead: 16; spacing: 26
     readonly property string failed: "Not everything could be deleted. Close other programs and try again."
+    HelpCard { visible: Desk.can_report; width: parent.width }
     Group {
         title: "What goes where"; icon: "shield"
         Repeater {
@@ -17,7 +18,7 @@ Scroll {
                 ["list-checks", "Meetings", Prefs.v.notes_on ? (whom ? "The text of the whole meeting is sent once, to write the notes." : "Stay on this computer, notes included.") + (Prefs.v.notes_text ? " Dash keeps all of it here." : " Afterwards only the notes and the words behind them are kept.") : "Nothing is written down. Notes are off."],
                 ["scan", "Screenshots", (whom ? "Sent only when you press the shortcut" : "Stay on this computer. Taken only when you press the shortcut") + (Prefs.v.screen_look ? ", or when a question points at your screen." : ".")],
                 ["key-round", "Keys", "Kept by " + (Desk.mac ? "your Keychain" : "Windows Credential Manager") + "."],
-                ["gauge", "Usage", "Dash collects nothing and has no server of its own. The feedback page opens in your browser and is told only the version and the screen you came from."]]
+                ["gauge", "Usage", (Prefs.v.help_reports ? "When something breaks, a crash report goes to the makers of Dash. Never your words, sound, files or keys." : "Dash collects nothing.") + " The feedback page opens in your browser and is told only the version and the screen you came from."]]
             Item {
                 id: row
                 required property var modelData

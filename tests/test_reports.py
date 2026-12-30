@@ -7,6 +7,10 @@ import threading
 import time
 
 import pytest
+import shiboken6
+from PySide6.QtCore import Q_ARG, QMetaObject, QUrl
+from PySide6.QtQml import QQmlComponent
+from test_interface import app, open_dash, shown, spin  # noqa: F401
 
 from dash_app.core import reports
 from dash_app.core.settings import Settings
@@ -130,10 +134,32 @@ def test_a_caught_crash_and_one_in_a_thread_are_both_told(inbox, private_home, m
         logger.handlers[:] = before
 
 
+@pytest.mark.parametrize("address", ["", "http://abc@example.com/1", "https://example.com/1", "https://abc@example.com/", "https://abc@example.com/x"])
+def test_without_a_proper_address_dash_does_not_even_ask(address, monkeypatch, open_dash):  # noqa: F811
+    monkeypatch.setattr(reports, "ADDRESS", address)
+    assert not reports.possible()
+    dash = open_dash({"app.welcome_step": 6})
+    assert "Help out" not in shown(dash, "Welcome")[0].property("steps").toVariant()
+
+
 def test_what_is_shown_is_all_that_is_sent():
     names = [one["name"] for one in reports.sample()]
     assert names == ["What broke", "Where in the code", "Dash", "System", "When", "Report number"]
     assert all(one["value"] for one in reports.sample())
+
+
+def test_a_no_is_asked_about_once_and_then_respected(inbox, open_dash, app):  # noqa: F811
+    dash = open_dash({"app.welcome_step": 6})
+    step = shown(dash, "HelpOut")[0]
+    assert step.property("scene") == "ask" and dash.settings.get("help.reports") is False
+    QMetaObject.invokeMethod(step, "no")
+    assert step.property("scene") == "sure"
+    QMetaObject.invokeMethod(step, "no")
+    assert step.property("scene") == "cry" and dash.settings.get("help.asked") is True
+    assert spin(app, lambda: step.property("scene") == "fine", 5)
+    step.setProperty("scene", "ask")  # they look at it again: no second round of asking
+    QMetaObject.invokeMethod(step, "no")
+    assert step.property("scene") == "fine" and dash.settings.get("help.reports") is False
 
 
 def test_starting_over_with_the_settings_switches_nothing_on(private_home):
@@ -141,3 +167,15 @@ def test_starting_over_with_the_settings_switches_nothing_on(private_home):
     settings.update({"help.asked": True, "help.reports": False})
     settings.reset()
     assert settings.get("help.asked") is True and settings.get("help.reports") is False
+
+
+def test_the_switch_in_the_settings_goes_off_with_one_press(inbox, open_dash, app):  # noqa: F811
+    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "meetings", "help.reports": True, "help.asked": True})
+    card = QQmlComponent(dash.engine)
+    card.setData(b"import QtQuick\nimport Dash\nHelpCard { width: 600 }", QUrl())
+    drawn = card.create(dash.engine.rootContext())
+    assert drawn is not None, card.errorString()
+    QMetaObject.invokeMethod(drawn, "turn", Q_ARG("QVariant", False))
+    assert dash.settings.get("help.reports") is False and drawn.property("face") == "gloomy"
+    assert spin(app, lambda: drawn.property("face") == "success", 5)  # it is sad for a moment only
+    shiboken6.delete(drawn)

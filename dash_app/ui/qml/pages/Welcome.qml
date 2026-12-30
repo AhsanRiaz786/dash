@@ -5,7 +5,8 @@ import Dash
 // The first run, one thing at a time. It remembers the step, so it can be left and picked up.
 Item {
     id: root
-    readonly property var steps: ["Hello", "Answers", "Sound", "About you", "Controls", "Try it"]
+    readonly property var steps: ["Hello", "Answers", "Sound", "About you", "Controls", "Try it"].concat(Desk.can_report ? ["Help out"] : [])
+    property bool answered: Prefs.v.help_asked   // about the crash reports
     property int step: Math.min(Prefs.v.app_welcome_step, steps.length - 1)
     property bool imported: false
     readonly property bool slim: width < 940
@@ -17,7 +18,7 @@ Item {
         Prefs.set("app.welcome_step", 0)
         Prefs.set("app.welcomed", true)  // closes this page, so it comes last
     }
-    readonly property bool passed: step !== 1 || Accounts.ready
+    readonly property bool passed: step === 1 ? Accounts.ready : step === 6 ? answered : true
     Component.onCompleted: { if (step > 0) Models.carry_on(); lead() }
     readonly property bool short_: height < 680
     readonly property bool roomy: width > 1240 && height > 820
@@ -25,7 +26,7 @@ Item {
     onStepChanged: { if (step === 1 && !Models.ready && !Models.busy) Models.start(); Sound.stop(); Window.window.hush(); lead() }
     Component.onDestruction: if (Window.window) Window.window.inset = 0
     // Enter goes on, without a frame around the button for people who use the mouse.
-    readonly property string spot: ["hello", "answers", "sound", "about you", "controls", "try it"][step]
+    readonly property string spot: ["hello", "answers", "sound", "about you", "controls", "try it", "help out"][step]
     function lead() { Window.window.lastPress = Date.now(); forward.forceActiveFocus() }
     Binding { target: root.Window.window; property: "inset"; value: aside.width }
 
@@ -82,7 +83,7 @@ Item {
             readonly property real room: files.y - 372
             readonly property bool waiting: ["thinking", "writing"].includes(Live.turn?.status)
             property string moment: ""      // a short reaction before it settles again
-            visible: room > 84; looks: false; rim: Theme.c.bold && Theme.c.moon.hslLightness < 0.5
+            visible: room > 84 && root.step !== 6; looks: false; rim: Theme.c.bold && Theme.c.moon.hslLightness < 0.5
             size: Math.min(root.slim ? 132 : Math.max(176, Math.min(aside.width * 0.48, 280)), room)
             x: Theme.c.bold ? parent.width * (root.slim ? 0.46 : 0.36) - width / 2 : (parent.width - width) / 2 - size * 0.05
             y: Theme.c.bold ? files.y - height - 12 : 356 + (room - size) / 2
@@ -121,7 +122,7 @@ Item {
         anchors { left: aside.right; right: parent.right; top: parent.top; bottom: foot.top }
         Swap {
             anchors.fill: parent; across: true
-            show: ({ page: [hello, answers, sound, you, controls, trying][root.step], at: root.step })
+            show: ({ page: [hello, answers, sound, you, controls, trying, helping][root.step], at: root.step })
         }
     }
     Item {
@@ -143,7 +144,7 @@ Item {
                 id: forward
                 kind: "main"; next: true
                 text: root.step === 0 ? "Set up Dash" : root.step === root.steps.length - 1 ? "Open Dash" : "Continue"
-                enabled: root.passed
+                enabled: root.passed; visible: root.step !== 6 || root.passed
                 onClicked: root.step === root.steps.length - 1 ? root.finish() : root.go(root.step + 1)
             }
         }
@@ -257,6 +258,7 @@ Item {
             CaptureChoice { width: parent.width }
         }
     }
+    Component { id: helping; HelpOut { onSettled: { root.answered = true; root.lead() } } }
     Component {
         id: trying
         Scroll {

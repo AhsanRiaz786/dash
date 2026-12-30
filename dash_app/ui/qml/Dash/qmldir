@@ -34,6 +34,8 @@ FocusRing 1.0 FocusRing.qml
 Fold 1.0 Fold.qml
 Frame 1.0 Frame.qml
 Group 1.0 Group.qml
+HelpOut 1.0 HelpOut.qml
+HelpCard 1.0 HelpCard.qml
 Hint 1.0 Hint.qml
 Icon 1.0 Icon.qml
 IconPush 1.0 IconPush.qml
@@ -59,6 +61,7 @@ Rise 1.0 Rise.qml
 RowLight 1.0 RowLight.qml
 Scroll 1.0 Scroll.qml
 Segments 1.0 Segments.qml
+SentReport 1.0 SentReport.qml
 SettingRow 1.0 SettingRow.qml
 ShortcutList 1.0 ShortcutList.qml
 Slide 1.0 Slide.qml
