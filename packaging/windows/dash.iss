@@ -67,8 +67,15 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupA
 
 [Run]
 Filename: "{app}\Dash.exe"; Description: "Open Dash"; Flags: nowait postinstall skipifsilent
+; Dash was updated on request, so it comes back by itself.
+Filename: "{app}\Dash.exe"; Flags: nowait skipifnotsilent; Check: Again
 
 [Code]
+function Again: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;
+
 { Asks a running Dash to close, and waits until it has. }
 procedure CloseDash;
 var
