@@ -22,3 +22,9 @@ with macOS 13 or newer before publishing.
 13. Remove a key under Settings, AI account. It must be gone from Keychain Access (search for Dash).
 14. Drag Dash to the Bin. What stays is `~/Library/Application Support/Dash`; deleting it removes
     settings, documents and history.
+15. Save a key, then close and open Dash twice. The Mac may ask for its password once. After Always Allow it
+    must stay quiet, also after an update.
+16. Take the screen permission away and ask about a part of the screen three times. System Settings opens
+    once, and after that Dash only says what to do.
+17. Start a call in an app and one in a browser. The tag must offer to listen within 10 seconds. End the call
+    while Dash listens. Within a minute it must ask whether the call is over.

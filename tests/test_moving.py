@@ -9,7 +9,7 @@ from PySide6.QtCore import Q_ARG, QCoreApplication, QEvent, QMetaObject, QObject
 from dash_app.core import paths
 from test_interface import app, open_dash, shown, spin  # noqa: F401
 
-READY = {"app.welcomed": True, "app.seen_edition": "hello"}
+READY = {"app.welcomed": True, "app.seen_edition": "first"}
 
 
 def chime(dash, name="ready"):

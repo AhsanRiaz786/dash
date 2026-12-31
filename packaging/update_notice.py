@@ -61,7 +61,7 @@ def write(options: argparse.Namespace) -> None:
             continue
         if path.name.split("-")[1] != version:
             sys.exit(f"{path.name} is not version {version}")
-        files[system] = {"url": f"{options.place}/v{version}/{path.name}", "bytes": path.stat().st_size,
+        files[system] = {"url": f"{options.place}/{options.tag or "v" + version}/{path.name}", "bytes": path.stat().st_size,
                          "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
     if set(files) != set(SYSTEMS.values()) and not options.some:
         sys.exit(f"Missing: {', '.join(sorted(set(SYSTEMS.values()) - set(files)))}. Use --some to leave them out.")
@@ -88,6 +88,7 @@ def main() -> None:
     one.add_argument("--text", default="")
     one.add_argument("--some", action="store_true", help="not every system has this version")
     one.add_argument("--place", default=PLACE)
+    one.add_argument("--tag", default="", help="the name of the release on GitHub, when it is not v and the version")
     one.add_argument("--out", default=str(ROOT / "packaging/output/update.json"))
     options = parser.parse_args()
     make_key() if options.what == "key" else write(options)

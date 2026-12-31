@@ -1,13 +1,13 @@
 import QtQuick
 import Dash
 
-// Shown once per edition to people who used Dash before.
+// Shown once per edition to people who used Dash before, and to everybody who asks for it.
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneGlass.qml", title: "Liquid Glass comes first.", text: "It is the look Dash starts with now. All the others are still in Settings, General." },
-        { scene: "SceneFresh.qml", title: "A calmer look.", text: "A new font, thinner icons and more room between things, on every page." },
-        { scene: "SceneHello.qml", title: "Say hello again.", text: "The first steps are a small chat with Dash now. Try them under Settings, General, Run the welcome again." }]
+        { scene: "SceneCall.qml", title: "Dash notices your call.", text: "It offers to listen when one starts, and can write your notes when it ends. The switch is in Settings, Listening." },
+        { scene: "SceneHello.qml", title: "Say hello.", text: "The first steps are a small chat with Dash. See them again in Settings, General." },
+        { scene: "SceneGlass.qml", title: "Pick your look.", text: "Dash starts in Liquid Glass. Six others are in Settings, General." }]
     property int at: 0
     property real pos: 0                // where the row is, in cards
     property real words: 0              // the text follows a moment later

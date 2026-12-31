@@ -118,7 +118,7 @@ def _read_together() -> Dict[str, Tuple[str, str]]:
             # The entry belongs to the version that wrote it. Written once more it is this one's, and the Mac stays quiet.
             _write_together(found)
         return found
-    found = _read_each()  # versions up to 1.5.0 had an entry for each
+    found = _read_each()  # the test versions had an entry for each
     if found:
         _write_together(found)
         for name in found:

@@ -8,7 +8,7 @@ from test_interface import app, open_dash, spin  # noqa: F401
 from dash_app.engine import practice
 from dash_app.engine.history import History
 
-READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "hello"}
+READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "first"}
 SAID = "WORKED: You led with the team.\nIMPROVE: Name the result.\nTRY: We cut the queue in half."
 
 

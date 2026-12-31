@@ -11,7 +11,7 @@ from dash_app.engine.library import Library
 from dash_app.engine.session import Session
 from tests.test_interface import app, open_dash, shown, spin  # noqa: F401
 
-READY = {"app.welcomed": True, "app.seen_edition": "hello"}
+READY = {"app.welcomed": True, "app.seen_edition": "first"}
 
 
 def part(dash, key):

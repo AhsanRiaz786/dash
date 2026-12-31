@@ -51,7 +51,7 @@ def test_windows_says_who_has_the_microphone_open(monkeypatch):
 @pytest.fixture
 def call(open_dash, monkeypatch):  # noqa: F811
     """A Dash whose clock and whose list of apps the test decides."""
-    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "hello", "audio.download_paused": True})
+    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "first", "audio.download_paused": True})
     dash.calls._timer.setInterval(10_000_000)
     dash.clock, dash.started = 1000.0, []
     dash.calls._clock = lambda: dash.clock

@@ -93,7 +93,7 @@ def test_the_real_key_is_in_the_app():
 
 
 def test_an_older_or_equal_version_is_no_news(site):
-    for version in ("0.9", "1.0.1", dash_app.__version__):
+    for version in ("0.9", "0.9.9", dash_app.__version__):
         site.tell(version=version)
         assert updates.look() is None
     major, minor, small = dash_app.__version__.split(".")

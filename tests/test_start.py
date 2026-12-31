@@ -5,7 +5,7 @@ from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt
 from PySide6.QtTest import QTest
 from test_interface import app, open_dash, shown, spin  # noqa: F401
 
-READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "hello", "notes.name": "Sam"}
+READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "first", "notes.name": "Sam"}
 
 
 def everything(item):

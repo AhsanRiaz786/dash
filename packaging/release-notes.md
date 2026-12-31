@@ -1,14 +1,15 @@
-Dash for Windows 10 and 11, 64-bit, and an early version for Macs with macOS 13 or newer.
+The first public release of Dash, for Windows 10 and 11 (64-bit) and, as an early version, for Macs with macOS 13 or newer.
 
-**New in 1.5.0**
-- Dash now starts in Liquid Glass, the theme with drops and clear panes. If you chose a theme before, yours stays. All of them are in Settings, General.
-- A new font, with more room between letters and calmer rows on every page.
-- Every icon is drawn again as one thin, round line.
-- The first start is now a small chat with Dash. To see it again: Settings, General, Run the welcome again.
+**What Dash does**
+- It hears a question in a call, a class or a video, and shows a short answer beside it.
+- It notices when a call starts and offers to listen. It knows Zoom, Teams, Google Meet, Webex, Discord, WhatsApp, Slack and more, in their apps and in the browser. It sees which app uses the microphone, not what is said.
+- It writes notes of a meeting: your tasks, the decisions and the open questions.
+- It helps you practise out loud, and writes what you say into any app.
+- It turns speech into text on your own computer. You choose which AI service answers, or use Ollama on your own computer.
+- Seven themes. The first steps are a small chat with Dash.
+- A small tag stays at the edge of your screen, round or as a thin bar. It turns green when a call starts.
 
-If you have an older version, install this one over it. Your settings, keys and history stay.
-
-**You have Dash on a Mac already?** Versions up to 1.3.0 only close when you press Update now. Install 1.5.0 by hand this once, as described below. From then on Dash updates itself.
+**Did you try Dash before this release?** The test versions had higher numbers, up to 1.5.0, so they can't update to this one by themselves. Install 1.0.0 over yours this once. Your settings, keys and history stay.
 
 **Install on Windows**
 
