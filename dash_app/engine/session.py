@@ -53,6 +53,11 @@ _ABOUT_YOU = re.compile(
     r"\b(yourself|have you|did you|are you|do you|would you say|(tell|describe|give) .*\btime|"
     r"your (\w+ )?(experience|background|strength|weakness|project|role|job|team|career|goal|resume|cv))",
     re.IGNORECASE)
+# The person asks about themselves in their own words.
+_ABOUT_ME = re.compile(
+    r"\b(who am i\b|(tell|remind) me about (me\b|myself)|about myself\b|introduce (me|myself)\b|(what|how much|do|does) (do )?(you|dash) know about me\b|"
+    r"(what('s| is| are|s)|tell me|sum up|describe) my (own )?(\w+ )?(name|job|role|background|experience|strengths?|weakness(es)?|skills?|career|resume|cv|profile)\b|"
+    r"what do i do for (a living|work))", re.IGNORECASE)
 # The question is about something that everybody can see.
 _POINTS = re.compile(
     r"\bon (the|my|your|this|our) (screen|slide|page|board)\b|\b(look(ing)? at|see) (this|that|these|here|it)\b|"
@@ -434,6 +439,8 @@ class Session:
             picture=(mime, data))
 
     def _about_the_person(self, text: str) -> bool:
+        if _ABOUT_ME.search(text[:600]):
+            return True
         try:
             sorter = self._sorter()
             if sorter:

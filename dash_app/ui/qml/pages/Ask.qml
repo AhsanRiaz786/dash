@@ -10,7 +10,7 @@ Item {
     readonly property real wide: roomy ? all - 234 : all
     readonly property var turn: Live.turn
     readonly property bool busy: ["thinking", "writing"].includes(turn?.status ?? "")
-    readonly property bool fresh: talks.count === 0
+    readonly property bool fresh: lines.count === 0
     readonly property bool met: Notes.items.some(one => one.written)
     readonly property bool one: Live.scope.kind === "meeting"
     readonly property var ideas: one ? ["Write a follow-up mail", "What did I promise?", "Sum it up in three lines"]
@@ -20,21 +20,11 @@ Item {
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
     function open(id) { if (Live.carry_on(id)) { Past.refresh(); Qt.callLater(() => talk.glideTo(talk.end)) } else Window.window.say("Your history is busy. Try again in a moment.", "triangle-alert") }
     function begin() { Live.clear(); type.input.forceActiveFocus() }
-    // Only what changed is built again, so the answers that stay do not move.
-    function match() {
-        const now = Live.thread
-        let n = 0
-        while (n < talks.count && n < now.length && talks.get(n).number === now[n]) n++
-        if (talks.count > n) talks.remove(n, talks.count - n)
-        for (; n < now.length; n++) talks.append({ number: now[n] })
-    }
-    ListModel { id: talks }
-    Connections { target: Live; function onKept_changed() { page.match() } function onAsked() { Qt.callLater(() => { const last = lines.itemAt(lines.count - 1); if (last) talk.reveal(last) }) } function onDraft_sent() { type.text = "" } }
+    Connections { target: Live; function onAsked() { Qt.callLater(() => { const last = lines.last(); if (last) talk.reveal(last) }) } function onDraft_sent() { type.text = "" } }
     Component.onCompleted: {
         Past.refresh(); Notes.refresh()
         // What was being talked about a moment ago is still there.
         Live.pick_up()
-        match()
         type.put(Live.draft)
         Qt.callLater(() => { talk.contentY = talk.end; page.Window.window?.rest(type.input) })
     }
@@ -53,7 +43,7 @@ Item {
         id: talk
         anchors { top: top.bottom; topMargin: 6; bottom: foot.top; bottomMargin: 10 }
         width: page.edge + page.wide + 20
-        edge: page.edge; lead: 12; spacing: 26
+        edge: page.edge; lead: 12; spacing: 26; under: more_.visible ? more_.height + 50 : 24
         Notice {
             width: parent.width; warm: true
             problem: Accounts.ready ? null : { title: "Choose who answers", fix: "Add a key from Groq or Google. It is free and takes about two minutes.", kind: "no_key" }
@@ -74,19 +64,9 @@ Item {
                 }
             }
         }
-        Repeater {
-            id: lines
-            model: talks
-            Rise {
-                id: line
-                required property int number
-                readonly property bool current: page.turn?.id === number
-                readonly property var old: { Live.thread; return Live.read(number) }
-                width: parent.width; rise: 14
-                Exchange { width: parent.width; thread: true; current: line.current; turn: line.current ? page.turn : line.old; pieces: line.current ? Live.pieces : line.old.pieces; onAbout: Desk.wanted("profile") }
-            }
-        }
+        Talk { id: lines; visible: count > 0; width: parent.width; onAbout: Desk.wanted("profile") }
         Flow {
+            id: more_
             visible: !page.fresh && page.turn?.status === "done"
             x: 42; width: parent.width - 42; spacing: 8
             Repeater { model: Live.ready_made; Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.refine(modelData) } }
@@ -109,6 +89,7 @@ Item {
             },
             Pill { visible: page.one; chosen: true; icon: "x"; hint: "Ask about everything again"; text: Live.scope.title.length > 30 ? Live.scope.title.slice(0, 29).trim() + "…" : Live.scope.title; onClicked: Live.about("all") }
         ]
+        aside: Switcher {}
         onQueued: Live.ask_next(text)
         onTextChanged: Live.write(text)
         onSent: page.send()
@@ -132,7 +113,7 @@ Item {
                 id: chat
                 required property var modelData
                 required property int index
-                readonly property bool on: talks.count > 0 && Live.chat > 0 && Live.chat === modelData.chat
+                readonly property bool on: lines.count > 0 && Live.chat > 0 && Live.chat === modelData.chat
                 width: chats.width
                 Txt { visible: chat.index === 0 || chats.model[chat.index - 1]?.day !== chat.modelData.day; leftPadding: 12; topPadding: chat.index ? 12 : 0; bottomPadding: 4; text: chat.modelData.day; kind: "small" }
                 Item {

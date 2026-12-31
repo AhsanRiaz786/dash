@@ -60,6 +60,7 @@ Item {
                     spacing: 7
                     scale: press.pressed ? 0.95 : 1
                     Behavior on scale { NumberAnimation { duration: Theme.ms(140) } }
+                    Image { visible: !!tab.modelData.maker; width: 15; height: 15; sourceSize: Qt.size(30, 30); source: visible ? "makers/" + tab.modelData.maker + ".svg" : ""; anchors.verticalCenter: parent.verticalCenter; Rectangle { z: -1; anchors { fill: parent; margins: -2 } radius: 6; color: "#FFFFFF" } }
                     LiveIcon {
                         visible: !!tab.modelData.icon; lively: press.containsMouse
                         name: tab.modelData.icon ?? ""; size: 15

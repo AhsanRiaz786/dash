@@ -18,6 +18,7 @@ from dash_app.engine.answers import key_goes_along, private, saved_key, stays_he
 from dash_app.ui.bridge.base import Bridge, problem
 
 _log = log.get("prefs")
+_NO_WRITERS = ("tts", "image", "audio", "live", "embed", "transcribe", "whisper", "moderation", "robotics", "computer-use", "veo", "imagen")
 
 
 class Prefs(QObject):
@@ -92,6 +93,7 @@ class Keys(Bridge):
         self._hints: Dict[str, str] = {}
         self._owner = ""  # the server that the saved key of the other provider belongs to
         self._models: Dict[str, list] = {}
+        self._listing: set = set()  # whose models are being asked for
         self._testing = ""
         self._asked: Dict[str, int] = {}  # how often each key was checked
         self._line, self._removed = threading.Lock(), 0  # how often a key was removed
@@ -124,6 +126,55 @@ class Keys(Bridge):
     @Property("QVariant", notify=changed)
     def models(self) -> dict:
         return dict(self._models)
+
+    @Property("QVariant", notify=changed)
+    def able(self) -> list:
+        """Who could answer right now: the ones with a key, a server or a model of their own."""
+        get = self._settings.get
+        there = {"groq": self._hints.get("groq") or self._hints.get("groq_backup"), "gemini": self._hints.get("gemini"),
+                 "ollama": get("ollama.works"), "other": get("other.model")}
+        return [name for name in spec.PROVIDERS if there[name] or name == get("provider") and self.ready]
+
+    @Slot(str, result="QVariant")
+    def choices(self, name: str) -> list:
+        """The models to choose from, the one in use first. Only those that write answers."""
+        now = self._settings.get(f"{name}.model")
+        found = [one for one in self._models.get(name, []) if one not in (now, f"{now}:latest")
+                 and not any(word in one.lower() for word in _NO_WRITERS)]
+        return [*([now] if now else []), *found]
+
+    @Slot(str)
+    def look_up(self, name: str) -> None:
+        """Ask a provider that is set up for its models, without a word when that fails: the one in use still shows."""
+        if name in self._listing or self._models.get(name) or name not in self.able:
+            return
+        self._listing.add(name)
+        address = self._settings.get(f"{name}.url")
+
+        def work() -> list:
+            key = "" if name == "ollama" else saved_key(self._settings, name) or (
+                saved_key(self._settings, "groq_backup") if name == "groq" else "")
+            return providers.models(name, address, key)
+
+        def ended(found: Any) -> None:
+            self._listing.discard(name)
+            if not isinstance(found, Exception) and address == self._settings.get(f"{name}.url"):
+                self._models[name] = found
+                self.changed.emit()
+
+        self.run(work, ended, ended)
+
+    @Slot(str, str)
+    def use(self, name: str, model: str = "") -> None:
+        """From the question box: who answers from now on, and with which model."""
+        if name not in spec.PROVIDERS:
+            return
+        chosen = {"provider": name}
+        if model:
+            chosen[f"{name}.model"] = model
+            if name == "gemini":  # one choice counts for typed and spoken questions
+                chosen["gemini.fast_model"] = model
+        self._settings.update(chosen)
 
     @Property(str, notify=changed)
     def testing(self) -> str:

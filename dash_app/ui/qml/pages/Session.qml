@@ -1,8 +1,11 @@
 import QtQuick
 import Dash
 
-Scroll {
+// Listening on top, the conversation in the middle, and the question box always at the bottom.
+Item {
     id: page
+    readonly property real wide: Math.min(width - 72, width > 1120 ? 920 : 760)      // the same left edge as every other page
+    readonly property real edge: Math.max(36, (width - wide) / 2)
     readonly property var turn: Live.turn?.id > -1000 ? Live.turn : null      // not one that was opened again in Ask
     readonly property bool canListen: Accounts.stt_cloud ? Accounts.stt_ready : Models.ready
     readonly property var headline: ({ off: canListen ? "Ready when you are" : Accounts.stt_cloud ? "Add a speech key first" : Models.busy ? "Almost ready" : Models.paused ? (talking ? "Paused" : "Download paused") : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
@@ -24,13 +27,104 @@ Scroll {
     readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
     readonly property bool talking: !!turn         // the answer matters more than the ring now
     readonly property var way: Live.problem && Live.problem.kind !== "no_models" && (Accounts.ready || Live.problem.kind !== "no_key") ? Live.problem : null
-    Binding { target: page.Window.window; property: "adrift"; value: page.contentY > page.lead + hero.height - 64 }
-    Component.onDestruction: if (Window.window) Window.window.adrift = false
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
-    Connections { target: Live; function onAsked() { page.reveal(talk) } function onDraft_sent() { type.text = "" } }
+    Connections { target: Live; function onAsked() { Qt.callLater(() => { const last = lines.last(); if (last) talk.reveal(last) }) } function onDraft_sent() { type.text = "" } }
+    Component.onCompleted: Qt.callLater(() => { if (talking) talk.contentY = talk.end })
 
+    Scroll {
+        id: talk
+        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: page.talking ? 30 + hero.height + 4 : 0; bottom: dock.top; bottomMargin: 10 }
+        edge: page.edge; lead: page.talking ? 18 : 30
+        under: more.visible ? more.height + 40 : 24
+        rightward: page.width - page.edge - page.wide
+        Item { visible: !page.talking; width: parent.width; height: hero.height }
+        Panel {
+            visible: page.canListen && !page.talking
+            width: parent.width; pad: 0; implicitHeight: 64
+            SettingRow { x: 20; width: parent.width - 40; height: 64; last: true; title: Notes.taking ? "Taking notes, " + Notes.lasted : "Take notes"; note: Notes.taking ? "Your tasks and the decisions are ready when you stop." : "Get your tasks and the decisions after the meeting."; NotesSwitch {} }
+        }
+        Panel {
+            // What the person promised in earlier meetings, just before the next one.
+            id: due
+            readonly property int most: 2
+            visible: Notes.mine.length > 0 && !page.turn && !page.talking
+            width: parent.width; pad: 20
+            Column {
+                width: parent.width
+                Item {
+                    width: parent.width; height: 34
+                    Row { spacing: 10; Chip { name: "list-checks" } Txt { text: "Still to do"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } Tag { text: Notes.mine.length; anchors.verticalCenter: parent.verticalCenter } }
+                    Push { visible: Notes.mine.length > due.most; anchors.right: parent.right; small: true; kind: "ghost"; next: true; text: "All"; onClicked: Window.window.open("meetings") }
+                }
+                Repeater {
+                    model: Notes.mine.slice(0, due.most)
+                    NoteLine { required property var modelData; required property int index; task: true; entry: modelData; from: modelData.from; last: index === Math.min(due.most, Notes.mine.length) - 1; onTicked: done => Notes.done(modelData.id, modelData.at, done) }
+                }
+            }
+        }
+        FirstTime { id: guide; width: parent.width; visible: wanted }
+        Rise {
+            width: parent.width; order: 3
+            visible: !page.turn && !guide.wanted
+            Column {
+                width: parent.width; spacing: 12
+                Txt { text: "From any app"; kind: "heading" }
+                Row {
+                    id: three
+                    // All three as tall as the wordiest.
+                    readonly property real tallest: { let most = 0; for (const card of children) most = Math.max(most, card.needs ?? 0); return most }
+                    width: parent.width; spacing: 12
+                    Repeater {
+                        model: [["mouse-pointer-2", "Selected text", "Ask about words you select.", "text"], ["crop", "Part of the screen", "Draw a box around a question.", "region"], ["panel-top", "The answer window", "Show or hide your answers.", "hide"]]
+                        Panel {
+                            id: way
+                            required property var modelData
+                            readonly property string task: modelData[3]
+                            readonly property bool taken: Desk.failed.includes(task)
+                            readonly property real needs: words.height + 78
+                            width: (three.width - 24) / 3; pad: 18; implicitHeight: Math.max(page.small ? 150 : 172, three.tallest)
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData[1]
+                            Accessible.description: modelData[2]
+                            Accessible.onPressAction: go()
+                            Keys.onReturnPressed: go()
+                            Keys.onSpacePressed: go()
+                            // Selected text lives in another app, so this one can only be explained.
+                            function go() { if (taken) Window.window.open("settings.shortcuts"); else if (task === "region") Desk.pick_area(); else if (task === "hide") Window.window.answers.shortcut("hide"); else Window.window.say(Prefs.v.hotkey_text ? "Select text in any app, then press " + Desk.pretty(Prefs.v.hotkey_text) : "Its shortcut is off. Set one in Settings.", "mouse-pointer-2") }
+                            scale: press.pressed ? 0.98 : 1
+                            Behavior on scale { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutBack } }
+                            FocusRing { parent: way; target: way; radius: Theme.radius + 3 }
+                            MouseArea { id: press; parent: way; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: way.go() }
+                            Column {
+                                id: words
+                                width: parent.width; spacing: 9
+                                Chip { name: way.modelData[0]; lively: press.containsMouse }
+                                Txt { text: way.modelData[1]; kind: "strong" }
+                                Txt { width: parent.width; text: way.taken ? "Another app has these keys. Press to change." : way.modelData[2]; kind: "small"; color: way.taken ? Theme.c.bad : Theme.c.faint }
+                            }
+                            Chord { anchors.bottom: parent.bottom; chord: Prefs.v["hotkey_" + way.task]; struck: way.taken }
+                        }
+                    }
+                }
+            }
+        }
+        Talk { id: lines; visible: page.talking; width: parent.width; onAbout: Desk.wanted("profile") }
+        Flow {
+            id: more
+            visible: page.talking && !page.busy
+            x: 42; width: parent.width - 42; spacing: 8
+            Repeater {
+                model: page.turn?.status === "done" ? Live.ready_made : []
+                Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.refine(modelData) }
+            }
+            Pill { text: "New topic"; icon: "plus"; onClicked: { Live.clear(); type.input.forceActiveFocus(); Window.window.say(Words.fresh, "check") } }
+        }
+    }
     Rise {
-        width: parent.width
+        // On the start page it scrolls along. Over a conversation it stays.
+        id: stage
+        z: 1; x: page.edge; y: 30 - (page.talking ? 0 : talk.contentY); width: page.wide
         Rectangle {
             // The stage. Ring, words and button stand together as one group. While Dash answers it becomes a slim bar.
             id: hero
@@ -111,154 +205,69 @@ Scroll {
             Progress { visible: !Accounts.stt_cloud && (Models.busy || Models.paused) && !Models.ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 26; rightMargin: 26; bottomMargin: 10 } value: Models.progress; ink: Models.busy ? Theme.deep.warm : Theme.c.heroSoft; track: Theme.c.heroLine }
         }
     }
-    Panel {
-        visible: page.canListen && !page.talking
-        width: parent.width; pad: 0; implicitHeight: 64
-        SettingRow { x: 20; width: parent.width - 40; height: 64; last: true; title: Notes.taking ? "Taking notes, " + Notes.lasted : "Take notes"; note: Notes.taking ? "Your tasks and the decisions are ready when you stop." : "Get your tasks and the decisions after the meeting."; NotesSwitch {} }
-    }
-    Panel {
-        // What the person promised in earlier meetings, just before the next one.
-        id: due
-        readonly property int most: 2
-        visible: Notes.mine.length > 0 && !page.turn && !page.talking
-        width: parent.width; pad: 20
-        Column {
-            width: parent.width
+    Column {
+        // What needs an answer stands right above the box, wherever the conversation is scrolled to.
+        id: dock
+        x: page.edge; width: page.wide; spacing: 12
+        anchors { bottom: parent.bottom; bottomMargin: 24 }
+        Panel {
+            // Answering by itself is off, so the question waits for a press.
+            visible: Live.waiting
+            width: parent.width; pad: 14
             Item {
-                width: parent.width; height: 34
-                Row { spacing: 10; Chip { name: "list-checks" } Txt { text: "Still to do"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } Tag { text: Notes.mine.length; anchors.verticalCenter: parent.verticalCenter } }
-                Push { visible: Notes.mine.length > due.most; anchors.right: parent.right; small: true; kind: "ghost"; next: true; text: "All"; onClicked: Window.window.open("meetings") }
-            }
-            Repeater {
-                model: Notes.mine.slice(0, due.most)
-                NoteLine { required property var modelData; required property int index; task: true; entry: modelData; from: modelData.from; last: index === Math.min(due.most, Notes.mine.length) - 1; onTicked: done => Notes.done(modelData.id, modelData.at, done) }
+                width: parent.width; height: Math.max(40, heard.height)
+                Column { id: heard; x: 6; anchors.verticalCenter: parent.verticalCenter; width: parent.width - reply.width - 24; spacing: 1; Txt { text: "Dash heard a question"; kind: "small" } Txt { width: parent.width; text: Live.heard; kind: "strong"; maximumLineCount: 2; elide: Text.ElideRight } }
+                Push { id: reply; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Answer it"; kind: "main"; next: true; onClicked: Live.ask_waiting() }
             }
         }
-    }
-    Panel {
-        // Answering by itself is off, so the question waits for a press.
-        visible: Live.waiting
-        width: parent.width; pad: 14
-        Item {
-            width: parent.width; height: Math.max(40, heard.height)
-            Column { id: heard; x: 6; anchors.verticalCenter: parent.verticalCenter; width: parent.width - reply.width - 24; spacing: 1; Txt { text: "Dash heard a question"; kind: "small" } Txt { width: parent.width; text: Live.heard; kind: "strong"; maximumLineCount: 2; elide: Text.ElideRight } }
-            Push { id: reply; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Answer it"; kind: "main"; next: true; onClicked: Live.ask_waiting() }
+        Notice {
+            width: parent.width; warm: true; closable: true; onClosed: Desk.forgive()
+            problem: Desk.damaged.length ? { title: "Dash could not read its " + Desk.damaged.join(" and "), fix: "It started with new ones. The old file is kept in the data folder.", kind: "document" } : null
+            action: "Open the folder"; onActed: Desk.open("data")
         }
-    }
-    Notice {
-        width: parent.width; warm: true; closable: true; onClosed: Desk.forgive()
-        problem: Desk.damaged.length ? { title: "Dash could not read its " + Desk.damaged.join(" and "), fix: "It started with new ones. The old file is kept in the data folder.", kind: "document" } : null
-        action: "Open the folder"; onActed: Desk.open("data")
-    }
-    Notice {
-        width: parent.width; warm: true
-        problem: Desk.read_only ? { title: "Dash can't save anything right now", fix: "Its history file is read-only, or another program is using it. Dash keeps trying. Until then, new answers and documents last only while Dash is open.", kind: "document" } : null
-        action: "Open the folder"; onActed: Desk.open("data")
-    }
-    Notice { width: parent.width; problem: page.way; closable: true; onClosed: Live.dismiss(); action: "Check the sound"; onActed: Window.window.open("settings.listening") }
-    Notice {
-        width: parent.width; warm: true; closable: true; onClosed: Live.forget_switch()
-        problem: Live.switched && Live.on ? { title: "This computer listens now", fix: Live.switched + " Nothing was lost.", kind: "offline" } : null
-        action: "Speech settings"; onActed: Window.window.open("settings.listening")
-    }
-    Notice {
-        width: parent.width; warm: true
-        problem: Live.silent && Live.on ? { title: "No sound has reached Dash yet", fix: Prefs.v.audio_source === "system" ? "Play something on this computer. If the line stays flat, check where Dash listens." : "Say something. If the line stays flat, check which microphone Dash uses.", kind: "silent" } : null
-        action: "Check the sound"; onActed: { Live.stop(); Window.window.open("settings.listening") }
-    }
-    Notice {
-        width: parent.width; warm: true
-        problem: Accounts.ready ? null : Prefs.v.provider === "ollama" ? { title: "Dash has not reached Ollama yet", fix: "Open Ollama, then check the connection once.", kind: "offline" } : { title: "Choose who answers", fix: "Add a key from Groq or Google. It is free and takes about two minutes.", kind: "no_key" }
-        action: Prefs.v.provider === "ollama" ? "Check it" : "Add a key"; onActed: Window.window.open("settings.accounts")
-    }
-    Notice {
-        width: parent.width; warm: true
-        problem: Accounts.stt_cloud || Models.ready || Models.busy ? null : Models.problem
-        action: "Carry on"; onActed: Models.start()
-    }
-    FirstTime { id: guide; width: parent.width; visible: wanted }
-    Rise {
-        width: parent.width; order: 1
-        Composer {
-            id: type
-            width: parent.width
-            placeholder: page.turn ? Live.scope.kind === "meeting" ? "Ask about this meeting" : "Ask a follow-up question" : "Or type a question"
-            working: page.busy
-            light: page.turn?.status === "thinking" && page.turn.source === "typed"
-            tools: IconPush { chip: true; icon: "crop"; hint: "Ask about part of the screen"; onClicked: Desk.pick_area() }
-            aside: Pill { visible: Accounts.ready; next: true; text: (Accounts.stt_cloud ? (Live.on && Live.here ? "This computer" : Accounts.stt_label) + " listens · " : "") + (({ groq: "Groq", gemini: "Gemini", ollama: "Ollama" })[Prefs.v.provider] ?? "Your server") + " answers"; hint: "Choose who answers"; onClicked: Window.window.open("settings.accounts") }
-            note: Live.queued ? "Goes out after this answer" : ""
-            // The first words somebody types belong here.
-            Component.onCompleted: { put(Live.draft); Qt.callLater(() => page.Window.window?.rest(type.input)) }
-            onQueued: Live.ask_next(text)
-            onTextChanged: Live.write(text)
-            onSent: page.send()
-            onStopped: Live.cancel()
+        Notice {
+            width: parent.width; warm: true
+            problem: Desk.read_only ? { title: "Dash can't save anything right now", fix: "Its history file is read-only, or another program is using it. Dash keeps trying. Until then, new answers and documents last only while Dash is open.", kind: "document" } : null
+            action: "Open the folder"; onActed: Desk.open("data")
         }
-    }
-    Rise {
-        width: parent.width; order: 2
-        id: talk
-        visible: !!page.turn
-        Column {
-            width: parent.width; spacing: 18
-            topPadding: 8
-            Exchange { width: parent.width; turn: page.turn; pieces: Live.pieces; onAbout: Desk.wanted("profile") }
-            Flow {
-                visible: !page.busy
-                x: 42; width: parent.width - 42; spacing: 8
-                Repeater {
-                    model: page.turn?.status === "done" ? Live.ready_made : []
-                    Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.refine(modelData) }
-                }
-                Pill { visible: Live.thread.length > 1; text: "Whole chat"; icon: "message-circle"; next: true; onClicked: Window.window.open("ask") }
-                Pill { text: "New topic"; icon: "plus"; onClicked: { Live.clear(); type.input.forceActiveFocus(); Window.window.say(Words.fresh, "check") } }
-            }
+        Notice { width: parent.width; problem: page.way; closable: true; onClosed: Live.dismiss(); action: "Check the sound"; onActed: Window.window.open("settings.listening") }
+        Notice {
+            width: parent.width; warm: true; closable: true; onClosed: Live.forget_switch()
+            problem: Live.switched && Live.on ? { title: "This computer listens now", fix: Live.switched + " Nothing was lost.", kind: "offline" } : null
+            action: "Speech settings"; onActed: Window.window.open("settings.listening")
         }
-    }
-    Rise {
-        width: parent.width; order: 3
-        visible: !page.turn && !guide.wanted
-        Column {
-            width: parent.width; spacing: 12
-            Txt { text: "From any app"; kind: "heading" }
-            Row {
-                id: three
-                // All three as tall as the wordiest.
-                readonly property real tallest: { let most = 0; for (const card of children) most = Math.max(most, card.needs ?? 0); return most }
-                width: parent.width; spacing: 12
-                Repeater {
-                    model: [["mouse-pointer-2", "Selected text", "Ask about words you select.", "text"], ["crop", "Part of the screen", "Draw a box around a question.", "region"], ["panel-top", "The answer window", "Show or hide your answers.", "hide"]]
-                    Panel {
-                        id: way
-                        required property var modelData
-                        readonly property string task: modelData[3]
-                        readonly property bool taken: Desk.failed.includes(task)
-                        readonly property real needs: words.height + 78
-                        width: (three.width - 24) / 3; pad: 18; implicitHeight: Math.max(page.small ? 150 : 172, three.tallest)
-                        activeFocusOnTab: true
-                        Accessible.role: Accessible.Button
-                        Accessible.name: modelData[1]
-                        Accessible.description: modelData[2]
-                        Accessible.onPressAction: go()
-                        Keys.onReturnPressed: go()
-                        Keys.onSpacePressed: go()
-                        // Selected text lives in another app, so this one can only be explained.
-                        function go() { if (taken) Window.window.open("settings.shortcuts"); else if (task === "region") Desk.pick_area(); else if (task === "hide") Window.window.answers.shortcut("hide"); else Window.window.say(Prefs.v.hotkey_text ? "Select text in any app, then press " + Desk.pretty(Prefs.v.hotkey_text) : "Its shortcut is off. Set one in Settings.", "mouse-pointer-2") }
-                        scale: press.pressed ? 0.98 : 1
-                        Behavior on scale { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutBack } }
-                        FocusRing { parent: way; target: way; radius: Theme.radius + 3 }
-                        MouseArea { id: press; parent: way; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: way.go() }
-                        Column {
-                            id: words
-                            width: parent.width; spacing: 9
-                            Chip { name: way.modelData[0]; lively: press.containsMouse }
-                            Txt { text: way.modelData[1]; kind: "strong" }
-                            Txt { width: parent.width; text: way.taken ? "Another app has these keys. Press to change." : way.modelData[2]; kind: "small"; color: way.taken ? Theme.c.bad : Theme.c.faint }
-                        }
-                        Chord { anchors.bottom: parent.bottom; chord: Prefs.v["hotkey_" + way.task]; struck: way.taken }
-                    }
-                }
+        Notice {
+            width: parent.width; warm: true
+            problem: Live.silent && Live.on ? { title: "No sound has reached Dash yet", fix: Prefs.v.audio_source === "system" ? "Play something on this computer. If the line stays flat, check where Dash listens." : "Say something. If the line stays flat, check which microphone Dash uses.", kind: "silent" } : null
+            action: "Check the sound"; onActed: { Live.stop(); Window.window.open("settings.listening") }
+        }
+        Notice {
+            width: parent.width; warm: true
+            problem: Accounts.ready ? null : Prefs.v.provider === "ollama" ? { title: "Dash has not reached Ollama yet", fix: "Open Ollama, then check the connection once.", kind: "offline" } : { title: "Choose who answers", fix: "Add a key from Groq or Google. It is free and takes about two minutes.", kind: "no_key" }
+            action: Prefs.v.provider === "ollama" ? "Check it" : "Add a key"; onActed: Window.window.open("settings.accounts")
+        }
+        Notice {
+            width: parent.width; warm: true
+            problem: Accounts.stt_cloud || Models.ready || Models.busy ? null : Models.problem
+            action: "Carry on"; onActed: Models.start()
+        }
+        Rise {
+            width: parent.width; order: 1
+            Composer {
+                id: type
+                width: parent.width
+                placeholder: page.turn ? Live.scope.kind === "meeting" ? "Ask about this meeting" : "Ask a follow-up question" : "Or type a question"
+                working: page.busy
+                light: page.turn?.status === "thinking" && page.turn.source === "typed"
+                tools: IconPush { chip: true; icon: "crop"; hint: "Ask about part of the screen"; onClicked: Desk.pick_area() }
+                aside: Switcher {}
+                note: Live.queued ? "Goes out after this answer" : ""
+                // The first words somebody types belong here.
+                Component.onCompleted: { put(Live.draft); Qt.callLater(() => page.Window.window?.rest(type.input)) }
+                onQueued: Live.ask_next(text)
+                onTextChanged: Live.write(text)
+                onSent: page.send()
+                onStopped: Live.cancel()
             }
         }
     }

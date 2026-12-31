@@ -8,9 +8,11 @@ Flickable {
     property real lead: 30
     property real most: width > 1120 ? 920 : 760      // every page begins at the same left edge
     property real edge: -1             // where the content begins, when something stands beside it
+    property real rightward: 20        // and the room on its other side
     property alias spacing: column.spacing
     property bool crisp: false         // no fades at the edges, for pages with a dark card
     property Item whole: null          // shown completely or not at all when the page follows something
+    property real under: 24            // room that stays below what the page follows
     property Item following: null      // kept in view while it grows, until the person scrolls
     readonly property real end: Math.max(0, contentHeight - height)
 
@@ -20,7 +22,7 @@ Flickable {
         if (!following) return
         // Show the end of it, but never push its beginning off the top.
         const y = following.mapToItem(contentItem, 0, 0).y, from = glide.running ? glide.to : contentY
-        const low = y + following.height + 24 - height
+        const low = y + following.height + under - height
         let to = low > from ? Math.min(low, y - 16) : y - 16 < from ? y - 16 : from
         if (whole) { const top = whole.mapToItem(contentItem, 0, 0).y; if (to > top - 8 && to < top + whole.height) to = y - 16 }
         glideTo(to)
@@ -45,7 +47,7 @@ Flickable {
     Column {
         id: column
         x: root.edge >= 0 ? root.edge : Math.max(root.side, (root.width - width) / 2); y: root.lead
-        width: root.edge >= 0 ? root.width - root.edge - 20 : Math.min(root.width - root.side * 2, root.most)
+        width: root.edge >= 0 ? root.width - root.edge - root.rightward : Math.min(root.width - root.side * 2, root.most)
         spacing: 16
     }
     WheelHandler {

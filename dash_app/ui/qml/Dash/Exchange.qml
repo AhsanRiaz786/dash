@@ -7,7 +7,6 @@ Column {
     property var pieces: []
     property var pal: Theme.c
     property bool tools: true
-    property bool thread: false     // it stands among others, so nothing leads to them
     property bool current: true     // the one that can be asked again
     signal about()                  // add something about yourself
     readonly property string status: turn?.status ?? ""
@@ -15,13 +14,6 @@ Column {
     readonly property bool over: status === "done" || status === "stopped" && !still
     spacing: 16
 
-    Txt {
-        // What a follow-up is about.
-        visible: !!root.turn?.about && !root.thread
-        width: parent.width; bottomPadding: -10; pal: root.pal; kind: "small"; horizontalAlignment: Text.AlignRight
-        text: root.turn?.about ?? ""; wrapMode: Text.NoWrap; elide: Text.ElideRight
-        Accessible.name: "About: " + text
-    }
     Item {
         width: parent.width; height: said.height
         Rectangle {
@@ -80,8 +72,6 @@ Column {
                 height: root.tools ? 36 : 20; spacing: 8
                 CopyPush { visible: root.tools; chip: true; pal: root.pal; value: root.turn?.text ?? "" }
                 IconPush { visible: root.tools && root.current; chip: true; pal: root.pal; icon: "refresh-cw"; hint: "Ask again"; onClicked: Live.again() }
-                IconPush { visible: root.tools && !root.thread && Live.count > 1; chip: true; pal: root.pal; icon: "chevron-left"; hint: "Earlier answer"; enabled: Live.index > 0; onClicked: Live.move(-1) }
-                IconPush { visible: root.tools && !root.thread && Live.count > 1; chip: true; pal: root.pal; icon: "chevron-right"; hint: "Later answer"; enabled: Live.index < Live.count - 1; onClicked: Live.move(1) }
                 Txt { anchors.verticalCenter: parent.verticalCenter; leftPadding: root.tools ? 4 : 0; pal: root.pal; kind: "small"; wrapMode: Text.NoWrap; text: root.status === "stopped" ? "Stopped" : (root.turn?.provider ?? "") + (root.turn?.cut ? " reached its length limit" : " answered in " + (root.turn?.seconds ?? 0) + " s") }
             }
         }

@@ -126,19 +126,19 @@ Rectangle {
         RollText { visible: !root.narrow; Accessible.ignored: true; lively: words.lively && !words.over; text: words.place.label; kind: "strong"; font.weight: Font.Medium; color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
     }
     Feedback {
-        // A quiet row above the button that starts Dash. Where that button is not needed, it glides down to the floor.
+        // A quiet row above the button that starts Dash.
         id: tell
         x: 12; width: parent.width - 24; y: parent.height - height - lift
-        property real lift: (floor.away ? 12 : floor.height + 24) + (fresh.shown ? fresh.height + 10 : 0)      // only this glides, so it stays put while the window is resized
+        property real lift: floor.height + 24 + (fresh.shown ? fresh.height + 10 : 0)      // only this glides, so it stays put while the window is resized
         Behavior on lift { enabled: Theme.motion && root.settled; Spring { epsilon: 0.3 } }
-        narrow: root.narrow; shown: root.Window.window?.calm ?? true
+        narrow: root.narrow; shown: root.Window.window?.quiet ?? true
     }
     Item {
         // A new version waits between the two. It comes and goes with a short movement.
         id: fresh
         readonly property bool shown: Updates.waits && tell.shown
         readonly property string words: Updates.state === "failed" ? "Try the update again" : Updates.able ? "Update Dash" : "Get the new Dash"
-        property real lift: floor.away ? 14 : floor.height + 26
+        property real lift: floor.height + 26
         Behavior on lift { enabled: Theme.motion && root.settled; Spring { epsilon: 0.3 } }
         x: 14; width: parent.width - 28; height: 40; y: parent.height - height - lift
         opacity: shown ? 1 : 0; visible: opacity > 0; enabled: shown
@@ -150,14 +150,10 @@ Rectangle {
     }
     Column {
         id: floor
-        // The Live page has its own large button while it is in view, and Practice records by itself.
-        readonly property bool away: root.page === "session" && !(Live.on && root.Window.window?.adrift) || root.page === "practice" && !Live.on
+        // Always there. Only while Practice records, the microphone is taken.
+        enabled: Live.on || !["opening", "recording"].includes(Coach.phase)
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; bottomMargin: 14 }
         spacing: 12
-        opacity: away ? 0 : 1
-        enabled: opacity > 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.ms(floor.away ? 70 : 170) } }
         Doing { visible: !root.narrow && Live.on; anchors.horizontalCenter: parent.horizontalCenter; long_: true; busy: Live.on; doing: root.starting ? "connecting" : "listening"; ink: Theme.c.fieldInk; color: Theme.c.fieldSoft; text: root.starting ? "Getting ready" : Live.state === "hearing" ? "Hearing a voice" : "Listening" }
         Push {
             visible: !root.narrow

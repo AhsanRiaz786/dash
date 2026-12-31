@@ -140,7 +140,12 @@ def test_the_hint_under_an_answer_opens_the_profile(open_dash, app):  # noqa: F8
     dash = open_dash(READY)
     dash.live.ask("Tell me about yourself.")
     assert spin(app, lambda: dash.live.turn and dash.live.turn["status"] == "done" and dash.live.turn["stranger"])
-    QMetaObject.invokeMethod(shown(dash, "Exchange")[0], "about")
+    def answers(item):
+        return [item] * item.metaObject().className().startswith("Exchange") + [
+            found for child in item.childItems() for found in answers(child)]
+
+    assert spin(app, lambda: answers(dash.window.contentItem()))
+    QMetaObject.invokeMethod(answers(dash.window.contentItem())[0], "about")
     assert spin(app, lambda: dash.window.property("page") == "profile")
 
 

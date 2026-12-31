@@ -192,8 +192,6 @@ Window {
                     id: tools
                     anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter }
                     spacing: head.tight ? 4 : 8
-                    IconPush { visible: !root.help && Live.count > 1; chip: true; pal: root.pal; icon: "chevron-left"; hint: "Earlier answer"; enabled: Live.index > 0; onClicked: Live.move(-1) }
-                    IconPush { visible: !root.help && Live.count > 1; chip: true; pal: root.pal; icon: "chevron-right"; hint: "Later answer"; enabled: Live.index < Live.count - 1; onClicked: Live.move(1) }
                     CopyPush { visible: !root.help && root.status === "done"; chip: true; pal: root.pal; value: root.turn?.text ?? "" }
                     IconPush { visible: root.status === "thinking" || root.status === "writing"; chip: true; pal: root.pal; iconSize: 13; icon: "square"; hint: "Stop this answer"; onClicked: Live.cancel() }
                     IconPush { chip: true; pal: root.pal; iconSize: 15; icon: "pin"; on: root.pinned; fill: root.pinned; hint: root.pinned ? "Unpin" : "Keep answers open"; onClicked: Prefs.set("overlay.pinned", !root.pinned) }

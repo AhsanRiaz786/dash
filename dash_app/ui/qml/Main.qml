@@ -45,8 +45,10 @@ Window {
         if (up || !now || !now.visible || !now.activeFocusOnTab) put(item)
     }
     function hush(topic) { toasts.clear(topic) }
+    // The menu shows Feedback and a waiting update, except in a call, a recording or a dialog.
+    readonly property bool quiet: !Live.on && Coach.phase !== "recording" && !confirm.opened && !news.active
     // Not while something else asks for attention: a call, an answer, a dialog or the release cards.
-    readonly property bool calm: !Live.on && Coach.phase !== "recording" && !confirm.opened && !news.active && !(overlay.wanted && (overlay.open || overlay.sampling))
+    readonly property bool calm: quiet && !(overlay.wanted && (overlay.open || overlay.sampling))
     // A few moments can be heard. Never while Dash listens or records: it would hear itself, and so would the call.
     readonly property bool hears: Live.state !== "off" || Coach.phase === "opening" || Coach.phase === "recording"
     readonly property string practice: Coach.phase
@@ -66,7 +68,6 @@ Window {
     color: Theme.c.bg
     property bool greeting: Desk.greets && Theme.motion      // the opening is on screen
     property bool covered: greeting                         // and its sheet still hides everything
-    property bool adrift: false          // the Live page is scrolled past its own Stop button
 
     onActiveFocusItemChanged: if (Date.now() - lastPress > 180) keyboard = true
     onClosing: close => {

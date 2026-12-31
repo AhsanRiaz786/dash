@@ -8,6 +8,7 @@ import mock_provider
 import pytest
 from test_interface import app, open_dash, shown, spin  # noqa: F401
 from test_notes import SAID, WROTE
+from PySide6.QtCore import QCoreApplication, QEvent
 
 from dash_app.core import keys
 from dash_app.engine import minutes
@@ -165,6 +166,7 @@ def test_the_chat_shows_every_answer_and_opens_earlier_ones(chat, app):  # noqa:
     chat.say("What is a queue?")
     chat.say("And a stack?")
     def lines():
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)  # the page that was left goes, as in the running app
         return [one.property("number") for one in items(chat) if one.property("number") is not None and one.property("current") is not None]
 
     assert spin(app, lambda: lines() == chat.live.thread and len(lines()) == 2)
