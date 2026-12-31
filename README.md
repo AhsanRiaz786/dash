@@ -17,7 +17,8 @@ listening to or recording a conversation.**
 - **From any app**: ask about selected text or a part of the screen, or speak and Dash types it for you. Every shortcut can be changed.
 - **On your screen**: a small tag to start from, which you can throw to any edge, and a coloured frame while Dash listens.
 - **Documents**: answers use your résumé, notes and code first.
-- **Ask**: chat about your meetings, your documents or anything else. Earlier chats stay beside it, and you can search, star and export every answer.
+- **Ask**: chat about your meetings, your documents or anything else. Earlier chats are in the menu, and you can search, star and export every answer.
+- **The bar**: one small line in front of any app, with Ctrl+Alt+J. Ask there, and the answer opens above it.
 
 ## Install
 
@@ -41,8 +42,8 @@ pip install -r requirements.txt
 python -m dash_app
 ```
 
-The welcome screen asks who writes your answers: Groq or Google Gemini, which have free plans, another
-service you have a key for, or Ollama on your own computer. Keys are kept in Windows Credential Manager or in the Keychain of your Mac. Speech and search files (239 MB)
+The welcome screen asks who writes your answers: one of nine AI services, another one you have a key for,
+or Ollama on your own computer. Groq and Google Gemini have free plans. Keys are kept in Windows Credential Manager or in the Keychain of your Mac. Speech and search files (239 MB)
 are downloaded once.
 
 If you used the terminal version, choose your old `.env` file under Settings, General. It is

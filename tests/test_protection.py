@@ -29,7 +29,7 @@ from dash_app.ui import door
 ROOT = Path(__file__).resolve().parent.parent
 CODE = [(file.name, file.read_text(encoding="utf-8")) for file in (ROOT / "dash_app").rglob("*.py")]
 LOOKS = [(file.name, file.read_text(encoding="utf-8")) for file in (ROOT / "dash_app").rglob("*.qml")]
-READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "meetings"}
+READY = {"app.welcomed": True, "app.guided": True, "app.seen_edition": "bar"}
 
 
 def everything_written(home: Path) -> bytes:

@@ -13,7 +13,7 @@ import pytest
 from dash_app.core import keys
 from dash_app.engine.history import History
 
-READY = {"app.welcomed": True, "app.seen_edition": "meetings", "app.guided": True, "audio.download_paused": True, "app.reduce_motion": True}
+READY = {"app.welcomed": True, "app.seen_edition": "bar", "app.guided": True, "audio.download_paused": True, "app.reduce_motion": True}
 
 
 @pytest.fixture

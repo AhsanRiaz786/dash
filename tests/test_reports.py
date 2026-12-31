@@ -170,7 +170,7 @@ def test_starting_over_with_the_settings_switches_nothing_on(private_home):
 
 
 def test_the_switch_in_the_settings_goes_off_with_one_press(inbox, open_dash, app):  # noqa: F811
-    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "meetings", "help.reports": True, "help.asked": True})
+    dash = open_dash({"app.welcomed": True, "app.guided": True, "app.seen_edition": "bar", "help.reports": True, "help.asked": True})
     card = QQmlComponent(dash.engine)
     card.setData(b"import QtQuick\nimport Dash\nHelpCard { width: 600 }", QUrl())
     drawn = card.create(dash.engine.rootContext())

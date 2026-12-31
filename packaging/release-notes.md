@@ -1,16 +1,17 @@
 Dash for Windows 10 and 11, 64-bit, and an early version for Macs with macOS 13 or newer.
 
-**New in 1.3.0**
-- Ask: chat about your meetings, your documents or anything else. Earlier chats stay, and you can go on with them.
-- Every meeting has a page of its own with its notes, its transcript and the answers Dash gave. Ask about just that meeting there.
-- Switch on Full transcript to keep every word. Copy a meeting, or save it as a file.
-- Search also looks in what was said.
-- The answer window scrolls back to earlier answers, and opens on the screen where your mouse is.
-- The tag on the edge opens smoothly, and many meetings open quickly.
-- History is now under Ask, All answers.
-- Fixed: every answer in History showed a coloured star.
-
-When you ask about a meeting, its notes go to the AI you chose, with the transcript if you keep it. With Ollama on your own computer they stay there.
+**New in 1.4.0**
+- The bar: press Ctrl+Alt+J in any app, and Dash opens as one small line in front of it. The answer opens above it.
+- Nine AI services to choose from: Groq, Gemini, OpenAI, Claude, OpenRouter, DeepSeek, OpenCode, Cohere Command and Command Code. Ollama and your own server still work. Dash shows where to get each key.
+- Switch the AI or the model right where you type.
+- When an answer fails, Dash says why and what helps: a refused key, a used up limit, no credit, no connection or a model that is gone.
+- Your chats are in the menu. Rename, pin or delete them, or start one that is not saved.
+- Answers scroll like a chat.
+- Liquid Glass, a new theme with drops, bubbles and glass.
+- A new first start that asks for your name, what you need and how Dash should look.
+- A profile page, a start page with likely next steps, and settings in three groups.
+- Pages open without waiting, and the menu folds to its icons.
+- A button in the menu when a new version is ready.
 
 If you have an older version, install this one over it. Your settings, keys and history stay.
 
@@ -30,11 +31,11 @@ The Mac version installs and opens in our automatic tests, but nobody has used i
 
 **Not tried yet**
 
-The speech services were tested against stand-ins, not yet with real keys. If one of them does not work for you, tell us which one. Speech on your own computer does not depend on them.
+The AI services and the speech services were tested against stand-ins, not yet with real keys for all of them. The bar and the glass theme have not been used day to day on a Mac. If one of them does not work for you, tell us which one. Speech on your own computer does not depend on them.
 
 **Good to know**
 
-You need a key from Groq or Google Gemini (both have a free plan with limits), or Ollama on your own computer.
+You need a key from one of the AI services, or Ollama on your own computer. Groq and Google Gemini have a free plan with limits.
 
 On this computer Dash understands English. Speech services know more languages. Many interviews and exams do not allow live help, so ask first.
 

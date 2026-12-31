@@ -81,7 +81,7 @@ def dash(mode: str) -> int:
     keyring.set_keyring(MemoryKeyring())
     keys.use_native_store = lambda: None
     values = Settings()
-    values.update({"app.welcomed": True, "app.guided": True, "app.seen_edition": "meetings"})
+    values.update({"app.welcomed": True, "app.guided": True, "app.seen_edition": "bar"})
     values.flush()
     desk.desktop.press_copy = lambda: None  # no program is there that could copy
     really = shell._open

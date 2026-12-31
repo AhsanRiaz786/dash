@@ -11,7 +11,7 @@ from test_interface import app, open_dash, shown, spin  # noqa: F401  the same w
 from dash_app.core import keys, paths, store
 from dash_app.engine.history import History
 
-READY = {"app.welcomed": True, "app.seen_edition": "meetings"}
+READY = {"app.welcomed": True, "app.seen_edition": "bar"}
 
 
 def said(dash):

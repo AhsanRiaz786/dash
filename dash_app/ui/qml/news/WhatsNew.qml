@@ -5,9 +5,9 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneAsk.qml", title: "Ask about any meeting.", text: "The new Ask page looks through your notes and documents, and keeps your earlier chats." },
-        { scene: "SceneMeeting.qml", title: "Every meeting has its page.", text: "Notes, answers and, with Full transcript on, every word. Copy it, or save it as a file." },
-        { scene: "SceneBack.qml", title: "Scroll back to an answer.", text: "The answer window keeps what it said before. It now opens on the screen where your mouse is." }]
+        { scene: "SceneBar.qml", title: "Dash as one small bar.", text: "Press the small window button, or " + (Desk.pretty(Prefs.v.hotkey_bar) || "its shortcut") + " in any app. Ask, and the answer opens above it." },
+        { scene: "SceneSwitch.qml", title: "Choose any AI, any time.", text: "Nine services now, OpenAI, Claude and DeepSeek too. Switch right where you type." },
+        { scene: "SceneGlass.qml", title: "Water and glass.", text: "The new Liquid Glass theme is in Settings, General. Your chats are now in the menu." }]
     property int at: 0
     property real pos: 0                // where the row is, in cards
     property real words: 0              // the text follows a moment later
