@@ -1,7 +1,9 @@
 'use client'
 import { usePathname } from 'next/navigation'
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { isStill } from '@/lib/motion'
 import { settleSound, wake } from '@/lib/sound'
+import { useTheme } from '@/lib/theme'
 
 const useEarly = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
@@ -38,6 +40,19 @@ export function Sounds() {
     return () => { sleep(); document.removeEventListener('visibilitychange', settleSound) }
   }, [])
   return null
+}
+
+/** Moving water behind the glass theme. It is fetched only when somebody chooses that theme. Without it four still drops remain. */
+export function Water() {
+  const theme = useTheme(), canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (theme !== 'glass' || isStill()) return
+    let end: (() => void) | undefined, gone = false
+    import('@/lib/pond').then(({ water }) => { if (!gone && canvas.current) end = water(canvas.current) }).catch(() => {})
+    const element = canvas.current
+    return () => { gone = true; end?.(); if (element) element.dataset.on = '' }
+  }, [theme])
+  return <div aria-hidden className="drops"><i /><i /><i /><i /><canvas ref={canvas} /></div>
 }
 
 /** Marks the moment between two pages, for the words that leave and those that come. */

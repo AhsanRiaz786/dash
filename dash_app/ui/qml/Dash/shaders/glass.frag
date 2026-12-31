@@ -16,6 +16,7 @@ layout(std140, binding = 0) uniform buf {
     float fade;       // 1 lets it vanish from top to bottom
     float wave;       // the age of the ring that a press sends out, in seconds
     float shine;
+    float life;       // 0 without the small bubbles
     vec2 size;
     vec2 origin;      // where the picture begins that this is drawn in
     vec2 all;         // the size of the window
@@ -28,7 +29,39 @@ layout(std140, binding = 0) uniform buf {
     vec4 three;
 };
 
+// One bubble of water: it bends the view behind it, has a bright rim and a small spot of light.
+void bubble(inout vec2 p, inout vec4 glow, vec2 c, float r, float there, float sway) {
+    vec2 d = (p - c) * vec2(1.0 + sway, 1.0 - sway);
+    float far = length(d) / r;
+    if (far > 1.12 || there <= 0.0) return;
+    float inside = (1.0 - smoothstep(-0.9, 0.9, (far - 1.0) * r)) * there;
+    vec2 to = d / max(length(d), 0.001);
+    float rim = smoothstep(0.55, 1.0, far) * inside, turn = dot(to, vec2(0.55, 0.83));
+    // A soap film shimmers from one colour to the next along its edge.
+    vec3 film = 0.62 + 0.38 * cos(6.283 * (turn * 0.6 + far * 0.5 + vec3(0.0, 0.33, 0.67)));
+    float spot = exp(-dot(d / r + vec2(0.36, 0.42), d / r + vec2(0.36, 0.42)) * 46.0) * inside;
+    glow += vec4(film * rim * rim * (0.16 + 0.5 * turn * turn) + spot * 0.85, 0.0);
+    p += to * r * far * far * far * 1.5 * inside;
+}
+
 vec3 pond(vec2 p, float soft) {
+    vec4 glow = vec4(0.0);
+    if (life > 0.0) {
+        for (int i = 0; i < 9; i++) {
+            float n = float(i), own = fract(n * 0.618 + 0.21);
+            float age = fract(time * (0.021 + 0.013 * own) + n * 0.371), end = 0.62 + 0.3 * fract(n * 0.47);
+            float pop = clamp((age - end) / 0.006, 0.0, 1.0);
+            float r = (7.0 + 21.0 * fract(n * 0.733 + 0.1)) * (0.55 + 0.45 * smoothstep(0.0, 0.25, age)) * (1.0 + 0.45 * pop);
+            vec2 c = vec2(all.x * (0.04 + 0.92 * own) + sin(time * (0.7 + 0.3 * own) + n * 2.1) * (9.0 + r * 0.6), all.y * (1.06 - 1.2 * age));
+            bubble(p, glow, c, r, (1.0 - pop) * life, 0.06 * sin(time * (2.3 + own) + n));
+        }
+        // A press throws a few droplets, which fall back.
+        if (wave > 0.0 && wave < 0.9) for (int i = 0; i < 7; i++) {
+            float n = float(i), a = n * 0.898 + 0.4, push = 90.0 + 70.0 * fract(n * 0.618);
+            vec2 c = poke + vec2(cos(a), sin(a)) * push * (1.0 - exp(-wave * 5.0)) + vec2(0.0, 210.0 * wave * wave);
+            bubble(p, glow, c, (4.0 + 5.0 * fract(n * 0.37 + 0.2)) * (1.0 - wave), life, 0.1 * sin(wave * 26.0 + n));
+        }
+    }
     // The ring of a press moves what it passes, and dies out.
     vec2 off = p - poke;
     float far = length(off) + 0.001, front = far - wave * 620.0;
@@ -52,7 +85,7 @@ vec3 pond(vec2 p, float soft) {
     float rim = drop * (1.0 - smoothstep(1.0, 1.7, sum));
     float light = pow(max(0.0, dot(normalize(slope + 1e-6), normalize(vec2(0.5, 0.85)))), 3.0);
     vec3 seen = mix(ground.rgb, paint, much * (0.42 * smoothstep(0.12, 1.0, sum) + 0.58 * drop));
-    return seen + shine * rim * light * (1.0 - soft) * 0.5;
+    return seen + shine * (rim * light * (1.0 - soft) * 0.5 + glow.rgb * (1.0 - 0.72 * soft));
 }
 
 void main() {

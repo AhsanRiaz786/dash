@@ -34,6 +34,7 @@ Loader {
         property real fade: root.fade
         property real wave: pond.wave
         property real shine: root.pal.dark ? 0.42 : 0.75
+        property real life: Theme.motion ? 1 : 0
         property size size: Qt.size(width, height)
         property point origin: root.origin
         property size all: Qt.size(Window.width, Window.height)
