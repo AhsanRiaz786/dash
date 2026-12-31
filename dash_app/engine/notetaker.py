@@ -17,8 +17,8 @@ from dash_app.core.settings import Settings
 from dash_app.engine import minutes, prompts, sources
 from dash_app.engine.answers import Answerer, stays_here
 from dash_app.engine.embed import Embedder
-from dash_app.engine.errors import AnswerError
-from dash_app.engine.meetings import HEARD, WRITTEN, Meetings
+from dash_app.engine.errors import AnswerError, no_notes, notes_at_home
+from dash_app.engine.meetings import HEARD, WRITTEN, Meeting, Meetings
 from dash_app.engine.sound import RATE
 from dash_app.engine.speech import Detector, Segmenter
 from dash_app.engine.transcribe import Transcriber
@@ -242,6 +242,37 @@ class NoteTaker:
         return ""
 
     # -- questions about it --------------------------------------------------
+
+    def tell(self, question: str, own: bool, ident: int = 0) -> Tuple[str, List[str]]:
+        """The notes of one meeting with its transcript, or of all of them, and what to call them."""
+        there = [one for one in self.meetings.list() if one.state == WRITTEN and (not ident or one.id == ident)]
+        if not there:
+            raise no_notes()
+        found = [one for one in there if own or not one.own]
+        if not found:
+            raise notes_at_home()
+        room = _ROOM_HERE if own else _ROOM
+
+        def text(one: Meeting) -> str:
+            when = time.strftime("%A %d %B %Y, %H:%M", time.localtime(one.began))
+            return f"Meeting on {when}, {max(1, round(one.lasted / 60))} minutes\n{minutes.as_text(one.title, one.notes)}"
+
+        if ident:
+            notes = text(found[0])[:room]
+            said = minutes.excerpt(found[0].notes, question, room - len(notes))
+            return notes + (f"\n\nTranscript\n{said}" if said else ""), [found[0].title]
+        asked = minutes.words(question)
+        texts = {one.id: text(one) for one in found}
+        newest = {one.id for one in found[:3]}
+        order = sorted(found, key=lambda one: (-len(asked & minutes.words(texts[one.id])) - 2 * (one.id in newest), -one.began))
+        kept = []
+        for one in order:
+            if room < len(texts[one.id]) and kept:
+                continue
+            kept.append(one)
+            room -= len(texts[one.id])
+        kept.sort(key=lambda one: -one.began)
+        return "\n\n---\n\n".join(texts[one.id][:_ROOM] for one in kept), [kept[0].title if len(kept) == 1 else f"the notes of {len(kept)} meetings"]
 
     def find(self, question: str, own: bool, count: int = 4) -> List[Tuple[str, str]]:
         """What was agreed that fits this question, with the name of the meeting."""

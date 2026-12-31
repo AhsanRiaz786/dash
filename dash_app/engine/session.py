@@ -45,6 +45,10 @@ _SILENCE = np.zeros(BLOCK, np.float32)
 _QUIET_SECONDS, _AUDIBLE = 8, 0.2  # when to mention that nothing is coming in
 _CHECK, _GONE, _SLEPT = 3, 3, 20  # seconds between looks at the device, without a block from a microphone, and without a turn of the loop
 # Only for typed questions before the question model is on this computer.
+# A typed question that is likely to be about the person's own meetings.
+_ABOUT_MEETINGS = re.compile(r"\b(my|our|the|last|yesterday'?s|today'?s|this) (\w+ )?(meetings?|calls?|notes)\b|\b(we|they|i|did \w+) "
+                             r"(decided?|agreed?|promised?|said i)\b|\baction items?\b|\bmy (open )?(tasks?|to[- ]?dos?)\b|"
+                             r"\bstill (have|need) to do\b", re.I)
 _ABOUT_YOU = re.compile(
     r"\b(yourself|have you|did you|are you|do you|would you say|(tell|describe|give) .*\btime|"
     r"your (\w+ )?(experience|background|strength|weakness|project|role|job|team|career|goal|resume|cv))",
@@ -57,6 +61,10 @@ _POINTS = re.compile(
     r"screenshot)s?\b|\b(this|these|that) (\w+ )?(code|function|snippet|query|error|table|figure|image)s?\b", re.IGNORECASE)
 _WITHOUT = ("rejected", "too_big", "model_gone", "empty", "server", "limit")  # worth asking again without the picture
 Emit = Callable[[str, Any], None]
+
+
+def _new_chat() -> int:
+    return int(time.time() * 1000)      # also different from those in another file
 
 
 class Session:
@@ -82,6 +90,7 @@ class Session:
         self._running: Dict[int, threading.Event] = {}  # answers on their way
         self._answer_lock = threading.Lock()
         self._number = 0
+        self.chat = self.memory.chat    # the conversation that the next answer belongs to, 0 before its first
         self.state = "off"
         self.closing = False  # Dash is being closed, so nothing new may begin
         self._expected: Tuple[tuple, str] = ((), "")
@@ -400,14 +409,15 @@ class Session:
 
     def ask(self, text: str, personal: Optional[bool] = None, source: str = "voice",
             after: Optional[Tuple[str, str]] = None, about: str = "", stayed: bool = False,
-            title: str = "") -> None:
+            title: str = "", scope: Tuple[str, int] = ("all", 0)) -> None:
         """Answer in the background. `after` is the question and answer this one follows up on.
 
         `about` is the question that began it, and `title` what the history calls this one.
+        `scope` is what to answer from: "all", "documents", "meetings", or "meeting" with its number.
         `stayed` means that no company has seen `after`, so none may get it now.
         """
         told: Dict[str, Any] = {}
-        self._run(source, text, lambda own: self._question(text, personal, after, stayed, own, told),
+        self._run(source, text, lambda own: self._question(text, personal, after, stayed, own, told, scope if source == "typed" else ("", 0)),
                   title=title, about=about, told=told,
                   look=source == "voice" and self.settings.get("screen.look") and bool(_POINTS.search(text)))
 
@@ -434,16 +444,27 @@ class Session:
 
     def _question(self, text: str, personal: Optional[bool],
                   after: Optional[Tuple[str, str]] = None, stayed: bool = False,
-                  own: bool = False, told: Optional[Dict[str, Any]] = None) -> list:
+                  own: bool = False, told: Optional[Dict[str, Any]] = None, scope: Tuple[str, int] = ("", 0)) -> list:
         """`told` receives what went along: the names of the documents, or that nothing is known."""
         if after and stayed and not own:
             raise stayed_home()
         get = self.settings.get
+        meant = scope[0] == "all" and get("documents.use") and bool(_ABOUT_MEETINGS.search(text))
+        if self.notes and (meant or scope[0] in ("meetings", "meeting")):
+            try:
+                notes, names = self.notes.tell(text, own, scope[1] if scope[0] == "meeting" else 0)
+                if told is not None:
+                    told["used"] = names
+                return prompts.about_meetings(text, notes, history=self.memory.messages(last=after, own=own),
+                                              today=time.strftime("%A %d %B %Y"), loose=meant)
+            except AnswerError:
+                if not meant:
+                    raise
         if personal is None:
             personal = self._about_the_person(text)
         passages: List[str] = []
         if get("documents.use"):
-            count = get("documents.passages")
+            count = get("documents.passages") * (2 if scope[0] == "documents" else 1)
             try:
                 found = personal and self.library.find(text, count + 2, "resume") \
                     or self.library.find(text, count)
@@ -455,7 +476,7 @@ class Session:
                 if told is not None:
                     told["unread"] = bool(self._documents())
         known = bool(passages)
-        if self.notes and get("documents.use") and self._classifier:
+        if self.notes and get("documents.use") and self._classifier and scope[0] != "documents":
             try:
                 agreed = self.notes.find(text, own)
                 passages = [*passages, *(passage for passage, _name in agreed)]
@@ -491,7 +512,25 @@ class Session:
         """Forget the conversation, also after a restart. Saved history stays."""
         self.cancel_answer()
         self.memory.clear()
+        self.chat = 0
         self.settings.set("memory.since", time.time())
+
+    @property
+    def untouched(self) -> bool:
+        """Nothing was asked since Dash started, so its conversation is still the one from before."""
+        return bool(self.chat) and self.chat == self.memory.chat and self._number == 0
+
+    def carry_on(self, ident: int) -> List[Any]:
+        """Take up the conversation that an answer in the history belongs to. Returns it, oldest first."""
+        entries = self.history.conversation(ident)
+        if entries:
+            self.start_fresh()
+            self.chat = entries[0].chat or _new_chat()
+            if not entries[0].chat:
+                self.history.join(ident, self.chat)
+            for entry in entries:
+                self.memory.add(entry.question, entry.answer, entry.own)
+        return entries
 
     def _run(self, source: str, question: str, build: Build,
              picture: Optional[tuple] = None, title: str = "", about: str = "",
@@ -500,11 +539,13 @@ class Session:
             self._number += 1
             number = self._number
             cancel = self._running[number] = threading.Event()
+            self.chat = self.chat or _new_chat()
+            chat = self.chat
         self._emit("asked", {"id": number, "question": question, "source": source,
                              "about": about})
         threading.Thread(target=self._answer, name=f"answer-{number}", daemon=True,
                          args=(number, source, question, build, picture, cancel, title or question,
-                               {} if told is None else told, look)).start()
+                               {} if told is None else told, look, chat)).start()
         return number
 
     def _with_screen(self, build: Build, purpose: str, show: Callable[[str], None],
@@ -532,7 +573,7 @@ class Session:
 
     def _answer(self, number: int, source: str, question: str, build: Build,
                 picture: Optional[tuple], cancel: threading.Event, title: str,
-                told: Dict[str, Any], look: bool = False) -> None:
+                told: Dict[str, Any], look: bool = False, chat: int = 0) -> None:
         purpose = {"screen": "image", "typed": "voice"}.get(source, source)
 
         def show(text: str) -> None:
@@ -565,7 +606,7 @@ class Session:
         if wanted:
             try:
                 self.history.add(source, title, answer.text, answer.provider, answer.seconds,
-                                 wiped, answer.own)
+                                 wiped, answer.own, chat)
             except (sqlite3.Error, OSError) as error:  # a full disk must not cost the answer
                 _log.warning("An answer could not be saved: %s", error)
                 kept = False

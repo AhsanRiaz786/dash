@@ -19,18 +19,20 @@ from dash_app.engine.providers import Message
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS answers(
   id INTEGER PRIMARY KEY, asked REAL, source TEXT, question TEXT, answer TEXT,
-  provider TEXT, seconds REAL, saved INTEGER DEFAULT 0, own INTEGER DEFAULT 0);
+  provider TEXT, seconds REAL, saved INTEGER DEFAULT 0, own INTEGER DEFAULT 0, chat INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS answers_asked ON answers(asked);
 """
 _WORDS = 200  # more of them than this find the same, and the database has a limit
-_COLUMNS = "id, asked, source, question, answer, provider, seconds, saved, own"
+_COLUMNS = "id, asked, source, question, answer, provider, seconds, saved, own, chat"
 
 
 def _complete(database: sqlite3.Connection) -> sqlite3.Connection:
-    """Files from before `own` get it. Nobody knows who saw those answers, so they count as private."""
-    if not any(column[1] == "own" for column in database.execute("PRAGMA table_info(answers)")):
-        with database:
-            database.execute("ALTER TABLE answers ADD COLUMN own INTEGER DEFAULT 1")
+    """Older files get the columns they lack. Nobody knows who saw those answers, so they count as private."""
+    there = {column[1] for column in database.execute("PRAGMA table_info(answers)")}
+    for name, value in (("own", 1), ("chat", 0)):
+        if name not in there:
+            with database:
+                database.execute(f"ALTER TABLE answers ADD COLUMN {name} INTEGER DEFAULT {value}")
     return database
 
 
@@ -45,10 +47,11 @@ class Entry:
     seconds: float
     saved: bool
     own: bool = False  # only a machine of the person's own has seen it
+    chat: int = 0      # which conversation it belongs to, 0 when nobody knows
 
     @classmethod
     def of(cls, row: tuple) -> "Entry":
-        return cls(*row[:7], bool(row[7]), bool(row[8]))
+        return cls(*row[:7], bool(row[7]), bool(row[8]), row[9] or 0)
 
 
 class History:
@@ -73,22 +76,22 @@ class History:
                 _complete(real)
                 names = _COLUMNS.partition(", ")[2]  # the file has numbers of its own
                 rows = self._db.execute(f"SELECT {names} FROM answers ORDER BY id").fetchall()
-                real.executemany(f"INSERT INTO answers({names}) VALUES(?,?,?,?,?,?,?,?)", rows)
+                real.executemany(f"INSERT INTO answers({names}) VALUES(?,?,?,?,?,?,?,?,?)", rows)
 
             self._db = store.move(self._db, real, carry)
             return True
 
     def add(self, source: str, question: str, answer: str, provider: str, seconds: float,
-            wiped: Optional[int] = None, own: bool = False) -> int:
+            wiped: Optional[int] = None, own: bool = False, chat: int = 0) -> int:
         """`wiped` is the count when the question was asked. What was deleted since stays away."""
         with self._lock, self._db:
             if wiped is not None and wiped != self.wiped:
                 return 0
             self._last = self._next()
             self._db.execute(
-                "INSERT INTO answers(id, asked, source, question, answer, provider, seconds, own) "
-                "VALUES(?,?,?,?,?,?,?,?)",
-                (self._last, time.time(), source, question, answer, provider, seconds, int(own)))
+                "INSERT INTO answers(id, asked, source, question, answer, provider, seconds, own, chat) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
+                (self._last, time.time(), source, question, answer, provider, seconds, int(own), chat))
             return self._last
 
     def _next(self) -> int:
@@ -128,6 +131,36 @@ class History:
                 "ORDER BY asked DESC, id DESC LIMIT ?", (question, limit)).fetchall()
         return [Entry.of(row) for row in rows]
 
+    def conversation(self, ident: int) -> List[Entry]:
+        """The whole conversation that an answer belongs to, oldest first."""
+        with self._lock:
+            row = self._db.execute(f"SELECT {_COLUMNS} FROM answers WHERE id=?", (ident,)).fetchone()
+            if not row:
+                return []
+            rows = self._db.execute(f"SELECT {_COLUMNS} FROM answers WHERE chat=? AND source<>'practice' ORDER BY asked, id",
+                                    (row[9],)).fetchall() if row[9] else [row]
+        return [Entry.of(one) for one in rows]
+
+    def chats(self, limit: int = 60) -> List[Tuple[int, int, str, float]]:
+        """Every conversation with its newest answer, its first question and when it was last used, newest first."""
+        with self._lock:
+            return self._db.execute(
+                "SELECT chat, newest, (SELECT question FROM answers WHERE id=oldest), used FROM (SELECT chat, MAX(id) AS newest, "
+                "MIN(id) AS oldest, MAX(asked) AS used FROM answers WHERE source<>'practice' "
+                "GROUP BY CASE WHEN chat THEN chat ELSE -id END) ORDER BY used DESC, newest DESC LIMIT ?", (limit,)).fetchall()
+
+    def join(self, ident: int, chat: int) -> None:
+        """An answer from before there were conversations becomes the start of one."""
+        with self._lock, self._db:
+            self._db.execute("UPDATE answers SET chat=? WHERE id=?", (chat, ident))
+
+    def between(self, begin: float, end: float) -> List[Entry]:
+        """What was answered in this time, oldest first."""
+        with self._lock:
+            rows = self._db.execute(f"SELECT {_COLUMNS} FROM answers WHERE asked BETWEEN ? AND ? AND source<>'practice' "
+                                    "ORDER BY asked, id", (begin, end)).fetchall()
+        return [Entry.of(one) for one in rows]
+
     def set_saved(self, ident: int, saved: bool) -> None:
         with self._lock, self._db:
             self._db.execute("UPDATE answers SET saved=? WHERE id=?", (int(saved), ident))
@@ -144,9 +177,9 @@ class History:
             there = self._db.execute("SELECT asked FROM answers WHERE id=?", (entry.id,)).fetchone()
             if there and there[0] == entry.asked:
                 return
-            self._db.execute(f"INSERT INTO answers({_COLUMNS}) VALUES(?,?,?,?,?,?,?,?,?)", (
+            self._db.execute(f"INSERT INTO answers({_COLUMNS}) VALUES(?,?,?,?,?,?,?,?,?,?)", (
                 self._next() if there else entry.id, entry.asked, entry.source, entry.question, entry.answer, entry.provider,
-                entry.seconds, int(entry.saved), int(entry.own)))
+                entry.seconds, int(entry.saved), int(entry.own), entry.chat))
 
     def clear(self) -> None:
         """Raises when the file still holds something."""
@@ -207,6 +240,7 @@ class Memory:
 
     def __init__(self, turns: int, images: int) -> None:
         self._lock = threading.Lock()
+        self.chat = 0  # the conversation that was picked up
         self._turns: Deque[Tuple[str, str, bool]] = deque()
         self._images: Deque[Tuple[str, str, str, bool]] = deque()
         self.resize(turns, images)
@@ -223,6 +257,7 @@ class Memory:
                   if entry.asked > oldest and entry.source != "practice"]
         with self._lock:
             self._turns.extend((entry.question, entry.answer, entry.own) for entry in reversed(recent))
+            self.chat = recent[0].chat if recent else 0
         return len(recent)
 
     def add(self, question: str, answer: str, own: bool = False) -> None:

@@ -74,6 +74,17 @@ def stayed_home() -> AnswerError:
                        "or go back to the provider that wrote it.")
 
 
+def notes_at_home() -> AnswerError:
+    return AnswerError("private", "These notes stayed on your own computer.",
+                       "They were written here, so Dash did not send them to a company. Choose Ollama in Settings, "
+                       "AI account, to ask about them.")
+
+
+def no_notes() -> AnswerError:
+    return AnswerError("no_notes", "There are no meeting notes yet.",
+                       "Turn on Take notes in Meetings, and listen to your next one.")
+
+
 def blocked(name: str) -> AnswerError:
     return AnswerError("blocked", f"{name} did not want to answer this.",
                        "Its own safety rules stopped it. Ask in another way.")

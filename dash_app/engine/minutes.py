@@ -178,6 +178,23 @@ def transcript(notes: Dict[str, Any]) -> str:
     return "\n".join(f"{clock(line['at'])}  {'You: ' if line['who'] == ME else ''}{line['text']}" for line in notes.get("lines", []))
 
 
+def excerpt(notes: Dict[str, Any], question: str, room: int) -> str:
+    """The transcript, or the parts of it that fit the question when all of it is too long."""
+    lines = transcript(notes).splitlines()
+    if sum(len(line) + 1 for line in lines) <= room:
+        return "\n".join(lines)
+    asked = words(question)
+    ranked = sorted(range(len(lines)), key=lambda n: (-len(asked & words(lines[n])), n))
+    kept: set = set()
+    for n in ranked:
+        near = {m for m in range(max(0, n - 1), min(len(lines), n + 3))} - kept      # what was said around it
+        room -= sum(len(lines[m]) + 1 for m in near)
+        if room < 0:
+            break
+        kept |= near
+    return "\n".join(line for n, line in enumerate(lines) if n in kept)
+
+
 def as_text(title: str, notes: Dict[str, Any], whole: bool = False) -> str:
     """To paste into a mail or a chat, or to save with everything that was said."""
     def row(item: Dict[str, Any], who: str = "") -> str:
