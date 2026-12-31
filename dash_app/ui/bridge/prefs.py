@@ -13,7 +13,7 @@ from PySide6.QtQml import QQmlPropertyMap
 from dash_app.core import envimport, keys, log, spec
 from dash_app.core.address import here, host, site
 from dash_app.core.settings import Settings
-from dash_app.engine import providers, stt
+from dash_app.engine import prompts, providers, stt, vocabulary
 from dash_app.engine.answers import key_goes_along, private, saved_key, stays_here
 from dash_app.ui.bridge.base import Bridge, problem
 
@@ -41,6 +41,11 @@ class Prefs(QObject):
     def v(self) -> QObject:
         return self._values
 
+    @Property("QVariant", constant=True)
+    def room(self) -> Dict[str, int]:
+        """How much of what the person wrote Dash can use."""
+        return {"text": prompts.MOST_OWN, "words": vocabulary.MOST_OWN}
+
     @Slot(str, "QVariant", result=bool)
     def set(self, key: str, value: Any) -> bool:
         """False when nothing was changed, because Dash cannot use this value."""
@@ -60,7 +65,7 @@ class Prefs(QObject):
     @Slot(result=bool)
     def forget(self) -> bool:
         """Delete what the person wrote about themselves. False when it is still in the file."""
-        for key in ("profile.about", "profile.goal", "audio.words"):
+        for key in ("notes.name", "profile.about", "profile.goal", "audio.words"):
             self._settings.set(key, "")
         return not self._settings.unsaved
 

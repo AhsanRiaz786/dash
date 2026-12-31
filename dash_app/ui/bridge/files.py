@@ -253,6 +253,11 @@ class Docs(Bridge):
 
     @Slot("QVariantList")
     def add(self, urls: list) -> None:
+        self.add_as(urls, "")
+
+    @Slot("QVariantList", str)
+    def add_as(self, urls: list, kind: str) -> None:
+        """`kind` is what the person says the files are. Without it, Dash sees when it reads them."""
         refused, queue = [], list(self._queue)
         for url in map(QUrl, urls):
             if not url.isLocalFile():
@@ -268,8 +273,10 @@ class Docs(Bridge):
             file = Path(path)
             try:
                 documents.check(file)
-                if (file, "") not in queue:  # what it is, Dash sees when it reads it
-                    queue.append((file, ""))
+                if kind:
+                    queue = [one for one in queue if one[0] != file]
+                if not any(one[0] == file for one in queue):
+                    queue.append((file, kind))
             except documents.DocumentError as error:
                 refused.append((file.name, error))
         self._turn_down(refused, [QUrl(url).fileName() for url in urls])

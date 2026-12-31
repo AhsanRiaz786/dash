@@ -82,14 +82,9 @@ Scroll {
     Group {
         title: "Names and words"; icon: "type"
         SettingRow {
-            below: true; title: "Words Dash should know"; note: "Names and terms, with a comma between them."
-            Area {
-                width: parent.width; least: 72; name: "Words Dash should know"; placeholder: "For example: Okonkwo, Nordhavn, apixaban, Q4 forecast"
-                Component.onCompleted: text = Prefs.v.audio_words
-                onEdited: save.restart()
-                Component.onDestruction: if (text !== Prefs.v.audio_words) Prefs.set("audio.words", text)
-                Timer { id: save; interval: 500; onTriggered: Prefs.set("audio.words", parent.text) }
-            }
+            readonly property int count: Prefs.v.audio_words.split(/[,;\n]/).filter(word => word.trim()).length
+            title: "Words Dash should know"; note: count ? count + (count === 1 ? " word" : " words") + " in your profile" : "Names and terms it gets wrong."
+            Push { small: true; text: parent.parent.count ? "Change" : "Add"; next: true; onClicked: Window.window.open("profile.words") }
         }
         SettingRow {
             title: "Hear better with my screen"; note: "Dash learns the names on it. Now and then a picture goes to " + (Accounts.local ? "your own model" : Words.makers[Prefs.v.provider] ?? "your model") + ", with your words."

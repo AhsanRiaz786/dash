@@ -194,7 +194,7 @@ def test_every_page_begins_at_the_same_left_edge(open_dash, app):  # noqa: F811
     for width in (780, 1060, 1440):
         dash.window.resize(width, 740)
         edges = set()
-        for page, title in (("meetings", "Meetings"), ("practice", "Practice"), ("history", "History"), ("documents", "Documents"), ("settings", "Settings")):
+        for page, title in (("meetings", "Meetings"), ("practice", "Practice"), ("history", "History"), ("documents", "Documents"), ("profile", "Profile"), ("settings", "Settings")):
             dash.window.setProperty("page", page)
             spin(app, lambda: False, 0.3)
             edges |= {round(one.mapToScene(QPointF(0, 0)).x()) for one in texts(dash.window.contentItem())

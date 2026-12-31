@@ -83,7 +83,7 @@ Item {
                 readonly property bool current: page.turn?.id === number
                 readonly property var old: { Live.thread; return Live.read(number) }
                 width: parent.width; rise: 14
-                Exchange { width: parent.width; thread: true; current: line.current; turn: line.current ? page.turn : line.old; pieces: line.current ? Live.pieces : line.old.pieces; onAbout: Desk.wanted("documents") }
+                Exchange { width: parent.width; thread: true; current: line.current; turn: line.current ? page.turn : line.old; pieces: line.current ? Live.pieces : line.old.pieces; onAbout: Desk.wanted("profile") }
             }
         }
         Flow {

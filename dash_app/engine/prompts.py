@@ -24,6 +24,8 @@ _STYLE = {
         "concrete example and the main trade-off. Use short paragraphs."),
 }
 
+MOST_OWN = 4000  # characters of what the person wrote about themselves, or is preparing for
+
 _BASE = """\
 You help someone answer questions during practice interviews, study sessions and meetings.
 Answer the question they were asked, so they can understand it and reply in their own words.
@@ -133,18 +135,28 @@ def _length(style: str, length: str) -> str:
     return f"Aim for {_WORDS[style][length]} words. {_STYLE[style]}"
 
 
+def _own(text: str) -> str:
+    return text.strip()[:MOST_OWN]
+
+
+def _called(names: str) -> str:
+    """The first of the names that others use for the person."""
+    name = " ".join(names.split(",")[0].split())[:60]
+    return f"Their name is {name}.\n" if name else ""
+
+
 def _goal(goal: str) -> str:
-    return f"\n\nWhat the person is preparing for:\n{goal.strip()[:4000]}" if goal.strip() else ""
+    return f"\n\nWhat the person is preparing for:\n{goal.strip()[:MOST_OWN]}" if goal.strip() else ""
 
 
 def question(text: str, *, personal: bool, passages: Sequence[str], about: str, goal: str = "",
              history: Sequence[Message], style: str, length: str,
-             picture: Optional[Tuple[str, str]] = None, names: Sequence[str] = ()) -> List[Message]:
+             picture: Optional[Tuple[str, str]] = None, names: Sequence[str] = (), name: str = "") -> List[Message]:
     """A spoken question, with the person's documents as context."""
     system = _BASE + "\n" + _length(style, length) + _goal(goal)
     if personal:
-        background = "\n\n".join(filter(None, [about.strip(), *passages]))
-        system += "\n\n" + (_PERSONAL.format(background=background) if background else _STRANGER)
+        background = "\n\n".join(filter(None, [_own(about), *passages]))
+        system += "\n\n" + (_PERSONAL.format(background=_called(name) + background) if background else _STRANGER + _called(name))
         asked = f'Question: "{text}"'
     else:
         notes = "\n\n".join(passages)
@@ -162,10 +174,10 @@ def about_meetings(text: str, notes: str, *, history: Sequence[Message], today: 
     return [Message("system", system), *history, Message("user", text)]
 
 
-def selection(text: str, *, about: str, history: Sequence[Message], length: str,
+def selection(text: str, *, about: str, name: str = "", history: Sequence[Message], length: str,
               style: str = "detailed") -> List[Message]:
     """Text the person selected in another app."""
-    return [Message("system", _screen_system(about, length, style)), *history,
+    return [Message("system", _screen_system(about, length, style, name)), *history,
             Message("user", f"The selected text:\n\n{text}")]
 
 
@@ -181,11 +193,11 @@ def names(mime: str, data: str) -> List[Message]:
     return [Message("system", _NAMES), Message("user", "The screen:", (mime, data))]
 
 
-def _screen_system(about: str, length: str, style: str) -> str:
+def _screen_system(about: str, length: str, style: str, name: str = "") -> str:
     # Something on a screen needs its reasons, so spoken sentences do not fit here.
     chosen = "points" if style == "points" else "detailed"
     system = f"{_BASE}\n{_SCREEN}\n{_length(chosen, length)}"
-    return system + (f"\n\nAbout the person:\n{about.strip()}" if about.strip() else "")
+    return system + (f"\n\nAbout the person:\n{_called(name)}{_own(about)}" if about.strip() else "")
 
 
 def practice(asked: str, answered: str, goal: str = "") -> List[Message]:

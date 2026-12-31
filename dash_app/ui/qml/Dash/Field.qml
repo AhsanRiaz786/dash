@@ -6,6 +6,7 @@ Item {
     property alias text: input.text
     property alias input: input
     property string label: ""
+    property string name: label || placeholder      // for screen readers
     property string placeholder: ""
     property string icon: ""
     property var hints: []             // examples that pass by while it is empty
@@ -65,7 +66,7 @@ Item {
             passwordCharacter: "•"
             font.family: root.mono || root.secret ? Theme.mono : Theme.text
             font.pixelSize: root.mono || root.secret ? 13 : 14
-            Accessible.name: root.label || root.placeholder
+            Accessible.name: root.name
             Accessible.description: root.error || (root.secret ? root.placeholder : "")     // Windows keeps the name of a hidden field to itself
             onAccepted: root.accepted()
             onTextEdited: root.edited()

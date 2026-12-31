@@ -20,7 +20,7 @@ Panel {
             Push { text: "Add each line as a question"; icon: "list"; enabled: words.text.trim() !== "" && !Coach.making; onClicked: { const n = Coach.add_own(words.text); Window.window.say(n ? n + (n === 1 ? " question added" : " questions added") : Coach.own.length >= 200 ? "Your list is full. Remove some first." : "Those are already in your list", n ? "check" : "info"); if (n) root.added() } }
         }
         Notice { width: parent.width; problem: Coach.own_busy ? { title: "Your earlier questions are busy", fix: "Another program is using their file. They are safe, and Dash keeps trying.", kind: "wait" } : null }
-        Even { visible: Accounts.ready; width: parent.width; kind: "small"; text: "When Dash writes the questions, it also keeps this text in Documents and sends it along with every later question." }
+        Even { visible: Accounts.ready; width: parent.width; kind: "small"; text: "When Dash writes the questions, it also keeps this text in your Profile and sends it along with every later question." }
         Txt { visible: !Accounts.ready; width: parent.width; kind: "small"; text: "Dash needs a provider to write questions. Choose one in Settings, AI account. You can add your own lines now." }
         Column {
             visible: Coach.own.length > 0

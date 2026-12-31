@@ -11,7 +11,6 @@ Scroll {
     DocumentDrop { width: parent.width }
     FileNotes { width: parent.width }
     Files { width: parent.width }
-    AboutYou { width: parent.width }
     Group {
         title: "How Dash uses them"; icon: "sliders-horizontal"
         SettingRow { title: "Use my documents"; Flip { name: "Use my documents"; on: Prefs.v.documents_use; onToggled: v => Prefs.set("documents.use", v) } }

@@ -8,6 +8,7 @@ Window {
     property string page: "session"
     property string section: "general"
     property int meeting: -1             // the one to open on the Meetings page
+    property string seek: ""             // the field to show on the Profile page
     property bool quitting: false
     property bool welcome: !Prefs.v.app_welcomed
     // The keyboard is in use, so show where it is.
@@ -19,6 +20,7 @@ Window {
         // During the welcome there is one place to choose who answers.
         if (welcome) { if (name === "settings.accounts") hello.item?.go(1); return }
         if (name.startsWith("meetings.")) { meeting = Number(name.split(".")[1]); page = "meetings" }
+        else if (name.startsWith("profile.")) { seek = name.split(".")[1]; page = "profile" }
         else if (name === "settings" || !name.includes(".")) page = name
         else { section = name.split(".")[1]; page = name.split(".")[0] }
     }
@@ -95,7 +97,7 @@ Window {
         // Reads the other pages while nothing happens, so that the first press on one is quick too.
         property var read: []
         interval: 700; running: !root.welcome && root.visible && !root.greeting
-        onTriggered: read = ["pages/Ask", "pages/Meetings", "pages/Meeting", "pages/Practice", "pages/History", "pages/Documents", "pages/Settings", "settings/General", "settings/Answers", "settings/ProviderKeys", "settings/Listening", "settings/Overlay", "settings/Shortcuts", "settings/Privacy"].map(name => Qt.createComponent(Qt.resolvedUrl(name + ".qml"), Component.Asynchronous))
+        onTriggered: read = ["pages/Ask", "pages/Meetings", "pages/Meeting", "pages/Practice", "pages/History", "pages/Documents", "pages/Profile", "pages/Settings", "settings/General", "settings/Answers", "settings/ProviderKeys", "settings/Listening", "settings/Overlay", "settings/Shortcuts", "settings/Privacy"].map(name => Qt.createComponent(Qt.resolvedUrl(name + ".qml"), Component.Asynchronous))
     }
     Item {
         id: shell
@@ -113,7 +115,7 @@ Window {
             id: view
             anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
             active: !root.welcome
-            readonly property var pages: ["Session", "Ask", "History", "Meetings", "Practice", "Documents", "Settings"]
+            readonly property var pages: ["Session", "Ask", "History", "Meetings", "Practice", "Documents", "Profile", "Settings"]
             readonly property int at: pages.findIndex(name => name.toLowerCase() === root.page)
             show: ({ page: Qt.resolvedUrl("pages/" + pages[at] + ".qml"), at: at })
         }

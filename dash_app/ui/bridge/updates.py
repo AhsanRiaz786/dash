@@ -83,9 +83,15 @@ class Updates(Bridge):
     @Property(bool, notify=changed)
     def card(self) -> bool:
         """Time for the small card: never for a quiet update, and only once the file is here if it comes by itself."""
-        if not self._notice or self._notice.quiet or self._notice.must or self._later:
+        return self.waits and not self._later
+
+    @Property(bool, notify=changed)
+    def waits(self) -> bool:
+        """The button in the menu is there. It stays after Later, until the new version is in."""
+        if not self._notice or self._notice.quiet or self._notice.must:
             return False
-        return self._now or self._state in ("ready", "failed") or self._state == "offered" and not self._alone()
+        return self._now or self._state in ("ready", "failed") or (
+            self._state in ("offered", "looking") and not self._alone())
 
     # -- what happens -------------------------------------------------------------
 

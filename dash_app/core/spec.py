@@ -204,7 +204,7 @@ BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 
 # "Reset settings" leaves these alone: they describe the person, not a preference.
 # Who gets the questions stays as well, so that nobody else ever sees them by surprise.
-KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "memory.since", "audio.words",
+KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "notes.name", "memory.since", "audio.words",
                  "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
                  "audio.download", "audio.download_paused", "ollama.works", "other.url", "other.model",
                  "stt.provider", "stt.other.model", "elevenlabs.url", "deepgram.url", "assemblyai.url", "openai.url",

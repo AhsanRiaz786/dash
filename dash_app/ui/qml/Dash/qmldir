@@ -4,6 +4,7 @@ ThemePicker 1.0 ThemePicker.qml
 singleton Words 1.0 Words.qml
 singleton Icons 1.0 Icons.qml
 AboutYou 1.0 AboutYou.qml
+Kept 1.0 Kept.qml
 NoteLine 1.0 NoteLine.qml
 NotesSwitch 1.0 NotesSwitch.qml
 Answer 1.0 Answer.qml

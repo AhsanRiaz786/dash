@@ -183,10 +183,10 @@ class Session:
             learn, use = get("audio.learn"), get("documents.use")
             files = tuple(one.id for one in self.library.list()) if learn and use else ()
             seen = self.screen.names
-            basis = (get("audio.words"), learn, get("profile.goal"), get("profile.about"), files, tuple(seen))
+            basis = (get("audio.words"), learn, get("profile.goal"), get("profile.about"), files, tuple(seen), get("notes.name"))
             if basis == self._expected[0]:
                 return
-            own = vocabulary.written(basis[0])
+            own = list(dict.fromkeys([*vocabulary.written(basis[6]), *vocabulary.written(basis[0])]))
             texts = [basis[2], basis[3], *(self.library.texts() if files else [])] if learn else []
             more = [word for word in dict.fromkeys([*seen, *vocabulary.found(texts)]) if word not in own]
             # The last words count most, so the person's own come at the end.
@@ -424,7 +424,7 @@ class Session:
     def ask_selection(self, text: str) -> None:
         get = self.settings.get
         self._run("text", text, lambda own: prompts.selection(
-            text, about=get("profile.about") if self._about_the_person(text) else "",
+            text, about=get("profile.about") if self._about_the_person(text) else "", name=get("notes.name"),
             history=self.memory.messages(own=own), length=get("answer.length"), style=get("answer.style")))
 
     def ask_image(self, mime: str, data: str) -> int:
@@ -488,7 +488,7 @@ class Session:
             told["stranger"] = bool(personal and not known and not told.get("unread")
                                     and not get("profile.about").strip())
         return prompts.question(
-            text, personal=personal, passages=passages, about=get("profile.about"),
+            text, personal=personal, passages=passages, about=get("profile.about"), name=get("notes.name"),
             goal=get("profile.goal"), history=self.memory.messages(last=after, own=own),
             style=get("answer.style"), length=get("answer.length"),
             picture=(told or {}).get("picture"), names=self._names() if self.screen.on else ())

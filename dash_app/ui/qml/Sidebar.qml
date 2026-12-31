@@ -8,7 +8,7 @@ Rectangle {
     signal picked(string id)
     readonly property var places: [
         { id: "session", label: "Live", icon: "audio-lines" }, { id: "ask", label: "Ask", icon: "message-circle" }, { id: "meetings", label: "Meetings", icon: "list-checks" }, { id: "practice", label: "Practice", icon: "messages-square" },
-        { id: "documents", label: "Documents", icon: "file-text" },
+        { id: "documents", label: "Documents", icon: "file-text" }, { id: "profile", label: "Profile", icon: "user-round" },
         { id: "settings", label: "Settings", icon: "settings" }]
     readonly property int at: places.findIndex(p => p.id === (page === "history" ? "ask" : page))
     property int over: -1
@@ -129,9 +129,24 @@ Rectangle {
         // A quiet row above the button that starts Dash. Where that button is not needed, it glides down to the floor.
         id: tell
         x: 12; width: parent.width - 24; y: parent.height - height - lift
-        property real lift: floor.away ? 12 : floor.height + 24      // only this glides, so it stays put while the window is resized
+        property real lift: (floor.away ? 12 : floor.height + 24) + (fresh.shown ? fresh.height + 10 : 0)      // only this glides, so it stays put while the window is resized
         Behavior on lift { enabled: Theme.motion && root.settled; Spring { epsilon: 0.3 } }
         narrow: root.narrow; shown: root.Window.window?.calm ?? true
+    }
+    Item {
+        // A new version waits between the two. It comes and goes with a short movement.
+        id: fresh
+        readonly property bool shown: Updates.waits && tell.shown
+        readonly property string words: Updates.state === "failed" ? "Try the update again" : Updates.able ? "Update Dash" : "Get the new Dash"
+        property real lift: floor.away ? 14 : floor.height + 26
+        Behavior on lift { enabled: Theme.motion && root.settled; Spring { epsilon: 0.3 } }
+        x: 14; width: parent.width - 28; height: 40; y: parent.height - height - lift
+        opacity: shown ? 1 : 0; visible: opacity > 0; enabled: shown
+        scale: shown ? 1 : 0.86
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+        Behavior on scale { enabled: Theme.motion; Spring { lively: true; epsilon: 0.003 } }
+        Push { visible: !root.narrow; width: parent.width; kind: "main"; text: fresh.words; wait: "Updating"; icon: "download"; busy: Updates.busy; enabled: !Updates.busy; hint: "Dash " + Updates.version; onClicked: Updates.go() }
+        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: "download"; on: true; enabled: !Updates.busy; hint: Updates.busy ? "Updating" : fresh.words; onClicked: Updates.go() }
     }
     Column {
         id: floor
