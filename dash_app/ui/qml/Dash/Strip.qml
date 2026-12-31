@@ -19,6 +19,6 @@ Item {
         spacing: 2
         IconPush { size: 36; icon: Live.on ? "square" : "play"; iconSize: 16; hint: Live.on ? "Stop listening" : "Start listening"; visible: Live.on || (Accounts.stt_cloud ? Accounts.stt_ready : Models.ready); onClicked: Live.toggle() }
         IconPush { size: 36; icon: "plus"; hint: "New chat"; visible: Live.count > 0; onClicked: Live.clear() }
-        IconPush { size: 36; icon: "window-full"; hint: "Full window"; onClicked: root.grow() }
+        IconPush { size: 36; icon: "window-full"; hint: "Full window  " + (Desk.mac ? "⌘J" : "Ctrl+J"); onClicked: root.grow() }
     }
 }

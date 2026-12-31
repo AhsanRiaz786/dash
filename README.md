@@ -41,8 +41,8 @@ pip install -r requirements.txt
 python -m dash_app
 ```
 
-The welcome screen asks for a key from Groq or Google Gemini, or uses Ollama on your own
-computer. Keys are kept in Windows Credential Manager or in the Keychain of your Mac. Speech and search files (239 MB)
+The welcome screen asks who writes your answers: Groq or Google Gemini, which have free plans, another
+service you have a key for, or Ollama on your own computer. Keys are kept in Windows Credential Manager or in the Keychain of your Mac. Speech and search files (239 MB)
 are downloaded once.
 
 If you used the terminal version, choose your old `.env` file under Settings, General. It is

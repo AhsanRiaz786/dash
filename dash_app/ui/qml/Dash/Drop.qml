@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Templates as T
+import QtQuick.Window
 
 // How every menu opens: it grows out of its button with a little spring, and it is gone at once.
 T.Popup {
@@ -17,4 +18,10 @@ T.Popup {
         NumberAnimation { property: "scale"; to: 0.94; duration: Theme.ms(100) }
     }
     background: Lifted { radius: root.radius }
+    // It belongs to the window as it was when it opened.
+    readonly property Window place: parent?.Window.window ?? null
+    readonly property bool narrowed: place?.small ?? false
+    readonly property bool front: place?.active ?? true
+    onNarrowedChanged: close()
+    onFrontChanged: if (!front) close()
 }

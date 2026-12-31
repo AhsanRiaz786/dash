@@ -63,6 +63,7 @@ def test_nothing_overlaps_at_any_size(dash, app, size):  # noqa: F811
 
 def test_the_box_goes_down_when_there_is_work(dash, app):  # noqa: F811
     assert spin(app, lambda: len(seen(dash, "IdeaRow")) == 3)
+    spin(app, lambda: False, 1.0)       # the opening is over, so the box stands still
     before = high(box(dash))
     state(dash, "listening")
     assert spin(app, lambda: not seen(dash, "IdeaRow") and high(box(dash)) > before + 100)

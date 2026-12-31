@@ -49,14 +49,14 @@ Rectangle {
         x: root.width - width - 12 - 3 * root.folded; y: 21
         opacity: root.narrow ? (lit ? 1 : 0) : root.wordy
         Behavior on opacity { enabled: root.narrow; NumberAnimation { duration: Theme.ms(140) } }
-        hint: root.narrow ? "Open the menu" : "Fold the menu"
+        hint: (root.narrow ? "Open the menu" : "Fold the menu") + "  " + (Desk.mac ? "⌘B" : "Ctrl+B")
         HoverHandler { id: spot }
         onClicked: root.fold()
     }
     IconPush {
         // The conversation alone, small and in front of other apps.
         visible: root.wordy > 0; opacity: root.wordy; enabled: !root.narrow
-        size: 38; iconSize: 19; icon: "window-small"; ink: Theme.c.fieldSoft; hint: "Small window"
+        size: 38; iconSize: 19; icon: "window-small"; ink: Theme.c.fieldSoft; hint: "Small window  " + (Desk.mac ? "⌘J" : "Ctrl+J")
         x: root.width - width - (root.foldable ? 50 : 12); y: 21
         onClicked: root.shrink()
     }
@@ -193,6 +193,8 @@ Rectangle {
             busy: !Live.on && !Accounts.stt_cloud && Models.busy && !Models.ready; doing: ""
             onClicked: root.press()
         }
+        // The same ground as the button has, so its icon can be seen on every colour.
+        Rectangle { opacity: root.iconic; visible: opacity > 0 && !Live.on; anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 40; radius: 20; color: Theme.c.raised }
         IconPush { opacity: root.iconic; visible: opacity > 0; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: root.starting ? "Cancel" : Live.on ? "Stop listening" : root.canListen ? "Start listening" : Accounts.stt_cloud ? "Set up speech" : "Get speech files"; on: Live.on; onClicked: root.press() }
         }
     }

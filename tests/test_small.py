@@ -31,7 +31,7 @@ def test_the_small_window_and_back(open_dash, app):  # noqa: F811
     spin(app, lambda: False, 0.8)
     before = window.geometry()
     side = seen(dash, "Sidebar")[0]
-    press(dash, next(one for one in seen(dash, "IconPush") if one.property("hint") == "Small window"))
+    press(dash, next(one for one in seen(dash, "IconPush") if one.property("hint").startswith("Small window")))
     assert spin(app, lambda: window.property("small") and window.width() == 400)
     spin(app, lambda: False, 0.6)
     assert window.flags() & Qt.WindowType.WindowStaysOnTopHint and not side.isVisible()
@@ -138,3 +138,28 @@ def test_every_menu_opens_and_closes(open_dash, app):  # noqa: F811
     assert spin(app, lambda: not who.property("opened"))
     QMetaObject.invokeMethod(dash.window, "open", Q_ARG("QVariant", "settings.answers"))
     assert spin(app, lambda: bool(seen(dash, "Pick")) or bool(seen(dash, "Segments")))
+
+
+def test_an_open_menu_does_not_stay_behind_when_the_window_changes(open_dash, app):  # noqa: F811
+    dash = with_key(open_dash)
+    spin(app, lambda: False, 0.6)
+    for name in ("PlusMenu", "Switcher"):
+        menu = seen(dash, name)[0]
+        QMetaObject.invokeMethod(menu, "open")
+        assert spin(app, lambda: menu.property("opened"))
+        QMetaObject.invokeMethod(dash.window, "resize")
+        assert spin(app, lambda: not menu.property("opened"))
+        spin(app, lambda: False, 0.6)
+
+
+def test_the_folded_start_button_has_a_ground_of_its_own(open_dash, app):  # noqa: F811
+    dash = open_dash({**READY, "app.theme": "signature"})
+    spin(app, lambda: False, 0.6)
+    side = seen(dash, "Sidebar")[0]
+    QMetaObject.invokeMethod(side, "fold")
+    assert spin(app, lambda: side.property("folded") == 1)
+    spin(app, lambda: False, 0.4)
+    picture, x, y = dash.window.grabWindow(), int(side.width() / 2), dash.window.height() - 34
+    ratio = picture.devicePixelRatio()
+    field, ground = (picture.pixelColor(int(a * ratio), int(y * ratio)) for a in (6, x - 14))
+    assert field != ground
