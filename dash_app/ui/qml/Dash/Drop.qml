@@ -18,10 +18,7 @@ T.Popup {
         NumberAnimation { property: "scale"; to: 0.94; duration: Theme.ms(100) }
     }
     background: Lifted { radius: root.radius }
-    // It belongs to the window as it was when it opened.
-    property Window place: null
-    readonly property bool front: place?.active ?? true
-    onAboutToShow: place = parent?.Window.window ?? null
-    onClosed: place = null
+    // Asks for its window only while it is open, and keeps no hold on it: a page can be taken away at any time.
+    readonly property bool front: !visible || (parent?.Window.window?.active ?? true)
     onFrontChanged: if (!front) close()
 }
