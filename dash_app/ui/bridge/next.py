@@ -15,7 +15,7 @@ from dash_app.engine.meetings import WRITTEN
 from dash_app.ui.bridge.base import Bridge
 
 _log = log.get("next")
-WATCHED = ("app.suggest", "profile.goal", "profile.about", "notes.name", "stt.provider", "hotkey.region", "hotkey.text", "hotkey.listen")
+WATCHED = ("app.suggest", "profile.uses", "profile.goal", "profile.about", "notes.name", "stt.provider", "hotkey.region", "hotkey.text", "hotkey.listen")
 
 
 class Next(Bridge):
@@ -59,7 +59,8 @@ class Next(Bridge):
 
     def _facts(self) -> guess.Facts:
         shell, get = self._shell, self._settings.get
-        facts = guess.Facts(time.time(), goal=get("profile.goal"), about=get("profile.about"), name=get("notes.name"))
+        facts = guess.Facts(time.time(), goal=get("profile.goal"), about=get("profile.about"), name=get("notes.name"),
+                            uses=tuple(filter(None, get("profile.uses").split(","))))
         facts.cloud_speech = shell.keys.stt_cloud
         facts.can_listen = shell.keys.stt_ready if facts.cloud_speech else shell.models.ready
         facts.files = "" if facts.can_listen else shell.models.detail

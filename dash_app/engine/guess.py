@@ -14,6 +14,9 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 HOUR, DAY = 3600.0, 86_400.0
+# What somebody who uses Dash for this wants more often.
+LEANS = {"interviews": {"practice": 10, "documents": 6}, "speaking": {"practice": 12}, "meetings": {"notes": 14}, "calls": {"notes": 8},
+         "classes": {"notes": 10, "documents": 4}, "questions": {"region": 10, "text": 8}}
 MOST = 80               # actions that are remembered
 REST = 7 * DAY          # how long a suggestion stays away after it was sent away
 KINDS = ("notes", "practice", "region", "text", "documents", "meetings")
@@ -42,6 +45,7 @@ class Facts:
     goal: str = ""
     about: str = ""
     name: str = ""
+    uses: Tuple[str, ...] = ()
     documents: int = 0
     keys: Dict[str, str] = field(default_factory=dict)
 
@@ -118,6 +122,7 @@ def ideas(facts: Facts, habits: Habits, away: Dict[str, float], most: int = 3) -
             usual = idea.kind in KINDS and habits.usual(idea.kind, now)
             if usual and not idea.note:
                 idea = Idea(idea.id, idea.kind, idea.title, "Usual for now", idea.icon, idea.where)
+            weight += sum(LEANS.get(use, {}).get(idea.kind, 0) for use in facts.uses)
             found.append((weight + (habits.pull(idea.kind, now) if idea.kind in KINDS else 0), idea))
 
     if not facts.can_listen:

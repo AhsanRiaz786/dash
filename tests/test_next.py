@@ -36,6 +36,11 @@ def test_old_things_are_not_offered():
     assert not {"task.1.0", "meeting.1", "chat.1"} & set(kinds(facts, most=20))
 
 
+@pytest.mark.parametrize("use, first", [("interviews", "practice"), ("speaking", "practice"), ("meetings", "notes"), ("classes", "notes"), ("questions", "region")])
+def test_what_somebody_wants_help_with_counts(use, first):
+    assert kinds(Facts(NOW, about="x", documents=1, uses=(use,)))[0] == first
+
+
 def test_it_learns_the_hour():
     habits = Habits()
     for days in (1, 2, 3, 6):

@@ -148,6 +148,7 @@ _DOCUMENTS = [
     Setting("documents.use", True),
     Setting("documents.passages", 3, "TOP_K_CHUNKS", low=1, high=10),
     Setting("profile.about", ""),
+    Setting("profile.uses", ""),     # what they want help with, for the start page only
     Setting("profile.goal", ""),     # the role or the meeting they are preparing for
 ]
 
@@ -212,7 +213,7 @@ BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 
 # "Reset settings" leaves these alone: they describe the person, not a preference.
 # Who gets the questions stays as well, so that nobody else ever sees them by surprise.
-KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "app.suggest", "app.habits", "profile.about", "profile.goal", "notes.name", "memory.since", "audio.words",
+KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "app.suggest", "app.habits", "profile.about", "profile.goal", "profile.uses", "notes.name", "memory.since", "audio.words",
                  "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
                  "audio.download", "audio.download_paused", "ollama.works", "other.url", "other.model",
                  "stt.provider", "stt.other.model", "elevenlabs.url", "deepgram.url", "assemblyai.url", "openai.url",

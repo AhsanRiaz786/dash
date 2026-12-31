@@ -10,6 +10,7 @@ Item {
     property string note: ""
     property string tag: ""
     property bool chosen: false
+    property bool many: false          // more than one can be chosen
     property bool runs: false          // does something at once instead of being a choice
     signal picked()
 
@@ -42,7 +43,7 @@ Item {
     activeFocusOnTab: true
     scale: mouse.pressed ? 0.98 : 1
     Behavior on scale { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutBack } }
-    Accessible.role: runs ? Accessible.Button : Accessible.RadioButton
+    Accessible.role: runs ? Accessible.Button : many ? Accessible.CheckBox : Accessible.RadioButton
     Accessible.name: title
     Accessible.description: note
     Accessible.checked: chosen

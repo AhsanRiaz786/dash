@@ -8,6 +8,7 @@ Kept 1.0 Kept.qml
 AddTile 1.0 AddTile.qml
 Glass 1.0 Glass.qml
 IdeaRow 1.0 IdeaRow.qml
+Uses 1.0 Uses.qml
 Talk 1.0 Talk.qml
 Switcher 1.0 Switcher.qml
 NoteLine 1.0 NoteLine.qml
