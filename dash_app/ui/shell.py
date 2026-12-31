@@ -32,6 +32,7 @@ from dash_app.ui.bridge.desk import Desk
 from dash_app.ui.bridge.dictate import Dictate
 from dash_app.ui.bridge.files import Docs, Models, Past
 from dash_app.ui.bridge.live import Live
+from dash_app.ui.bridge.next import Next
 from dash_app.ui.bridge.notes import Notes
 from dash_app.ui.bridge.prefs import Keys, Prefs
 from dash_app.ui.bridge.updates import Updates
@@ -83,6 +84,7 @@ class Shell(QObject):
         self.dictate = Dictate(self.session)
         self.desk = Desk(self.settings, self._shots, hidden, greet)
         self.updates = Updates(self.settings)
+        self.next = Next(self)
 
         self.engine = QQmlApplicationEngine()
         self._no_way_out = NoWayOut()
@@ -93,7 +95,7 @@ class Shell(QObject):
         self.engine.addImageProvider("shot", self._shots)
         self.engine.addImportPath(str(QML))
         context = self.engine.rootContext()
-        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Dictate", "Notes", "Desk", "Updates"):
+        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Dictate", "Notes", "Desk", "Updates", "Next"):
             context.setContextProperty(name, getattr(self, name.lower()))
         context.setContextProperty("Sound", self.sound)
         context.setContextProperty("Accounts", self.keys)  # `Keys` belongs to the language

@@ -5,7 +5,13 @@ Rectangle {
     id: root
     property string page: ""
     property bool narrow: false
+    property bool foldable: true
     signal picked(string id)
+    signal fold()
+    // 0 is open, 1 is folded to the icons. The words are gone before there is no room for them.
+    readonly property real folded: Math.max(0, Math.min(1, (214 - width) / 146))
+    readonly property real wordy: Math.max(0, 1 - folded * 2.6)
+    readonly property real iconic: Math.max(0, folded * 3 - 2)
     readonly property var places: [
         { id: "session", label: "Live", icon: "audio-lines" }, { id: "ask", label: "Ask", icon: "message-circle" }, { id: "meetings", label: "Meetings", icon: "list-checks" }, { id: "practice", label: "Practice", icon: "messages-square" },
         { id: "documents", label: "Documents", icon: "file-text" }, { id: "profile", label: "Profile", icon: "user-round" },
@@ -28,10 +34,23 @@ Rectangle {
     }
 
     Row {
-        x: root.narrow ? 16 : 17; y: 20
+        x: 14; y: 20
         spacing: Theme.c.bold ? 13 : 9
-        Mark { size: 40; seat: Theme.c.bold }
-        Txt { visible: !root.narrow; text: "Dash"; kind: "title"; font.pixelSize: 22; color: Theme.c.fieldInk; anchors.verticalCenter: parent.verticalCenter }
+        Mark { size: 40; seat: Theme.c.bold; opacity: opener.lit ? 0 : 1; Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } } }
+        Txt { opacity: root.wordy; visible: opacity > 0; text: "Dash"; kind: "title"; font.pixelSize: 22; color: Theme.c.fieldInk; anchors.verticalCenter: parent.verticalCenter }
+    }
+    IconPush {
+        // Open, it stands at the end of the first row. Folded, the mascot turns into it under the pointer.
+        id: opener
+        readonly property bool lit: root.narrow && root.foldable && (spot.hovered || activeFocus && (Window.window?.keyboard ?? false))
+        visible: root.foldable
+        size: 38; iconSize: 19; icon: "panel-left"; ink: Theme.c.fieldSoft
+        x: root.width - width - 12 - 3 * root.folded; y: 21
+        opacity: root.narrow ? (lit ? 1 : 0) : root.wordy
+        Behavior on opacity { enabled: root.narrow; NumberAnimation { duration: Theme.ms(140) } }
+        hint: root.narrow ? "Open the menu" : "Fold the menu"
+        HoverHandler { id: spot }
+        onClicked: root.fold()
     }
     Item {
         id: list
@@ -112,7 +131,7 @@ Rectangle {
         property bool over: false      // on the highlight
         property bool pressed: false
         property bool lively: false
-        x: root.narrow ? 13 : 12
+        x: 12
         anchors.verticalCenter: parent?.verticalCenter
         spacing: 11
         scale: pressed ? 0.96 : 1
@@ -124,7 +143,7 @@ Rectangle {
             second: words.over ? Theme.c.hereMark : words.lively || words.place.id === "session" && Live.on || !Theme.c.bold ? Theme.c.warm : color
             anchors.verticalCenter: parent.verticalCenter
         }
-        RollText { visible: !root.narrow; Accessible.ignored: true; lively: words.lively && !words.over; text: words.place.label; kind: "strong"; font.weight: Font.Medium; color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
+        RollText { opacity: root.wordy; visible: opacity > 0; Accessible.ignored: true; lively: words.lively && !words.over; text: words.place.label; kind: "strong"; font.weight: Font.Medium; color: words.over ? Theme.c.hereInk : Theme.c.fieldSoft; anchors.verticalCenter: parent.verticalCenter }
     }
     Feedback {
         // A quiet row above the button that starts Dash.
@@ -146,8 +165,8 @@ Rectangle {
         scale: shown ? 1 : 0.86
         Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
         Behavior on scale { enabled: Theme.motion; Spring { lively: true; epsilon: 0.003 } }
-        Push { visible: !root.narrow; width: parent.width; kind: "main"; text: fresh.words; wait: "Updating"; icon: "download"; busy: Updates.busy; enabled: !Updates.busy; hint: "Dash " + Updates.version; onClicked: Updates.go() }
-        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: "download"; on: true; enabled: !Updates.busy; hint: Updates.busy ? "Updating" : fresh.words; onClicked: Updates.go() }
+        Push { opacity: root.wordy; visible: opacity > 0; width: 186; kind: "main"; text: fresh.words; wait: "Updating"; icon: "download"; busy: Updates.busy; enabled: !Updates.busy; hint: "Dash " + Updates.version; onClicked: Updates.go() }
+        IconPush { opacity: root.iconic; visible: opacity > 0; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: "download"; on: true; enabled: !Updates.busy; hint: Updates.busy ? "Updating" : fresh.words; onClicked: Updates.go() }
     }
     Column {
         id: floor
@@ -155,15 +174,18 @@ Rectangle {
         enabled: Live.on || !["opening", "recording"].includes(Coach.phase)
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; bottomMargin: 14 }
         spacing: 12
-        Doing { visible: !root.narrow && Live.on; anchors.horizontalCenter: parent.horizontalCenter; long_: true; busy: Live.on; doing: root.starting ? "connecting" : "listening"; ink: Theme.c.fieldInk; color: Theme.c.fieldSoft; text: root.starting ? "Getting ready" : Live.state === "hearing" ? "Hearing a voice" : "Listening" }
+        Doing { visible: root.wordy > 0 && Live.on; opacity: root.wordy; anchors.horizontalCenter: parent.horizontalCenter; long_: true; busy: Live.on; doing: root.starting ? "connecting" : "listening"; ink: Theme.c.fieldInk; color: Theme.c.fieldSoft; text: root.starting ? "Getting ready" : Live.state === "hearing" ? "Hearing a voice" : "Listening" }
+        Item {
+        width: parent.width; height: 40
         Push {
-            visible: !root.narrow
-            width: parent.width
+            opacity: root.wordy; visible: opacity > 0
+            width: 186; height: 40
             text: root.starting ? "Cancel" : Live.on ? "Stop listening" : root.canListen ? "Start listening" : Accounts.stt_cloud ? "Set up speech" : Models.busy ? "Getting speech files" : Models.paused ? "Carry on download" : "Get speech files"
             icon: root.sign
             busy: !Live.on && !Accounts.stt_cloud && Models.busy && !Models.ready; doing: ""
             onClicked: root.press()
         }
-        IconPush { visible: root.narrow; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: root.starting ? "Cancel" : Live.on ? "Stop listening" : root.canListen ? "Start listening" : Accounts.stt_cloud ? "Set up speech" : "Get speech files"; on: Live.on; onClicked: root.press() }
+        IconPush { opacity: root.iconic; visible: opacity > 0; anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: root.sign; hint: root.starting ? "Cancel" : Live.on ? "Stop listening" : root.canListen ? "Start listening" : Accounts.stt_cloud ? "Set up speech" : "Get speech files"; on: Live.on; onClicked: root.press() }
+        }
     }
 }

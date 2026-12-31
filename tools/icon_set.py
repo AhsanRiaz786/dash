@@ -44,6 +44,8 @@ APP = {
     "lightbulb": "lightbulb", "bug": "bug", "heart": "heart",
     "list-checks": "list-checks",
 }
+# Our own, in the same strokes.
+OWN = {"panel-left": [["b", "M40,48h52v160h-52a8,8,0,0,1,-8,-8v-144a8,8,0,0,1,8,-8Z", "left", 62,128,0], ["l", "M40,48L216,48A8,8,0,0,1,224,56L224,200A8,8,0,0,1,216,208L40,208A8,8,0,0,1,32,200L32,56A8,8,0,0,1,40,48Z"], ["l", "M92,48L92,208"]]}
 SITE = {
     "AlignLeft": "text-align-left", "AppWindow": "app-window", "ArrowUp": "arrow-up",
     "AudioLines": "waveform", "Ban": "prohibit", "Bell": "bell", "BellRing": "bell-ringing",
@@ -349,7 +351,7 @@ def styles(used: set) -> str:
 
 def main(folder: Path) -> None:
     short = lambda part: part if part[2] else part[:2]
-    app = {name: [short(part) for part in parts(folder, source)] for name, source in APP.items()}
+    app = {name: [short(part) for part in parts(folder, source)] for name, source in APP.items()} | OWN
     # The app moves pictures of the parts, so there a line arrives instead of being drawn.
     moves = {name: [time, {f"{at:g}": what for at, what in steps.items()}] for name, (time, steps) in {**MOTIONS, "draw": (380, {0: {"s": .3, "o": 0}, .7: {"s": 1.1}})}.items()}
     (ROOT / "dash_app/assets/icons.json").write_text(

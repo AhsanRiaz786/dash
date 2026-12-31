@@ -29,7 +29,8 @@ Item {
     implicitWidth: row.implicitWidth + (small ? 32 : 40) + (busy && wait ? Math.max(0, full.advanceWidth - label.implicitWidth) : 0)
     // New words make it wider or narrower in one movement, and what stands beside it glides along.
     property bool settled: false
-    Component.onCompleted: Qt.callLater(() => settled = true)
+    function settle() { settled = true }      // by its name, so nothing is called when the button is gone by then
+    Component.onCompleted: Qt.callLater(root.settle)
     Behavior on implicitWidth { enabled: root.settled && root.visible && Theme.motion; NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
     TextMetrics { id: full; text: root.text; font: label.font }
     implicitHeight: small ? 36 : 40

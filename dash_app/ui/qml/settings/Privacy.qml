@@ -43,6 +43,7 @@ Scroll {
     Group {
         title: "Memory"; icon: "history"
         SettingRow { title: "Save history"; note: "On this computer only."; Flip { name: "Save history"; on: Prefs.v.history_save; onToggled: v => Prefs.set("history.save", v) } }
+        SettingRow { title: "Learn what I usually do"; note: "Only what and when, for the start page."; Flip { name: "Learn what I usually do"; on: Prefs.v.app_suggest; onToggled: v => Prefs.set("app.suggest", v) } }
         SettingRow { last: true; title: "Carry on after a restart"; Flip { name: "Carry on after a restart"; on: Prefs.v.memory_resume; onToggled: v => Prefs.set("memory.resume", v) } }
     }
     Group {

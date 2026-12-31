@@ -1,7 +1,8 @@
 import QtQuick
 import Dash
 
-// Listening on top, the conversation in the middle, and the question box always at the bottom.
+// At rest: a greeting, the question box and what the person may want next. While Dash listens or answers,
+// the box moves to the bottom, the conversation takes the middle and the stage stands on top.
 Item {
     id: page
     readonly property real wide: Math.min(width - 72, width > 1120 ? 920 : 760)      // the same left edge as every other page
@@ -22,18 +23,35 @@ Item {
     readonly property bool small: height < 640
     // While the page opens it has no size yet. The stage takes its height at once and moves only after that.
     property bool settled: false
-    onHeightChanged: if (height > 0 && !settled) Qt.callLater(() => settled = true)
+    function settle() { settled = true }
+    onHeightChanged: if (height > 0 && !settled) Qt.callLater(page.settle)
     readonly property bool taken: Desk.failed.includes("listen")
     readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
     readonly property bool talking: !!turn         // the answer matters more than the ring now
     readonly property var way: Live.problem && Live.problem.kind !== "no_models" && (Accounts.ready || Live.problem.kind !== "no_key") ? Live.problem : null
+    readonly property bool live: Live.state !== "off"
+    readonly property bool calm: !live && !talking
+    // 0 is the page at rest, 1 the page at work. Everything between the two follows from it.
+    property real sit: calm ? 0 : 1
+    Behavior on sit { enabled: Theme.motion && page.settled; NumberAnimation { duration: 460; easing { type: Easing.BezierSpline; bezierCurve: [0.2, 0, 0, 1, 1, 1] } } }
+    function between(rest, work) { return rest + (work - rest) * sit }
+    function go(idea) {
+        if (idea.kind === "files") { if (!Models.busy) Models.start() }
+        else if (idea.kind === "chat") { if (Live.carry_on(Number(idea.where))) Window.window.open("ask"); else Window.window.say("Your history is busy. Try again in a moment.", "triangle-alert") }
+        else if (idea.kind === "region") { Next.did("region"); Desk.pick_area() }
+        else if (idea.kind === "text") Window.window.say(Prefs.v.hotkey_text ? "Select text in any app, then press " + Desk.pretty(Prefs.v.hotkey_text) + "." : "Choose keys for it first.", "mouse-pointer-2", Prefs.v.hotkey_text ? "" : "Shortcuts", () => Window.window.open("settings.shortcuts"))
+        else if (idea.kind === "notes") consent.agree(() => { if (!Live.on) Live.toggle() })
+        else Window.window.open(idea.where)
+    }
+    NotesSwitch { id: consent; visible: false }
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
     Connections { target: Live; function onAsked() { Qt.callLater(() => { const last = lines.last(); if (last) talk.reveal(last) }) } function onDraft_sent() { type.text = "" } }
     Component.onCompleted: Qt.callLater(() => { if (talking) talk.contentY = talk.end })
 
     Scroll {
         id: talk
-        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: page.talking ? 30 + hero.height + 4 : 0; bottom: dock.top; bottomMargin: 10 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: page.talking && page.live ? 30 + hero.height + 4 : 0; bottom: dock.top; bottomMargin: 10 }
+        opacity: Math.max(0, page.sit * 2 - 1); visible: opacity > 0
         edge: page.edge; lead: page.talking ? 18 : 30
         under: more.visible ? more.height + 40 : 24
         rightward: page.width - page.edge - page.wide
@@ -63,52 +81,6 @@ Item {
             }
         }
         FirstTime { id: guide; width: parent.width; visible: wanted }
-        Rise {
-            width: parent.width; order: 3
-            visible: !page.turn && !guide.wanted
-            Column {
-                width: parent.width; spacing: 12
-                Txt { text: "From any app"; kind: "heading" }
-                Row {
-                    id: three
-                    // All three as tall as the wordiest.
-                    readonly property real tallest: { let most = 0; for (const card of children) most = Math.max(most, card.needs ?? 0); return most }
-                    width: parent.width; spacing: 12
-                    Repeater {
-                        model: [["mouse-pointer-2", "Selected text", "Ask about words you select.", "text"], ["crop", "Part of the screen", "Draw a box around a question.", "region"], ["panel-top", "The answer window", "Show or hide your answers.", "hide"]]
-                        Panel {
-                            id: way
-                            required property var modelData
-                            readonly property string task: modelData[3]
-                            readonly property bool taken: Desk.failed.includes(task)
-                            readonly property real needs: words.height + 78
-                            width: (three.width - 24) / 3; pad: 18; implicitHeight: Math.max(page.small ? 150 : 172, three.tallest)
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.Button
-                            Accessible.name: modelData[1]
-                            Accessible.description: modelData[2]
-                            Accessible.onPressAction: go()
-                            Keys.onReturnPressed: go()
-                            Keys.onSpacePressed: go()
-                            // Selected text lives in another app, so this one can only be explained.
-                            function go() { if (taken) Window.window.open("settings.shortcuts"); else if (task === "region") Desk.pick_area(); else if (task === "hide") Window.window.answers.shortcut("hide"); else Window.window.say(Prefs.v.hotkey_text ? "Select text in any app, then press " + Desk.pretty(Prefs.v.hotkey_text) : "Its shortcut is off. Set one in Settings.", "mouse-pointer-2") }
-                            scale: press.pressed ? 0.98 : 1
-                            Behavior on scale { NumberAnimation { duration: Theme.ms(180); easing.type: Easing.OutBack } }
-                            FocusRing { parent: way; target: way; radius: Theme.radius + 3 }
-                            MouseArea { id: press; parent: way; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: way.go() }
-                            Column {
-                                id: words
-                                width: parent.width; spacing: 9
-                                Chip { name: way.modelData[0]; lively: press.containsMouse }
-                                Txt { text: way.modelData[1]; kind: "strong" }
-                                Txt { width: parent.width; text: way.taken ? "Another app has these keys. Press to change." : way.modelData[2]; kind: "small"; color: way.taken ? Theme.c.bad : Theme.c.faint }
-                            }
-                            Chord { anchors.bottom: parent.bottom; chord: Prefs.v["hotkey_" + way.task]; struck: way.taken }
-                        }
-                    }
-                }
-            }
-        }
         Talk { id: lines; visible: page.talking; width: parent.width; onAbout: Desk.wanted("profile") }
         Flow {
             id: more
@@ -124,6 +96,8 @@ Item {
     Rise {
         // On the start page it scrolls along. Over a conversation it stays.
         id: stage
+        opacity: page.live ? Math.max(0, page.sit * 2 - 1) : 0; visible: opacity > 0
+        Behavior on opacity { enabled: !page.live && Theme.motion; NumberAnimation { duration: 180 } }
         z: 1; x: page.edge; y: 30 - (page.talking ? 0 : talk.contentY); width: page.wide
         Rectangle {
             // The stage. Ring, words and button stand together as one group. While Dash answers it becomes a slim bar.
@@ -206,10 +180,47 @@ Item {
         }
     }
     Column {
+        // The greeting. Dash sits in its ring above it, when there is room.
+        id: hello
+        readonly property bool roomy: page.height - dock.height - next.height - 130 > 150
+        readonly property real begin: Math.max(20, (page.height - height - dock.height - next.height - 40) / 2 - 8)
+        x: dock.x; width: dock.width; y: begin - 40 * page.sit; spacing: 10
+        opacity: Math.max(0, 1 - page.sit * 2.4); visible: opacity > 0
+        Rise {
+            visible: hello.roomy; width: parent.width; height: 136
+            VoiceRing { id: orbit; side: 148; anchors.horizontalCenter: parent.horizontalCenter; y: -6; mode: "idle" }
+            Puff { size: 62; x: orbit.x + 74 - size * 0.586; y: orbit.y + 74 - size * 0.512; mode: page.way ? "worried" : "idle" }
+        }
+        Rise { width: parent.width; order: 1; Txt { width: hello.width; horizontalAlignment: Text.AlignHCenter; text: Next.greeting; kind: "title"; font.pixelSize: page.small ? 28 : 34; wrapMode: Text.NoWrap; elide: Text.ElideRight } }
+    }
+    Column {
+        id: next
+        property var ideas: []
+        readonly property string sign: JSON.stringify(Next.ideas)
+        onSignChanged: ideas = Next.ideas
+        x: dock.x; width: dock.width; y: dock.y + dock.height + 14
+        height: 138       // room for three, so nothing jumps when one goes
+        opacity: Math.max(0, 1 - page.sit * 2.4); visible: opacity > 0
+        Repeater {
+            model: next.ideas
+            Rise {
+                required property var modelData
+                required property int index
+                width: next.width; order: index + 3; rise: 14
+                IdeaRow {
+                    width: next.width; idea: modelData; note: modelData.kind === "files" ? Models.detail : modelData.note
+                    onChosen: page.go(modelData)
+                    onSent: Next.send_away(modelData.id)
+                    Fetching { visible: modelData.kind === "files" && (Models.busy || Models.paused) }
+                }
+            }
+        }
+    }
+    Column {
         // What needs an answer stands right above the box, wherever the conversation is scrolled to.
         id: dock
-        x: page.edge; width: page.wide; spacing: 12
-        anchors { bottom: parent.bottom; bottomMargin: 24 }
+        width: page.between(Math.min(page.wide, 720), page.wide); x: page.edge + (page.wide - width) / 2; spacing: 12
+        y: page.between(hello.begin + hello.height + 24, page.height - 24 - height)
         Panel {
             // Answering by itself is off, so the question waits for a press.
             visible: Live.waiting
@@ -256,7 +267,7 @@ Item {
             Composer {
                 id: type
                 width: parent.width
-                placeholder: page.turn ? Live.scope.kind === "meeting" ? "Ask about this meeting" : "Ask a follow-up question" : "Or type a question"
+                placeholder: page.turn ? Live.scope.kind === "meeting" ? "Ask about this meeting" : "Ask a follow-up question" : page.live ? "Or type a question" : "Ask anything"
                 working: page.busy
                 light: page.turn?.status === "thinking" && page.turn.source === "typed"
                 tools: IconPush { chip: true; icon: "crop"; hint: "Ask about part of the screen"; onClicked: Desk.pick_area() }

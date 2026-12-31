@@ -127,11 +127,19 @@ Window {
         visible: !root.welcome
         Sidebar {
             id: side
-            width: root.width < 900 ? 68 : 214
+            readonly property bool cramped: root.width < 900
+            readonly property bool folded: cramped || Prefs.v.app_slim
+            width: folded ? 68 : 214
+            Behavior on width { enabled: Theme.motion && side.settled && !side.cramped; NumberAnimation { duration: 320; easing { type: Easing.BezierSpline; bezierCurve: [0.2, 0, 0, 1, 1, 1] } } }
             height: parent.height
-            narrow: width < 100
+            narrow: folded
+            foldable: !cramped
+            onFold: Prefs.set("app.slim", !Prefs.v.app_slim)
             page: root.page
             onPicked: id => root.page = id
+            Shortcut { sequence: "Ctrl+B"; enabled: side.foldable && !root.welcome; onActivated: side.fold() }
+            Connections { target: root; function onPageChanged() { Next.did(root.page) } }
+            Connections { target: Notes; property bool taking: false; function onChanged() { if (Notes.taking && !taking) Next.did("notes"); taking = Notes.taking } }
         }
         Swap {
             id: view

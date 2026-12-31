@@ -197,6 +197,10 @@ _APP = [
     Setting("app.welcome_step", 0, low=0, high=20),
     Setting("app.seen_edition", ""),
     Setting("app.guided", False),
+    Setting("app.slim", False),      # the menu is folded to its icons
+    Setting("app.suggest", True),    # learn from this computer what the person usually does at which hour
+    Setting("app.habits", ""),       # the kinds and times of what they did, nothing else
+    Setting("app.sent_away", ""),    # suggestions they did not want, and until when
     Setting("app.updates", True),   # new versions go in by themselves when Dash closes
     Setting("help.reports", False),  # send a report when something breaks; only ever on after a yes
     Setting("help.asked", False),    # the person answered, so Dash never asks again
@@ -208,7 +212,7 @@ BY_ENV = {setting.env: setting for setting in ALL if setting.env}
 
 # "Reset settings" leaves these alone: they describe the person, not a preference.
 # Who gets the questions stays as well, so that nobody else ever sees them by surprise.
-KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.goal", "notes.name", "memory.since", "audio.words",
+KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "app.suggest", "app.habits", "profile.about", "profile.goal", "notes.name", "memory.since", "audio.words",
                  "provider", "provider.fallback", "groq.url", "gemini.url", "ollama.url", "ollama.model",
                  "audio.download", "audio.download_paused", "ollama.works", "other.url", "other.model",
                  "stt.provider", "stt.other.model", "elevenlabs.url", "deepgram.url", "assemblyai.url", "openai.url",

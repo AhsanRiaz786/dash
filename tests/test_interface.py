@@ -282,7 +282,11 @@ def test_the_stage_has_its_size_from_the_first_moment(open_dash, app):
         sizes.update(round(ring.parentItem().height()) for ring in shown(dash, "VoiceRing_") if ring.property("side") > 200 and ring.isVisible())
         return False
 
+    dash.session.state = "listening"      # the stage is only there while Dash listens
+    dash.live._on_state("listening")
     spin(app, look, 0.8)
+    dash.session.state = "off"
+    dash.live._on_state("off")
     assert len(sizes) == 1, sizes
 
 
