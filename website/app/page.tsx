@@ -4,7 +4,6 @@ import { Close } from '@/components/sections/Close'
 import { GetIt } from '@/components/sections/GetIt'
 import { Film } from '@/components/sections/Film'
 import { Hero } from '@/components/sections/Hero'
-import { Price } from '@/components/sections/Honest'
 import { Journey } from '@/components/sections/Journey'
 import { Reel } from '@/components/sections/Reel'
 import { Story } from '@/components/sections/Story'
@@ -30,7 +29,6 @@ export default function Home() {
       <Film />
       <TryIt />
       <Journey />
-      <Price />
       {OUT && <GetIt />}
       <section className="wrap grid gap-10 border-t border-line pt-[clamp(76px,10vw,148px)] pb-[clamp(76px,10vw,148px)] lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
         <div><Words className="h-two">Questions people ask.</Words><p className="mt-6"><Button href="/questions/" next>See every question</Button></p></div>

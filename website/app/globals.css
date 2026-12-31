@@ -263,7 +263,6 @@
 [data-theme='festive'] .deep.hero-stage { --warm: #d5e4d7; --brand: #fbf1e1; }
 .scene { display: none; }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .page-top { margin-bottom: clamp(26px, 3.4vw, 48px); }
-:is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .bar { background: var(--panel); }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .stage-light { background: none; }
 :is([data-theme='signature'], [data-theme='cute'], [data-theme='festive']) .scene { display: block; position: absolute; inset: 0; z-index: -10; overflow: clip; background: var(--field); }
 .scene i { position: absolute; border-radius: 50%; aspect-ratio: 1; }

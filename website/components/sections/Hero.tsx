@@ -14,6 +14,7 @@ import { Wave } from '@/components/product/Wave'
 import { Button } from '@/components/ui/Button'
 import { HERO } from '@/lib/demo'
 import { isStill, onceSeen, useMedia, whileScrolling } from '@/lib/motion'
+import { lens } from '@/lib/lens'
 import { covered } from '@/lib/ready'
 import { MAC, OUT, SYSTEMS } from '@/lib/release'
 
@@ -84,7 +85,7 @@ export function Hero() {
           </div>
           <div className="hero-cards wide grid gap-4 px-4 pb-20 pt-4 sm:px-8 sm:pt-6 lg:grid-cols-[300px_1fr_430px] lg:items-start lg:gap-6 lg:px-8 lg:pb-16 lg:pt-8 lg:[@media(max-height:820px)]:pt-6">
             <div className="hero-asked mx-auto w-full max-w-[430px]">
-              <div className="rounded-[20px] border border-line bg-[color-mix(in_oklab,var(--panel)_82%,transparent)] backdrop-blur-xl p-4 lg:p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]">
+              <div ref={lens} className="glass rounded-[22px] p-4 lg:p-5">
                 <p className="text-faint"><Volume2 size={20} /><span className="sr-only">Someone speaks in the call</span></p>
                 <Wave on={hearing} className="mt-3 h-7 lg:mt-5 lg:h-12" />
                 <p className="mt-3 min-h-[1.4em] text-[1.06rem] lg:mt-5 lg:min-h-[3.1em] font-[550] leading-snug">
@@ -95,7 +96,7 @@ export function Hero() {
             <span className="hidden lg:block" />
             <div ref={answer} className="hero-answer mx-auto w-full max-w-[430px]">
               <div data-word className={`transition-[opacity,transform] duration-500 ease-settle ${early ? 'max-lg:translate-y-3 max-lg:scale-[0.97] max-lg:opacity-0' : ''}`}>
-                <Overlay phase={turn.phase} ask={ask} answer={answers.spoken} heard={turn.heard} shown={turn.shown} from={notes} />
+                <Overlay phase={turn.phase} ask={ask} answer={answers.spoken} heard={turn.heard} shown={turn.shown} from={notes} clear />
               </div>
             </div>
           </div>

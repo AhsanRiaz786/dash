@@ -5,8 +5,6 @@ export const REST = [0.36, 0.75]
 const clamp = (x: number) => Math.min(1, Math.max(0, x))
 /** From 0 to 1 while `p` goes from `a` to `b`, slow at both ends. */
 const ease = (p: number, a: number, b: number) => { const t = clamp((p - a) / (b - a)); return t * t * (3 - 2 * t) }
-const land = (p: number, a: number, b: number) => 1 - (1 - clamp((p - a) / (b - a))) ** 3
-const LEAN = [[-2.2, 0], [1.6, -26], [-1.2, 10]]
 
 /**
  * The film stands tilted on the page, grows until it fills the window, carries the two parts of the story, and shrinks again.
@@ -16,7 +14,7 @@ export function playScene(root: HTMLElement, tell: (part: number, share: number)
   const get = <T extends HTMLElement>(name: string) => root.querySelector<T>(name)!
   const all = (name: string, from: ParentNode = root) => [...from.querySelectorAll<HTMLElement>(name)]
   const track = get('.fs-track'), room = get('.fs-room'), head = get('.fs-head'), ink = get('.fs-ink'), glow = get('.fs-glow'), screen = get('.fs-screen')
-  const films = all('.fs-film'), shades = all('.fs-shade'), says = all('.fs-say'), cards = all('.fs-cards').map(list => all('.fs-card', list))
+  const films = all('.fs-film'), shades = all('.fs-shade'), says = all('.fs-say')
   let at = -1, frame = 0, last = 0
   const goal = () => clamp(-track.getBoundingClientRect().top / (track.offsetHeight - room.offsetHeight))
   const draw = (p: number) => {
@@ -37,13 +35,6 @@ export function playScene(root: HTMLElement, tell: (part: number, share: number)
       says[part].style.opacity = (here - gone).toFixed(3)
       says[part].style.transform = `translate3d(0, ${((1 - here) * 60 - gone * 90).toFixed(1)}px, 0)`
       says[part].style.visibility = here - gone < 0.01 ? 'hidden' : 'visible'
-      cards[part].forEach((card, i) => {
-        const start = come + 0.02 + i * 0.035, there = land(p, start, start + 0.08), off = ease(p, go + i * 0.008, go + 0.055 + i * 0.008)
-        const [turn, aside] = LEAN[i]
-        card.style.opacity = (Math.min(1, there * 1.6) * (1 - off)).toFixed(3)
-        card.style.transform = `translate3d(${aside}px, ${((1 - there) * (0.55 + i * 0.08) * tall - off * (0.5 + i * 0.12) * tall).toFixed(1)}px, 0) rotate(${(turn + (1 - there) * 7).toFixed(2)}deg)`
-        card.classList.toggle('is-in', there > 0.75 && off < 0.6)
-      })
     })
     root.dataset.film = p < 0.2 ? '0' : p < 0.56 ? '1' : '2'
     const part = p < 0.55 ? 0 : 1
@@ -63,35 +54,33 @@ export function playScene(root: HTMLElement, tell: (part: number, share: number)
   addEventListener('resize', ask)
   return () => {
     near.disconnect(); cancelAnimationFrame(frame); removeEventListener('scroll', ask); removeEventListener('resize', ask)
-    for (const one of [screen, head, ink, glow, ...films, ...shades, ...says, ...cards.flat()]) one.removeAttribute('style')
-    cards.flat().forEach(card => card.classList.remove('is-in'))
+    for (const one of [screen, head, ink, glow, ...films, ...shades, ...says]) one.removeAttribute('style')
   }
 }
 
-/** On a small window the film stays under the bar while the cards pass over it. */
+/** On a small window the film stays under the bar while the words pass over it. */
 export function playFlow(root: HTMLElement, tell: (part: number, share: number) => void) {
-  const parts = [...root.querySelectorAll<HTMLElement>('.fs-part')], cards = [...root.querySelectorAll<HTMLElement>('.fs-card')]
+  const parts = [...root.querySelectorAll<HTMLElement>('.fs-part')]
   let frame = 0
+  const measure = () => root.style.setProperty('--head', `${root.querySelector<HTMLElement>('.fs-head')!.offsetHeight}px`)
   const look = () => {
     frame = 0
     const tall = innerHeight, tops = parts.map(part => part.getBoundingClientRect())
-    const part = tops[1].top < tall * 0.62 ? 1 : 0
+    const part = tops[1].top < tall * 0.52 ? 1 : 0
     root.dataset.film = tops[0].top > tall * 0.7 ? '0' : part ? '2' : '1'
-    cards.forEach(card => { const box = card.getBoundingClientRect(); card.classList.toggle('is-in', box.top < tall * 0.9 && box.bottom > 0) })
-    tell(part, clamp((tall * 0.62 - tops[part].top) / tops[part].height))
+    tell(part, clamp((tall * 0.52 - tops[part].top) / tops[part].height))
   }
   const ask = () => { frame ||= requestAnimationFrame(look) }
-  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); ask()
-  return () => { cancelAnimationFrame(frame); removeEventListener('scroll', ask); removeEventListener('resize', ask); cards.forEach(card => card.classList.remove('is-in')) }
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); addEventListener('resize', measure); measure(); ask()
+  return () => { cancelAnimationFrame(frame); removeEventListener('scroll', ask); removeEventListener('resize', ask); removeEventListener('resize', measure) }
 }
 
-/** Ten times a second the colours of the film are read, very small, and light the room and the cards in front of it. */
+/** Ten times a second the colours of the film are read, very small, and light the room. */
 export function lightRoom(root: HTMLElement) {
   const dots = document.createElement('canvas'), wide = 32, high = 18
   dots.width = wide; dots.height = high
   const read = dots.getContext('2d', { willReadFrequently: true }), mirror = root.querySelector<HTMLCanvasElement>('.fs-glow canvas')!.getContext('2d')
   if (!read || !mirror) return () => {}
-  const cards = [...root.querySelectorAll<HTMLElement>('.fs-card')], seen = new Map<HTMLElement, number[]>()
   const look = () => {
     if (document.hidden) return
     const film = root.querySelector<HTMLVideoElement>(`.fs-film[data-i='${root.dataset.film}'] video`), screen = root.querySelector('.fs-screen')!.getBoundingClientRect()
@@ -99,19 +88,6 @@ export function lightRoom(root: HTMLElement) {
     read.globalAlpha = 0.45
     read.drawImage(film, 0, 0, wide, high)
     mirror.drawImage(dots, 0, 0)
-    const data = read.getImageData(0, 0, wide, high).data
-    for (const card of cards) {
-      const box = card.getBoundingClientRect()
-      if (box.bottom < 0 || box.top > innerHeight) continue
-      const from = (x: number, side: number, count: number) => Math.min(count - 1, Math.max(0, Math.floor(x / side * count)))
-      const left = from(box.left - screen.left, screen.width, wide), right = from(box.right - screen.left, screen.width, wide), top = from(box.top - screen.top, screen.height, high), bottom = from(box.bottom - screen.top, screen.height, high)
-      const sum = [0, 0, 0]
-      let n = 0
-      for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) { const i = (y * wide + x) * 4; sum[0] += data[i]; sum[1] += data[i + 1]; sum[2] += data[i + 2]; n++ }
-      const was = seen.get(card) ?? [120, 60, 30], is = was.map((v, i) => v + (sum[i] / n - v) * 0.35)
-      seen.set(card, is)
-      card.style.setProperty('--l', is.map(Math.round).join(' '))
-    }
   }
   const id = setInterval(look, 100)
   return () => clearInterval(id)

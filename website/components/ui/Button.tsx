@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { ArrowUp, Check, ChevronRight, Copy, ExternalLink, Square, type IconType } from '@/components/icons'
+import { Check, ChevronRight, Copy, ExternalLink, Square, type IconType } from '@/components/icons'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Letters } from '@/components/Letters'
 import { say } from './Over'
@@ -67,7 +67,7 @@ export function CopyButton({ text, label = 'Copy', size = 'small', kind = 'plain
 }
 
 export function SendButton({ working, disabled, onClick, onStop }: { working?: boolean; disabled?: boolean; onClick?: () => void; onStop?: () => void }) {
-  const Icon = working ? Square : ArrowUp
+  const Icon = working ? Square : ChevronRight
   return (
     <button type={working || onClick ? 'button' : 'submit'} aria-label={working ? 'Stop' : 'Send'} disabled={disabled && !working} onClick={working ? onStop : onClick}
       className="group/b chip round chosen hover:brightness-110 disabled:pointer-events-none disabled:bg-(--chip)! disabled:text-faint!">

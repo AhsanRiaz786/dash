@@ -1,44 +1,24 @@
 'use client'
-import Link from 'next/link'
 import { Dialog as D } from 'radix-ui'
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { GetFor } from '@/components/Get'
-import { FileText, Hand, Headphones, ListChecks, MessagesSquare, Mic, Pause, Pencil, Play, Users, Volume2, X, type IconType } from '@/components/icons'
+import { MessagesSquare, Pause, Play, Users, Volume2, X } from '@/components/icons'
 import { Player } from '@/components/product/Player'
 import { Button } from '@/components/ui/Button'
 import { lightRoom, playFlow, playScene, REST, wantsCalm } from '@/lib/filmScene'
+import { lens } from '@/lib/lens'
 import { MAC } from '@/lib/release'
 import { useSystem } from '@/lib/system'
 
-const i = (n: number) => ({ '--i': n }) as CSSProperties
-const row = (n: number) => Array.from({ length: n }, (_, k) => k)
-
-/* The small drawings. Each one moves once when its card arrives, and again under the pointer. */
-const Topics = () => <span className="fd fd-dots">{row(64).map(n => <i key={n} style={i((n % 8) + Math.floor(n / 8))} />)}</span>
-const Voice = () => <span className="fd fd-voice">{row(13).map(n => <i key={n} style={i(n)} />)}</span>
-const Fix = () => <span className="fd fd-fix"><span>So, <s>um,</s></span><span>I hit</span><span>reply all.</span></span>
-const Hear = () => <span className="fd fd-hear">{row(3).map(n => <i key={n} style={i(n)} />)}<b>?</b></span>
-const Note = () => <span className="fd fd-note">{row(4).map(n => <i key={n} style={i(n)} />)}<b>Refund rules</b></span>
-const Hide = () => <span className="fd fd-hide"><i /><b><Hand size={17} /></b></span>
-
-type Card = { icon: IconType; title: string; href: string; art: () => ReactNode }
-const PARTS: { id: string; say: string; more: string; href: string; cards: Card[] }[] = [
-  { id: 'practice', say: 'The evening before, you practise.', more: 'Practise a question', href: '/practice/', cards: [
-    { icon: ListChecks, title: '64 questions', href: '/practice/', art: Topics },
-    { icon: Mic, title: 'Answer out loud', href: '/practice/', art: Voice },
-    { icon: Pencil, title: 'One thing to fix', href: '/features/', art: Fix },
-  ] },
-  { id: 'call', say: 'In the call, it looks things up.', more: 'See what it does', href: '/features/', cards: [
-    { icon: Headphones, title: 'It hears the question', href: '/features/', art: Hear },
-    { icon: FileText, title: 'It reads your notes', href: '/features/', art: Note },
-    { icon: Hand, title: 'One key hides it', href: '/features/', art: Hide },
-  ] },
+const PARTS = [
+  { id: 'practice', say: 'The evening before, you practise.', more: 'Practise a question', href: '/practice/' },
+  { id: 'call', say: 'In the call, it looks things up.', more: 'See what it does', href: '/features/' },
 ]
 const LOOPS = ['um', 'practice', 'friday']
 
 /**
  * The film as a place on the page. In a large window it grows to fill it while the page scrolls, in a small one it stays under the bar.
- * What the server sends is the plain version: heading, picture, cards and keys. That is also what people get who asked for less motion.
+ * What the server sends is the plain version: heading, picture, words and keys. That is also what people get who asked for less motion.
  */
 export function FilmScene({ words }: { words?: string }) {
   const mine = useSystem()
@@ -85,6 +65,7 @@ export function FilmScene({ words }: { words?: string }) {
   return (
     <section ref={root} id="film" className="fs" data-way={way} data-film="0" aria-labelledby="film-title">
       <div className="fs-track">
+        <i aria-hidden data-theme="dark" className="fs-under" />
         <div className="fs-room">
           <span className="fs-ink" aria-hidden />
           <div className="fs-head"><h2 id="film-title" className="h-one">Watch it happen.</h2></div>
@@ -98,17 +79,12 @@ export function FilmScene({ words }: { words?: string }) {
             ))}
             <span className="fs-shade" /><span className="fs-shade" />
           </div>
-          {PARTS.map(({ id, say, more, href, cards }, n) => (
+          {PARTS.map(({ id, say, more, href }, n) => (
             <div key={id} className="fs-part" onFocusCapture={event => { if (way === 'scene' && part !== n && event.target.matches(':focus-visible')) go(n, 'instant') }}>
               <div className="fs-say"><h3>{say}</h3><Button href={href} size="large" next className="fs-more">{more}</Button></div>
-              <ul className="fs-cards">
-                {cards.map(({ icon: Icon, title, href: to, art: Art }) => (
-                  <li key={title} className="fs-card"><Link href={to}><span className="fs-icon"><Icon size={18} /></span><span className="fs-text"><b>{title}</b></span><span aria-hidden className="fs-art"><Art /></span><i aria-hidden className="fs-sheen" /></Link></li>
-                ))}
-              </ul>
             </div>
           ))}
-          <div className="fs-bar">
+          <div ref={lens} className="fs-bar glass night">
             <div role="group" aria-label="Part of the film" className="fs-switch">
               {([['Before', MessagesSquare], ['In the call', Users]] as const).map(([name, Icon], n) => (
                 <button key={name} type="button" onClick={() => go(n)} aria-pressed={part === n} className="fs-pick"><i ref={bar => { bars.current[n] = bar }} aria-hidden /><Icon size={18} /><span>{name}</span></button>

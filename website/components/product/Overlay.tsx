@@ -1,4 +1,5 @@
 'use client'
+import { lens } from '@/lib/lens'
 import { Check, Copy } from '@/components/icons'
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Doing, useLong, VoiceLight, WorkLight } from '@/components/product/Lights'
@@ -45,10 +46,10 @@ function Take({ text }: { text: string }) {
 const STATUS: Record<Phase, string> = { listening: 'Listening', hearing: 'Hearing a question', thinking: 'Thinking', answering: 'Answering', done: 'Groq' }
 
 /** The small window Dash opens over other apps. */
-export function Overlay({ phase, ask, heard = Infinity, answer, shown = Infinity, from, status, className = '', style, plain }: { plain?: boolean;  phase: Phase; ask: string; heard?: number; answer: string; shown?: number; from?: string; status?: string; className?: string; style?: CSSProperties }) {
+export function Overlay({ phase, ask, heard = Infinity, answer, shown = Infinity, from, status, className = '', style, plain, clear }: { plain?: boolean; clear?: boolean; phase: Phase; ask: string; heard?: number; answer: string; shown?: number; from?: string; status?: string; className?: string; style?: CSSProperties }) {
   const early = phase === 'listening' || phase === 'hearing', words = ask.split(' '), long = useLong(phase === 'thinking', 3000)
   return (
-    <div data-theme="dark" style={style} className={`answer-window pane relative isolate overflow-hidden bg-panel/96 text-[0.97rem] leading-[1.6] text-ink ${className}`}>
+    <div ref={clear ? lens : undefined} data-theme="dark" style={style} className={`answer-window ${clear ? 'glass' : ''} pane relative isolate overflow-hidden bg-panel/96 text-[0.97rem] leading-[1.6] text-ink ${className}`}>
       {!plain && <><VoiceLight on={phase === 'hearing'} />
       <WorkLight on={long} /></>}
       <div className="flex h-[58px] items-center gap-2.5 pl-3.5 pr-[13px] text-soft">

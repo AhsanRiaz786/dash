@@ -74,7 +74,8 @@
   .leave-answer, .leave:is([data-step='2'], [data-step='3'], [data-step='all']) .leave-ask { --y: 84cqh; }
   .leave-answer { max-width: 78cqw; }
   .leave[data-step='all'] .leave-answer { --y: 46cqh; }
-  .leave[data-step='all'] .leave-words { inset: 0 0 50%; font-size: 1.7rem; }
+  .leave[data-step='all'] { height: 420px; }
+  .leave[data-step='all'] .leave-words { inset: 58px 0 auto; font-size: 1.6rem; }
   .leave-names { display: none; }
   .leave-steps { min-height: 128px; }
 }

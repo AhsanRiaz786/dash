@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { NavigationMenu as N } from 'radix-ui'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { lens } from '@/lib/lens'
 import { GLIDE, useMedia, useStill } from '@/lib/motion'
 import { CODE, NAV, type NavItem } from '@/lib/site'
 import { OUT } from '@/lib/release'
@@ -43,13 +44,15 @@ function useOverDark(path: string) {
       watch?.disconnect()
       under.clear()
       watch = new IntersectionObserver(all => { all.forEach(one => one.isIntersecting ? under.add(one.target) : under.delete(one.target)); setDark(under.size > 0) }, { rootMargin: `-46px 0px ${48 - innerHeight}px 0px` })
-      document.querySelectorAll('main .deep, footer.deep').forEach(part => { if (part.getBoundingClientRect().width > innerWidth * 0.86 && getComputedStyle(part).colorScheme === 'dark') watch!.observe(part) })
+      document.querySelectorAll('main .deep, footer.deep, .fs-under').forEach(part => { if (part.getBoundingClientRect().width > innerWidth * 0.86 && getComputedStyle(part).colorScheme === 'dark') watch!.observe(part) })
     }
     start()
     addEventListener('resize', start)
-    // A theme can turn a dark part light.
+    // A theme can turn a dark part light, and the film takes its place a little later.
     const themed = new MutationObserver(start)
     themed.observe(document.documentElement, { attributeFilter: ['data-theme'] })
+    const film = document.querySelector('.fs')
+    if (film) themed.observe(film, { attributeFilter: ['data-way'] })
     return () => { watch?.disconnect(); themed.disconnect(); removeEventListener('resize', start) }
   }, [path])
   return dark
@@ -74,21 +77,17 @@ export function Nav() {
     if (menu === title && held.current !== title) event.preventDefault()
     held.current = title
   }
-  const [open, setOpen] = useState(false), [row, setRow] = useState(''), [moved, setMoved] = useState(false)
+  const [open, setOpen] = useState(false), [row, setRow] = useState('')
   useEffect(() => setOpen(false), [path, wide])
-  useEffect(() => {
-    const look = () => setMoved(scrollY > 24)
-    look()
-    addEventListener('scroll', look, { passive: true })
-    return () => removeEventListener('scroll', look)
-  }, [])
   // On the practice page itself, the button leads to the question.
   const there = !OUT && path === '/practice/', goal = OUT ? '/download/' : there ? '#start' : '/practice/'
   const begin = () => { if (there && matchMedia('(hover: hover)').matches) setTimeout(() => document.getElementById('answer')?.focus({ preventScroll: true })) }
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
       <a href="#main" className="pointer-events-auto absolute left-6 top-5 z-10 -translate-y-24 rounded-xl bg-brand px-4 py-2 text-over focus:translate-y-0">Skip to the page</a>
-      <div data-theme={dark ? 'dark' : undefined} className={`bar pointer-events-auto relative mx-auto text-ink flex h-[60px] max-w-[1160px] items-center gap-2 rounded-[20px] border pl-4 pr-2 transition-[background-color,border-color,box-shadow,color] duration-300 ${moved ? 'border-line bg-panel/95 shadow-[inset_0_1px_0_var(--gleam),0_10px_30px_-18px_rgb(0_0_0/0.35)] backdrop-blur-xl' : 'border-line/70 bg-panel/80 backdrop-blur-xl'}`}>
+      <div data-theme={dark ? 'dark' : undefined} className={`bar isolate pointer-events-auto relative mx-auto text-ink flex h-[60px] max-w-[1160px] items-center gap-2 rounded-[22px] pl-4 pr-2 transition-[background-color,border-color,box-shadow,color] duration-300`}>
+        {/* The pane is a layer of its own, so that the menu under it can be glass too. */}
+        <span ref={lens} aria-hidden className="glass absolute inset-0 -z-10 rounded-[22px] transition-[background-color,box-shadow] duration-300" />
         <Link href="/" aria-label="Dash, home" className="group mr-1 flex lg:mr-3 items-center gap-2 rounded-lg">
           <Mark size={40} /><span className="font-display text-[1.3rem] font-[600] tracking-[-0.03em]">Dash</span>
         </Link>
@@ -115,7 +114,7 @@ export function Nav() {
             })}
           </N.List>
           <div ref={drop} className="absolute left-0 top-full pt-3">
-            <N.Viewport className="nav-view relative h-[var(--radix-navigation-menu-viewport-height)] w-[var(--radix-navigation-menu-viewport-width)] origin-top-left overflow-hidden rounded-[20px] border border-line bg-panel shadow-[inset_0_1px_0_var(--gleam),0_24px_50px_-22px_rgb(0_0_0/0.4)]" />
+            <N.Viewport ref={lens} className="nav-view relative h-[var(--radix-navigation-menu-viewport-height)] w-[var(--radix-navigation-menu-viewport-width)] origin-top-left glass dense overflow-hidden rounded-[24px]" />
           </div>
         </N.Root>
         <div className="ml-auto flex items-center gap-1">

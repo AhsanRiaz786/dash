@@ -19,8 +19,6 @@
 [data-theme='cute'] .page-top:has(.page-dust) .scene-puff { display: none; }
 
 /* ---- the drawn line -------------------------------------------------------- */
-.thread { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.thread path { fill: none; stroke: var(--warm); stroke-width: clamp(13px, 1.9vw, 28px); stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---- words that turn up ---------------------------------------------------- */
 [data-words='wait'] .word > span { transform: translateY(112%) rotate(14deg); }

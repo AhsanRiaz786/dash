@@ -1,15 +1,9 @@
 'use client'
-import { SYSTEMS } from '@/lib/release'
 import { Ban, BookOpen, Briefcase, Check, Hand, School, Users, type IconType } from '@/components/icons'
-import { useEffect, useRef, useState } from 'react'
-import { Main } from '@/components/Get'
+import { useState } from 'react'
 import { Rise, Words } from '@/components/Rise'
-import { Thread } from '@/components/Thread'
 import { Button } from '@/components/ui/Button'
 import { Segments } from '@/components/ui/Choice'
-import { Receipt } from '@/components/ui/Show'
-import { isStill, onceSeen } from '@/lib/motion'
-import { Tick } from '@/components/ui/Tick'
 
 type Place = { id: string; label: string; icon: IconType; verdict: string; why: string; tone: 'good' | 'warm' | 'bad'; mark: IconType; next: { label: string; href: string } }
 const PLACES: Place[] = [
@@ -40,38 +34,3 @@ export function Right() {
     </section>
   )
 }
-
-/** The receipt comes out of the slot when it is first seen. */
-function Printed() {
-  const paper = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const element = paper.current
-    if (!element || isStill() || element.getBoundingClientRect().top < innerHeight * 0.7) return
-    element.style.transform = 'translateY(-102%)'
-    return onceSeen(element.parentElement!, () => element.animate([{ transform: 'translateY(-102%)' }, { transform: 'translateY(-64%)', offset: 0.3 }, { transform: 'translateY(-60%)', offset: 0.42 }, { transform: 'translateY(-22%)', offset: 0.72 }, { transform: 'translateY(-19%)', offset: 0.82 }, { transform: 'none' }], { duration: 1100, easing: 'ease-out' }).finished.finally(() => { element.style.transform = '' }), '0px 0px -30% 0px')
-  }, [])
-  return (
-    <div className="mx-auto w-full max-w-[430px]">
-      <div aria-hidden className="relative z-10 h-4 rounded-full bg-graphite shadow-[inset_0_2px_3px_rgb(0_0_0/0.5),inset_0_-1px_0_rgb(255_255_255/0.12)]" />
-      <div className="-mt-2 overflow-hidden px-4 pb-2"><div ref={paper}>
-        <Receipt title="What Dash costs" total={{ label: 'You pay us', value: '$0' }} rows={[{ label: 'The app', note: `For ${SYSTEMS}`, value: '$0' }, { label: 'Updates', note: 'Every one', value: '$0' }, { label: 'Speech to text', note: 'On your computer', value: '$0' }, { label: 'Answers', note: 'Within the limits of the free plan', value: '$0' }]} />
-      </div></div>
-    </div>
-  )
-}
-
-export const Price = () => (
-  <section className="relative isolate overflow-clip border-y border-line bg-sunk/60"><Thread way="loop" />
-    <div className="band wrap grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
-      <div>
-        <Words>Free, at home and at work.</Words>
-        <Rise className="lead mt-5 max-w-xl">No trial and no paid version.</Rise>
-        <Rise as="ul" className="mt-7 grid gap-3">
-          {['Answers come from Groq or Google, on their free plan', 'Or from Ollama, on your own computer'].map(text => <li key={text} className="flex gap-3"><Tick size={22} className="mt-0.5" />{text}</li>)}
-        </Rise>
-        <Rise className="mt-9"><Main /></Rise>
-      </div>
-      <Printed />
-    </div>
-  </section>
-)

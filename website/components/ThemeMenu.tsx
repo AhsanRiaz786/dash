@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { Popover as P, RadioGroup as R } from 'radix-ui'
 import { useRef, useState, type CSSProperties } from 'react'
 import { ChevronDown } from '@/components/icons'
+import { lens } from '@/lib/lens'
 import { GLIDE, useStill } from '@/lib/motion'
 import { THEMES, choose, useTheme } from '@/lib/theme'
 
@@ -38,7 +39,7 @@ export function ThemeMenu() {
         <span aria-hidden className="theme-dot" /><ChevronDown size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' } as CSSProperties} className="transition-transform duration-300 ease-spring" />
       </P.Trigger>
       <P.Portal>
-        <P.Content align="end" sideOffset={12} collisionPadding={12} className="pop z-50 w-[348px] max-w-[calc(100vw-24px)] rounded-[22px] border border-line bg-panel p-3.5 text-ink shadow-[inset_0_1px_0_var(--gleam),0_22px_50px_-20px_rgb(0_0_0/0.4)]"><ThemePicker id="bar" /></P.Content>
+        <P.Content ref={lens} align="end" sideOffset={12} collisionPadding={12} className="pop z-50 w-[348px] max-w-[calc(100vw-24px)] glass dense rounded-[24px] p-3.5 text-ink"><ThemePicker id="bar" /></P.Content>
       </P.Portal>
     </P.Root>
   )
