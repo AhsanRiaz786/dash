@@ -1,10 +1,11 @@
 """Builds the icon set of the app and the website from a folder of drawings.
 
-    python tools/icon_set.py <the folder; NOTICES.txt says where the drawings come from>
+    python tools/icon_set.py app <folder>       thin lines in one colour (assets/icons.json)
+    python tools/icon_set.py site <folder>      lines over a second tone (website/components/icons.tsx, app/icons.css)
 
-Every icon keeps its separate strokes and a second tone, so each part can move by itself: the lid of
-the bin lifts, the clapper of the bell swings late, the hand of the clock goes round. The table below
-says which part does what. It drives the website (app/icons.css) and the app (assets/icons.json) alike.
+NOTICES.txt says where the drawings come from. Every icon keeps its separate strokes, so each part can move
+by itself: the clapper of the bell swings late, the hand of the clock goes round. The tables below say
+which part does what.
 """
 
 import json
@@ -19,36 +20,37 @@ from PySide6.QtSvg import QSvgRenderer
 
 ROOT = Path(__file__).resolve().parent.parent
 
-APP = {
-    "play": "play", "pause": "pause", "square": "stop", "mic": "microphone",
-    "mic-off": "microphone-slash", "volume-2": "speaker-high", "monitor": "monitor",
-    "key-round": "key", "eye": "eye", "eye-off": "eye-slash", "check": "check", "x": "x",
-    "chevron-right": "caret-right", "chevron-left": "caret-left", "chevron-down": "caret-down",
-    "chevron-up": "caret-up", "copy": "copy", "refresh-cw": "arrows-clockwise", "trash-2": "trash",
-    "search": "magnifying-glass", "file-text": "file-text", "upload": "upload-simple",
-    "settings": "gear-six", "history": "clock-counter-clockwise", "messages-square": "chats",
-    "audio-lines": "waveform", "keyboard": "keyboard", "panel-top": "app-window",
-    "shield": "shield-check", "info": "info", "star": "star", "download": "download-simple",
-    "external-link": "arrow-square-out", "lock": "lock-simple", "pin": "push-pin",
-    "pin-off": "push-pin-slash", "triangle-alert": "warning", "wifi-off": "wifi-slash",
-    "clock": "clock", "user-round": "user", "code": "code", "briefcase": "briefcase",
-    "users": "users", "headphones": "headphones", "sliders-horizontal": "sliders-horizontal",
-    "sun": "sun", "moon": "moon", "list": "list-bullets", "align-left": "text-align-left",
-    "pencil": "pencil-simple", "plus": "plus", "minus": "minus",
-    "corner-down-left": "arrow-elbow-down-left", "scan": "scan", "crop": "crop",
-    "mouse-pointer-2": "cursor", "folder": "folder", "rotate-ccw": "arrow-counter-clockwise",
-    "circle-help": "question", "hand": "hand", "power": "power", "zap": "lightning",
-    "gauge": "gauge", "laptop": "laptop", "cpu": "cpu", "message-circle": "chat-circle",
-    "move": "arrows-out-cardinal", "ear": "ear", "type": "text-t", "scale": "scales",
-    "plug": "plugs", "timer": "timer", "hard-drive": "hard-drive", "megaphone": "megaphone",
-    "lightbulb": "lightbulb", "bug": "bug", "heart": "heart",
-    "list-checks": "list-checks",
+# The app: thin round lines in one colour. The name in the app, and the drawing where that has another name.
+APP = {name: name for name in """
+play pause square mic mic-off volume-2 monitor key-round eye eye-off check x chevron-right chevron-left chevron-down chevron-up copy
+refresh-cw trash-2 search file-text upload settings history messages-square audio-lines keyboard panel-top info star download
+external-link lock pin pin-off triangle-alert wifi-off clock user-round code briefcase headphones sliders-horizontal sun moon list
+pencil plus minus corner-down-left scan crop mouse-pointer-2 folder rotate-ccw hand power zap gauge laptop cpu message-circle move
+ear type scale plug timer hard-drive megaphone lightbulb bug heart list-checks panel-left""".split()} | {
+    "shield": "shield-check", "users": "users-round", "align-left": "text-align-start", "circle-help": "circle-question-mark",
+    "more": "ellipsis", "window-small": "picture-in-picture-2", "window-full": "maximize",
 }
-# Our own, in the same strokes.
-OWN = {"more": [["l", "M66,128a6,6,0,1,1,-12,0a6,6,0,1,1,12,0Z", "up", 60, 128, 0.0], ["l", "M134,128a6,6,0,1,1,-12,0a6,6,0,1,1,12,0Z", "up", 128, 128, 0.06], ["l", "M202,128a6,6,0,1,1,-12,0a6,6,0,1,1,12,0Z", "up", 196, 128, 0.12]],
-       "panel-left": [["b", "M40,48h52v160h-52a8,8,0,0,1,-8,-8v-144a8,8,0,0,1,8,-8Z", "left", 62,128,0], ["l", "M40,48L216,48A8,8,0,0,1,224,56L224,200A8,8,0,0,1,216,208L40,208A8,8,0,0,1,32,200L32,56A8,8,0,0,1,40,48Z"], ["l", "M92,48L92,208"]],
-       "window-small": [["b", "M136,132h64a8,8,0,0,1,8,8v44a8,8,0,0,1,-8,8h-64a8,8,0,0,1,-8,-8v-44a8,8,0,0,1,8,-8Z", "se", 168, 162, 0], ["l", "M40,48L216,48A8,8,0,0,1,224,56L224,200A8,8,0,0,1,216,208L40,208A8,8,0,0,1,32,200L32,56A8,8,0,0,1,40,48Z"]],
-       "window-full": [["l", "M168,48L208,48L208,88", "ne", 188, 68, 0], ["l", "M88,208L48,208L48,168", "sw", 68, 188, 0], ["l", "M208,168L208,208L168,208", "se", 188, 188, 0], ["l", "M48,88L48,48L88,48", "nw", 68, 68, 0]]}
+# These fill up when they are chosen.
+FULL = {"star", "heart", "pin", "play", "square"}
+# part numbers : motion @ the point it turns around, as in MOVES below. Without an entry the whole icon grows a little.
+APP_MOVES = {
+    "play": "all:right", "pause": "0:bar 1:bar", "mic": "2:grow", "mic-off": "4:draw", "volume-2": "1,2:pulse", "monitor": "1,2:draw",
+    "key-round": "all:hit@176,80", "eye": "all:blink", "eye-off": "3:draw", "check": "all:draw", "x": "all:turn90", "chevron-right": "all:right",
+    "chevron-left": "all:left", "chevron-down": "all:down", "chevron-up": "all:up", "copy": "0:se 1:nw", "refresh-cw": "all:turn180@128,128",
+    "search": "all:look", "file-text": "2-4:draw", "upload": "0,1:lift", "settings": "all:turn60@128,128",
+    "messages-square": "0:nw 1:se", "audio-lines": "all:bar", "keyboard": "0-7:pulse", "panel-top": "1:draw", "shield-check": "1:draw",
+    "info": "1,2:up", "star": "all:turn72@128,133", "download": "0,2:drop", "external-link": "0,1:leave", "lock": "1:up", "pin": "all:poke",
+    "pin-off": "2:draw", "triangle-alert": "all:shake", "wifi-off": "6:draw", "clock": "1:turn360@128,128", "user-round": "0:up",
+    "code": "0:right 1:left", "briefcase": "0:up", "users-round": "2:up", "headphones": "all:up", "sun": "all:turn45@128,128",
+    "moon": "all:tilt", "list": "0-2:pop 3-5:draw", "text-align-start": "all:draw", "pencil": "all:write", "plus": "all:turn90",
+    "minus": "all:draw", "corner-down-left": "all:left", "scan": "0:nw 1:ne 2:se 3:sw", "crop": "0:sw 1:ne", "mouse-pointer-2": "all:press",
+    "folder": "all:up", "rotate-ccw": "all:turn-360@128,128", "circle-question-mark": "1,2:draw", "hand": "all:swing@128,224", "power": "0:draw",
+    "zap": "all:flash", "gauge": "0:needle@bl", "laptop": "1:draw", "cpu": "12,13:grow 0-11:pulse", "message-circle": "all:tilt",
+    "ear": "1:draw", "type": "all:up", "scale": "1:down 3:up 2:tilt", "plug": "all:tilt", "timer": "1:turn360@128,149 0:down",
+    "hard-drive": "0,3:pulse", "megaphone": "all:shake", "lightbulb": "1,2:draw", "bug": "all:shake", "heart": "all:beat",
+    "list-checks": "3,4:draw", "ellipsis": "2:up 0:up 1:up", "panel-left": "1:left", "picture-in-picture-2": "1:se",
+    "maximize": "0:nw 1:ne 2:sw 3:se", "history": "0-2:turn-360@128,128", "trash-2": "3,4:lid@216,64",
+}
 SITE = {
     "AlignLeft": "text-align-left", "AppWindow": "app-window", "ArrowUp": "arrow-up",
     "AudioLines": "waveform", "Ban": "prohibit", "Bell": "bell", "BellRing": "bell-ringing",
@@ -228,6 +230,24 @@ def turned(d: str, how: str) -> str:
     return out
 
 
+def larger(d: str, by: float) -> str:
+    """The same drawing on a larger board. The flags of an arc may stand without a space between them."""
+    size = {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "a": 7, "z": 0}
+    out = ""
+    for letter, rest in re.findall(r"([a-zA-Z])([^a-zA-Z]*)", d):
+        found, place = [], 0
+        while rest.strip(" ,\n"):
+            flag = letter in "aA" and place % 7 in (3, 4)
+            one = re.match(r"[\s,]*([01])" if flag else rf"[\s,]*({NUMBER})", rest)
+            keep = letter in "aA" and place % 7 in (2, 3, 4)
+            found.append(one[1] if keep else f"{float(one[1]) * by:.2f}".rstrip("0").rstrip("."))
+            rest, place = rest[one.end():], place + 1
+        if size[letter.lower()] and len(found) % size[letter.lower()]:
+            raise SystemExit(f"{letter} has {len(found)} numbers: {d}")
+        out += letter + " ".join(found)
+    return out
+
+
 def box(d: str) -> tuple:
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path id="a" d="{d}"/></svg>'
     r = QSvgRenderer(QByteArray(svg.encode())).boundsOnElement("a")
@@ -251,19 +271,10 @@ def numbers(which: str, count: int) -> list:
     return [n for one in which.split(",") for n in range(int(one.split("-")[0]), int(one.split("-")[-1]) + 1)]
 
 
-def parts(folder: Path, name: str) -> list:
-    """[kind, drawing, motion, x, y, turn in the row] for each part. See KINDS; t is a ground, l a line, d a dot, s a logo."""
-    if name in LOGOS:
-        text = (folder / f"assets/fill/{name}-fill.svg").read_text(encoding="utf-8")
-        return [["s", "".join(re.findall(r'<path d="([^"]+)"', text)), "grow", 128, 128, 0]]
-    kind = "bold" if name in LINES or name.startswith(("arrow", "caret")) else "duotone"
-    text = (folder / f"raw/{kind}/{name}-{kind}.svg").read_text(encoding="utf-8")
-    tones, strokes = [], []
-    for tag, words in re.findall(r"<(path|line|polyline|polygon|circle|rect|ellipse)\b([^>]*)/>", text)[1:]:
-        of = dict(re.findall(r'([\w-]+)="([^"]*)"', words))
-        (tones if "opacity" in of else strokes).append(["l" if "stroke" in of else "t" if "opacity" in of else "d", turned(as_path(tag, of), of.get("transform", ""))])
+def placed(strokes: list, moves: str) -> tuple:
+    """The box of every part, and how each one moves: motion, the point it turns around, its turn in the row."""
     boxes, done = [box(d) for _, d in strokes], {}
-    for group in MOVES.get(name, "all:grow").split():
+    for group in moves.split():
         which, motion = group.split(":")
         motion, _, at = motion.partition("@")
         chosen = numbers(which, len(strokes))
@@ -279,6 +290,30 @@ def parts(folder: Path, name: str) -> list:
             elif at:
                 spot = tuple(float(v) for v in at.split(","))
             done[n] = [motion, round(spot[0]), round(spot[1]), order if motion in STAGGER else 0]
+    return boxes, done
+
+
+def lines(folder: Path, name: str, called: str) -> list:
+    """The parts of an icon of the app: lines (l), and those that fill up when it is chosen (f)."""
+    text = (folder / f"{name}.svg").read_text(encoding="utf-8")
+    drawn = [as_path(tag, dict(re.findall(r'([\w-]+)="([^"]*)"', words))) for tag, words in re.findall(r"<(path|line|polyline|polygon|circle|rect|ellipse)\b([^>]*)/>", text)]
+    strokes = [["f" if called in FULL else "l", larger(d, 256 / 24)] for d in drawn]
+    done = placed(strokes, APP_MOVES.get(name, "all:grow"))[1]
+    return [[*one, *done.get(n, ["", 0, 0, 0])] for n, one in enumerate(strokes)]
+
+
+def parts(folder: Path, name: str) -> list:
+    """[kind, drawing, motion, x, y, turn in the row] for each part. See KINDS; t is a ground, l a line, d a dot, s a logo."""
+    if name in LOGOS:
+        text = (folder / f"assets/fill/{name}-fill.svg").read_text(encoding="utf-8")
+        return [["s", "".join(re.findall(r'<path d="([^"]+)"', text)), "grow", 128, 128, 0]]
+    kind = "bold" if name in LINES or name.startswith(("arrow", "caret")) else "duotone"
+    text = (folder / f"raw/{kind}/{name}-{kind}.svg").read_text(encoding="utf-8")
+    tones, strokes = [], []
+    for tag, words in re.findall(r"<(path|line|polyline|polygon|circle|rect|ellipse)\b([^>]*)/>", text)[1:]:
+        of = dict(re.findall(r'([\w-]+)="([^"]*)"', words))
+        (tones if "opacity" in of else strokes).append(["l" if "stroke" in of else "t" if "opacity" in of else "d", turned(as_path(tag, of), of.get("transform", ""))])
+    boxes, done = placed(strokes, MOVES.get(name, "all:grow"))
     every = len(done) == len(strokes) and len({tuple(one) for one in done.values()}) == 1
     out = []
     for kind_, d in tones:  # the second tone goes along with the line around it
@@ -352,13 +387,20 @@ def styles(used: set) -> str:
     return text + "  }\n}\n"
 
 
-def main(folder: Path) -> None:
-    short = lambda part: part if part[2] else part[:2]
-    app = {name: [short(part) for part in parts(folder, source)] for name, source in APP.items()} | OWN
+def short(part: list) -> list:
+    return part if part[2] else part[:2]
+
+
+def for_app(folder: Path) -> None:
+    app = {name: [short(part) for part in lines(folder, source, name)] for name, source in APP.items()}
     # The app moves pictures of the parts, so there a line arrives instead of being drawn.
     moves = {name: [time, {f"{at:g}": what for at, what in steps.items()}] for name, (time, steps) in {**MOTIONS, "draw": (380, {0: {"s": .3, "o": 0}, .7: {"s": 1.1}})}.items()}
     (ROOT / "dash_app/assets/icons.json").write_text(
         json.dumps({"icons": app, "moves": moves}, separators=(",", ":")).replace('],"', '],\n"') + "\n", encoding="utf-8", newline="\n")
+    print(len(app), "for the app")
+
+
+def for_site(folder: Path) -> None:
     site, used = SITE_HEAD, set()
     for name, source in SITE.items():
         drawn = [short(part) for part in parts(folder, source)]
@@ -366,8 +408,8 @@ def main(folder: Path) -> None:
         site += f"export const {name} = /*#__PURE__*/ icon({', '.join(json.dumps(part) for part in drawn)})\n"
     (ROOT / "website/components/icons.tsx").write_text(site, encoding="utf-8", newline="\n")
     (ROOT / "website/app/icons.css").write_text(styles(used), encoding="utf-8", newline="\n")
-    print(len(app), "for the app,", len(SITE), "for the website")
+    print(len(SITE), "for the website")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    {"app": for_app, "site": for_site}[sys.argv[1]](Path(sys.argv[2]))

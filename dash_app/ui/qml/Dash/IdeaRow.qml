@@ -10,7 +10,7 @@ Item {
     signal chosen()
     signal sent()
 
-    implicitHeight: 46
+    implicitHeight: 42
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: idea.title
@@ -28,10 +28,10 @@ Item {
         opacity: root.lit ? 0.06 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
     }
-    LiveIcon { x: 16; anchors.verticalCenter: parent.verticalCenter; name: root.idea.icon; size: 19; color: Theme.c.soft; second: Theme.c.warm; lively: root.lit }
+    LiveIcon { x: 16; anchors.verticalCenter: parent.verticalCenter; name: root.idea.icon; size: 19; color: Theme.c.soft; lively: root.lit }
     Txt {
         x: 48; width: right.x - x - 12; anchors.verticalCenter: parent.verticalCenter
-        text: root.idea.title; kind: "strong"; font.weight: Font.Medium; wrapMode: Text.NoWrap; elide: Text.ElideRight
+        text: root.idea.title; wrapMode: Text.NoWrap; elide: Text.ElideRight
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.chosen() }
     Row {

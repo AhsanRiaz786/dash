@@ -32,6 +32,6 @@ Rectangle {
     onLivelyChanged: if (lively && Theme.motion) streak.restart()
     scale: lively && Theme.motion ? 1.08 : 1
     Behavior on scale { enabled: Theme.motion; Spring { lively: true } }
-    LiveIcon { lively: root.lively; visible: !root.maker; anchors.centerIn: parent; name: root.name; size: Math.round(root.width * 0.6); color: root.plain ? Theme.c.pickedInk : Theme.c.overBrand; second: root.plain ? Theme.c.pickedMark : color }
+    LiveIcon { lively: root.lively; visible: !root.maker; anchors.centerIn: parent; name: root.name; size: Math.round(root.width * 0.6); color: root.plain ? Theme.c.pickedInk : Theme.c.overBrand  }
     Image { visible: root.maker !== ""; anchors.centerIn: parent; width: Math.round(root.width * 0.64); height: width; source: root.maker ? "makers/" + root.maker + ".svg" : ""; sourceSize: Qt.size(width * 2, width * 2); smooth: true }
 }

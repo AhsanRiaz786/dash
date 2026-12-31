@@ -6,7 +6,7 @@ Everything sits on a board of 256 units. The body leans to the right, the down t
 from __future__ import annotations
 
 import math
-from typing import Dict, Tuple
+from typing import Dict, List, Tuple
 
 INK, HOT, PEACH, CREAM = "#2B130A", "#FF6A2B", "#FFB893", "#FFF5EC"
 CX, CY = 150, 130               # the middle of the body
@@ -27,8 +27,7 @@ def _pair(a: Ball, b: Ball) -> str:
             f"L{at(x1, y1, r1, turn - side)}A{r1:.1f} {r1:.1f} 0 0 1 {at(x1, y1, r1, turn + side)}Z")
 
 
-def _wisp(start: Ball, bend: Tuple[float, float], end: Ball, pieces: int = 12) -> str:
-    """A lock of down that thins out along a bend."""
+def _lock(start: Ball, bend: Tuple[float, float], end: Ball, pieces: int = 12) -> List[Ball]:
     balls = []
     for step in range(pieces + 1):
         u = step / pieces
@@ -36,6 +35,12 @@ def _wisp(start: Ball, bend: Tuple[float, float], end: Ball, pieces: int = 12) -
             (1 - u) ** 2 * start[0] + 2 * u * (1 - u) * bend[0] + u * u * end[0],
             (1 - u) ** 2 * start[1] + 2 * u * (1 - u) * bend[1] + u * u * end[1],
             start[2] + (end[2] - start[2]) * u ** 0.72))
+    return balls
+
+
+def _wisp(start: Ball, bend: Tuple[float, float], end: Ball, pieces: int = 12) -> str:
+    """A lock of down that thins out along a bend."""
+    balls = _lock(start, bend, end, pieces)
     return "".join(_pair(a, b) for a, b in zip(balls, balls[1:]))
 
 
@@ -43,33 +48,48 @@ def _ball(x: float, y: float, r: float) -> str:
     return f"M{x + r:.1f} {y:.1f}A{r} {r} 0 1 1 {x - r:.1f} {y:.1f}A{r} {r} 0 1 1 {x + r:.1f} {y:.1f}Z"
 
 
-def _fluff(x: float, y: float, reach: float, bump: float, count: int, turn: float,
-           uneven: Tuple[float, ...] = (0,), blown: float = 0) -> str:
-    """A ball with a ring of soft bumps."""
-    path = _ball(x, y, reach)
+def _cloud(x: float, y: float, reach: float, bump: float, count: int, turn: float,
+           uneven: Tuple[float, ...] = (0,), blown: float = 0) -> List[Ball]:
+    balls = [(x, y, reach)]
     for number in range(count):
         angle = turn + 2 * math.pi * number / count
         size = bump + uneven[number % len(uneven)]
         out = reach - bump * 0.42 + max(0.0, -math.cos(angle)) * blown
-        path += _ball(x + out * math.cos(angle), y + out * math.sin(angle), size)
-    return path
+        balls.append((x + out * math.cos(angle), y + out * math.sin(angle), size))
+    return balls
+
+
+def _fluff(x: float, y: float, reach: float, bump: float, count: int, turn: float,
+           uneven: Tuple[float, ...] = (0,), blown: float = 0) -> str:
+    """A ball with a ring of soft bumps."""
+    return "".join(_ball(*one) for one in _cloud(x, y, reach, bump, count, turn, uneven, blown))
 
 
 def _shape(path: str, colour: str) -> str:
     return f'<path d="{path}" fill="{colour}"/>'
 
 
+_MIDDLE = ((100, 126, 40), (48, 104), (8, 121, 8))
+_SIDES = (((112, 84, 31), (72, 60), (40, 79, 7)), ((112, 166, 31), (78, 152), (50, 164, 7)))
+_OUTER = (CX, CY, 78, 32, 11, 0.18, (0, 3, -3, 2, -1), 4)
+_INNER = (CX + 4, CY, 68, 22, 12, 0.42, (0, 2, -2), 2)
+_HEART = (CX + 7, CY, 62, 18, 12, 0.16, (0, 1.5, -1.5))
+
 SHAPES: Dict[str, Tuple[str, str]] = {
-    "middle": (_wisp((100, 126, 40), (48, 104), (8, 121, 8)), HOT),
-    "sides": (_wisp((112, 84, 31), (72, 60), (40, 79, 7))
-              + _wisp((112, 166, 31), (78, 152), (50, 164, 7)), HOT),
-    "outer": (_fluff(CX, CY, 78, 32, 11, 0.18, (0, 3, -3, 2, -1), 4), HOT),
-    "inner": (_fluff(CX + 4, CY, 68, 22, 12, 0.42, (0, 2, -2), 2), PEACH),
-    "heart": (_fluff(CX + 7, CY, 62, 18, 12, 0.16, (0, 1.5, -1.5)), CREAM),
+    "middle": (_wisp(*_MIDDLE), HOT),
+    "sides": ("".join(_wisp(*one) for one in _SIDES), HOT),
+    "outer": (_fluff(*_OUTER), HOT),
+    "inner": (_fluff(*_INNER), PEACH),
+    "heart": (_fluff(*_HEART), CREAM),
     "plain": (_fluff(CX + 5, CY, 69, 19, 9, 0.2), CREAM),
     # From 16 to 32 pixels the trail is only noise, so the body stands alone in the middle.
     "small": (_fluff(127, 128, 104, 28, 13, 0.2, (0, 5, -4, 3, -2)), HOT),
     "small-heart": (_ball(133, 128, 85), CREAM),
+}
+# The same pieces as balls, for the light that falls on them.
+BALLS: Dict[str, List[Ball]] = {
+    "middle": _lock(*_MIDDLE, 40), "sides": [ball for one in _SIDES for ball in _lock(*one, 30)],
+    "outer": _cloud(*_OUTER), "inner": _cloud(*_INNER), "heart": _cloud(*_HEART),
 }
 
 

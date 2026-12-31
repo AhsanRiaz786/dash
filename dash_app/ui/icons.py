@@ -1,4 +1,4 @@
-"""Draws the icon set in any colour at any size, always sharp."""
+"""Draws the icon set and the puff in any colour at any size, always sharp."""
 
 from __future__ import annotations
 
@@ -16,6 +16,9 @@ _SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="non
         'stroke-linecap="round" stroke-linejoin="round">{shape}</svg>')
 
 
+LINE = 19      # of the 256 units of a board: 1.8 on a board of 24
+
+
 def _load() -> dict:
     return json.loads(paths.asset("icons.json").read_text(encoding="utf-8"))
 
@@ -31,9 +34,9 @@ def draw(svg: str, size: QSize) -> QImage:
 
 
 class IconProvider(QQuickImageProvider):
-    """Addresses look like image://icon/check/0e1b1f/ff6a2b: the name, the lines, and the second tone.
+    """Addresses look like image://icon/check/0e1b1f: the name and the colour of the lines.
 
-    With /solid behind it the second tone fills up, for a chosen star. With a number there is only that part."""
+    With /solid behind it, an icon that can be chosen is filled, like a star. With a number there is only that part."""
 
     def __init__(self) -> None:
         super().__init__(QQuickImageProvider.ImageType.Image)
@@ -41,17 +44,10 @@ class IconProvider(QQuickImageProvider):
         self._icons = self.set["icons"]
 
     def requestImage(self, address: str, _size: QSize, wanted: QSize) -> QImage:
-        name, colour, second, *look = address.split("/")
+        name, colour, *look = address.split("/")
         side = wanted.width() if wanted.width() > 0 else 24
-        full = "solid" in look
-        # Next to plain ink the second tone is a colour of its own, otherwise a lighter one of the same.
-        tone = f"#{colour}" if full else f"#{second}"
-        part = 1 if full or second != colour else 0.42
-        line = 24 if side <= 40 else 19
-        looks = {"l": f'stroke="#{colour}" stroke-width="{line}"', "d": f'fill="#{colour}"', "s": f'fill="#{colour}"',
-                 "k": f'fill="#{colour}" stroke="#{colour}" stroke-width="16"',
-                 "a": f'stroke="{tone}" stroke-width="{line}" opacity="{part}"', "t": f'fill="{tone}" opacity="{part}"',
-                 "b": f'fill="{tone}" stroke="{tone}" stroke-width="16" opacity="{part}"'}
+        line = f'stroke="#{colour}" stroke-width="{LINE}"'
+        looks = {"l": line, "f": f'{line} fill="#{colour}"' if "solid" in look else line}
         only = next((int(one) for one in look if one.isdigit()), None)
         shape = "".join(f'<path d="{part[1]}" {looks[part[0]]}/>' for place, part in enumerate(self._icons.get(name, []))
                         if only is None or place == only)
@@ -69,6 +65,9 @@ class PuffProvider(QQuickImageProvider):
     def requestImage(self, name: str, _size: QSize, wanted: QSize) -> QImage:
         side = wanted.width() if wanted.width() > 0 else 256
         name, _, colour = name.partition("/")
+        if name.endswith("-lit"):       # as soft clay under a lamp
+            from dash_app.ui import clay
+            return clay.draw(name[:-4], side, lambda piece, size: draw(puff.layer(piece), size))
         return logo(side) if name == "mark" else draw(puff.layer(name, colour and f"#{colour}"), QSize(side, side))
 
 

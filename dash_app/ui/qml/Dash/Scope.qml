@@ -57,7 +57,7 @@ Item {
                 Accessible.role: Accessible.MenuItem
                 Accessible.name: modelData.label + (on ? ", in use" : "")
                 Accessible.onPressAction: root.take(modelData.id)
-                LiveIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.icon; size: 18; color: Theme.c.soft; second: Theme.c.warm; lively: rows.currentIndex === row.index }
+                LiveIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.icon; size: 18; color: Theme.c.soft; lively: rows.currentIndex === row.index }
                 Txt { x: 42; width: parent.width - 80; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.label; wrapMode: Text.NoWrap; elide: Text.ElideRight }
                 Tick { on: row.on; visible: row.on; size: 18; anchors { right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter } }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: rows.currentIndex = row.index; onClicked: root.take(row.modelData.id) }

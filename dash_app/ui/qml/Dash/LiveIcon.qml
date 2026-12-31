@@ -46,22 +46,22 @@ Icon {
     readonly property bool bars: drawn === "audio-lines" && Theme.motion && (lively || sounding)
     empty: bars || playing
     Repeater {
-        model: root.bars ? [[48, 100, 156], [88, 36, 220], [128, 68, 188], [168, 100, 156], [208, 80, 176]] : 0
+        model: root.bars ? [[21.3, 106.7, 138.7], [64, 64, 181.3], [106.7, 32, 224], [149.3, 85.3, 160], [192, 53.3, 192], [234.7, 106.7, 138.7]] : 0
         Rectangle {
             id: bar
             required property var modelData
             required property int index
             property real part: 1
             readonly property real unit: root.width / 256
-            width: 26 * unit; height: (modelData[2] - modelData[1] + 24) * unit * part; radius: width / 2
-            x: modelData[0] * unit - width / 2; y: root.height / 2 - height / 2; color: root.color; antialiasing: true
+            width: 19 * unit; height: (modelData[2] - modelData[1] + 19) * unit * part; radius: width / 2
+            x: modelData[0] * unit - width / 2; y: (modelData[1] + modelData[2]) / 2 * unit - height / 2; color: root.color; antialiasing: true
             SequentialAnimation on part {
                 loops: Animation.Infinite
                 PauseAnimation { duration: 60 * bar.index }
                 NumberAnimation { to: 0.42; duration: 190; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 1.12; duration: 210; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 1; duration: 150; easing.type: Easing.InOutSine }
-                PauseAnimation { duration: 60 * (4 - bar.index) }
+                PauseAnimation { duration: 60 * (5 - bar.index) }
             }
         }
     }
