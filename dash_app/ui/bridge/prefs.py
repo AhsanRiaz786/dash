@@ -12,9 +12,10 @@ from PySide6.QtQml import QQmlPropertyMap
 
 from dash_app.core import envimport, keys, log, spec
 from dash_app.core.address import here, host, site
+from dash_app.core.companies import ADDED, COMPANIES
 from dash_app.core.settings import Settings
 from dash_app.engine import prompts, providers, stt, vocabulary
-from dash_app.engine.answers import key_goes_along, private, saved_key, stays_here
+from dash_app.engine.answers import key_goes_along, model_of, private, saved_key, stays_here
 from dash_app.ui.bridge.base import Bridge, problem
 
 _log = log.get("prefs")
@@ -56,9 +57,7 @@ class Prefs(QObject):
         except (TypeError, ValueError) as error:
             _log.info("A value was not taken: %s", error)
             return False
-        if after != before and key in ("groq.url", "gemini.url", "elevenlabs.url",
-                                        "deepgram.url", "assemblyai.url", "openai.url",
-                                        "mistral.url"):
+        if after != before and key.endswith(".url") and key not in ("ollama.url", "other.url"):
             with contextlib.suppress(keys.KeyStoreError):
                 key_goes_along(self._settings, key)
         return True
@@ -131,17 +130,37 @@ class Keys(Bridge):
     def able(self) -> list:
         """Who could answer right now: the ones with a key, a server or a model of their own."""
         get = self._settings.get
-        there = {"groq": self._hints.get("groq") or self._hints.get("groq_backup"), "gemini": self._hints.get("gemini"),
+        there = {**self._hints, "groq": self._hints.get("groq") or self._hints.get("groq_backup"),
                  "ollama": get("ollama.works"), "other": get("other.model")}
-        return [name for name in spec.PROVIDERS if there[name] or name == get("provider") and self.ready]
+        return [name for name in spec.PROVIDERS if there.get(name) or name == get("provider") and self.ready]
+
+    @Property("QVariant", constant=True)
+    def companies(self) -> list:
+        """Everybody whose key Dash can take, with what a person needs to know to get one."""
+        return [{"id": name, "label": one.label, "note": one.note, "free": one.free}
+                for name, one in COMPANIES.items()]
+
+    @Slot(str, result=str)
+    def model(self, name: str) -> str:
+        """The model of this provider that writes the answers."""
+        return self._settings.get("gemini.fast_model") if name == "gemini" else model_of(self._settings, name)
+
+    @Slot(str, str, result=str)
+    def called(self, name: str, model: str) -> str:
+        """A model's own name, or the last part of its technical one."""
+        known = {one[0]: one[1] for one in COMPANIES[name].models} if name in COMPANIES else {}
+        return known.get(model) or model.split("/")[-1].removesuffix(":latest")
 
     @Slot(str, result="QVariant")
     def choices(self, name: str) -> list:
-        """The models to choose from, the one in use first. Only those that write answers."""
-        now = self._settings.get(f"{name}.model")
-        found = [one for one in self._models.get(name, []) if one not in (now, f"{now}:latest")
-                 and not any(word in one.lower() for word in _NO_WRITERS)]
-        return [*([now] if now else []), *found]
+        """The models to choose from: the one in use, then the best known, then the rest. Only those that write answers."""
+        now, listed = self.model(name), self._models.get(name, [])
+        notes = {one[0]: one[2] for one in COMPANIES[name].models} if name in COMPANIES else {}
+        # A well known one that the provider does not list any more is gone.
+        best = [one for one in notes if not listed or one in listed or name == "openrouter"]
+        found = dict.fromkeys([*([now] if now else []), *best, *listed])
+        return [{"id": one, "label": self.called(name, one), "note": notes.get(one, "")} for one in found
+                if one == now or one != f"{now}:latest" and not any(word in one.lower() for word in _NO_WRITERS)]
 
     @Slot(str)
     def look_up(self, name: str) -> None:
@@ -170,6 +189,8 @@ class Keys(Bridge):
         if name not in spec.PROVIDERS:
             return
         chosen = {"provider": name}
+        if name in ADDED and not self._settings.get(f"{name}.model"):
+            chosen[f"{name}.model"] = COMPANIES[name].model
         if model:
             chosen[f"{name}.model"] = model
             if name == "gemini":  # one choice counts for typed and spoken questions
@@ -183,13 +204,14 @@ class Keys(Bridge):
     @Property(bool, notify=changed)
     def ready(self) -> bool:
         """True when Dash has a way to answer."""
-        first, keyed = self._settings.get("provider"), ("groq", "groq_backup", "gemini")
+        first, get = self._settings.get("provider"), self._settings.get
         if first == "ollama":
-            return bool(self._settings.get("ollama.works"))
-        if first == "other" and self._settings.get("other.model"):
+            return bool(get("ollama.works"))
+        if first == "other" and get("other.model"):
             return True
         # With a server of the person's own the other keys do not count, because nobody else is asked.
-        return any(self._hints.get(name) for name in keyed if name.startswith(first) or not self.alone)
+        return any(self._hints.get(name) for name in keys.NAMES if name.split("_")[0] == first
+                   or not self.alone and name.split("_")[0] in COMPANIES and (name not in ADDED or get(f"{name}.model")))
 
     @Property(bool, notify=changed)
     def private(self) -> bool:
@@ -247,9 +269,9 @@ class Keys(Bridge):
         first = self._settings.get("provider")
         if self.alone or not self._settings.get("provider.fallback"):
             return []
-        return [{"groq": "Groq", "gemini": "Google", "other": "the provider you added"}[name]
-                for name in ("groq", "gemini", "other") if name != first and self.hints.get(name)
-                and (name != "other" or self._settings.get("other.model"))]
+        names = {**{name: one.label for name, one in COMPANIES.items()}, "gemini": "Google", "other": "the provider you added"}
+        return [names[name] for name in names if name != first and self.hints.get(name)
+                and (name in ("groq", "gemini") or self._settings.get(f"{name}.model"))]
 
     @Slot(str, str)
     def check(self, name: str, value: str) -> None:
@@ -263,7 +285,7 @@ class Keys(Bridge):
 
         def work() -> list:
             key = value or (saved_key(self._settings, name) if name in keys.NAMES else "")
-            if provider in stt.DEDICATED_KEY_PROVIDERS:
+            if provider in stt.DEDICATED_KEY_PROVIDERS and provider not in COMPANIES:
                 found = stt.test_key(provider, address, key)
             else:
                 found = providers.models(provider, address, key)
@@ -289,6 +311,9 @@ class Keys(Bridge):
                 # A model on somebody's servers is only ever the choice of the person.
                 if chosen not in found and f"{chosen}:latest" not in found and near:
                     self._settings.set(f"{provider}.model", near[0])
+            if provider in ADDED and provider != "openai" and not self._settings.get(f"{provider}.model"):
+                best = COMPANIES[provider].model
+                self._settings.set(f"{provider}.model", best if best in found or not found or provider == "openrouter" else found[0])
             self._refresh()
             self.tested.emit(name, True, {"models": found})
 

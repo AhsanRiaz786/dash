@@ -8,7 +8,7 @@ Rectangle {
     property string other: ""          // a second, quieter button
     property bool warm: false
     property bool closable: false
-    readonly property var icons: ({ offline: "wifi-off", bad_key: "key-round", no_key: "key-round", limit: "clock", timeout: "clock", no_models: "download", wait: "clock", document: "file-text", silent: "ear", permission: "lock", info: "info" })
+    readonly property var icons: ({ offline: "wifi-off", bad_key: "key-round", no_key: "key-round", limit: "clock", timeout: "clock", daily: "clock", busy: "clock", server: "plug", quota: "gauge", model_gone: "cpu", no_model: "cpu", no_models: "download", wait: "clock", document: "file-text", silent: "ear", permission: "lock", info: "info" })
     signal acted()
     signal otherActed()
     signal closed()

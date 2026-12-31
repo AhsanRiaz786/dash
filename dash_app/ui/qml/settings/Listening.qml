@@ -6,7 +6,7 @@ Scroll {
     lead: 16; spacing: 26
     readonly property string who: Prefs.v.stt_provider
     readonly property bool here: who === "local"
-    readonly property bool shared: ["groq", "gemini", "other"].includes(who)      // the same key as under AI account
+    readonly property bool shared: ["groq", "gemini", "openai", "other"].includes(who)      // the same key as under AI account
     readonly property string company: Words.sttMakers[who] ?? ""
     // The one that needs no new key comes first.
     readonly property string easiest: Accounts.hints.groq ? "groq" : Accounts.hints.gemini ? "gemini" : "groq"

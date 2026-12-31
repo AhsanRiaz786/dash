@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Optional, Tuple
 
 from dash_app.core import address
+from dash_app.core.companies import ADDED, COMPANIES
 
 _MAC = sys.platform == "darwin"
 # Ctrl+Alt is free in most Windows apps; the Windows key is reserved by the system.
@@ -56,7 +57,7 @@ class Setting:
         return value
 
 
-PROVIDERS = ("groq", "gemini", "ollama", "other")
+PROVIDERS = (*COMPANIES, "ollama", "other")
 
 _ANSWERS = [
     Setting("provider", "groq", "HOTKEY_PROVIDER", PROVIDERS),
@@ -70,7 +71,10 @@ _ANSWERS = [
     Setting("ollama.model", "llama3.2:3b", "OLLAMA_MODEL"),
     Setting("ollama.url", "http://localhost:11434", "OLLAMA_URL"),
     Setting("ollama.works", False),  # it answered when Dash last checked
-    # Anything that speaks the OpenAI chat format: OpenAI, OpenRouter, LM Studio and so on.
+    # Empty until the person sets one up. OpenAI shares its address with speech, further down.
+    *(Setting(f"{name}.model", "") for name in ADDED),
+    *(Setting(f"{name}.url", COMPANIES[name].url) for name in ADDED if name != "openai"),
+    # Anything else that speaks the OpenAI chat format: LM Studio, a server at work and so on.
     Setting("other.model", ""),
     Setting("other.url", "https://api.openai.com/v1"),
     Setting("answer.style", "spoken", choices=("spoken", "points", "detailed")),
@@ -210,4 +214,5 @@ KEEP_ON_RESET = ("app.welcomed", "app.seen_edition", "profile.about", "profile.g
                  "stt.provider", "stt.other.model", "elevenlabs.url", "deepgram.url", "assemblyai.url", "openai.url",
                  "mistral.url",
                  # Nor does Dash keep or send more than it was allowed to.
+                 *(f"{name}.model" for name in ADDED), *(f"{name}.url" for name in ADDED),
                  "documents.use", "history.save", "audio.context", "app.updates", "help.reports", "help.asked", *(one.key for one in _PRIVACY if one.key.startswith("memory.")))

@@ -13,6 +13,7 @@ from PySide6.QtGui import (QAccessible, QColor, QCursor, QDesktopServices, QGuiA
                            QKeySequence, QPainter, QRegion)
 
 import dash_app
+from dash_app.core.companies import COMPANIES
 from dash_app.core import feedback, log, paths, reports, spec, store
 from dash_app.engine import sources
 from dash_app.system import chords, desktop
@@ -30,12 +31,11 @@ _READ_BY_THEN = 900  # milliseconds
 EDITION = "meetings"
 
 LINKS = {
-    "groq": "https://console.groq.com/keys",
-    "gemini": "https://aistudio.google.com/apikey",
+    **{name: one.page for name, one in COMPANIES.items()},
+    **{f"{name}.money": one.money for name, one in COMPANIES.items()},
     "elevenlabs": "https://elevenlabs.io/app/settings/api-keys",
     "deepgram": "https://console.deepgram.com",
     "assemblyai": "https://www.assemblyai.com/app/account",
-    "openai": "https://platform.openai.com/api-keys",
     "mistral": "https://console.mistral.ai/api-keys",
     "ollama": "https://ollama.com/download",
     "source": "https://github.com/m-faizananwar/dash",

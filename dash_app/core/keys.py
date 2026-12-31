@@ -15,7 +15,7 @@ from keyring.errors import PasswordDeleteError
 from dash_app.core import log
 
 NAMES = ("groq", "groq_backup", "gemini", "elevenlabs", "deepgram", "assemblyai",
-         "openai", "mistral", "other")
+         "openai", "mistral", "claude", "openrouter", "deepseek", "opencode", "cohere", "commandcode", "other")
 
 
 LONGEST = 1200  # what Windows keeps in one entry

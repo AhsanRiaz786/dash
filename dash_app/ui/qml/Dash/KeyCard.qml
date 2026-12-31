@@ -3,7 +3,7 @@ import QtQuick
 // One provider: get a key, paste it, test it. A key is only saved once it works.
 Panel {
     id: root
-    property string which: "groq"            // groq, groq_backup, gemini, ollama, other
+    property string which: "groq"            // a company, groq_backup, ollama or other
     property string title: ""
     property string note: ""
     readonly property bool local: which === "ollama"
@@ -15,7 +15,13 @@ Panel {
     property var trouble: null
     property bool editing: false
     property bool steps: false               // spell out how to get a key
-    readonly property string maker: ({ groq: "Groq", groq_backup: "Groq", gemini: "Google", elevenlabs: "ElevenLabs", deepgram: "Deepgram", assemblyai: "AssemblyAI", openai: "OpenAI", mistral: "Mistral" })[which] ?? ""
+    readonly property var company: Accounts.companies.find(one => one.id === which.split("_")[0]) ?? null
+    readonly property string maker: company?.label ?? ({ elevenlabs: "ElevenLabs", deepgram: "Deepgram", assemblyai: "AssemblyAI", mistral: "Mistral" })[which] ?? ""
+    // What to do, in order. The last one is the field below.
+    readonly property var guide: local ? [["Install Ollama from its website, then open it.", "Get Ollama", "ollama"], ["Download a model in it, such as Llama 3.2.", "", ""], ["Come back and check the connection.", "", ""]]
+        : [["Open " + maker + "'s key page and sign in." + (company?.free ? " It is free." : ""), "Open the page", which.split("_")[0]]]
+            .concat(company && !company.free ? [["Add a little credit. " + maker + " charges for each answer.", "Add credit", which + ".money"]] : [])
+            .concat([["Create a new key with any name, then copy the long code.", "", ""]])
     readonly property bool lacks: !local && (hint === "" || editing)
     property bool wide: true                 // in a list, only the open one shows its tools
     signal turned()
@@ -72,15 +78,15 @@ Panel {
                     visible: root.steps && (root.local ? !Accounts.ready : root.lacks) && !root.open
                     width: parent.width; spacing: 9
                     Repeater {
-                        model: root.local ? ["Install Ollama from its website, then open it.", "Download a model in it, such as Llama 3.2.", "Come back and check the connection."] : ["Open " + root.maker + "'s key page and sign in. It is free.", "Press Create API Key, give it any name, then copy the long code."]
+                        model: root.guide
                         Item {
                             id: one
-                            required property string modelData
+                            required property var modelData
                             required property int index
                             width: parent.width; height: Math.max(26, told.height, go.visible ? go.height : 0)
                             Rectangle { id: dot; width: 22; height: 22; radius: 11; color: Theme.c.tint; anchors.verticalCenter: parent.verticalCenter; Txt { anchors.centerIn: parent; text: one.index + 1; kind: "label"; font.pixelSize: 12; color: Theme.c.dark ? Theme.c.brand : "#8F2E06"; wrapMode: Text.NoWrap } }
-                            Txt { id: told; anchors { left: dot.right; leftMargin: 11; right: go.visible ? go.left : parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: one.modelData }
-                            Push { id: go; visible: one.index === 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter } small: true; text: root.local ? "Get Ollama" : "Open the page"; icon: "external-link"; onClicked: Desk.open(root.which.split("_")[0]) }
+                            Txt { id: told; anchors { left: dot.right; leftMargin: 11; right: go.visible ? go.left : parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: one.modelData[0] }
+                            Push { id: go; visible: one.modelData[1] !== ""; anchors { right: parent.right; verticalCenter: parent.verticalCenter } small: true; kind: one.index ? "ghost" : "plain"; text: one.modelData[1]; icon: "external-link"; onClicked: Desk.open(one.modelData[2]) }
                         }
                     }
                 }
@@ -112,7 +118,7 @@ Panel {
                         id: third
                         visible: root.steps && root.lacks && !root.open
                         width: 24; height: 42
-                        Rectangle { width: 22; height: 22; radius: 11; color: Theme.c.tint; anchors.verticalCenter: parent.verticalCenter; Txt { anchors.centerIn: parent; text: "3"; kind: "label"; font.pixelSize: 12; color: Theme.c.dark ? Theme.c.brand : "#8F2E06"; wrapMode: Text.NoWrap } }
+                        Rectangle { width: 22; height: 22; radius: 11; color: Theme.c.tint; anchors.verticalCenter: parent.verticalCenter; Txt { anchors.centerIn: parent; text: root.guide.length + 1; kind: "label"; font.pixelSize: 12; color: Theme.c.dark ? Theme.c.brand : "#8F2E06"; wrapMode: Text.NoWrap } }
                     }
                     Field {
                         id: key
@@ -137,11 +143,13 @@ Panel {
                     spacing: 9
                     Push { text: "Check the connection"; icon: "plug"; kind: root.steps && !Accounts.ready ? "main" : "plain"; busy: root.busy; doing: "connecting"; onClicked: Accounts.check("ollama", "") }
                 }
+                // Says it first: the cards change places after that, and this one is made again.
+                Push { visible: root.bare && root.company !== null && root.which !== "groq_backup" && root.hint !== "" && !root.editing && Prefs.v.provider !== root.which; text: "Answer with " + root.maker; icon: "zap"; kind: "main"; onClicked: { Window.window.say(root.maker + " answers from now on", "check"); Accounts.use(root.which, "") } }
                 Notice { width: parent.width; problem: root.trouble && (root.local || (root.hint !== "" && !root.editing)) ? root.trouble : null }
                 Push {
                     x: -12
                     visible: !root.steps && (root.local || root.hint === "" && root.which !== "groq_backup" && !root.open)
-                    small: true; kind: "ghost"; next: true; text: root.local ? "Get Ollama, it is free" : ["groq", "gemini"].includes(root.which) ? "Create a free key" : "Get a key"
+                    small: true; kind: "ghost"; next: true; text: root.local ? "Get Ollama, it is free" : root.company?.free ? "Create a free key" : "Get a key"
                     onClicked: Desk.open(root.which.split("_")[0])
                 }
             }

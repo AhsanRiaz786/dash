@@ -50,13 +50,15 @@ Column {
                 }
             }
             Answer { visible: !root.still && root.status !== "failed"; width: parent.width; pieces: root.pieces; pal: root.pal; size: 15 }
-            Notice { width: parent.width; problem: root.status === "failed" ? root.turn.problem : null; 
-                readonly property bool locked: ["bad_key", "no_key", "no_model"].includes(problem?.kind)     // asking again cannot help
-                readonly property bool welcome: Window.window?.welcome ?? false
-                action: !root.current ? "" : locked ? (welcome ? "Go back" : problem.kind === "no_key" ? "Add a key" : problem.kind === "no_model" ? "Choose a model" : "Check the key") : "Ask again"
-                onActed: if (locked) Desk.wanted("settings.accounts"); else Live.again()
-                other: !root.current || locked || problem?.kind === "offline" ? "" : welcome ? "Choose someone else" : "Switch provider"
-                onOtherActed: Desk.wanted("settings.accounts")
+            Notice {
+                id: failed
+                width: parent.width; problem: root.status === "failed" ? root.turn.problem : null
+                readonly property bool welcome: Window.window?.welcome ?? false      // there is one place to choose who answers
+                readonly property var ways: Words.ways(problem?.kind ?? "")
+                action: !root.current ? "" : welcome && ways[0][1] !== "again" ? "Go back" : ways[0][0]
+                onActed: welcome && ways[0][1] !== "again" ? Desk.wanted("settings.accounts") : Words.go(ways[0][1], problem.who)
+                other: !root.current || !ways[1] ? "" : !welcome ? ways[1][0] : ways[0][1] === "again" ? "Choose someone else" : ""
+                onOtherActed: welcome ? Desk.wanted("settings.accounts") : Words.go(ways[1][1], problem.who)
             }
             Source { visible: root.status === "done" && file !== ""; file: root.turn?.notes ?? ""; widest: parent.width; pal: root.pal }
             Notice {

@@ -16,10 +16,16 @@ Window {
     property real lastPress: 0
     property point lastSpot
 
+    property bool switching: false       // the list of models opens as soon as its button is there
     function open(name) {
         // During the welcome there is one place to choose who answers.
-        if (welcome) { if (name === "settings.accounts") hello.item?.go(1); return }
-        if (name.startsWith("meetings.")) { meeting = Number(name.split(".")[1]); page = "meetings" }
+        if (welcome) { if (["settings.accounts", "switch"].includes(name)) hello.item?.go(1); return }
+        if (name === "switch") {
+            if (!Accounts.ready) { open("settings.accounts"); return }
+            if (page !== "ask") page = "session"
+            switching = true
+        }
+        else if (name.startsWith("meetings.")) { meeting = Number(name.split(".")[1]); page = "meetings" }
         else if (name.startsWith("profile.")) { seek = name.split(".")[1]; page = "profile" }
         else if (name === "settings" || !name.includes(".")) page = name
         else { section = name.split(".")[1]; page = name.split(".")[0] }

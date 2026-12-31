@@ -47,4 +47,5 @@ class Bridge(QObject):
 def problem(error: Exception) -> dict:
     """What a screen needs to explain a failure."""
     return {"title": getattr(error, "message", "") or "Something went wrong.",
-            "fix": getattr(error, "fix", ""), "kind": getattr(error, "kind", "fault")}
+            "fix": getattr(error, "fix", ""), "kind": getattr(error, "kind", "fault"),
+            "who": getattr(error, "provider", "")}

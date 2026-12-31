@@ -9,12 +9,14 @@ from typing import Callable, List, Optional, Sequence, Union
 
 from dash_app.core import keys, log, spec
 from dash_app.core.address import at_home, here, nearby, site
+from dash_app.core.companies import ADDED, COMPANIES
 from dash_app.core.settings import Settings
 from dash_app.engine import errors, providers
 from dash_app.engine.errors import AnswerError
 from dash_app.engine.providers import Message, Request, in_cloud
 
 _log = log.get("answers")
+_PATIENCE = (1.2,)  # seconds before everybody is asked once more
 Build = Callable[[bool], Sequence[Message]]  # told whether everything stays with the person
 
 
@@ -64,20 +66,32 @@ def key_goes_along(settings: Settings, entry: str) -> None:
             keys.put(name, key, site(settings.get(entry)))
 
 
+def reserves(settings: Settings) -> List[str]:
+    """Who else could be asked. A key that was only saved for speech does not count until its company was chosen."""
+    first = settings.get("provider")
+    return [name for name in (*COMPANIES, "other") if name != first
+            and (settings.get("other.model") if name == "other" else saved_key(settings, name)
+                 or (name == "groq" and saved_key(settings, "groq_backup")))
+            and (name not in ADDED or settings.get(f"{name}.model"))]
+
+
+def model_of(settings: Settings, name: str) -> str:
+    """The model that was chosen, or the one Dash begins with."""
+    return settings.get(f"{name}.model") or (COMPANIES[name].model if name in COMPANIES else "")
+
+
 class Answerer:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
     def ready(self) -> bool:
         """At least one provider has what it needs."""
-        first, keyed = self._settings.get("provider"), ("groq", "groq_backup", "gemini")
-        works = {"ollama": self._settings.get("ollama.works"),
-                 "other": bool(self._settings.get("other.model"))}
-        if first in works and works[first]:
-            return True
-        if stays_here(self._settings):
-            return any(saved_key(self._settings, name) for name in keyed if name.startswith(first))
-        return any(saved_key(self._settings, name) for name in keyed)
+        first = self._settings.get("provider")
+        if first in ("ollama", "other"):
+            works = bool(self._settings.get("ollama.works" if first == "ollama" else "other.model"))
+        else:
+            works = any(saved_key(self._settings, name) for name in keys.NAMES if name.split("_")[0] == first)
+        return works or not stays_here(self._settings) and any(name != "other" for name in reserves(self._settings))
 
     def _requests(self, provider: str, purpose: str) -> List[Request]:
         """The ways to ask one provider. Groq can have a second key in reserve."""
@@ -94,6 +108,11 @@ class Answerer:
         if provider == "gemini":
             model = get("gemini.fast_model") if purpose == "voice" else get("gemini.model")
             return [Request(model=model, key=saved_key(self._settings, "gemini"), **common)]
+        if provider in ADDED:
+            company, model = COMPANIES[provider], model_of(self._settings, provider)
+            if purpose == "image" and model in company.blind:
+                model = company.sees
+            return [Request(model=model, key=saved_key(self._settings, provider), **common)]
         model = get("groq.vision_model") if purpose == "image" else get("groq.model")
         saved = [key for key in (saved_key(self._settings, "groq"), saved_key(self._settings, "groq_backup")) if key]
         return [Request(model=model, key=key, **common) for key in saved or [""]]
@@ -102,10 +121,7 @@ class Answerer:
         first = self._settings.get("provider")
         if stays_here(self._settings) or not self._settings.get("provider.fallback"):
             return [first]
-        others = [name for name in ("groq", "gemini", "other") if name != first
-                  and saved_key(self._settings, name)
-                  and (name != "other" or self._settings.get("other.model"))]
-        return [first, *others]
+        return [first, *(name for name in reserves(self._settings) if name != "other" or saved_key(self._settings, name))]
 
     def ask(self, messages: Union[Sequence[Message], Build], purpose: str,
             on_text: Callable[[str], None], cancel: Optional[threading.Event] = None) -> Answer:
@@ -119,21 +135,31 @@ class Answerer:
                   for provider, asks in plan for one in asks)
         if callable(messages):
             messages = messages(own)
-        for provider, requests in plan:
-            for request in requests:
-                try:
-                    text = providers.stream(request, messages, on_text, cancel)
-                    return Answer(text, provider, time.perf_counter() - started, first_provider, own)
-                except AnswerError as problem:
-                    _log.warning("%s failed: %s", provider, problem.kind)
-                    if first_problem is None:
-                        first_problem, first_provider = problem, provider
-                    if problem.kind == "blocked":  # a refusal is an answer, so nobody else is asked
-                        raise
-                except Exception as fault:  # an odd reply must not keep the next one from trying
-                    _log.warning("%s sent something odd: %s", provider, type(fault).__name__)
-                    if first_problem is None:
-                        first_problem, first_provider = errors.odd(providers.NAMES[provider]), provider
-                if cancel is not None and cancel.is_set():
-                    return Answer("", provider, time.perf_counter() - started)
+        tries = [(provider, request) for provider, requests in plan for request in requests]
+        left = _PATIENCE
+        while tries:
+            provider, request = tries.pop(0)
+            try:
+                text = providers.stream(request, messages, on_text, cancel)
+                return Answer(text, provider, time.perf_counter() - started, first_provider, own)
+            except AnswerError as problem:
+                _log.warning("%s failed: %s", provider, problem.kind)
+                problem.provider = provider
+                if first_problem is None:
+                    first_problem, first_provider = problem, provider
+                if problem.kind == "blocked":  # a refusal is an answer, so nobody else is asked
+                    raise
+            except Exception as fault:  # an odd reply must not keep the next one from trying
+                _log.warning("%s sent something odd: %s", provider, type(fault).__name__)
+                if first_problem is None:
+                    first_problem, first_provider = errors.odd(providers.NAMES[provider]), provider
+                    first_problem.provider = provider
+            if not tries and left and first_problem.kind in ("busy", "server"):
+                # Nobody else is left, and this often passes in a moment.
+                pause, left = left[0], left[1:]
+                (cancel or threading.Event()).wait(pause)
+                first_problem, first_provider = None, ""
+                tries = [(name, one) for name, asks in plan for one in asks]
+            if cancel is not None and cancel.is_set():
+                return Answer("", provider, time.perf_counter() - started)
         raise first_problem or errors.no_key("provider")

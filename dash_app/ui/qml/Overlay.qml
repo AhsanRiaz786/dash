@@ -287,10 +287,9 @@ Window {
                         Row {
                             spacing: 6
                             id: ways
-                            readonly property string trouble: root.turn?.problem?.kind ?? ""
-                            readonly property bool locked: ["bad_key", "no_key", "no_model"].includes(trouble)
-                            Push { visible: !ways.locked; pal: root.pal; small: true; text: "Ask again"; icon: "refresh-cw"; onClicked: Live.again() }
-                            Push { visible: ways.trouble !== "offline"; pal: root.pal; small: true; kind: ways.locked ? "plain" : "ghost"; text: ({ bad_key: "Check the key", no_key: "Add a key", no_model: "Choose a model" })[ways.trouble] ?? "Switch provider"; next: true; onClicked: Desk.wanted("settings.accounts") }
+                            readonly property var both: Words.ways(root.turn?.problem?.kind ?? "")
+                            Push { pal: root.pal; small: true; text: ways.both[0][0]; icon: ways.both[0][1] === "again" ? "refresh-cw" : ""; next: icon === ""; onClicked: Words.go(ways.both[0][1], root.turn.problem.who) }
+                            Push { visible: !!ways.both[1]; pal: root.pal; small: true; kind: "ghost"; text: ways.both[1]?.[0] ?? ""; next: true; onClicked: Words.go(ways.both[1][1], root.turn.problem.who) }
                         }
                     }
                 }

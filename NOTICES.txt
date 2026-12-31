@@ -794,7 +794,8 @@ SOFTWARE.
 
 ------------------------------------------------------------
 
-The drawings of the Groq, Gemini and Ollama marks are from Lobe Icons
+The drawings of the Groq, Gemini, Ollama, Claude, OpenRouter, DeepSeek, OpenCode,
+Cohere and Command Code marks are from Lobe Icons
 (https://github.com/lobehub/lobe-icons). The marks belong to their owners and only
 show whose service a setting is about.
 

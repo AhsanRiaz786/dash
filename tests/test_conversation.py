@@ -127,7 +127,7 @@ def test_the_models_come_from_the_provider_and_the_choice_counts(open_dash, app)
     dash = open_dash({**READY, "groq.model": "mock-now"})
     dash.keys.look_up("groq")
     assert spin(app, lambda: dash.keys.models.get("groq"))
-    offered = dash.keys.choices("groq")
+    offered = [one["id"] for one in dash.keys.choices("groq")]
     assert offered[0] == "mock-now" and len(offered) == len(set(offered)) > 1
     dash.keys.use("groq", offered[1])
     assert dash.settings.get("groq.model") == offered[1]
@@ -147,11 +147,12 @@ def test_without_a_connection_the_model_in_use_still_shows(open_dash, app):  # n
     dash.keys.tested.connect(lambda *what: heard.append(what))
     dash.keys.look_up("groq")
     assert spin(app, lambda: not dash.keys._listing)
-    assert dash.keys.choices("groq") == ["mock-now"] and not heard
+    assert dash.keys.choices("groq")[0]["id"] == "mock-now" and not heard  # and the well known ones after it
 
 
 def test_models_that_write_no_answers_are_left_out(open_dash):  # noqa: F811
     dash = open_dash(READY)
     dash.keys._models["gemini"] = ["gemini-3.8-pro", "gemini-3.8-flash-image", "gemini-3.8-flash-preview-tts", "gemini-3.8-flash"]
     dash.prefs.set("gemini.model", "gemini-3.8-flash")
-    assert dash.keys.choices("gemini") == ["gemini-3.8-flash", "gemini-3.8-pro"]
+    dash.prefs.set("gemini.fast_model", "gemini-3.8-flash")
+    assert [one["id"] for one in dash.keys.choices("gemini")] == ["gemini-3.8-flash", "gemini-3.8-pro"]

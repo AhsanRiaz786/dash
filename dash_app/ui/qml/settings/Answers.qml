@@ -44,7 +44,7 @@ Scroll {
         SettingRow { title: "Answer meeting questions too"; note: "Such as \"when is the next release?\""; Flip { name: "Answer meeting questions too"; on: Prefs.v.question_meetings; onToggled: v => Prefs.set("question.meetings", v) } }
         SettingRow {
             title: "Look at my screen when asked"
-            note: "For \"what does this chart show?\" One picture of the screen goes with the question, faces included." + (["groq", "gemini"].includes(Prefs.v.provider) ? "" : " Your model must be able to read pictures. If it can't, Dash uses the words alone.")
+            note: "For \"what does this chart show?\" One picture of the screen goes with the question, faces included." + (!["ollama", "other"].includes(Prefs.v.provider) ? "" : " Your model must be able to read pictures. If it can't, Dash uses the words alone.")
             Flip { name: "Look at my screen when asked"; on: Prefs.v.screen_look; onToggled: v => { Prefs.set("screen.look", v); if (v && Desk.permissions.screen === false) Desk.ask_permission("screen") } }
         }
         SettingRow { title: "How sure it must be"; note: "Higher ignores more small talk."; Slide { name: "How sure it must be"; unit: "%"; value: Prefs.v.question_confidence; onMoved: v => Prefs.set("question.confidence", v) } }
