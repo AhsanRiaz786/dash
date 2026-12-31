@@ -12,6 +12,14 @@ Ollama http://127.0.0.1:8899, any other provider http://127.0.0.1:8899/other/v1.
     mock-broken-key     server error
     mock-slow-key       answers after a long pause
     mock-empty-key      sends nothing back
+    mock-credit-key     no money left
+    mock-daily-key      used up for today
+    mock-busy-key       too many people at once
+    mock-region-key     not offered in this country
+    mock-break-key      breaks off in the middle
+    mock-picky-key      takes a question only without extra wishes
+
+Every other company is under /at/ and its name, such as http://127.0.0.1:8899/at/claude/v1.
 """
 
 from __future__ import annotations
@@ -90,8 +98,18 @@ How would you explain a slow page to someone outside engineering? | Plain words,
 What makes an API pleasant to work with? | Names, errors, examples, stability"""
 MODELS = {"groq": ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b", "whisper-large-v3"],
           "gemini": ["gemini-3.8-flash", "gemini-3.5-flash-lite"], "ollama": ["llama3.2:3b"], "other": ["mock-small", "mock-large"]}
+COMPANY_MODELS = {
+    "openai": ["gpt-6.1-terra", "gpt-6.3-astra", "gpt-4o", "gpt-6.2-sol-pro", "gpt-realtime-2", "text-embedding-3-small"],
+    "claude": ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-4-5"], "openrouter": [],
+    "deepseek": ["deepseek-flash", "deepseek-v4-pro"], "cohere": ["command-a-plus-05-2026", "embed-v5"],
+    "opencode": ["deepseek-v4.1-flash", "kimi-k3.1-pro", "gpt-6-luna", "hy4-flash-free"]}
 FAULTS = {"mock-bad-key": (401, "Invalid API Key"), "mock-limit-key": (429, "Rate limit reached"),
-          "mock-broken-key": (503, "Service unavailable")}
+          "mock-broken-key": (503, "Service unavailable"),
+          "mock-credit-key": (402, "Insufficient Balance"),
+          "mock-daily-key": (429, "Rate limit reached on requests per day (RPD). Please try again in 2h13m5.5s."),
+          "mock-busy-key": (529, "Overloaded"),
+          "mock-region-key": (403, "Country, region, or territory not supported")}
+WISHES = ("temperature", "reasoning_effort", "reasoning", "thinking", "output_config", "fallbacks")
 
 
 PLAN = (
@@ -136,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
     def _key(self) -> str:
         if self.headers.get("xi-api-key"):
             return self.headers["xi-api-key"].strip()
+        if self.headers.get("x-api-key"):
+            return self.headers["x-api-key"].strip()
         if self.headers.get("x-goog-api-key"):
             return self.headers["x-goog-api-key"].strip()
         auth = self.headers.get("Authorization", "").strip()
@@ -167,9 +187,19 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(page)
             return
+        if self.path.startswith("/at/openrouter") and self.path.endswith("/models"):  # shown to everybody
+            self._json(200, {"data": [{"id": "openrouter/free"}, {"id": "openai/gpt-6.3-astra"}, {"id": "openai/gpt-6.3-astra:batch"}]})
+            return
+        if self.path.startswith("/at/commandcode"):
+            self._json(200, {"data": [{"id": "claude-opus-5-6", "supported_endpoints": ["/messages"]},
+                                      {"id": "gpt-6.1-terra", "supported_endpoints": ["/chat/completions"]}]})
+            return
         if self._refuse():
             return
-        if self.path.startswith("/v1/user"):
+        if self.path.startswith("/at/"):
+            name = self.path.split("/")[2]
+            self._json(200, {"data": [{"id": one} for one in COMPANY_MODELS.get(name, [])]})
+        elif self.path.startswith("/v1/user"):
             self._json(200, {"subscription": {}})
         elif self.path.startswith("/v1/auth/token"):
             self._json(200, {"access_token": "mock-token"})
@@ -216,8 +246,13 @@ class Handler(BaseHTTPRequestHandler):
         if self._handle_stt_post(raw):
             return
         body = json.loads(raw)
-        Handler.requests.append({"path": self.path, "body": body})
+        Handler.requests.append({"path": self.path, "body": body, "headers": dict(self.headers)})
         if self._refuse():
+            return
+        claude = self.path.endswith("/messages")
+        wishes = {**body, **body.get("generationConfig", {})}
+        if self._key() == "mock-picky-key" and any(one in wishes for one in (*WISHES, "thinkingConfig")):
+            self._json(400, {"error": {"message": "Unsupported parameter", "type": "invalid_request_error"}})
             return
         gemini = self.path.startswith("/v1beta")
         model = self.path.split("/models/")[-1].split(":")[0] if gemini else body["model"]
@@ -227,7 +262,9 @@ class Handler(BaseHTTPRequestHandler):
         if "retired" in model:
             self._json(404, {"error": {"message": "model_not_found", "code": "model_not_found"}})
             return
-        if gemini:
+        if claude:
+            system, question = body.get("system", ""), body["messages"][-1]["content"][-1]["text"]
+        elif gemini:
             system = body["systemInstruction"]["parts"][0]["text"]
             question = body["contents"][-1]["parts"][0]["text"]
         else:
@@ -242,13 +279,22 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.end_headers()
         try:
-            for word in re.findall(r"\S+\s*", text):
+            if claude:
+                self.wfile.write(b'event: message_start\ndata: {"type": "message_start", "message": {"content": []}}\n\nevent: ping\ndata: {"type": "ping"}\n\n')
+            for count, word in enumerate(re.findall(r"\S+\s*", text)):
+                if count == 4 and self._key() == "mock-break-key":
+                    self.wfile.write(b'data: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}\n\n')
+                    return
                 piece = {"candidates": [{"content": {"parts": [{"text": word}]}}]} if gemini \
+                    else {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": word}} if claude \
                     else {"choices": [{"delta": {"content": word}}]}
                 self.wfile.write(f"data: {json.dumps(piece, ensure_ascii=False)}\n\n".encode())
                 self.wfile.flush()
                 time.sleep(Handler.pace)
-            self.wfile.write(b"data: [DONE]\n\n")
+            if claude:
+                self.wfile.write(b'data: {"type": "message_delta", "delta": {"stop_reason": "end_turn"}}\n\ndata: {"type": "message_stop"}\n\n')
+            else:
+                self.wfile.write(b"data: [DONE]\n\n")
         except (BrokenPipeError, ConnectionError):
             pass
         self.close_connection = True
@@ -258,7 +304,7 @@ def play_companies() -> None:
     """Count these addresses as Groq and Google, not as a server of the person's own."""
     from dash_app.engine import answers
     def away(real):
-        return lambda url: real(url) and not url.endswith(("/openai/v1", "/v1beta"))
+        return lambda url: real(url) and not url.endswith(("/openai/v1", "/v1beta")) and "/at/" not in url
 
     answers.nearby, answers.at_home = away(answers.nearby), away(answers.at_home)
 

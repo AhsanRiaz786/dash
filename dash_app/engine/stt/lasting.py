@@ -23,7 +23,7 @@ _WAITS = (0.2, 0.8, 2.0, 4.0, 8.0)      # seconds before each new attempt, the l
 _KEEP = 24 * RATE // BLOCK              # blocks of sound to send once more
 _ODD, _WITHIN = 4, 20.0                 # so many errors in so many seconds mean that the line is no good
 _DROPS, _MINUTE = 5, 60.0
-FINAL = ("bad_key", "no_key", "address", "model_gone", "no_model", "rejected", "limit")  # trying again changes nothing
+FINAL = ("bad_key", "no_key", "address", "model_gone", "no_model", "rejected", "limit", "quota", "daily", "region")  # trying again changes nothing
 
 
 class Lasting(LiveSTT):

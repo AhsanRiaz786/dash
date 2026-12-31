@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 
 class AnswerError(RuntimeError):
     """`kind` drives the interface; `message` and `fix` are shown as they are."""
@@ -11,6 +13,7 @@ class AnswerError(RuntimeError):
         self.kind = kind
         self.message = message
         self.fix = fix
+        self.provider = ""   # who it was about, once that is known
 
 
 def no_key(name: str) -> AnswerError:
@@ -19,7 +22,7 @@ def no_key(name: str) -> AnswerError:
 
 def no_model(name: str) -> AnswerError:
     return AnswerError("no_model", f"Dash does not know which model {name} should use.",
-                       "Pick one in Settings, AI account.")
+                       "Choose one, and Dash remembers it.")
 
 
 def no_local_model(name: str = "") -> AnswerError:
@@ -51,7 +54,7 @@ def wrong_address() -> AnswerError:
 
 def timeout(name: str) -> AnswerError:
     return AnswerError("timeout", f"{name} took too long to answer.",
-                       "Try again, or pick a faster model in Settings, AI account.")
+                       "Ask again, or switch to a faster model.")
 
 
 def halted(name: str) -> AnswerError:
@@ -64,7 +67,7 @@ def empty(name: str) -> AnswerError:
 
 def odd(name: str) -> AnswerError:
     return AnswerError("empty", f"{name} sent back something Dash can't read.",
-                       "Ask again, or pick another model in Settings, AI account.")
+                       "Ask again, or switch to another model.")
 
 
 def stayed_home() -> AnswerError:
@@ -90,23 +93,67 @@ def blocked(name: str) -> AnswerError:
                        "Its own safety rules stopped it. Ask in another way.")
 
 
-def from_status(name: str, status: int, detail: str = "") -> AnswerError:
-    """Turn an HTTP status into the matching problem."""
+_SPENT = ("insufficient_quota", "credit_balance", "credit balance", "spend_limit", "spend limit", "usage_limit_exceeded",
+          "insufficient balance", "insufficient credits", "insufficient_credits", "payment_required")
+_DAILY = ("perday", "per day", "per_day", "per-day", "quota_exceeded", "daily")
+_BUSY = ("overload", "slow_down", "high demand", "at capacity")
+_TOO_LONG = ("context_length", "context length", "maximum context", "prompt is too long", "too many tokens")
+
+
+def _span(seconds: float) -> str:
+    """12 seconds, 4 minutes, 3 hours: never shorter than it is."""
+    for size, word in ((3600, "hour"), (60, "minute"), (1, "second")):
+        if seconds > size * 1.5 or size == 1:
+            count = max(1, math.ceil(seconds / size))
+            return f"{count} {word}{'' if count == 1 else 's'}"
+    return ""
+
+
+def spent(name: str) -> AnswerError:
+    """Nothing changes here by waiting: it needs money, or somebody else."""
+    return AnswerError("quota", f"Your {name} credit is used up.", "Add credit there, or switch to another model.")
+
+
+def used_up(name: str, wait: float = 0) -> AnswerError:
+    back = f"You get new ones in {_span(wait)}." if wait else "You get new ones tomorrow."
+    return AnswerError("daily", f"Your {name} answers for today are used up.", f"{back} Until then, switch to another model.")
+
+
+def from_status(name: str, status: int, detail: str = "", wait: float = 0) -> AnswerError:
+    """Turn an HTTP status, and what the provider said with it, into the matching problem."""
     lowered = detail.lower()
-    if status in (401, 403) or (status == 400 and "api key" in lowered):
+
+    def said(*words: str) -> bool:
+        return any(word in lowered for word in words)
+
+    if status == 402 or said(*_SPENT) or (status == 401 and said("quota_exceeded")):
+        return spent(name)
+    if status == 400 and said("workspace"):
+        return AnswerError("bad_key", f"This {name} key belongs to a whole organization.",
+                           "Create one for a single workspace, and paste that.")
+    if status == 403 and said("country, region", "in your region", "in your country", "your location"):
+        return AnswerError("region", f"{name} is not offered where you are.", "Switch to another model.")
+    if status == 403 and said("moderation", "content_policy", "flagged", "refusal"):
+        return blocked(name)
+    if status in (401, 403) or (status == 400 and said("api key")):
         return AnswerError("bad_key", f"{name} did not accept your key.",
                            "Copy it again, or create a new one.")
-    if status == 404 or "decommissioned" in lowered or "model_not_found" in lowered:
-        return AnswerError("model_gone", f"{name} no longer offers this model.",
-                           "Pick another one in Settings, AI account.")
-    if status == 429:
-        return AnswerError("limit", f"You have reached your {name} limit for now.",
-                           "Wait a minute, or switch provider.")
-    if status == 413:
+    if status == 404 or said("decommissioned", "model_not_found"):
+        return AnswerError("model_gone", f"{name} no longer offers this model.", "Choose another one.")
+    if status == 429 and not said("slow_down"):
+        if said(*_DAILY) or wait > 1800:
+            return used_up(name, wait)
+        return AnswerError("limit", f"That was too much for {name} in one minute.",
+                           f"Ask again in {_span(wait)}, or switch to another model." if wait
+                           else "Wait a minute, or switch to another model.")
+    if status == 413 or said(*_TOO_LONG):
         return AnswerError("too_big", "That was too much to send at once.",
                            "Use fewer words, or a smaller part of the screen.")
+    if status in (429, 529) or said(*_BUSY):
+        return AnswerError("busy", f"{name} is very busy right now.", "Ask again in a moment, or switch to another model.")
+    if status in (408, 504):
+        return timeout(name)
     if status >= 500:
         return AnswerError("server", f"{name} is having problems.",
-                           "Try again in a moment, or switch provider.")
-    return AnswerError("rejected", f"{name} could not handle this request ({status}).",
-                       "Try another model in Settings, AI account.")
+                           "Ask again in a moment, or switch to another model.")
+    return AnswerError("rejected", f"{name} could not handle this request ({status}).", "Switch to another model.")
