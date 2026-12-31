@@ -14,7 +14,7 @@ from typing import Callable, Optional, Tuple
 
 import numpy as np
 
-from dash_app.core import log
+from dash_app.core import log, reports
 
 _log = log.get("mac.sound")
 
@@ -409,6 +409,7 @@ class SystemAudioCapture:
 
         except Exception as e:  # noqa: BLE001
             _log.warning(f"Failed to start system-audio capture: {e}")
+            reports.tell(e)
             _log.warning(_PERMISSION_HINT)
             return False
 

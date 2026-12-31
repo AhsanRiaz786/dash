@@ -11,7 +11,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from dash_app.core import log
+from dash_app.core import log, reports
 from dash_app.core.keys import KeyStoreError
 from dash_app.core.settings import Settings
 from dash_app.engine import minutes, prompts, sources
@@ -70,6 +70,7 @@ class OwnVoice:
                     self._write_down(audio)
         except Exception as error:  # the notes go on without the own side
             _log.warning("The own voice is not heard: %s", type(error).__name__)
+            reports.tell(error)
             self.talk.alone = True
         finally:
             self._source.stop()
@@ -136,6 +137,7 @@ class NoteTaker:
                 self._voice.start()
             except Exception as error:
                 _log.warning("There is no microphone for the notes: %s", type(error).__name__)
+                reports.tell(error)
                 self._voice, self.talk.alone = None, True
         self._emit("notes", None)
 
@@ -155,6 +157,7 @@ class NoteTaker:
                                lasted=talk.lasted)
         except (sqlite3.Error, OSError) as error:
             _log.warning("The meeting could not be saved: %s", type(error).__name__)
+            reports.tell(error)
         return lines
 
     def finish(self, write: bool = True) -> int:

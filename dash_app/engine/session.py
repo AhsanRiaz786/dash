@@ -20,7 +20,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from dash_app.core import log
+from dash_app.core import log, reports
 from dash_app.core.keys import KeyStoreError
 from dash_app.core.settings import Settings
 from dash_app.engine import prompts, sources, stt, vocabulary
@@ -196,6 +196,7 @@ class Session:
             self.transcriber.hint = self._expected[1]
         except Exception as error:  # hearing goes on without them
             _log.warning("The words to expect could not be read: %s", type(error).__name__)
+            reports.tell(error)
 
     def _sorter(self) -> Optional[QuestionClassifier]:
         """What tells questions apart, loaded on first use. None before its files are here."""
@@ -444,6 +445,7 @@ class Session:
                 return sorter.classify(text[:600])[0] == PERSONAL
         except Exception as error:  # a damaged file on this computer is no reason not to answer
             _log.warning("The question could not be sorted: %s", type(error).__name__)
+            reports.tell(error)
         return bool(_ABOUT_YOU.search(text[:600]))
 
     def _question(self, text: str, personal: Optional[bool],
@@ -477,6 +479,7 @@ class Session:
                     told["used"] = list(dict.fromkeys(name for _passage, name in found))
             except Exception as error:  # busy or damaged: an answer without them beats none
                 _log.warning("The documents could not be searched: %s", type(error).__name__)
+                reports.tell(error)
                 if told is not None:
                     told["unread"] = bool(self._documents())
         known = bool(passages)
@@ -488,6 +491,7 @@ class Session:
                     told["used"] = list(dict.fromkeys([*told.get("used", []), *(name for _passage, name in agreed)]))
             except Exception as error:
                 _log.warning("The notes could not be searched: %s", type(error).__name__)
+                reports.tell(error)
         if told is not None:
             told["stranger"] = bool(personal and not known and not told.get("unread")
                                     and not get("profile.about").strip())
@@ -559,6 +563,7 @@ class Session:
             seen = self.look()
         except Exception as error:  # the question matters more than its picture
             _log.warning("The screen could not be read: %s", type(error).__name__)
+            reports.tell(error)
             seen = None
         if seen:
             told["picture"] = seen

@@ -5,8 +5,10 @@ Dash for Windows 10 and 11 (64-bit) and, as an early version, for Macs with macO
 - The page of a meeting slides in from the side of the tab you pick.
 - In a long list, the arrow keys keep the chosen row in sight.
 - "Less movement" in Settings, General, still turns all of it off.
+- Dash can send a crash report when something breaks. It asks first, shows what is in it, and never sends your voice, questions, notes, files or keys.
 
 Do you have 1.0.0? Dash offers this update by itself.
+Did you install 1.1.0 before the crash reports came? It has the same number, so install this one over it once.
 
 **What Dash does**
 - It hears a question in a call, a class or a video, and shows a short answer beside it.

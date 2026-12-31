@@ -19,7 +19,7 @@ import requests
 from websockets.exceptions import ConnectionClosed, InvalidStatus, InvalidURI, WebSocketException
 from websockets.sync.client import ClientConnection, connect
 
-from dash_app.core import log
+from dash_app.core import log, reports
 from dash_app.core.address import nearby, sound_ws, to_ws
 from dash_app.engine import errors, providers, transcribe
 from dash_app.engine.errors import AnswerError
@@ -443,6 +443,7 @@ class SocketSTT(LiveSTT):
                 down = True
             except Exception as error:  # an odd message must not end the listening without a word
                 _log.warning("%s sent something odd: %s", self.label, type(error).__name__)
+                reports.tell(error)
                 down = True
             finally:
                 done.set()

@@ -11,7 +11,7 @@ import threading
 import time
 from typing import Callable, List, Optional, Tuple
 
-from dash_app.core import log
+from dash_app.core import log, reports
 from dash_app.core.settings import Settings
 from dash_app.engine import prompts
 from dash_app.engine.answers import Answerer
@@ -84,6 +84,8 @@ class OnScreen:
             self.names = list(dict.fromkeys([*names, *self.names]))[:MOST]
         except Exception as error:  # hearing goes on without them
             _log.warning("The names on the screen could not be read: %s", getattr(error, "kind", type(error).__name__))
+            if not hasattr(error, "kind"):      # with one, the service was away or busy
+                reports.tell(error)
             self._wait = min(_LONGEST, self._wait * 2)
         finally:
             self._next = max(self._next, time.monotonic() + self._wait)

@@ -3,8 +3,12 @@
 import http.server
 import json
 import logging
+import os
+import subprocess
+import sys
 import threading
 import time
+from pathlib import Path
 
 import pytest
 import shiboken6
@@ -186,3 +190,65 @@ def test_the_switch_in_the_settings_goes_off_with_one_press(inbox, open_dash, ap
     assert dash.settings.get("help.reports") is False and drawn.property("face") == "gloomy"
     assert spin(app, lambda: drawn.property("face") == "success", 5)  # it is sad for a moment only
     shiboken6.delete(drawn)
+
+
+def test_a_mistake_in_a_page_tells_its_place_and_not_its_words(inbox, private_home, monkeypatch):
+    settings = Settings()
+    settings.set("help.reports", True)
+    monkeypatch.setattr(reports, "_settings", settings)
+    reports.drawn("qrc:/sam/qml/pages/Notes.qml:12: Binding loop detected")
+    reports.drawn(f"file:///C:/Users/sam/dash_app/ui/qml/pages/Notes.qml:41:9: TypeError: Cannot read '{SECRET}' of null")
+    assert wait_for(inbox) == 1
+    wrong = json.loads(inbox[0][2].split("\n")[2])["exception"]["values"][0]
+    assert wrong["type"] == "TypeError"
+    assert wrong["stacktrace"]["frames"] == [{"filename": "dash_app/ui/qml/pages/Notes.qml", "function": "page", "lineno": 41, "in_app": True}]
+    assert SECRET not in str(inbox) and "sam" not in str(inbox)
+
+
+FALL = """from dash_app.core import paths, reports
+import faulthandler
+reports.watch()
+def deep(): faulthandler._sigsegv()
+deep()
+"""
+
+
+def test_the_next_start_tells_about_a_hard_crash_once(inbox, private_home, monkeypatch):
+    settings = Settings()
+    settings.set("help.reports", True)
+    root = str(Path(reports.__file__).resolve().parents[2])
+    done = subprocess.run([sys.executable, "-c", FALL], cwd=root, capture_output=True, env={**os.environ, "PYTHONPATH": root}, timeout=30)
+    assert done.returncode != 0
+    monkeypatch.setattr(reports, "_settings", settings)
+    reports.watch()
+    try:
+        assert wait_for(inbox) == 1
+        wrong = json.loads(inbox[0][2].split("\n")[2])["exception"]["values"][0]
+        assert wrong["type"] in ("AccessViolation", "SegmentationFault") and wrong["stacktrace"]["frames"][-1]["function"] == "deep"
+    finally:
+        reports.rest()
+    left = private_home / "fell.txt"
+    assert not left.exists()
+    left.write_text("Windows fatal exception: code 0x8001010d\n", encoding="utf-8")     # Windows deals with these itself
+    reports.watch()
+    reports.rest()
+    assert wait_for(inbox, 2, 0.4) == 1
+
+
+def test_a_hard_crash_stays_here_without_a_yes(inbox, private_home, monkeypatch):
+    monkeypatch.setattr(reports, "_settings", Settings())
+    (private_home / "fell.txt").write_text('Fatal Python error: Aborted\n\n  File "dash_app/ui/shell.py", line 9 in main\n', encoding="utf-8")
+    reports.watch()
+    reports.rest()
+    assert wait_for(inbox, 1, 0.4) == 0
+
+
+def test_a_fault_that_dash_can_live_with_is_told_too(inbox, private_home, monkeypatch):
+    from dash_app.engine import sources
+
+    settings = Settings()
+    settings.set("help.reports", True)
+    monkeypatch.setattr(reports, "_settings", settings)
+    monkeypatch.setattr(sources, "_look_again", lambda: (_ for _ in ()).throw(RuntimeError(SECRET)))
+    assert sources.microphones() == []
+    assert wait_for(inbox) == 1 and SECRET not in str(inbox)

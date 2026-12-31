@@ -454,13 +454,27 @@ def _open(app: QApplication, hidden: bool) -> Shell:
                 raise
 
 
+def _from_qt(_kind: object, _where: object, text: str) -> None:
+    _log.warning("Qt: %s", re.sub(r"(?:https?:)?//(?!/)\S+", "(address)", text))
+    reports.drawn(text)
+
+
+def _report_from_here() -> None:
+    """A crash while Dash is still opening counts as well."""
+    try:
+        reports.install(Settings())
+    except (OSError, Unreadable):
+        pass     # the start itself says what is wrong
+    reports.watch()
+
+
 def main() -> int:
     leaving = "--quit" in sys.argv  # the installer asks a running Dash to close
     if leaving and not paths.place().exists():
         return 0  # Dash never ran here, and asking must not leave a folder behind
     log.setup().info("Dash %s starting", dash_app.__version__)
     # An address may hold private words, so none of them is written down.
-    qInstallMessageHandler(lambda _kind, _where, text: _log.warning("Qt: %s", re.sub(r"(?:https?:)?//(?!/)\S+", "(address)", text)))
+    qInstallMessageHandler(_from_qt)
     keys.use_native_store()
     desktop.prepare_app()
     app = make_app()
@@ -476,6 +490,7 @@ def main() -> int:
         return 0 if lock.isLocked() or lock.tryLock(9000) else 1
     if lock is None:
         return 0
+    _report_from_here()
     door = Door()  # before the slow part, so a second click finds this copy
     hidden = "--hidden" in sys.argv
     wait = None if hidden else opening.card(app)
@@ -494,5 +509,6 @@ def main() -> int:
     door.close()
     shell.close()
     lock.unlock()
+    reports.rest()
     shell.updates.finish()  # the installer needs a Dash that is gone
     return code

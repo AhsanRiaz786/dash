@@ -12,7 +12,7 @@ from typing import Deque, Optional, Sequence, Tuple
 import numpy as np
 import requests
 
-from dash_app.core import log
+from dash_app.core import log, reports
 from dash_app.core.address import sound
 from dash_app.engine import errors, providers, vocabulary
 from dash_app.engine.errors import AnswerError
@@ -186,6 +186,7 @@ class ClipSTT(LiveSTT):
                 problem = error
             except Exception as error:
                 _log.warning("%s sent something odd: %s", self._label, type(error).__name__)
+                reports.tell(error)
                 problem = errors.offline(self._label)
             if problem.kind in FINAL or time.monotonic() - began > self._patience:
                 self._on_event(TranscriptEvent("error", error=problem, gone=True))

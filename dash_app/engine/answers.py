@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Union
 
-from dash_app.core import keys, log, spec
+from dash_app.core import keys, log, reports, spec
 from dash_app.core.address import at_home, here, nearby, site
 from dash_app.core.companies import ADDED, COMPANIES
 from dash_app.core.settings import Settings
@@ -151,6 +151,7 @@ class Answerer:
                     raise
             except Exception as fault:  # an odd reply must not keep the next one from trying
                 _log.warning("%s sent something odd: %s", provider, type(fault).__name__)
+                reports.tell(fault)
                 if first_problem is None:
                     first_problem, first_provider = errors.odd(providers.NAMES[provider]), provider
                     first_problem.provider = provider

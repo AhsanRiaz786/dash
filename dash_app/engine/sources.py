@@ -9,7 +9,7 @@ from typing import Callable, List, Optional
 
 import numpy as np
 
-from dash_app.core import log
+from dash_app.core import log, reports
 from dash_app.engine.sound import Converter
 from dash_app.system import desktop
 
@@ -87,6 +87,7 @@ def microphones() -> List[str]:
         preferred = next((h for h in hosts if "WASAPI" in h["name"]), hosts[0]) if hosts else None
     except Exception as error:
         _log.warning("Could not list microphones: %s", type(error).__name__)
+        reports.tell(error)
         return []
     names = [devices[i]["name"] for i in (preferred["devices"] if preferred else [])
              if devices[i]["max_input_channels"] > 0]
@@ -154,6 +155,7 @@ class Microphone(Source):
             raise
         except Exception as error:
             _log.warning("Microphone failed: %s", error)
+            reports.tell(error)
             raise AudioError("Dash can't use the microphone.", desktop.MICROPHONE_FIX) from error
 
     def moved(self) -> bool:
@@ -214,6 +216,7 @@ class WindowsSystemSound(Source):
             self.label = speaker["name"]
         except Exception as error:
             _log.warning("System sound failed: %s", error)
+            reports.tell(error)
             self.stop()
             raise AudioError("Dash can't hear this computer's sound.",
                              "Check that speakers or headphones are connected and turned on.") from error
