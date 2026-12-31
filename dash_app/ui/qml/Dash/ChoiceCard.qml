@@ -54,9 +54,10 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius
-        color: root.chosen && root.spread === 1 ? Theme.c.brand : mouse.containsMouse ? Theme.c.raised : Theme.c.panel
-        border { width: 1; color: root.chosen ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
+        color: root.chosen && root.spread === 1 ? Theme.c.brand : Theme.c.glass ? "transparent" : mouse.containsMouse ? Theme.c.raised : Theme.c.panel
+        border { width: Theme.c.glass && !root.chosen ? 0 : 1; color: root.chosen ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
     }
+    Glass { active: Theme.c.glass && !(root.chosen && root.spread === 1); radius: Theme.radius; color: Theme.c.raised; much: mouse.containsMouse ? 0.5 : 0.66; lens: 14; Behavior on much { NumberAnimation { duration: Theme.ms(200) } } }
     ShaderEffect {
         id: paint
         anchors.fill: parent

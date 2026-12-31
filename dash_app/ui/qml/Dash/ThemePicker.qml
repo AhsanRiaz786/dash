@@ -3,7 +3,7 @@ import QtQuick
 // Every theme as a small picture of itself. One frame glides to the chosen one.
 Item {
     id: root
-    readonly property var options: [{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "system", label: "Same as my device" }, { id: "signature", label: "Ember" }, { id: "cute", label: "Peach Fuzz" }, { id: "festive", label: "Fairy Lights" }]
+    readonly property var options: [{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "system", label: "Same as my device" }, { id: "signature", label: "Ember" }, { id: "cute", label: "Peach Fuzz" }, { id: "festive", label: "Fairy Lights" }, { id: "glass", label: "Liquid Glass" }]
     readonly property string kept: Prefs.v.app_theme
     property string picked: kept
     onKeptChanged: picked = kept
@@ -12,7 +12,7 @@ Item {
     Timer { id: soon; interval: Theme.ms(190); onTriggered: Prefs.set("app.theme", root.picked) }
     Component.onDestruction: if (picked !== kept) Prefs.set("app.theme", picked)
     readonly property int at: options.findIndex(o => o.id === picked)
-    readonly property int columns: width > 690 ? options.length : 3
+    readonly property int columns: width > 520 ? 4 : 3
     readonly property real cell: Math.min(138, (width - 12 * (columns - 1)) / columns)
     readonly property real tall: Math.round(cell * 0.62)
     implicitHeight: Math.ceil(options.length / columns) * (tall + 40) - 10
@@ -64,6 +64,12 @@ Item {
                             g.fillStyle = look.moon; g.beginPath(); g.arc(0, tall, wide * 0.309, 0, Math.PI * 2); g.fill()
                             g.fillStyle = look.dot; g.beginPath(); g.arc(side, tall * 0.32, wide * 0.045, 0, Math.PI * 2); g.fill()
                         } else { g.fillStyle = look.line; g.fillRect(side, 0, 1, tall) }
+                        if (look.glass) {
+                            for (const [x, y, r, ink] of [[0.22, 0.2, 0.24, look.lightOne], [0.86, 0.8, 0.3, look.lightThree], [0.66, 0.1, 0.17, look.lightTwo]]) { g.fillStyle = Qt.tint(look.bg, Qt.alpha(ink, 0.62)); g.beginPath(); g.arc(wide * x, tall * y, wide * r, 0, Math.PI * 2); g.fill() }
+                            g.fillStyle = Qt.alpha(look.raised, 0.5); g.strokeStyle = Qt.alpha("#FFFFFF", look.dark ? 0.3 : 0.9)
+                            g.beginPath(); g.roundedRect(5, 5, side - 6, tall - 10, 8, 8); g.fill(); g.stroke()
+                            g.beginPath(); g.roundedRect(side + wide * 0.05, tall * 0.13, wide * 0.6, tall * 0.76, 8, 8); g.fill(); g.stroke()
+                        }
                         const from = side + wide * 0.1
                         g.fillStyle = look.ink; g.beginPath(); g.roundedRect(from, tall * 0.24, wide * 0.3, 5, 2.5, 2.5); g.fill()
                         g.fillStyle = look.line; for (const n of [0.46, 0.6]) { g.beginPath(); g.roundedRect(from, tall * n, wide * (n < 0.5 ? 0.42 : 0.34), 4, 2, 2); g.fill() }

@@ -26,7 +26,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 11
-        color: Theme.c.raised
+        color: Qt.alpha(Theme.c.raised, Theme.c.glass ? 0.6 : 1)
         border { width: list.opened ? 2 : 1; color: list.opened ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
         Txt {
             anchors { left: parent.left; leftMargin: 14; right: arrow.left; rightMargin: 8; verticalCenter: parent.verticalCenter }

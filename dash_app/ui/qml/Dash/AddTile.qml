@@ -21,10 +21,11 @@ Item {
     FocusRing { target: root; radius: Theme.radius + 3 }
     Rectangle {
         anchors.fill: parent; radius: Theme.radius
-        color: mouse.containsMouse ? Theme.c.raised : Theme.c.panel
-        border { width: 1; color: mouse.containsMouse ? Theme.c.faint : Theme.c.line }
+        color: Theme.c.glass ? "transparent" : mouse.containsMouse ? Theme.c.raised : Theme.c.panel
+        border { width: Theme.c.glass ? 0 : 1; color: mouse.containsMouse ? Theme.c.faint : Theme.c.line }
         Behavior on color { ColorAnimation { duration: Theme.ms(180) } }
     }
+    Glass { radius: Theme.radius; color: Theme.c.raised; much: mouse.containsMouse ? 0.5 : 0.66; lens: 14; Behavior on much { NumberAnimation { duration: Theme.ms(200) } } }
     Edge { }
     Chip { id: chip; x: 13; anchors.verticalCenter: parent.verticalCenter; maker: root.maker; name: "plug"; lively: mouse.containsMouse }
     Column {

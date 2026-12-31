@@ -88,8 +88,22 @@ Window {
         z: 1000
         PointHandler {
             acceptedButtons: Qt.AllButtons
-            onActiveChanged: if (active) { root.lastPress = Date.now(); root.keyboard = false; root.lastSpot = point.scenePosition }
+            onActiveChanged: if (active) { root.lastPress = Date.now(); root.keyboard = false; root.lastSpot = point.scenePosition; if (liquid.flows) { Theme.pond.poke = root.lastSpot; ring.restart() } }
         }
+        Item {
+            // The liquid of the glass theme: it drifts while the window is used, and stands still otherwise.
+            id: liquid
+            readonly property bool flows: Theme.c.glass && Theme.motion && root.active && root.visible
+            Timer { interval: 33; repeat: true; running: liquid.flows; onTriggered: Theme.pond.time += 0.033 }
+            NumberAnimation { id: ring; target: Theme.pond; property: "wave"; from: 0.01; to: 2.2; duration: 2190; onFinished: Theme.pond.wave = 0 }
+            property real x_: follow.hovered ? follow.point.position.x : -400
+            property real y_: follow.hovered ? follow.point.position.y : Theme.pond.y
+            onX_Changed: if (flows) Theme.pond.x = x_
+            onY_Changed: if (flows) Theme.pond.y = y_
+            Behavior on x_ { enabled: liquid.flows; Spring { lively: true; epsilon: 0.5 } }
+            Behavior on y_ { enabled: liquid.flows; Spring { lively: true; epsilon: 0.5 } }
+        }
+        HoverHandler { id: follow; enabled: liquid.flows; acceptedDevices: PointerDevice.Mouse }
     }
 
     Item {
@@ -99,6 +113,7 @@ Window {
     readonly property real away: root.greeting ? 1 - (start.item?.gone ?? 0) : 0
     transform: Translate { y: stage.away * 70 }
     Rectangle { anchors.fill: parent; color: Theme.c.bg }
+    Glass { lens: 0 }
     Loader { id: hello; anchors.fill: parent; active: root.welcome; source: "pages/Welcome.qml" }
     Timer {
         // Reads the other pages while nothing happens, so that the first press on one is quick too.

@@ -18,8 +18,9 @@ Rectangle {
     readonly property bool canListen: Accounts.stt_cloud ? Accounts.stt_ready : Models.ready
     readonly property string sign: starting ? "x" : Live.on ? "square" : canListen ? "play" : Accounts.stt_cloud ? "key-round" : "download"
     function press() { if (Live.on || canListen) Live.toggle(); else if (Accounts.stt_cloud) Window.window.open("settings.listening"); else { Models.start(); picked("session") } }
-    color: Theme.c.field
-    Rectangle { visible: !Theme.c.plump; anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.fieldLine }
+    color: Theme.c.glass ? "transparent" : Theme.c.field
+    Glass { anchors { margins: 8; rightMargin: 0 } radius: 24; color: Theme.c.tray; much: 0.55; lens: 24 }
+    Rectangle { visible: !Theme.c.plump && !Theme.c.glass; anchors.right: parent.right; width: 1; height: parent.height; color: Theme.c.fieldLine }
     Repeater {
         // In the soft theme the bar ends in down instead of a straight line.
         model: Theme.c.plump ? Math.ceil(root.height / 30) + 1 : 0

@@ -36,11 +36,20 @@ Item {
     opacity: enabled || off ? 1 : 0.6
     activeFocusOnTab: true
     readonly property real round: height / 2
-    scale: down && !pal.plump ? 0.96 : 1
+    scale: down && !pal.soft_ ? 0.96 : 1
     // A plump button is squeezed flat and springs back.
-    property real squeeze: down && pal.plump ? 1 : 0
+    property real squeeze: down && pal.soft_ ? 1 : 0
     Behavior on squeeze { enabled: Theme.motion; Spring { lively: true } }
-    transform: Scale { origin { x: root.width / 2; y: root.height / 2 } xScale: 1 + root.squeeze * 0.03; yScale: 1 - root.squeeze * 0.1 }
+    // A glass one leans towards the pointer and stretches a little on the way, like a drop.
+    readonly property bool leans: pal.glass && Theme.motion && enabled && mouse.containsMouse
+    property real pullX: leans ? (mouse.mouseX / width - 0.5) * 2 : 0
+    property real pullY: leans ? (mouse.mouseY / height - 0.5) * 2 : 0
+    Behavior on pullX { enabled: Theme.motion && root.pal.glass; Spring { lively: true; epsilon: 0.004 } }
+    Behavior on pullY { enabled: Theme.motion && root.pal.glass; Spring { lively: true; epsilon: 0.004 } }
+    transform: [
+        Scale { origin { x: root.width / 2; y: root.height / 2 } xScale: 1 + root.squeeze * 0.03 + Math.abs(root.pullX) * 0.025 - Math.abs(root.pullY) * 0.01; yScale: 1 - root.squeeze * 0.1 + Math.abs(root.pullY) * 0.05 - Math.abs(root.pullX) * 0.015 },
+        Translate { x: root.pullX * 3; y: root.pullY * 2 }
+    ]
     Behavior on scale {
         enabled: Theme.motion
         NumberAnimation { duration: root.down ? 90 : 320; easing.type: root.down ? Easing.OutQuad : Easing.OutBack; easing.overshoot: 2.2 }
@@ -66,10 +75,11 @@ Item {
         id: face
         anchors.fill: parent
         radius: root.round
-        color: root.off ? Qt.alpha(root.fills[root.kind], 0) : root.fills[root.kind]
+        color: root.off || root.pal.glass && root.kind === "plain" ? Qt.alpha(root.fills[root.kind], 0) : root.fills[root.kind]
+        Glass { active: root.pal.glass && root.kind === "plain" && !root.off; pal: root.pal; radius: root.round; color: root.pal.raised; much: 0.55; lens: 13 }
         // The colour comes before the words turn light, and leaves after they are dark again, so they can always be read.
         Behavior on color { id: ground; enabled: root.settled; SequentialAnimation { PauseAnimation { duration: root.strong(ground.targetValue) ? 0 : Theme.ms(40) } ColorAnimation { duration: Theme.ms(140) } } }
-        border.width: 1
+        border.width: root.pal.glass && root.kind === "plain" ? 0 : 1
         border.color: root.kind === "plain" || root.off ? root.pal.line : root.fills[root.kind]
         Behavior on border.color { enabled: root.settled; ColorAnimation { duration: Theme.ms(140) } }
         Rectangle {

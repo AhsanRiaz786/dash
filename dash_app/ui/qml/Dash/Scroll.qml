@@ -66,7 +66,10 @@ Flickable {
             opacity: !root.crisp && (index ? root.end - root.contentY : root.contentY) > 2 ? 1 : 0
             visible: opacity > 0
             rotation: index ? 180 : 0
-            gradient: Gradient { GradientStop { position: 0; color: Theme.c.bg } GradientStop { position: 1; color: Qt.alpha(Theme.c.bg, 0) } }
+            color: "transparent"
+            gradient: Theme.c.glass ? null : plain
+            Gradient { id: plain; GradientStop { position: 0; color: Theme.c.bg } GradientStop { position: 1; color: Qt.alpha(Theme.c.bg, 0) } }
+            Glass { lens: 0; fade: 1 }
             Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
         }
     }

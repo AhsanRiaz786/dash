@@ -91,3 +91,31 @@ def test_no_light_is_compiled_while_a_person_waits():
     files = list(QML.parent.rglob("*.qsb"))
     late = [file.name for file in files if b"DXBC" not in zlib.decompress(file.read_bytes()[4:])]
     assert files and not late, f"Run scripts/build_shaders.py on Windows: {late}"
+
+
+def blend(under: str, over: str, share: float) -> str:
+    pairs = zip(*([int(colour[-6:][i:i + 2], 16) for i in (0, 2, 4)] for colour in (under, over)))
+    return "#" + "".join(f"{round(a + (b - a) * share):02x}" for a, b in pairs)
+
+
+def test_glass_can_be_read_over_every_drop():
+    """The colour behind glass keeps changing, so the worst one counts, on the glass and beside it."""
+    source = (QML / "Glass.qml").read_text(encoding="utf-8")
+    dark, bright = map(float, re.search(r"real much: root\.pal\.dark \? ([\d.]+) : ([\d.]+)", source).groups())
+    clear = {}      # the least colour each surface keeps while it is glass
+    for file in QML.parent.rglob("*.qml"):
+        for on, shares in re.findall(r"Glass \{[^\n]*?color: Theme\.c\.(\w+); much: ([^;}]+)", file.read_text(encoding="utf-8")):
+            clear[on] = min([clear.get(on, 1.0), *map(float, re.findall(r"0\.\d+", shares))])
+    assert {"tray", "raised", "sunk"} <= set(clear), clear
+    clear["panel"] = float(re.search(r"property real much: ([\d.]+)", source).group(1))
+    faults = []
+    for name in ("glassDay", "glassNight"):
+        look = looks()[name]
+        for drop in ("lightOne", "lightTwo", "lightThree"):
+            behind = blend(look["bg"], look[drop], dark if look["dark"] == "true" else bright)
+            for on, share in {"bg": 0, **clear}.items():
+                for ink in ("ink", "soft", "faint"):
+                    got = ratio(look[ink], blend(behind, look[on], share))
+                    if got < 4.5:
+                        faults.append(f"{name}: {ink} on {on} over {drop} is {got:.2f}")
+    assert not faults, "\n".join(faults)

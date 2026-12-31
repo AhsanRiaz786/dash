@@ -189,7 +189,7 @@ _KEYS = [Setting(f"hotkey.{name}", chord, env) for name, (chord, env) in HOTKEYS
 ]
 
 _APP = [
-    Setting("app.theme", "system", choices=("system", "light", "dark", "signature", "cute", "festive")),
+    Setting("app.theme", "system", choices=("system", "light", "dark", "signature", "cute", "festive", "glass")),
     Setting("app.reduce_motion", False),
     Setting("app.sounds", True),     # a few soft ones, never during a call
     Setting("app.keep_running", True),

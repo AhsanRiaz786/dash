@@ -13,12 +13,13 @@ Item {
     implicitWidth: 320
 
     Rectangle {
-        anchors.fill: parent; visible: !root.bare
+        anchors.fill: parent; visible: !root.bare && !Theme.c.glass
         radius: root.radius
         color: root.color
         border { width: 1; color: Theme.c.line }
     }
-    TopLight { visible: !root.bare; corner: root.radius }
+    Glass { active: Theme.c.glass && !root.bare; radius: root.radius; color: root.color }
+    TopLight { visible: !root.bare && !Theme.c.glass; corner: root.radius }
     Edge { radius: root.radius; active: root.light && !root.bare }
     Item { id: slot; x: root.pad; y: root.pad; width: parent.width - root.pad * 2; height: parent.height - root.pad * 2 }
 }

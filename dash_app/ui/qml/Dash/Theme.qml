@@ -11,10 +11,11 @@ QtObject {
     property var painter: null           // the window that spreads the new colour
     onWantedChanged: if (painter) painter(); else shown = wanted
     Component.onCompleted: shown = wanted
-    readonly property var looks: ({ light: day, dark: night, signature: signature, cute: cute, festive: festive })
+    readonly property var looks: ({ light: day, dark: night, signature: signature, cute: cute, festive: festive,
+                                    glass: Application.styleHints.colorScheme === Qt.Dark ? glassNight : glassDay })
     readonly property Look c: looks[shown] ?? day
     readonly property bool dark: c.dark
-    readonly property Look deep: c === signature ? signatureDeep : c === cute ? cute : c === festive ? festiveDeep : night      // for what stands on the large card of a page
+    readonly property Look deep: c === signature ? signatureDeep : c === cute ? cute : c === festive ? festiveDeep : c.glass ? glassNight : night      // for what stands on the large card of a page
     readonly property color rim: Qt.tint(c.line, Qt.alpha(c.ink, 0.16))      // the edge of a field that is typed in
     // What the answer window wears.
     readonly property Look card: Prefs.v.overlay_theme === "light" ? day : Prefs.v.overlay_theme === "system" ? c : Prefs.v.overlay_theme === "dark" && c === cute ? night : deep
@@ -29,7 +30,16 @@ QtObject {
     readonly property string display: "Host Grotesk"
     readonly property string text: "Host Grotesk"
     readonly property string mono: "Geist Mono"
-    readonly property int radius: c.plump ? 24 : 14
+    readonly property int radius: c.plump ? 24 : c.glass ? 20 : 14
+
+    // The liquid of the glass theme. The window lets the time run, moves the near drop and says where it was pressed.
+    readonly property QtObject pond: QtObject {
+        property real time: 40
+        property real x: -400
+        property real y: -400
+        property point poke
+        property real wave: 0
+    }
 
     readonly property Look day: Look {
         dark: false; bg: "#FBF8F5"; panel: "#FFFFFF"; raised: "#FFFFFF"; sunk: "#F3ECE5"; tray: "#F8F3EE"
@@ -66,6 +76,21 @@ QtObject {
         glow: "#FFD9C4"; hero: "#FFDDCF"; heroInk: "#3B1A12"; heroSoft: "#5A2D20"; heroMark: "#93360B"; heroLine: "#FACBB8"
         stage: "#FFC8B4"; stageInk: "#3B1A12"; stageSoft: "#5A2D20"; stageDim: "#63362A"; stageMark: "#A03A0C"; stageLine: "#F4B394"
         lightOne: "#C2410C"; lightTwo: "#E0622E"; lightThree: "#FF8A5C"
+    }
+    // Liquid glass. The colours are what the glass is tinted with, and what everything looks like that is not glass.
+    readonly property Look glassNight: Look {
+        dark: true; glass: true; bg: "#0A0C14"; panel: "#151927"; raised: "#1F2537"; sunk: "#0F121C"; tray: "#10131F"
+        line: "#333B52"; ink: "#F4F6FC"; soft: "#C6CCDC"; faint: "#A9B1C5"; brand: "#FF8A57"
+        overBrand: "#260E03"; tint: "#3E2215"; warm: "#FF6A2B"; warmInk: "#FFB08A"; warmTint: "#38231A"
+        cool: "#9CCBFF"; good: "#79D6A5"; bad: "#FF93AE"; badTint: "#3F1C28"; topLight: "#4A5470"
+        shade: "#66000000"; lightTwo: "#E63C8C"; lightThree: "#3E6BFF"; hero: "#10131F"; heroLine: "#333B52"
+    }
+    readonly property Look glassDay: Look {
+        dark: false; glass: true; bg: "#F1F4FA"; panel: "#FFFFFF"; raised: "#FFFFFF"; sunk: "#E6EBF5"; tray: "#F8FAFD"
+        line: "#D3DBEA"; ink: "#121622"; soft: "#434A5C"; faint: "#50586B"; brand: "#B93A07"
+        overBrand: "#FFFFFF"; tint: "#FFE5D8"; warm: "#FF6A2B"; warmInk: "#8A3A0C"; warmTint: "#FFEDE2"
+        cool: "#2F6FB3"; good: "#1B7347"; bad: "#B0174B"; badTint: "#FBE4EB"; topLight: "#FFFFFF"
+        shade: "#24121622"; lightTwo: "#F2487A"; lightThree: "#4F7BFF"
     }
     // Success is teal and trouble is amber here, so neither can be mistaken for the green and red around them.
     readonly property Look festive: Look {

@@ -16,8 +16,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        color: root.color
-        border { width: 1; color: root.pal.line }
-        TopLight { light: root.pal.topLight; corner: root.radius }
+        color: root.pal.glass ? "transparent" : root.color
+        border { width: root.pal.glass ? 0 : 1; color: root.pal.line }
+        Glass { pal: root.pal; radius: root.radius; color: root.color; much: 0.86; lens: 14 }
+        TopLight { visible: !root.pal.glass; light: root.pal.topLight; corner: root.radius }
     }
 }

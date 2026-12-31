@@ -5,6 +5,8 @@ QtObject {
     property bool dark: false
     property bool bold: false            // a theme with coloured fields and one large circle
     property bool plump: false           // rounder, softer, and a button gives when it is pressed
+    property bool glass: false           // see-through cards over drops of liquid that drift and give
+    readonly property bool soft_: plump || glass      // things are squeezed when they are pressed, and spring back
     property bool festive: false         // a few small lights, and a gold ball that swings
     property color bg; property color panel; property color raised; property color sunk; property color tray; property color line
     property color ink; property color soft; property color faint

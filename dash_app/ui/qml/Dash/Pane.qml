@@ -7,6 +7,7 @@ Rectangle {
     radius: 20
     color: pal.panel
     border { width: 1; color: pal.ring }
+    Glass { pal: root.pal; radius: root.radius; color: root.color; much: 0.78 }
     ShaderEffect {
         anchors.fill: parent
         property color ink: root.pal.halo

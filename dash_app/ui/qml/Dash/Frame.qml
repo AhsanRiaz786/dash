@@ -14,8 +14,9 @@ Rectangle {
     width: parent ? parent.width : 0
     implicitHeight: head.height + board.height + (foot ? end.height + 22 : sheet)
     radius: Theme.radius + sheet
-    color: Theme.c.tray
-    border { width: 1; color: Theme.c.line }
+    color: Theme.c.glass ? "transparent" : Theme.c.tray
+    border { width: Theme.c.glass ? 0 : 1; color: Theme.c.line }
+    Glass { radius: root.radius; color: Theme.c.tray; much: 0.5; lens: 22 }
     opacity: 0.15 + 0.85 * Math.min(1, seen.part)
     transform: Translate { y: (1 - seen.part) * 46 }
     Seen { id: seen }

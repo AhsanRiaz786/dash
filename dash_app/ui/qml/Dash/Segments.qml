@@ -13,7 +13,8 @@ Item {
     implicitHeight: small ? 34 : 40
     implicitWidth: row.implicitWidth + 8
 
-    Rectangle { anchors.fill: parent; radius: 12; color: Theme.c.sunk; border { width: 1; color: Theme.c.line } }
+    Rectangle { visible: !Theme.c.glass; anchors.fill: parent; radius: 12; color: Theme.c.sunk; border { width: 1; color: Theme.c.line } }
+    Glass { radius: 14; color: Theme.c.sunk; much: 0.6; lens: 12 }
     Rectangle {
         id: glide
         readonly property Item goal: root.at >= 0 && root.at < tabs.count ? tabs.itemAt(root.at) : null

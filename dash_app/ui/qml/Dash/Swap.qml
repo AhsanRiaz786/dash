@@ -40,6 +40,10 @@ Item {
             property real part: 1             // how much of it can be seen
             property real shift: 0            // how far it still has to come
             readonly property bool front: root.first === one
+            // What glass on the page has to know: it is a picture now, and where that begins.
+            readonly property bool apart: layer.enabled
+            property point place
+            onApartChanged: if (apart) place = mapToItem(null, 0, 0)
             width: root.width; height: root.height
             opacity: part
             // While it moves it is one picture, so it can fade and bend.
