@@ -13,30 +13,41 @@ Rectangle {
     signal otherActed()
     signal closed()
 
-    visible: !!problem
-    implicitHeight: visible ? Math.max(words.implicitHeight, button.visible ? button.height : 0) + 26 : 0
+    property bool wanted: !!problem
+    property var last: null              // what it said, for as long as it folds away
+    onProblemChanged: if (problem) last = problem
+    readonly property var told: problem ?? last
+    property real grown: wanted ? 1 : 0
+    Behavior on grown { enabled: Theme.motion; NumberAnimation { duration: root.wanted ? 460 : 240; easing { type: root.wanted ? Easing.OutBack : Easing.OutCubic; overshoot: 0.9 } } }
+    readonly property real gap: parent?.spacing ?? 0
+    visible: wanted || grown > 0.01
+    implicitHeight: (Math.max(words.implicitHeight, button.visible ? button.height : 0) + 26 + gap) * grown - gap
+    opacity: Math.min(1, grown * 1.4)
+    scale: 0.94 + 0.06 * grown
+    enabled: wanted
+    clip: grown < 0.99
     radius: Theme.radius
     color: warm ? Theme.c.warmTint : Theme.c.badTint
     border { width: 1; color: Qt.alpha(warm ? Theme.c.warm : Theme.c.bad, 0.35) }
     Accessible.role: Accessible.AlertMessage
-    Accessible.name: problem ? problem.title + " " + problem.fix : ""
+    Accessible.name: told ? told.title + " " + told.fix : ""
 
     Icon {
         id: mark
         x: 15; y: 14; size: 18
-        name: root.icons[root.problem?.kind ?? ""] ?? "triangle-alert"
+        name: root.icons[root.told?.kind ?? ""] ?? "triangle-alert"
         color: root.warm ? Theme.c.warmInk : Theme.c.bad
     }
     Column {
         id: words
         anchors { left: mark.right; leftMargin: 11; right: more.visible ? more.left : button.visible ? button.left : close.visible ? close.left : parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
         spacing: 1
-        Txt { width: parent.width; text: root.problem?.title ?? ""; kind: "strong"; Accessible.ignored: true }
-        Even { width: parent.width; text: root.problem?.fix ?? ""; kind: "small"; color: Theme.c.soft; visible: text !== ""; Accessible.ignored: true }
+        Txt { width: parent.width; text: root.told?.title ?? ""; kind: "strong"; Accessible.ignored: true }
+        Even { width: parent.width; text: root.told?.fix ?? ""; kind: "small"; color: Theme.c.soft; visible: text !== ""; Accessible.ignored: true }
         Txt {
             // Opens the feedback page, which is told nothing about what went wrong.
             id: tell
-            visible: !root.warm && !Live.on && root.problem?.kind !== "document"; topPadding: 3     // a file Dash cannot read is no fault of Dash
+            visible: !root.warm && !Live.on && root.told?.kind !== "document"; topPadding: 3     // a file Dash cannot read is no fault of Dash
             text: "Report this problem"; kind: "small"; color: over.containsMouse || activeFocus ? Theme.c.ink : Theme.c.soft; font.underline: true
             activeFocusOnTab: true
             Accessible.role: Accessible.Link

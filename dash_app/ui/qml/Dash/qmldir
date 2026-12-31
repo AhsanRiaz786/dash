@@ -10,6 +10,9 @@ Glass 1.0 Glass.qml
 IdeaRow 1.0 IdeaRow.qml
 Uses 1.0 Uses.qml
 Drop 1.0 Drop.qml
+RowGlow 1.0 RowGlow.qml
+PopIn 1.0 PopIn.qml
+MakeRoom 1.0 MakeRoom.qml
 ChatList 1.0 ChatList.qml
 PlusMenu 1.0 PlusMenu.qml
 Scope 1.0 Scope.qml

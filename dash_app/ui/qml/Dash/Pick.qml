@@ -26,7 +26,7 @@ Item {
         anchors.fill: parent
         radius: 11
         color: Qt.alpha(Theme.c.raised, Theme.c.glass ? 0.6 : 1)
-        border { width: list.visible ? 2 : 1; color: list.visible ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
+        border { width: list.up ? 2 : 1; color: list.up ? Theme.c.brand : mouse.containsMouse ? Theme.c.faint : Theme.c.line }
         Txt {
             anchors { left: parent.left; leftMargin: 14; right: arrow.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             text: root.chosen ? root.chosen.label : root.value || root.placeholder
@@ -36,7 +36,7 @@ Item {
             id: arrow
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             name: "chevron-down"; size: 16; color: Theme.c.faint
-            rotation: list.visible ? 180 : 0
+            rotation: list.up ? 180 : 0
             Behavior on rotation { NumberAnimation { duration: Theme.ms(350); easing.type: Easing.OutBack } }
         }
     }
@@ -56,9 +56,7 @@ Item {
             model: root.options
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationWraps: true
-            highlightMoveDuration: Theme.ms(170)
-            highlightResizeDuration: 0
-            highlight: Rectangle { radius: 14; color: Theme.c.ink; opacity: 0.07 }
+            highlightFollowsCurrentItem: false; highlight: RowGlow { rests: list.beat < 60 }
             Keys.onReturnPressed: { root.picked(root.options[currentIndex].id); list.close(); root.forceActiveFocus() }
             Keys.onSpacePressed: { root.picked(root.options[currentIndex].id); list.close(); root.forceActiveFocus() }
             delegate: Item {
@@ -67,6 +65,7 @@ Item {
                 required property int index
                 width: rows.width
                 height: words.implicitHeight + 20
+                opacity: list.part(index); transform: Translate { y: list.drift(row.index) }
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.label
                 Column {

@@ -23,13 +23,14 @@ T.Popup {
     padding: 0
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
     onOpened: keep.forceActiveFocus()
+    onAboutToShow: if (Theme.motion) pop.restart()
     enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(140) }
-        NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.ms(280); easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(150) }
+        NumberAnimation { property: "scale"; from: 0.86; to: 1; duration: Theme.ms(420); easing.type: Easing.OutBack; easing.overshoot: 1.3 }
     }
     exit: Transition {
-        NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(170); easing.type: Easing.OutCubic }
-        NumberAnimation { property: "scale"; to: 0.97; duration: Theme.ms(170); easing.type: Easing.OutCubic }
+        NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(180); easing.type: Easing.InOutQuad }
+        NumberAnimation { property: "scale"; to: 0.9; duration: Theme.ms(180); easing.type: Easing.InOutQuad }
     }
     T.Overlay.modal: Rectangle { color: "#8C0D0A09"; Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } } }
     background: Lifted { radius: 20 }
@@ -42,6 +43,12 @@ T.Popup {
                 id: sign
                 x: 22; y: 24; width: 38; height: 38; radius: 12
                 color: root.gentle ? Theme.c.tint : Theme.c.badTint
+                SequentialAnimation {
+                    id: pop
+                    PropertyAction { target: sign; property: "scale"; value: 0.4 }
+                    PauseAnimation { duration: 110 }
+                    NumberAnimation { target: sign; property: "scale"; to: 1; duration: 460; easing { type: Easing.OutBack; overshoot: 2.6 } }
+                }
                 Icon { anchors.centerIn: parent; name: root.icon; size: 19; color: root.gentle ? Theme.c.brand : Theme.c.bad }
             }
             Column {

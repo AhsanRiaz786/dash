@@ -30,10 +30,10 @@ Item {
     Behavior on scale { NumberAnimation { duration: Theme.ms(150); easing.type: Easing.OutCubic } }
     NotesSwitch { id: consent; visible: false }
     FocusRing { target: root; anchors.margins: -4; radius: 22 }
-    ChipFace { anchors.fill: parent; lit: mouse.containsMouse || menu.visible }
+    ChipFace { anchors.fill: parent; lit: mouse.containsMouse || menu.up }
     Icon {
         anchors.centerIn: parent; name: "plus"; size: 17; color: Theme.c.ink
-        rotation: menu.visible ? 45 : 0
+        rotation: menu.up ? 45 : 0
         Behavior on rotation { NumberAnimation { duration: Theme.ms(350); easing { type: Easing.BezierSpline; bezierCurve: [0.27, 1.06, 0.18, 1, 1, 1] } } }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.visible ? menu.close() : root.open() }
@@ -46,8 +46,7 @@ Item {
         contentItem: ListView {
             id: rows
             focus: true; model: root.all; boundsBehavior: Flickable.StopAtBounds; keyNavigationWraps: true
-            highlightMoveDuration: Theme.ms(170); highlightResizeDuration: 0
-            highlight: Rectangle { radius: 14; color: Theme.c.ink; opacity: 0.07 }
+            highlightFollowsCurrentItem: false; highlight: RowGlow { rests: menu.beat < 60 }
             Keys.onReturnPressed: root.take(root.all[currentIndex].id)
             Keys.onSpacePressed: root.take(root.all[currentIndex].id)
             delegate: Item {
@@ -55,6 +54,7 @@ Item {
                 required property var modelData
                 required property int index
                 width: rows.width; height: 42
+                opacity: menu.part(index); transform: Translate { y: menu.drift(row.index) }
                 Accessible.role: Accessible.MenuItem
                 Accessible.name: modelData.label
                 Accessible.onPressAction: root.take(modelData.id)

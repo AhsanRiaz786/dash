@@ -163,8 +163,7 @@ Item {
         contentItem: ListView {
             id: rows
             focus: true; model: menu.ways; boundsBehavior: Flickable.StopAtBounds; keyNavigationWraps: true
-            highlightMoveDuration: Theme.ms(170); highlightResizeDuration: 0
-            highlight: Rectangle { radius: 14; color: Theme.c.ink; opacity: 0.07 }
+            highlightFollowsCurrentItem: false; highlight: RowGlow { rests: menu.beat < 60 }
             Keys.onReturnPressed: menu.take(menu.ways[currentIndex].id)
             Keys.onSpacePressed: menu.take(menu.ways[currentIndex].id)
             delegate: Item {
@@ -172,6 +171,7 @@ Item {
                 required property var modelData
                 required property int index
                 width: rows.width; height: 40
+                opacity: menu.part(index); transform: Translate { y: menu.drift(way.index) }
                 Accessible.role: Accessible.MenuItem
                 Accessible.name: modelData.label
                 Accessible.onPressAction: menu.take(modelData.id)

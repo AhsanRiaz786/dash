@@ -37,8 +37,8 @@ Item {
             // Never longer than a row and a half, or it would hide the names it passes.
             y: down ? Math.max(begins, ends - 52) : begins
             width: parent.width; height: Math.max(24, Math.min(52, ends - begins)); radius: 10; color: Theme.c.picked
-            Behavior on begins { enabled: Theme.motion && page.visible; NumberAnimation { duration: drop.down ? 420 : 300; easing.type: Easing.OutCubic } }
-            Behavior on ends { enabled: Theme.motion && page.visible; NumberAnimation { duration: drop.down ? 300 : 420; easing.type: Easing.OutCubic } }
+            Behavior on begins { enabled: Theme.motion && page.visible; NumberAnimation { duration: drop.down ? 520 : 330; easing { type: Easing.OutBack; overshoot: drop.down ? 0.9 : 1.4 } } }
+            Behavior on ends { enabled: Theme.motion && page.visible; NumberAnimation { duration: drop.down ? 330 : 520; easing { type: Easing.OutBack; overshoot: drop.down ? 1.4 : 0.9 } } }
         }
         Column {
             id: list

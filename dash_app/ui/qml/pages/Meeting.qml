@@ -6,6 +6,7 @@ Item {
     id: root
     property var meeting: ({})
     property string tab: "notes"
+    property int way: 0                  // the side the next tab comes from
     readonly property var tasks: meeting.tasks ?? []
     readonly property var parts: [["For you", tasks.filter(one => one.mine), true], ["For others", tasks.filter(one => !one.mine), true], ["Decided", meeting.decisions ?? [], false], ["Still open", meeting.open ?? [], false]].filter(one => one[1].length)
     readonly property var helped: { Past.chats; return meeting.id ? Past.during(meeting.began, meeting.lasted) : [] }
@@ -43,10 +44,10 @@ Item {
         Segments {
             name: "Show"; value: root.tab
             options: [{ id: "notes", label: "Notes", icon: "list-checks" }, { id: "transcript", label: "Transcript", icon: "align-left" }].concat(root.helped.length ? [{ id: "answers", label: "Answers", icon: "message-circle" }] : [])
-            onPicked: id => { root.tab = id; view.glideTo(0) }
+            onPicked: id => { const all = ["notes", "transcript", "answers"]; root.way = Math.sign(all.indexOf(id) - all.indexOf(root.tab)); root.tab = id; view.glideTo(0) }
         }
         Rise {
-            visible: root.tab === "notes"; shown: visible; width: parent.width; rise: 14
+            visible: root.tab === "notes"; shown: visible; width: parent.width; rise: 46; side: root.way
             Column {
                 width: parent.width; spacing: 14
                 Txt { visible: text !== ""; width: parent.width; text: root.meeting.gist ?? ""; color: Theme.c.soft; font.pixelSize: 15 }
@@ -68,7 +69,7 @@ Item {
             }
         }
         Rise {
-            visible: root.tab === "transcript"; shown: visible; width: parent.width; rise: 14
+            visible: root.tab === "transcript"; shown: visible; width: parent.width; rise: 46; side: root.way
             Column {
                 width: parent.width; spacing: 12
                 Repeater {
@@ -86,7 +87,7 @@ Item {
             }
         }
         Rise {
-            visible: root.tab === "answers"; shown: visible; width: parent.width; rise: 14
+            visible: root.tab === "answers"; shown: visible; width: parent.width; rise: 46; side: root.way
             Column {
                 width: parent.width; spacing: 14
                 Repeater {

@@ -30,7 +30,7 @@ Item {
     scale: mouse.pressed ? 0.96 : 1
     Behavior on scale { NumberAnimation { duration: Theme.ms(150); easing.type: Easing.OutCubic } }
     FocusRing { target: root; anchors.margins: -4; radius: 22 }
-    ChipFace { anchors.fill: parent; lit: mouse.containsMouse || menu.visible }
+    ChipFace { anchors.fill: parent; lit: mouse.containsMouse || menu.up }
     Row {
         id: line
         x: 9; anchors.verticalCenter: parent.verticalCenter; spacing: 8
@@ -38,7 +38,7 @@ Item {
         Txt { id: said; width: Math.min(implicitWidth, root.tight ? 104 : 172); text: Accounts.called(root.who, root.model) || root.names[root.who]; kind: "label"; wrapMode: Text.NoWrap; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
             onTextChanged: if (Theme.motion) fresh.restart()
             NumberAnimation { id: fresh; target: said; property: "opacity"; from: 0; to: 1; duration: 260 } }
-        Icon { name: "chevron-down"; size: 14; color: Theme.c.faint; rotation: menu.visible ? 180 : 0; anchors.verticalCenter: parent.verticalCenter; Behavior on rotation { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } } }
+        Icon { name: "chevron-down"; size: 14; color: Theme.c.faint; rotation: menu.up ? 180 : 0; anchors.verticalCenter: parent.verticalCenter; Behavior on rotation { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } } }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.visible ? menu.close() : root.open() }
     Hint { text: "Choose who answers"; shown: mouse.containsMouse && !mouse.pressed && !menu.visible; y: -height - 7 }
@@ -95,8 +95,7 @@ Item {
                 Behavior on height { enabled: Theme.motion && menu.visible; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 clip: true; boundsBehavior: Flickable.StopAtBounds; keyNavigationWraps: true
                 model: menu.found
-                highlightMoveDuration: Theme.ms(170); highlightResizeDuration: 0
-                highlight: Rectangle { radius: 14; color: Theme.c.ink; opacity: 0.07 }
+                highlightFollowsCurrentItem: false; highlight: RowGlow { rests: menu.beat < 60 }
                 function take(one) { const ask = root.again; Accounts.use(root.who, one.id); menu.close(); root.forceActiveFocus(); if (ask) Live.again() }
                 Keys.onReturnPressed: take(menu.found[currentIndex])
                 Keys.onSpacePressed: take(menu.found[currentIndex])
@@ -106,6 +105,7 @@ Item {
                     required property int index
                     readonly property bool on: modelData.id === root.model
                     width: rows.width; height: 42
+                opacity: menu.part(index); transform: Translate { y: menu.drift(row.index) }
                     Accessible.role: Accessible.ListItem
                     Accessible.name: modelData.label + (modelData.note ? ", " + modelData.note : "") + (on ? ", in use" : "")
                     Accessible.onPressAction: rows.take(modelData)

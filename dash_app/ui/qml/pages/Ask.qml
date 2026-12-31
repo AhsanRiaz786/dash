@@ -32,7 +32,8 @@ Item {
         x: page.edge; y: 30; width: page.all; height: 44; z: 2
         RollText { arrive: true; text: "Ask"; kind: "display"; font.pixelSize: 30; anchors.verticalCenter: parent.verticalCenter }
         Row {
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6; add: PopIn {}
+            move: MakeRoom {}
             // The menu has both while it is open.
             readonly property bool alone: page.Window.window?.menuless ?? false
             Push { visible: !page.fresh && parent.alone; small: true; icon: "plus"; text: "New chat"; onClicked: page.Window.window.begin() }

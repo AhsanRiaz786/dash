@@ -80,7 +80,8 @@ Scroll {
         Row {
             id: side
             anchors { right: parent.right; top: parent.top; topMargin: 3 }
-            spacing: 9
+            spacing: 9; add: PopIn {}
+            move: MakeRoom {}
             Push { visible: !Coach.mock; text: "Mock interview"; icon: "users"; onClicked: { page.adding = false; page.asking = !page.asking } }
             Push { visible: Coach.mock && !page.over; text: "Leave"; icon: "x"; kind: "ghost"; onClicked: page.quit() }
             Push { visible: page.over; text: "Back to practice"; next: true; onClicked: page.leave_results() }
@@ -107,7 +108,8 @@ Scroll {
     Flow {
         id: chips
         visible: !Coach.mock
-        width: parent.width; spacing: 8
+        width: parent.width; spacing: 8; add: PopIn {}
+        move: MakeRoom {}
         Repeater {
             model: [...page.general, ...(Coach.own.length ? ["Yours"] : []), ...(page.deeper ? [...page.technical, ""] : [])]
             Pill { required property string modelData; text: modelData === "Yours" ? "Your questions" : modelData || "All topics"; chosen: Coach.topic === modelData; enabled: !page.working; onClicked: Coach.pick(modelData) }
@@ -263,7 +265,8 @@ Scroll {
         id: buttons
         visible: !page.judged && !page.over && (!page.choosing || opacity > 0) && (Coach.phase !== "thinking" || Coach.mock)
         opacity: page.choosing ? 0 : 1; Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
-        spacing: 9
+        spacing: 9; add: PopIn {}
+        move: MakeRoom {}
         Push { text: Coach.phase === "recording" ? "Stop and write it down" : Coach.phase === "opening" ? "Opening the microphone" : Coach.phase === "writing" ? "Writing it down" : say.text ? "Record more" : "Record"; icon: Coach.phase === "recording" ? "square" : "mic"; kind: Coach.phase === "recording" || !say.text ? "main" : "plain"; busy: Coach.phase === "writing" || Coach.phase === "opening"; doing: Coach.phase === "opening" ? "connecting" : "composing"; enabled: Coach.phase !== "thinking"; onClicked: Coach.record() }
         Push { visible: Coach.phase !== "recording"; text: Coach.phase === "thinking" ? "Reading your answer" : !Coach.mock ? "Check my answer" : Coach.mock_answers.length + 1 < Coach.mock_size ? "Next question" : "Finish"; icon: Coach.mock ? "" : "check"; next: Coach.mock; kind: say.text ? "main" : "plain"; enabled: say.text.trim() !== "" && Coach.phase !== "writing" && Coach.phase !== "opening"; busy: Coach.phase === "thinking"; hint: "Ctrl + Enter"; onClicked: page.hand_in() }
         Push { visible: Coach.mock && Coach.phase !== "recording" && !say.text.trim(); text: "Skip this one"; kind: "ghost"; next: true; enabled: !page.working; onClicked: { page.spent = 0; Coach.skip(); page.to_answer() } }

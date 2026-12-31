@@ -41,7 +41,7 @@ Scroll {
             }
         }
         Notice {
-            width: parent.width; warm: true; visible: !page.here && !Accounts.stt_ready && page.shared
+            width: parent.width; warm: true; wanted: !page.here && !Accounts.stt_ready && page.shared
             problem: page.who === "other" ? { title: "Your server needs an address", fix: "Dash uses the one under AI account.", kind: "no_key" } : { title: "Add your " + page.company + " key once", fix: "Dash uses it for answers and for speech.", kind: "no_key" }
             action: page.who === "other" ? "Set it up" : "Add a key"; onActed: Window.window.open("settings.accounts")
         }
@@ -83,7 +83,7 @@ Scroll {
             width: parent.width; pad: 16
             Column { width: parent.width; spacing: 11; Item { width: parent.width; height: 20; Txt { text: Models.busy ? "Downloading" : "Download paused"; kind: "strong" } Txt { anchors.right: parent.right; text: Models.detail; kind: "small"; font.features: { "tnum": 1 } } } Progress { width: parent.width; value: Models.progress; ink: Models.busy ? Theme.c.brand : Theme.c.faint } Fetching {} }
         }
-        Notice { width: parent.width; warm: !Models.problem; visible: page.here && !Models.ready && !Models.busy && (!Models.paused || !!Models.problem); problem: Models.problem ?? { title: "Not on this computer yet", fix: Models.detail + ", once. If it is cut off, it carries on where it stopped.", kind: "no_models" }; action: Models.problem ? "Carry on" : "Download"; onActed: Models.start() }
+        Notice { width: parent.width; warm: !Models.problem; wanted: page.here && !Models.ready && !Models.busy && (!Models.paused || !!Models.problem); problem: Models.problem ?? { title: "Not on this computer yet", fix: Models.detail + ", once. If it is cut off, it carries on where it stopped.", kind: "no_models" }; action: Models.problem ? "Carry on" : "Download"; onActed: Models.start() }
     }
     Group {
         title: "Names and words"; icon: "type"

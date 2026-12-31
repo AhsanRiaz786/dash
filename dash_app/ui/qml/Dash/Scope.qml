@@ -26,13 +26,13 @@ Item {
     scale: mouse.pressed ? 0.96 : 1
     Behavior on scale { NumberAnimation { duration: Theme.ms(150); easing.type: Easing.OutCubic } }
     FocusRing { target: root; anchors.margins: -4; radius: 22 }
-    ChipFace { anchors.fill: parent; lit: mouse.containsMouse || menu.visible }
+    ChipFace { anchors.fill: parent; lit: mouse.containsMouse || menu.up }
     Row {
         id: line
         x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 8
         LiveIcon { name: root.now.icon; size: 16; color: Theme.c.soft; lively: mouse.containsMouse; anchors.verticalCenter: parent.verticalCenter }
         Txt { text: root.now.label; kind: "label"; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
-        Icon { name: "chevron-down"; size: 14; color: Theme.c.faint; rotation: menu.visible ? 180 : 0; anchors.verticalCenter: parent.verticalCenter; Behavior on rotation { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } } }
+        Icon { name: "chevron-down"; size: 14; color: Theme.c.faint; rotation: menu.up ? 180 : 0; anchors.verticalCenter: parent.verticalCenter; Behavior on rotation { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } } }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.visible ? menu.close() : root.open() }
     Hint { text: "What Dash looks at"; shown: mouse.containsMouse && !mouse.pressed && !menu.visible; y: -height - 7 }
@@ -44,8 +44,7 @@ Item {
         contentItem: ListView {
             id: rows
             focus: true; model: root.all; boundsBehavior: Flickable.StopAtBounds; keyNavigationWraps: true
-            highlightMoveDuration: Theme.ms(170); highlightResizeDuration: 0
-            highlight: Rectangle { radius: 14; color: Theme.c.ink; opacity: 0.07 }
+            highlightFollowsCurrentItem: false; highlight: RowGlow { rests: menu.beat < 60 }
             Keys.onReturnPressed: root.take(root.all[currentIndex].id)
             Keys.onSpacePressed: root.take(root.all[currentIndex].id)
             delegate: Item {
@@ -54,6 +53,7 @@ Item {
                 required property int index
                 readonly property bool on: modelData.id === root.now.id
                 width: rows.width; height: 42
+                opacity: menu.part(index); transform: Translate { y: menu.drift(row.index) }
                 Accessible.role: Accessible.MenuItem
                 Accessible.name: modelData.label + (on ? ", in use" : "")
                 Accessible.onPressAction: root.take(modelData.id)

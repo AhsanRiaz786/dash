@@ -26,6 +26,7 @@ QtObject {
 
     // A page that was already seen arrives at once instead of card by card.
     property bool calm: false
+    property real hinted: 0              // when the last label of a button went away
 
     readonly property string display: "Google Sans Flex 36pt"     // the same letters, drawn for large sizes
     readonly property string text: "Google Sans Flex"

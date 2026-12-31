@@ -139,7 +139,8 @@ Item {
         height: 82
         readonly property real edge: Math.max(24, (width - 600) / 2)      // the same edge as the words above
         Row {
-            x: foot.edge - 14; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+            x: foot.edge - 14; anchors.verticalCenter: parent.verticalCenter; spacing: 4; add: PopIn {}
+            move: MakeRoom {}
             Push { visible: root.step > 0; text: "Back"; kind: "ghost"; icon: "chevron-left"; onClicked: root.go(root.step - 1) }
             Push { visible: root.step === 0; text: root.imported ? "Settings brought in" : "I used Dash before"; kind: "ghost"; icon: root.imported ? "check" : "folder"; enabled: !root.imported; onClicked: env.open() }
         }

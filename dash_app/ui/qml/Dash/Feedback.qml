@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Templates as T
 
 // Opens the feedback page in the browser. The menu grows out of the button.
 Item {
@@ -29,38 +28,28 @@ Item {
     FocusRing { target: root; radius: 13; pal: root.pal }
     Rectangle {
         anchors.fill: parent; radius: 11; color: root.pal.fieldInk
-        opacity: menu.opened ? 0.11 : mouse.containsMouse ? 0.055 : 0
+        opacity: menu.up ? 0.11 : mouse.containsMouse ? 0.055 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
     }
     Row {
         x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 10
-        LiveIcon { name: "megaphone"; size: 19; color: root.pal.fieldSoft; lively: mouse.containsMouse || menu.opened; anchors.verticalCenter: parent.verticalCenter }
+        LiveIcon { name: "megaphone"; size: 19; color: root.pal.fieldSoft; lively: mouse.containsMouse || menu.up; anchors.verticalCenter: parent.verticalCenter }
         Txt { opacity: root.narrow ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(root.narrow ? 90 : 220) } } text: "Feedback"; color: root.pal.fieldInk; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.opened ? menu.close() : menu.open() }
     Hint { text: root.narrow ? "Feedback" : ""; shown: mouse.containsMouse && !menu.opened; x: root.width + 8; y: 4 }
 
-    T.Popup {
+    Drop {
         id: menu
+        pal: root.pal; radius: 16
         y: -height - 8
         width: 246; height: list.height + tells.implicitHeight + 32
-        margins: 10; padding: 6
-        focus: true
-        closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
-        transformOrigin: T.Popup.BottomLeft
+        padding: 6
+        transformOrigin: Drop.BottomLeft
         onOpened: { list.currentIndex = 0; list.forceActiveFocus() }
         onAboutToShow: byMouse = true
         onClosed: if (root.shown) { if (byMouse) Window.window.lastPress = Date.now(); root.forceActiveFocus() }
         property bool byMouse: true      // then no focus frame is left behind
-        enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(110) }
-            NumberAnimation { property: "scale"; from: 0.8; to: 1; duration: Theme.ms(300); easing.type: Easing.OutBack; easing.overshoot: 1.3 }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(120) }
-            NumberAnimation { property: "scale"; to: 0.92; duration: Theme.ms(120) }
-        }
-        background: Lifted { radius: 16; pal: root.pal }
         contentItem: Item {
             ListView {
                 id: list
@@ -68,8 +57,7 @@ Item {
                 model: root.kinds
                 interactive: false; keyNavigationWraps: true
                 Keys.onPressed: event => { menu.byMouse = false; event.accepted = false }
-                highlightMoveDuration: Theme.ms(170); highlightResizeDuration: 0
-                highlight: Rectangle { radius: 10; color: root.pal.ink; opacity: 0.07 }
+                highlightFollowsCurrentItem: false; highlight: RowGlow { rests: menu.beat < 60; radius: 10; tone: root.pal.ink }
                 Keys.onReturnPressed: root.choose(root.kinds[currentIndex][0])
                 Keys.onSpacePressed: root.choose(root.kinds[currentIndex][0])
                 delegate: Item {
@@ -77,6 +65,7 @@ Item {
                     required property var modelData
                     required property int index
                     width: list.width; height: 36
+                    opacity: menu.part(index); transform: Translate { y: menu.drift(row.index) }
                     Accessible.role: Accessible.MenuItem
                     Accessible.name: modelData[1]
                     Accessible.onPressAction: root.choose(modelData[0])

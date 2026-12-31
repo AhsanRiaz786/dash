@@ -32,7 +32,8 @@ Scroll {
             title: page.resumes.length ? page.resumes.map(file => file.name).join(", ") : Docs.busy ? "Reading " + Docs.busy : "None yet"
             note: !page.resumes.length ? "Answers about you then use your own experience." : Prefs.v.documents_use ? "Used for questions about you." : "Not used now. Documents are switched off."
             Row {
-                spacing: 8
+                spacing: 8; add: PopIn {}
+                move: MakeRoom {}
                 Push { visible: page.resumes.length > 0 && !Prefs.v.documents_use; small: true; text: "Switch on"; icon: "check"; onClicked: Prefs.set("documents.use", true) }
                 Push { visible: page.resumes.length > 0; small: true; text: "Documents"; next: true; onClicked: Window.window.open("documents") }
                 Push { visible: !page.resumes.length; small: true; text: "Add it"; icon: "upload"; busy: Docs.busy !== ""; onClicked: files.open() }
@@ -46,7 +47,8 @@ Scroll {
         Kept { id: words; key: "audio.words"; least: 72; title: "Words Dash should know"; note: "Names and terms, with a comma between them."; example: "For example: Okonkwo, Nordhavn, apixaban, Q4 forecast"; over: page.count > Prefs.room.words ? "Dash uses the first " + Prefs.room.words + "." : "" }
     }
     Row {
-        spacing: 6
+        spacing: 6; add: PopIn {}
+        move: MakeRoom {}
         Push { small: true; kind: "ghost"; text: "What goes where"; icon: "shield"; onClicked: Window.window.open("settings.privacy") }
         Push { visible: page.filled; small: true; kind: "ghost"; text: "Clear profile"; icon: "trash-2"; onClicked: Window.window.ask("Clear your profile?", "Your name, what you wrote about yourself, what you are preparing for and your words. Documents stay.", "Clear", () => { if (Prefs.forget()) Window.window.say("Profile cleared", "check"); else Window.window.say("It could not be saved. Close other programs and try again.", "triangle-alert") }, "", "Keep it") }
     }
