@@ -5,7 +5,7 @@ from __future__ import annotations
 import ctypes
 import sys
 import time
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 KEY_STORE = "the password store of Windows"
 TRAY_PLACE = "next to the clock"
@@ -143,6 +143,34 @@ def microphone_users() -> Optional[List[str]]:
                     found.append(name)
 
     look(_MICROPHONE)
+    return found
+
+
+def window_titles(programs: Tuple[str, ...]) -> List[str]:
+    """What the open windows of a program are called. `programs` is how the name of its file may begin."""
+    user, kernel, found = ctypes.windll.user32, ctypes.windll.kernel32, []
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    each = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def one(window: int, _more: int) -> bool:
+        length = user.GetWindowTextLengthW(ctypes.c_void_p(window))
+        if not length or not user.IsWindowVisible(ctypes.c_void_p(window)):
+            return True
+        ident, size = ctypes.c_ulong(), ctypes.c_ulong(1024)
+        user.GetWindowThreadProcessId(ctypes.c_void_p(window), ctypes.byref(ident))
+        process = kernel.OpenProcess(0x1000, False, ident)      # only its name may be asked
+        if not process:
+            return True
+        path = ctypes.create_unicode_buffer(1024)
+        known = kernel.QueryFullProcessImageNameW(ctypes.c_void_p(process), 0, path, ctypes.byref(size))
+        kernel.CloseHandle(ctypes.c_void_p(process))
+        if known and path.value.rsplit("\\", 1)[-1].lower().startswith(programs):
+            title = ctypes.create_unicode_buffer(length + 1)
+            user.GetWindowTextW(ctypes.c_void_p(window), title, length + 1)
+            found.append(title.value)
+        return True
+
+    user.EnumWindows(each(one), None)
     return found
 
 

@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 KEY_STORE = "the Keychain of your Mac"
 TRAY_PLACE = "in the menu bar"
@@ -114,6 +114,11 @@ def microphone_users() -> Optional[List[str]]:
                 found.append(text.value.decode("utf-8", "replace"))
             texts.CFRelease(name)
     return found
+
+
+def window_titles(_programs: Tuple[str, ...]) -> List[str]:
+    """A Mac only tells them to apps that may look at the screen, and Dash does not ask for that here."""
+    return []
 
 
 def permissions() -> Dict[str, bool]:

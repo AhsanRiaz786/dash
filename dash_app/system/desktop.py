@@ -45,6 +45,7 @@ prepare_overlay = _careful(here.prepare_overlay, None)
 _starts_at_sign_in = _careful(here.starts_at_sign_in, None)
 _permissions = _careful(here.permissions, None)
 microphone_users = _careful(here.microphone_users, None)  # None when the system does not say
+window_titles = _careful(here.window_titles, [])
 
 
 def permissions() -> Dict[str, bool]:

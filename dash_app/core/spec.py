@@ -139,6 +139,7 @@ _OVERLAY = [
     Setting("overlay.in_capture", True, "OVERLAY_DEMO_MODE"),
     # The small tag at the edge of the screen. `at` is how far along that edge it sits.
     Setting("tag.on", True),
+    Setting("tag.shape", "round", choices=("round", "bar")),
     Setting("tag.screen", "auto"),
     Setting("tag.side", "bottom", choices=("left", "right", "top", "bottom")),
     Setting("tag.at", 0.5, low=0.0, high=1.0),

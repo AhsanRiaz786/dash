@@ -214,6 +214,37 @@ def test_the_tag_falls_to_the_nearest_edge_and_stays_there(dash, app):  # noqa: 
     assert dash.settings.get("tag.side") == "left" and not tag.property("flying")
 
 
+@pytest.mark.parametrize("side, thin, opened", [("right", (9, 46), (44, 124)), ("bottom", (46, 9), (132, 44))])
+def test_a_bar_is_a_thin_line_that_opens_along_its_edge(dash, app, side, thin, opened):  # noqa: F811
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtGui import QWindow
+    from PySide6.QtQuick import QQuickItem
+    from PySide6.QtTest import QTest
+
+    tag = dash.window.findChild(QWindow, "tag")
+    assert spin(app, tag.isVisible) and spin(app, lambda: not tag.property("flying"), 5)
+    for key, value in {"app.reduce_motion": True, "tag.side": side, "tag.shape": "bar"}.items():
+        dash.settings.set(key, value)
+    body, name = tag.findChild(QQuickItem, "body"), tag.findChild(QQuickItem, "name")
+
+    def size():
+        return round(body.width()), round(body.height())
+
+    assert spin(app, lambda: tag.isVisible() and size() == thin)
+    QTest.mouseMove(tag, QPoint(tag.width() // 2, tag.height() // 2))
+    assert spin(app, lambda: size() == opened)
+    speak = tag.findChild(QQuickItem, "speak")
+    there = speak.mapToScene(speak.boundingRect().center()).toPoint()
+    QTest.mouseMove(tag, there)
+    assert spin(app, name.isVisible)
+    assert tag.mask().boundingRect().contains(name.mapRectToScene(name.boundingRect()).toRect()), "its name is not cut off"
+    QTest.mouseClick(tag, Qt.LeftButton, Qt.NoModifier, there)
+    assert spin(app, lambda: dash.dictate.phase == "recording")
+    dash.dictate.cancel()
+    QTest.mouseMove(tag, QPoint(2, 2))
+    assert spin(app, lambda: size() == thin, 3) and not name.isVisible()
+
+
 def test_the_tag_and_the_frame_can_be_switched_off(dash, app):  # noqa: F811
     from PySide6.QtGui import QWindow
 

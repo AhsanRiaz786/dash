@@ -13,6 +13,7 @@ listening to or recording a conversation.**
 
 - **Live**: turns speech into text on your computer, spots the question, lets small talk pass, and answers it in a small window above your other apps.
 - **Meetings**: with Take notes on, writes down your tasks, the decisions and what is still open, each with the sentence it comes from.
+- **Your calls**: notices when a call starts and offers to listen. It sees which app uses the microphone, never what is said. On Windows it also looks at the title of the browser window to tell Google Meet from Teams, and forgets it at once.
 - **Practice**: 64 questions in eight topics to answer out loud or in writing, with feedback.
 - **From any app**: ask about selected text or a part of the screen, or speak and Dash types it for you. Every shortcut can be changed.
 - **On your screen**: a small tag to start from, which you can throw to any edge, and a coloured frame while Dash listens.
@@ -90,8 +91,9 @@ Notes in `data/notes` can be added under Documents.
 ## Licence
 
 Dash is free to use, at home and at work. You may read its code, but not copy, change, sell or
-publish it: see [LICENSE](LICENSE). Versions 1.0.0 and 1.0.1 came out under the MIT licence and
-keep it.
+publish it: see [LICENSE](LICENSE). The code from before 30 December 2026,
+with the tags v1.0.0 and v1.0.1, came out under the MIT licence and keeps it. The release
+Dash 1.0.0 has the tag v1.0.
 
 Qt and PySide6 are used under the LGPL 3. `packaging/notices.py` collects the licences
 of everything that ships in the installer.

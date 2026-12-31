@@ -7,7 +7,7 @@ from typing import Any, Dict, Optional
 
 from PySide6.QtCore import Property, QTimer, Signal, Slot
 
-from dash_app.system import calls, desktop
+from dash_app.system import calls
 from dash_app.ui.bridge.base import Bridge
 
 EVERY = 3000      # milliseconds between two looks
@@ -54,21 +54,21 @@ class Calls(Bridge):
             return
         self._looking = True
 
-        def seen(users: Any) -> None:
+        def seen(found: Any) -> None:
             self._looking = False
-            if users is not None and self._timer.isActive():
-                self.seen(users)
+            if found is not None and self._timer.isActive():
+                self.seen(*found)
 
-        self.run(desktop.microphone_users, seen, lambda _error: seen(None))
+        self.run(calls.look, seen, lambda _error: seen(None))
 
-    def seen(self, users: list) -> None:
-        now, place = self._clock(), calls.place(users)
+    def seen(self, users: list, titles: list = ()) -> None:
+        now, place = self._clock(), calls.place(users, titles)
         if place and (self._call is None or place.name != self._call.name):
             self._call, self._since, self._gone, self._along = place, now, None, self._live.on
             self._answered = self._live.on or now - self._no.get(place.name, -LATER) < LATER
             self._say({})
         elif place:
-            self._gone = None
+            self._call, self._gone = place, None      # by now its window may show which site it is
             if self._offer.get("kind") == "over":
                 self._say({})
         elif self._call:

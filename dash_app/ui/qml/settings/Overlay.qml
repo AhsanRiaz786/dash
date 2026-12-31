@@ -31,6 +31,7 @@ Scroll {
     Group {
         title: "While you work"; icon: "monitor"
         SettingRow { title: "Small tag on the screen"; note: "Drag it to any edge."; Flip { name: "Small tag on the screen"; on: Prefs.v.tag_on; onToggled: v => Prefs.set("tag.on", v) } }
+        SettingRow { title: "Its shape"; note: Prefs.v.tag_shape === "bar" ? "A thin line that opens when you point at it." : ""; enabled: Prefs.v.tag_on; Segments { small: true; name: "Shape of the small tag"; options: [{ id: "round", label: "Round" }, { id: "bar", label: "Bar" }]; value: Prefs.v.tag_shape; onPicked: id => Prefs.set("tag.shape", id) } }
         SettingRow { last: true; title: "Coloured frame while Dash listens"; Flip { name: "Coloured frame while Dash listens"; on: Prefs.v.frame_on; onToggled: v => Prefs.set("frame.on", v) } }
     }
     Group {

@@ -15,6 +15,10 @@ Item {
     property bool fill: false
     property bool pressed_: false     // no tooltip over what the press just changed
     property bool above: false        // its name shows over it, where there is no room below
+    property bool quiet: false        // something else says its name
+    property alias hovered: mouse.containsMouse
+    property real hintFrom: -1e5      // its name stays between these two, where the screen ends close by
+    property real hintTo: 1e5
     signal clicked()
 
     implicitWidth: size
@@ -54,5 +58,5 @@ Item {
         onClicked: { root.pressed_ = true; root.clicked() }
         onExited: root.pressed_ = false
     }
-    Hint { y: root.above ? -height - 13 : parent.height + 7; text: root.hint; shown: mouse.containsMouse && !mouse.pressed && !root.pressed_ && root.enabled; pal: root.pal }
+    Hint { x: Math.round(Math.max(root.hintFrom, Math.min(root.hintTo - width, (root.width - width) / 2))); y: root.above ? -height - 13 : parent.height + 7; text: root.hint; shown: !root.quiet && mouse.containsMouse && !mouse.pressed && !root.pressed_ && root.enabled; pal: root.pal }
 }

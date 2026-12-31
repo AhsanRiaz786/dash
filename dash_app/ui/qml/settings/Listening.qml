@@ -20,7 +20,7 @@ Scroll {
     }
     Group {
         title: "Meetings"; icon: "users"
-        SettingRow { last: true; title: "Notice when a call starts"; note: "Dash sees which app uses the microphone, not what is said, and offers to listen."; Flip { name: "Notice when a call starts"; on: Prefs.v.calls_notice; onToggled: v => Prefs.set("calls.notice", v) } }
+        SettingRow { last: true; title: "Notice when a call starts"; note: "In an app or in the browser. Dash sees which one uses the microphone, not what is said."; Flip { name: "Notice when a call starts"; on: Prefs.v.calls_notice; onToggled: v => Prefs.set("calls.notice", v) } }
     }
     Column {
         width: parent.width; spacing: 12
