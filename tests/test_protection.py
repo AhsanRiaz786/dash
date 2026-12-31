@@ -501,17 +501,18 @@ def talker():
     import gzip
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+    parcel = gzip.compress(b'{"data": [' + b" " * 200_000_000 + b"]}", 1)      # packed first: a slow computer needs a while for it
+
     class Talks(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
 
         def do_GET(self):
-            body = gzip.compress(b'{"data": [' + b" " * 200_000_000 + b"]}")
             self.send_response(200)
             self.send_header("Content-Encoding", "gzip")
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Length", str(len(parcel)))
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(parcel)
 
         def do_POST(self):
             self.rfile.read(int(self.headers["Content-Length"]))
