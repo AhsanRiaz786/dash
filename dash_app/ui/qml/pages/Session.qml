@@ -205,12 +205,15 @@ Item {
         onSignChanged: ideas = Next.ideas
         x: dock.x; width: dock.width; y: dock.y + dock.height + 14
         height: 138       // room for three, so nothing jumps when one goes
+        // Warnings push these down. In a small window only those show that still fit as a whole.
+        readonly property int fits: Math.floor((page.height - 8 - (hello.begin + hello.height + 38 + dock.height)) / 46)
         opacity: Math.max(0, 1 - page.sit * 2.4); visible: opacity > 0
         Repeater {
             model: next.ideas
             Rise {
                 required property var modelData
                 required property int index
+                visible: index < next.fits
                 width: next.width; order: index + 3; rise: 14
                 IdeaRow {
                     width: next.width; idea: modelData; note: modelData.kind === "files" ? Models.detail : modelData.note

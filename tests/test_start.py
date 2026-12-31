@@ -51,7 +51,8 @@ def test_the_start_page_is_calm(dash, app):  # noqa: F811
 @pytest.mark.parametrize("size", [(780, 580), (1060, 740), (1900, 1000)])
 def test_nothing_overlaps_at_any_size(dash, app, size):  # noqa: F811
     dash.window.resize(*size)
-    assert spin(app, lambda: len(seen(dash, "IdeaRow")) == 3 and dash.window.width() == size[0])
+    # Without a sound device or a connection there are warnings too, and then fewer of these fit.
+    assert spin(app, lambda: seen(dash, "IdeaRow") and dash.window.width() == size[0])
     spin(app, lambda: False, 0.7)
     lowest = lambda: max(high(row) + row.height() for row in seen(dash, "IdeaRow"))  # noqa: E731
     spin(app, lambda: lowest() <= dash.window.height(), 4)  # a slow computer is still moving things here
@@ -61,6 +62,20 @@ def test_nothing_overlaps_at_any_size(dash, app, size):  # noqa: F811
     assert high(rows[-1]) + rows[-1].height() <= dash.window.height()
     title = next(one for one in seen(dash, "Txt") if one.property("text").startswith("Good "))
     assert 0 <= high(title) and high(title) + title.height() <= high(top)
+
+
+def test_warnings_leave_only_the_ideas_that_fit(dash, app):  # noqa: F811
+    dash.window.resize(780, 580)
+    assert spin(app, lambda: len(seen(dash, "IdeaRow")) == 3)
+    dash.live.receive("problem", {"kind": "no_device", "title": "Dash hears nothing", "fix": "Check the microphone, then start again."})
+    dash.models._problem = {"kind": "offline", "title": "No connection", "fix": "Dash goes on by itself once the internet is back. Nothing is lost."}
+    dash.models.changed.emit()
+    assert spin(app, lambda: len(seen(dash, "Notice")) >= 2 and len(seen(dash, "IdeaRow")) < 3)
+    spin(app, lambda: False, 0.7)
+    assert high(box(dash)) + box(dash).height() <= dash.window.height()
+    assert all(high(row) + row.height() <= dash.window.height() for row in seen(dash, "IdeaRow"))
+    dash.window.resize(1060, 900)
+    assert spin(app, lambda: len(seen(dash, "IdeaRow")) == 3)
 
 
 def test_the_box_goes_down_when_there_is_work(dash, app):  # noqa: F811
