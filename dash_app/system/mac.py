@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 KEY_STORE = "the Keychain of your Mac"
 TRAY_PLACE = "in the menu bar"
@@ -84,6 +84,36 @@ def default_sound(kind: str) -> str:
 
 def tint_title_bar(_window_id: int, _background: str, _text: str) -> None:
     """The title bar follows the system's light or dark look by itself."""
+
+
+def microphone_users() -> Optional[List[str]]:
+    """The apps that have the microphone open now. macOS 14.2 and later say so, and ask nobody for it."""
+    import ctypes
+
+    sound = ctypes.CDLL("/System/Library/Frameworks/CoreAudio.framework/CoreAudio")
+    texts = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    texts.CFRelease.argtypes = [ctypes.c_void_p]
+    texts.CFStringGetCString.restype = ctypes.c_ubyte
+    texts.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+
+    def ask(thing: int, what: bytes, answer) -> bool:
+        address = (ctypes.c_uint32 * 3)(int.from_bytes(what, "big"), int.from_bytes(b"glob", "big"), 0)
+        size = ctypes.c_uint32(ctypes.sizeof(answer))
+        return sound.AudioObjectGetPropertyData(ctypes.c_uint32(thing), address, ctypes.c_uint32(0), None,
+                                                ctypes.byref(size), ctypes.byref(answer)) == 0
+
+    programs = (ctypes.c_uint32 * 512)()
+    if not ask(1, b"prs#", programs):
+        return None  # an older Mac
+    found: List[str] = []
+    for program in filter(None, programs):
+        listens, name = ctypes.c_uint32(), ctypes.c_void_p()
+        if ask(program, b"piri", listens) and listens.value and ask(program, b"pbid", name) and name.value:
+            text = ctypes.create_string_buffer(512)
+            if texts.CFStringGetCString(name, text, 512, 0x08000100) and text.value:
+                found.append(text.value.decode("utf-8", "replace"))
+            texts.CFRelease(name)
+    return found
 
 
 def permissions() -> Dict[str, bool]:

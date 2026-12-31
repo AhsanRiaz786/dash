@@ -29,6 +29,7 @@ from dash_app.engine.session import Session
 from dash_app.system import desktop
 from dash_app.ui import icons, opening
 from dash_app.ui.bridge.coach import Coach, SoundCheck
+from dash_app.ui.bridge.calls import Calls
 from dash_app.ui.bridge.desk import Desk
 from dash_app.ui.bridge.dictate import Dictate
 from dash_app.ui.bridge.files import Docs, Models, Past
@@ -83,6 +84,7 @@ class Shell(QObject):
         self.notes = Notes(self.meetings, self.session.notes)
         self.sound = SoundCheck(self.settings)
         self.dictate = Dictate(self.session)
+        self.calls = Calls(self.settings, self.live, self.dictate)
         self.desk = Desk(self.settings, self._shots, hidden, greet)
         self.updates = Updates(self.settings)
         self.next = Next(self)
@@ -96,7 +98,7 @@ class Shell(QObject):
         self.engine.addImageProvider("shot", self._shots)
         self.engine.addImportPath(str(QML))
         context = self.engine.rootContext()
-        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Dictate", "Notes", "Desk", "Updates", "Next"):
+        for name in ("Prefs", "Models", "Docs", "Past", "Live", "Coach", "Dictate", "Notes", "Desk", "Updates", "Next", "Calls"):
             context.setContextProperty(name, getattr(self, name.lower()))
         context.setContextProperty("Sound", self.sound)
         context.setContextProperty("Accounts", self.keys)  # `Keys` belongs to the language
@@ -373,6 +375,7 @@ class Shell(QObject):
 
     def _quitting(self) -> None:
         self.desk.stop()
+        self.calls.stop()
         self.updates.stop()
         self.models.stop()
         self.sound.close()

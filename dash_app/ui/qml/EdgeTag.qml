@@ -13,8 +13,9 @@ Window {
     readonly property QtObject pal: Theme.card
     readonly property string phase: Dictate.phase
     readonly property bool busy: phase !== "off"
-    readonly property bool wanted: busy || ready && Prefs.v.tag_on && !(Live.on && answers.wanted)
-    readonly property bool wide: !busy && !dragged && !flying && (over.hovered || linger.running)
+    readonly property bool calling: !busy && ready && !!Calls.offer.kind       // a call began, or seems to be over
+    readonly property bool wanted: busy || calling || ready && Prefs.v.tag_on && !(Live.on && answers.wanted)
+    readonly property bool wide: !busy && !calling && !dragged && !flying && (over.hovered || linger.running)
     transientParent: null
     title: "Dash"
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint
@@ -110,8 +111,8 @@ Window {
     Timer { id: linger; interval: 450 }
     Item {
         id: body
-        readonly property var kinds: ({ rest: [46, 30], wide: [132, 44], opening: [172, 44], recording: [172, 44], writing: [172, 44], typed: [96, 44] })
-        readonly property string kind: root.busy ? root.phase : root.wide ? "wide" : "rest"
+        readonly property var kinds: ({ rest: [46, 30], wide: [132, 44], opening: [172, 44], recording: [172, 44], writing: [172, 44], typed: [96, 44], call: [Math.min(root.width - 60, about.implicitWidth + 16), 44] })
+        readonly property string kind: root.busy ? root.phase : root.calling ? "call" : root.wide ? "wide" : "rest"
         readonly property var goal: kinds[kind] ?? kinds.rest
         width: goal[0]; height: goal[1]
         readonly property point off: root.aside(width, height)
@@ -192,7 +193,7 @@ Window {
                 anchors.horizontalCenterOffset: -40 * body.open * choices.scale
                 size: 28; looks: false
                 scale: (24 + 4 * body.open) / 28 * face.scale
-                visible: opacity > 0; opacity: root.busy ? 0 : 1
+                visible: opacity > 0; opacity: root.busy || root.calling ? 0 : 1
                 mode: Live.on ? "listening" : near.hovered ? "success" : "idle"
                 Behavior on opacity { NumberAnimation { duration: Theme.ms(110) } }
             }
@@ -218,6 +219,18 @@ Window {
                 Small { icon: "x"; hint: "Cancel"; above: root.side === "bottom"; onClicked: Dictate.cancel() }
                 Voice { anchors.verticalCenter: parent.verticalCenter; on: root.phase === "recording"; busy: root.phase === "writing" || root.phase === "opening"; level: Dictate.level; color: root.pal.warm }
                 Small { objectName: "finish"; icon: "check"; hint: "Write it"; above: root.side === "bottom"; enabled: root.phase === "recording"; onClicked: Dictate.finish() }
+            }
+            Side {
+                id: about
+                property var last: ({})       // stays while it fades
+                readonly property var offer: Calls.offer
+                onOfferChanged: if (offer.kind) last = offer
+                Component.onCompleted: if (offer.kind) last = offer
+                on: body.kind === "call"
+                Puff { anchors.verticalCenter: parent.verticalCenter; size: 30; looks: false; mode: about.on ? "success" : "idle" }
+                Txt { anchors.verticalCenter: parent.verticalCenter; text: about.last.text ?? ""; color: root.pal.ink; kind: "strong"; wrapMode: Text.NoWrap }
+                Push { objectName: "join"; anchors.verticalCenter: parent.verticalCenter; small: true; kind: "main"; pal: root.pal; text: about.last.kind === "over" ? "Finish" : "Listen"; icon: about.last.kind === "over" ? "check" : "headphones"; onClicked: Calls.accept() }
+                Small { icon: "x"; hint: about.last.kind === "over" ? "Keep listening" : "Not now"; above: root.side === "bottom"; onClicked: Calls.dismiss() }
             }
             Side {
                 on: body.kind === "typed"

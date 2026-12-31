@@ -18,6 +18,10 @@ Scroll {
         Row { spacing: 9; Chip { name: "headphones"; width: 26; height: 26 } Txt { text: "Where to listen"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }
         SoundPicker { width: parent.width }
     }
+    Group {
+        title: "Meetings"; icon: "users"
+        SettingRow { last: true; title: "Notice when a call starts"; note: "Dash sees which app uses the microphone, not what is said, and offers to listen."; Flip { name: "Notice when a call starts"; on: Prefs.v.calls_notice; onToggled: v => Prefs.set("calls.notice", v) } }
+    }
     Column {
         width: parent.width; spacing: 12
         Row { spacing: 9; Chip { name: "gauge"; width: 26; height: 26 } Txt { text: "Turning speech into text"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }

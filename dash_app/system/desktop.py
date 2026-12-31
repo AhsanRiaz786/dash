@@ -44,6 +44,7 @@ ask_permission = _careful(here.ask_permission, None)
 prepare_overlay = _careful(here.prepare_overlay, None)
 _starts_at_sign_in = _careful(here.starts_at_sign_in, None)
 _permissions = _careful(here.permissions, None)
+microphone_users = _careful(here.microphone_users, None)  # None when the system does not say
 
 
 def permissions() -> Dict[str, bool]:

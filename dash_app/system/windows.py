@@ -5,7 +5,7 @@ from __future__ import annotations
 import ctypes
 import sys
 import time
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 KEY_STORE = "the password store of Windows"
 TRAY_PLACE = "next to the clock"
@@ -14,6 +14,7 @@ MICROPHONE_FIX = "Open Windows Settings, Privacy, Microphone and allow desktop a
 _RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 _APPROVED = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 _ENTRY = "Dash"
+_MICROPHONE = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
 
 
 def prepare_app() -> None:
@@ -115,6 +116,34 @@ def tint_title_bar(window_id: int, background: str, text: str) -> None:
                              (36, number(text))):
         ctypes.windll.dwmapi.DwmSetWindowAttribute(
             ctypes.c_void_p(window_id), attribute, ctypes.byref(value), 4)
+
+
+def microphone_users() -> Optional[List[str]]:
+    """The programs that have the microphone open now. Windows keeps this list for its own microphone sign."""
+    import winreg
+
+    # An entry that a crash left open is older than this start of Windows.
+    ctypes.windll.kernel32.GetTickCount64.restype = ctypes.c_uint64
+    started = time.time() - ctypes.windll.kernel32.GetTickCount64() / 1000 - 60
+    found: List[str] = []
+
+    def look(path: str) -> None:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as folder:
+            for index in range(winreg.QueryInfoKey(folder)[0]):
+                name = winreg.EnumKey(folder, index)
+                if name == "NonPackaged":
+                    look(f"{path}\\{name}")
+                    continue
+                try:
+                    with winreg.OpenKey(folder, name) as entry:
+                        begun, ended = (winreg.QueryValueEx(entry, one)[0] for one in ("LastUsedTimeStart", "LastUsedTimeStop"))
+                except OSError:
+                    continue
+                if ended == 0 and begun / 10_000_000 - 11_644_473_600 >= started:
+                    found.append(name)
+
+    look(_MICROPHONE)
+    return found
 
 
 def permissions() -> Dict[str, bool]:

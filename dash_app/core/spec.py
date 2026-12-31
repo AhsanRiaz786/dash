@@ -101,6 +101,7 @@ _AUDIO = [
     Setting("audio.words", ""),     # names and words the person expects to hear
     Setting("audio.learn", True),   # find more of them in the documents and in About you
     Setting("audio.context", False),   # and on the screen, which sends a picture to the model that answers
+    Setting("calls.notice", True),  # see which app uses the microphone, and offer to listen when a call begins
     Setting("stt.provider", "local", choices=STT_PROVIDERS),
     Setting("stt.language", "en"),
     Setting("stt.fast_end", True),
