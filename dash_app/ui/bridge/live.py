@@ -325,7 +325,7 @@ class Live(Bridge):
         """Show what was talked about just before Dash was closed, which it still remembers."""
         if not self._turns and self._session.untouched:
             try:
-                last = next((newest for chat, newest, _title, _used in self._session.history.chats() if chat == self._session.chat), 0)
+                last = next((newest for chat, newest, *_more in self._session.history.chats() if chat == self._session.chat), 0)
             except sqlite3.Error:
                 return
             if last:

@@ -1,14 +1,12 @@
 import QtQuick
 import Dash
 
-// A conversation with Dash about the person's meetings, documents and anything else, beside the earlier ones.
+// A conversation with Dash about the person's meetings, documents and anything else. The earlier ones are in the menu.
 Item {
     id: page
     readonly property real edge: Math.max(narrow ? 14 : 36, (width - all) / 2)      // the same left edge as every other page
     readonly property bool narrow: width < 520           // in the small window
     readonly property real all: Math.min(width - (narrow ? 28 : 72), width > 1120 ? 920 : 760)
-    readonly property bool roomy: all >= 700 && Past.chats.length > 0
-    readonly property real wide: roomy ? all - 234 : all
     readonly property var turn: Live.turn
     readonly property bool busy: ["thinking", "writing"].includes(turn?.status ?? "")
     readonly property bool fresh: lines.count === 0
@@ -19,8 +17,7 @@ Item {
         : Docs.items.length ? ["Sum up my documents", "What stands out in my documents?"] : ["How do I say no to extra work?", "Help me plan my day"]
 
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
-    function open(id) { if (Live.carry_on(id)) { Past.refresh(); Qt.callLater(() => talk.glideTo(talk.end)) } else Window.window.say("Your history is busy. Try again in a moment.", "triangle-alert") }
-    function begin() { Live.clear(); type.input.forceActiveFocus() }
+    Connections { target: page.Window.window; function onResumed() { page.Window.window.put(type.input); Qt.callLater(() => { talk.following = null; talk.contentY = talk.end }) } }
     Connections { target: Live; function onAsked() { Qt.callLater(() => { const last = lines.last(); if (last) talk.reveal(last) }) } function onDraft_sent() { type.text = "" } }
     Component.onCompleted: {
         Past.refresh(); Notes.refresh()
@@ -32,18 +29,21 @@ Item {
 
     Item {
         id: top
-        x: page.edge; y: 30; width: page.wide; height: 44; z: 2
+        x: page.edge; y: 30; width: page.all; height: 44; z: 2
         RollText { arrive: true; text: "Ask"; kind: "display"; font.pixelSize: 30; anchors.verticalCenter: parent.verticalCenter }
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6
-            Push { visible: !page.fresh; small: true; icon: "plus"; text: "New chat"; onClicked: page.begin() }
-            Push { visible: !page.roomy && Past.chats.length > 0; small: true; kind: "ghost"; icon: "history"; text: "Earlier"; onClicked: Window.window.open("history") }
+            // The menu has both while it is open.
+            readonly property bool alone: page.Window.window?.menuless ?? false
+            Push { visible: !page.fresh && parent.alone; small: true; icon: "plus"; text: "New chat"; onClicked: page.Window.window.begin() }
+            Push { visible: parent.alone && Past.chats.length > 0; small: true; kind: "ghost"; icon: "history"; text: "Earlier"; onClicked: Window.window.open("history") }
+            IconPush { visible: !page.narrow && (page.fresh || Live.secret); size: 38; iconSize: 19; icon: "eye-off"; on: Live.secret; hint: Live.secret ? "End the unsaved chat" : "Chat without saving"; onClicked: Live.hide(!Live.secret) }
         }
     }
     Scroll {
         id: talk
         anchors { top: top.bottom; topMargin: 6; bottom: foot.top; bottomMargin: 10 }
-        width: page.edge + page.wide + 20
+        width: page.edge + page.all + 20
         edge: page.edge; lead: 12; spacing: 26; under: more_.visible ? more_.height + 50 : 24
         Notice {
             width: parent.width; warm: true
@@ -75,7 +75,7 @@ Item {
     }
     Composer {
         id: foot
-        x: page.edge; width: page.wide
+        x: page.edge; width: page.all
         anchors { bottom: parent.bottom; bottomMargin: 24 }
         placeholder: page.one ? "Ask about this meeting" : ({ meetings: "Ask about your meetings", documents: "Ask about your documents" })[Live.scope.kind] ?? (page.fresh ? "Ask anything" : "Ask a follow-up question")
         working: page.busy
@@ -99,46 +99,4 @@ Item {
         onStopped: Live.cancel()
     }
     property alias type: foot
-
-    Item {
-        id: side
-        visible: page.roomy
-        x: page.edge + page.wide + 24; width: 210
-        anchors { top: parent.top; topMargin: 30; bottom: parent.bottom; bottomMargin: 24 }
-        Txt { id: name; height: 44; verticalAlignment: Text.AlignVCenter; leftPadding: 12; text: "Earlier chats"; kind: "label"; color: Theme.c.faint }
-        ListView {
-            id: chats
-            anchors { top: name.bottom; topMargin: 6; bottom: more.top; bottomMargin: 8; left: parent.left; right: parent.right }
-            clip: true; spacing: 2; boundsBehavior: Flickable.StopAtBounds
-            readonly property string sign: JSON.stringify(Past.chats)
-            onSignChanged: { const y = contentY; model = JSON.parse(sign); forceLayout(); contentY = Math.max(0, Math.min(y, contentHeight - height)) }
-            delegate: Column {
-                id: chat
-                required property var modelData
-                required property int index
-                readonly property bool on: lines.count > 0 && Live.chat > 0 && Live.chat === modelData.chat
-                width: chats.width
-                Txt { visible: chat.index === 0 || chats.model[chat.index - 1]?.day !== chat.modelData.day; leftPadding: 12; topPadding: chat.index ? 12 : 0; bottomPadding: 4; text: chat.modelData.day; kind: "small" }
-                Item {
-                    id: box
-                    width: parent.width; height: 38
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.Button
-                    Accessible.name: chat.modelData.title
-                    Accessible.onPressAction: page.open(chat.modelData.id)
-                    Keys.onReturnPressed: page.open(chat.modelData.id)
-                    Keys.onSpacePressed: page.open(chat.modelData.id)
-                    scale: press.pressed ? 0.97 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.ms(150); easing.type: Easing.OutCubic } }
-                    FocusRing { target: box; radius: 13 }
-                    HoverHandler { id: over }
-                    Rectangle { anchors.fill: parent; radius: 11; color: chat.on ? Theme.c.picked : Theme.c.ink; opacity: chat.on ? 1 : over.hovered ? 0.06 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } } }
-                    MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.open(chat.modelData.id) }
-                    Txt { anchors { left: parent.left; leftMargin: 12; right: bin.visible ? bin.left : parent.right; rightMargin: bin.visible ? 2 : 12; verticalCenter: parent.verticalCenter } text: chat.modelData.title; wrapMode: Text.NoWrap; elide: Text.ElideRight; font.pixelSize: 13; color: chat.on ? Theme.c.pickedInk : Theme.c.ink }
-                    IconPush { id: bin; visible: over.hovered || activeFocus; anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } size: 30; iconSize: 14; icon: "trash-2"; ink: chat.on ? Theme.c.pickedInk : Theme.c.soft; hint: "Delete this chat"; onClicked: Past.remove_chat(chat.modelData.id) }
-                }
-            }
-        }
-        Push { id: more; anchors.bottom: parent.bottom; width: parent.width; small: true; icon: "history"; text: "All answers"; onClicked: Window.window.open("history") }
-    }
 }

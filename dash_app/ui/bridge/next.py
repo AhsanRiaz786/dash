@@ -73,7 +73,7 @@ class Next(Bridge):
             if facts.meeting is None:
                 facts.meeting = (one.id, one.title or "your meeting", one.began + one.lasted)
             facts.tasks += [(one.id, place, task["text"], one.began) for place, task in enumerate(one.notes.get("tasks", [])) if task.get("mine") and not task.get("done")]
-        for _chat, newest, question, used in shell.history.chats(1):
+        for _chat, newest, question, used, _pinned in sorted(shell.history.chats(), key=lambda one: -one[3])[:1]:
             facts.chat = (newest, question, used)
         return facts
 

@@ -9,15 +9,21 @@ Rectangle {
     signal picked(string id)
     signal fold()
     signal shrink()                    // to the small window
+    signal talk(int id)                // a conversation, 0 for the one that is going on
+    signal begin()                     // a new one
     // 0 is open, 1 is folded to the icons. The words are gone before there is no room for them.
     readonly property real folded: Math.max(0, Math.min(1, (214 - width) / 146))
     readonly property real wordy: Math.max(0, 1 - folded * 2.6)
-    readonly property real iconic: Math.max(0, folded * 3 - 2)
+    readonly property real iconic: Math.max(0, Math.min(1, folded * 3 - 1.1))
     readonly property var places: [
         { id: "session", label: "Live", icon: "audio-lines" }, { id: "ask", label: "Ask", icon: "message-circle" }, { id: "meetings", label: "Meetings", icon: "list-checks" }, { id: "practice", label: "Practice", icon: "messages-square" },
         { id: "documents", label: "Documents", icon: "file-text" }, { id: "profile", label: "Profile", icon: "user-round" },
         { id: "settings", label: "Settings", icon: "settings" }]
     readonly property int at: places.findIndex(p => p.id === (page === "history" ? "ask" : page))
+    // Five places on top, the person and the settings at the bottom, the conversations between them.
+    readonly property int upper: 5
+    readonly property real low: Math.max(upper * 42, tell.y - list.y - (places.length - upper) * 42 - 4)
+    function spot(at) { return at <= upper - 1 ? at * 42 : at >= upper ? low + (at - upper) * 42 : (upper - 1) * 42 + (at - upper + 1) * (low - (upper - 1) * 42) }
     property int over: -1
     property bool settled: false       // nothing glides while the window opens
     Timer { running: true; interval: 500; onTriggered: root.settled = true }
@@ -62,12 +68,13 @@ Rectangle {
     }
     Item {
         id: list
-        x: 12; y: 78; width: parent.width - 24; height: root.places.length * 42
+        x: 12; y: 78; width: parent.width - 24; height: root.low + (root.places.length - root.upper) * 42
         Rectangle {
             // One highlight follows the pointer from row to row.
-            y: Math.max(0, root.over) * 42; width: parent.width; height: 40; radius: 11
+            property real at: Math.max(0, root.over)
+            y: root.spot(at); width: parent.width; height: 40; radius: 11
             color: Theme.c.fieldInk; opacity: root.over >= 0 && root.over !== root.at ? 0.055 : 0
-            Behavior on y { enabled: Theme.motion; Spring {} }
+            Behavior on at { enabled: Theme.motion; Spring { epsilon: 0.005 } }
             Behavior on opacity { NumberAnimation { duration: Theme.ms(130) } }
         }
         Repeater {
@@ -80,7 +87,7 @@ Rectangle {
                 readonly property bool here: index === root.at
                 readonly property alias pressed: press.pressed
                 readonly property alias lively: press.containsMouse
-                y: index * 42; width: list.width; height: 40
+                y: root.spot(index); width: list.width; height: 40
                 activeFocusOnTab: true
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData.label
@@ -109,11 +116,12 @@ Rectangle {
             // so they change exactly where its edge passes.
             id: plate
             // Its front edge leaves first and the back edge follows, so it stretches on the way.
-            property real ahead: Math.max(0, root.at) * 42
-            property real behind: Math.max(0, root.at) * 42
-            Behavior on ahead { enabled: Theme.motion; Spring {} }
+            property real ahead: Math.max(0, root.at)
+            property real behind: Math.max(0, root.at)
+            readonly property real from: root.spot(Math.min(ahead, behind))
+            Behavior on ahead { enabled: Theme.motion; Spring { epsilon: 0.005 } }
             Behavior on behind { enabled: Theme.motion; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-            y: Math.min(ahead, behind); width: parent.width; height: 40 + Math.min(110, Math.abs(ahead - behind)); radius: 11
+            y: from; width: parent.width; height: 40 + Math.min(110, root.spot(Math.max(ahead, behind)) - from); radius: 11
             color: Theme.c.here
             Rectangle { x: 10; y: 1; width: parent.width - 20; height: 1; color: "#38FFFFFF" }
             Item {
@@ -126,12 +134,27 @@ Rectangle {
                         required property var modelData
                         required property int index
                         readonly property Item row: rows.count > index ? rows.itemAt(index) : null
-                        y: index * 42 - plate.y; width: list.width; height: 40
+                        y: root.spot(index) - plate.y; width: list.width; height: 40
                         Words { place: twin.modelData; over: true; pressed: twin.row?.pressed ?? false; lively: twin.row?.lively ?? false }
                     }
                 }
             }
         }
+    }
+    IconPush {
+        // Stands on the row it belongs to.
+        visible: root.wordy > 0; opacity: root.wordy; enabled: !root.narrow
+        x: root.width - 12 - width - 3; y: list.y + root.spot(1) + 4
+        size: 32; iconSize: 17; icon: "plus"; ink: root.at === 1 ? Theme.c.hereInk : Theme.c.fieldSoft; pal: root.at === 1 ? Object.assign({}, Theme.c, { ink: Theme.c.hereInk }) : Theme.c
+        hint: "New chat  " + (Desk.mac ? "⌘N" : "Ctrl+N")
+        onClicked: root.begin()
+    }
+    ChatList {
+        // As wide as in the open menu, so nothing is cut while it folds.
+        x: 12; width: 190; y: list.y + root.upper * 42 + 2; height: root.low - root.upper * 42 - 8
+        visible: root.wordy > 0; opacity: root.wordy; enabled: !root.narrow
+        here: root.page === "ask"
+        onChosen: id => root.talk(id)
     }
     component Words: Row {
         id: words

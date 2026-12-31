@@ -8,7 +8,7 @@ import sqlite3
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Deque, List, Optional, Tuple
 
@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS answers(
   id INTEGER PRIMARY KEY, asked REAL, source TEXT, question TEXT, answer TEXT,
   provider TEXT, seconds REAL, saved INTEGER DEFAULT 0, own INTEGER DEFAULT 0, chat INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS answers_asked ON answers(asked);
+CREATE TABLE IF NOT EXISTS chats(chat INTEGER PRIMARY KEY, name TEXT DEFAULT '', pinned INTEGER DEFAULT 0);
 """
 _WORDS = 200  # more of them than this find the same, and the database has a limit
 _COLUMNS = "id, asked, source, question, answer, provider, seconds, saved, own, chat"
@@ -36,6 +37,10 @@ def _complete(database: sqlite3.Connection) -> sqlite3.Connection:
     return database
 
 
+def new_chat() -> int:
+    return int(time.time() * 1000)      # also different from those in another file
+
+
 @dataclass(frozen=True)
 class Entry:
     id: int
@@ -48,6 +53,8 @@ class Entry:
     saved: bool
     own: bool = False  # only a machine of the person's own has seen it
     chat: int = 0      # which conversation it belongs to, 0 when nobody knows
+    name: str = ""       # of its conversation, only on the last answer that was removed from one
+    pinned: bool = False
 
     @classmethod
     def of(cls, row: tuple) -> "Entry":
@@ -77,6 +84,7 @@ class History:
                 names = _COLUMNS.partition(", ")[2]  # the file has numbers of its own
                 rows = self._db.execute(f"SELECT {names} FROM answers ORDER BY id").fetchall()
                 real.executemany(f"INSERT INTO answers({names}) VALUES(?,?,?,?,?,?,?,?,?)", rows)
+                real.executemany("INSERT OR REPLACE INTO chats VALUES(?,?,?)", self._db.execute("SELECT chat, name, pinned FROM chats").fetchall())
 
             self._db = store.move(self._db, real, carry)
             return True
@@ -141,13 +149,31 @@ class History:
                                     (row[9],)).fetchall() if row[9] else [row]
         return [Entry.of(one) for one in rows]
 
-    def chats(self, limit: int = 60) -> List[Tuple[int, int, str, float]]:
-        """Every conversation with its newest answer, its first question and when it was last used, newest first."""
+    def chats(self, limit: int = 60) -> List[Tuple[int, int, str, float, int]]:
+        """Every conversation with its newest answer, its name or first question, when it was last used, and
+        whether it is pinned. The pinned ones come first, then the newest."""
         with self._lock:
             return self._db.execute(
-                "SELECT chat, newest, (SELECT question FROM answers WHERE id=oldest), used FROM (SELECT chat, MAX(id) AS newest, "
-                "MIN(id) AS oldest, MAX(asked) AS used FROM answers WHERE source<>'practice' "
-                "GROUP BY CASE WHEN chat THEN chat ELSE -id END) ORDER BY used DESC, newest DESC LIMIT ?", (limit,)).fetchall()
+                "SELECT c.chat, newest, COALESCE(NULLIF(n.name, ''), (SELECT question FROM answers WHERE id=oldest)), used, "
+                "COALESCE(n.pinned, 0) AS pin FROM (SELECT chat, MAX(id) AS newest, MIN(id) AS oldest, MAX(asked) AS used "
+                "FROM answers WHERE source<>'practice' GROUP BY CASE WHEN chat THEN chat ELSE -id END) c "
+                "LEFT JOIN chats n ON n.chat=c.chat AND c.chat<>0 ORDER BY pin DESC, used DESC, newest DESC LIMIT ?", (limit,)).fetchall()
+
+    def label(self, ident: int, name: Optional[str] = None, pinned: Optional[bool] = None) -> int:
+        """Name or pin the conversation of an answer. Returns its number, 0 when the answer is gone."""
+        with self._lock, self._db:
+            row = self._db.execute("SELECT chat FROM answers WHERE id=?", (ident,)).fetchone()
+            if not row:
+                return 0
+            chat = row[0] or new_chat()
+            if not row[0]:
+                self._db.execute("UPDATE answers SET chat=? WHERE id=?", (chat, ident))
+            self._db.execute("INSERT OR IGNORE INTO chats(chat) VALUES(?)", (chat,))
+            if name is not None:
+                self._db.execute("UPDATE chats SET name=? WHERE chat=?", (" ".join(name.split())[:120], chat))
+            if pinned is not None:
+                self._db.execute("UPDATE chats SET pinned=? WHERE chat=?", (int(pinned), chat))
+            return chat
 
     def join(self, ident: int, chat: int) -> None:
         """An answer from before there were conversations becomes the start of one."""
@@ -170,7 +196,13 @@ class History:
         with self._lock, self._db:
             row = self._db.execute(f"SELECT {_COLUMNS} FROM answers WHERE id=?", (ident,)).fetchone()
             self._db.execute("DELETE FROM answers WHERE id=?", (ident,))
-        return Entry.of(row) if row else None
+            entry = Entry.of(row) if row else None
+            # The name of a conversation goes with its last answer.
+            if entry and entry.chat and not self._db.execute("SELECT 1 FROM answers WHERE chat=?", (entry.chat,)).fetchone():
+                told = self._db.execute("SELECT name, pinned FROM chats WHERE chat=?", (entry.chat,)).fetchone()
+                self._db.execute("DELETE FROM chats WHERE chat=?", (entry.chat,))
+                entry = replace(entry, name=told[0], pinned=bool(told[1])) if told else entry
+        return entry
 
     def restore(self, entry: Entry) -> None:
         with self._lock, self._db:
@@ -180,6 +212,8 @@ class History:
             self._db.execute(f"INSERT INTO answers({_COLUMNS}) VALUES(?,?,?,?,?,?,?,?,?,?)", (
                 self._next() if there else entry.id, entry.asked, entry.source, entry.question, entry.answer, entry.provider,
                 entry.seconds, int(entry.saved), int(entry.own), entry.chat))
+            if entry.name or entry.pinned:
+                self._db.execute("INSERT OR IGNORE INTO chats VALUES(?,?,?)", (entry.chat, entry.name, int(entry.pinned)))
 
     def clear(self) -> None:
         """Raises when the file still holds something."""
@@ -188,6 +222,7 @@ class History:
             self._db = _complete(store.back_to_file(self._db, self._file, _SCHEMA))
         with self._lock, self._db:
             self._db.execute("DELETE FROM answers")
+            self._db.execute("DELETE FROM chats")
         with self._lock:
             self._db.execute("VACUUM")  # so deleted text does not linger in the file
 

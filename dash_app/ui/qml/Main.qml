@@ -31,6 +31,13 @@ Window {
         else { section = name.split(".")[1]; page = name.split(".")[0] }
     }
     property alias answers: overlay
+    signal resumed()                     // another conversation is on the page
+    function talk(id) {
+        if (id && !Live.carry_on(id)) { say("Your history is busy. Try again in a moment.", "triangle-alert"); return }
+        page = "ask"
+        if (id) resumed()
+    }
+    function begin() { Live.clear(); page = "ask"; resumed() }
     property Item free: null             // the buttons of a page, which no message may cover
     function say(text, icon, action, then, topic) { toasts.lift = above(); toasts.say(text, icon, action, then, topic) }
     onFreeChanged: settled.restart()
@@ -66,6 +73,7 @@ Window {
 
     // The small window: only the conversation, in the corner of the large one and in front of other apps.
     property bool small: false
+    readonly property bool menuless: small || side.folded      // the menu shows no conversations
     property rect large
     property bool filled: false          // it took the whole screen before
     function resize() { if (!welcome && !resizing.running) { if (Theme.motion && visible) resizing.start(); else change() } }
@@ -98,6 +106,7 @@ Window {
         }
     }
     Shortcut { sequence: "Ctrl+J"; enabled: !root.welcome; onActivated: root.resize() }
+    Shortcut { sequence: "Ctrl+N"; enabled: !root.welcome; onActivated: root.begin() }
 
     width: 1060
     height: 740
@@ -173,6 +182,8 @@ Window {
             onFold: Prefs.set("app.slim", !Prefs.v.app_slim)
             page: root.page
             onPicked: id => root.page = id
+            onTalk: id => root.talk(id)
+            onBegin: root.begin()
             Shortcut { sequence: "Ctrl+B"; enabled: side.foldable && !root.welcome; onActivated: side.fold() }
             Connections { target: root; function onPageChanged() { Next.did(root.page) } }
             Connections { target: Notes; property bool taking: false; function onChanged() { if (Notes.taking && !taking) Next.did("notes"); taking = Notes.taking } }

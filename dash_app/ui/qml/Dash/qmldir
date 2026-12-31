@@ -10,6 +10,7 @@ Glass 1.0 Glass.qml
 IdeaRow 1.0 IdeaRow.qml
 Uses 1.0 Uses.qml
 Drop 1.0 Drop.qml
+ChatList 1.0 ChatList.qml
 PlusMenu 1.0 PlusMenu.qml
 Strip 1.0 Strip.qml
 Talk 1.0 Talk.qml

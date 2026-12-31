@@ -67,7 +67,7 @@ def test_a_conversation_can_be_taken_up_again(talk):
     talk("Why is the sky blue?")
     assert session.chat != first
     chats = history.chats()
-    assert [title for _chat, _newest, title, _used in chats] == ["Why is the sky blue?", "What is a queue?"]
+    assert [title for _chat, _newest, title, *_more in chats] == ["Why is the sky blue?", "What is a queue?"]
     entries = session.carry_on(chats[1][1])
     assert [one.question for one in entries] == ["What is a queue?", "And a stack?"] and session.chat == first
     talk("Which is faster?")
@@ -79,7 +79,7 @@ def test_an_answer_from_before_there_were_conversations_begins_one(talk):
     history = talk.session.history
     old, other = history.add("typed", "What is a van?", "A car.", "groq", 1.0), history.add("typed", "What is a bus?", "A car.", "groq", 1.0)
     history.add("practice", "Tell me about you", "WORKED: all", "groq", 1.0)
-    assert [newest for _chat, newest, _title, _used in history.chats()] == [other, old]
+    assert [newest for _chat, newest, *_more in history.chats()] == [other, old]
     assert [one.question for one in talk.session.carry_on(old)] == ["What is a van?"]
     talk("And a lorry?")
     assert [one.question for one in history.conversation(old)] == ["What is a van?", "And a lorry?"]

@@ -513,11 +513,20 @@ class Past(Bridge):
             return self._chats
         self._chats_old = False
         try:
-            self._chats = [{"id": ident, "chat": chat, "title": title, "day": _day(time.localtime(used))}
-                           for chat, ident, title, used in self._history.chats()]
+            self._chats = [{"id": ident, "chat": chat, "title": title, "pinned": bool(pinned)}
+                           for chat, ident, title, _used, pinned in self._history.chats()]
         except sqlite3.Error as error:
             _log.warning("The conversations could not be read: %s", error)
         return self._chats
+
+    @Slot(int, str)
+    def name_chat(self, ident: int, name: str) -> None:
+        """An empty name gives the first question back."""
+        self._change(lambda: self._history.label(ident, name=name))
+
+    @Slot(int, bool)
+    def pin_chat(self, ident: int, pinned: bool) -> None:
+        self._change(lambda: self._history.label(ident, pinned=pinned))
 
     @Slot(int)
     def remove_chat(self, ident: int) -> None:

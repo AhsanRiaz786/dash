@@ -28,7 +28,7 @@ from dash_app.engine.answers import Answerer, Build
 from dash_app.engine.catalog import UNDERSTANDING, needed
 from dash_app.engine.embed import Embedder
 from dash_app.engine.errors import AnswerError, stayed_home
-from dash_app.engine.history import History, Memory
+from dash_app.engine.history import History, Memory, new_chat
 from dash_app.engine.library import Library
 from dash_app.engine.meetings import Meetings
 from dash_app.engine.notetaker import NoteTaker
@@ -66,10 +66,6 @@ _POINTS = re.compile(
     r"screenshot)s?\b|\b(this|these|that) (\w+ )?(code|function|snippet|query|error|table|figure|image)s?\b", re.IGNORECASE)
 _WITHOUT = ("rejected", "too_big", "model_gone", "empty", "server", "limit")  # worth asking again without the picture
 Emit = Callable[[str, Any], None]
-
-
-def _new_chat() -> int:
-    return int(time.time() * 1000)      # also different from those in another file
 
 
 class Session:
@@ -533,7 +529,7 @@ class Session:
         entries = self.history.conversation(ident)
         if entries:
             self.start_fresh()
-            self.chat = entries[0].chat or _new_chat()
+            self.chat = entries[0].chat or new_chat()
             if not entries[0].chat:
                 self.history.join(ident, self.chat)
             for entry in entries:
@@ -547,7 +543,7 @@ class Session:
             self._number += 1
             number = self._number
             cancel = self._running[number] = threading.Event()
-            self.chat = self.chat or _new_chat()
+            self.chat = self.chat or new_chat()
             chat = self.chat
         self._emit("asked", {"id": number, "question": question, "source": source,
                              "about": about})
