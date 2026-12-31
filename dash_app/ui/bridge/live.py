@@ -491,6 +491,17 @@ class Live(Bridge):
         self.turn_changed.emit()
         self.kept_changed.emit()
 
+    @Property(bool, notify=kept_changed)
+    def secret(self) -> bool:
+        """This conversation is not saved. It is gone with the next one, or when Dash closes."""
+        return self._session.secret
+
+    @Slot(bool)
+    def hide(self, on: bool) -> None:
+        self.clear()
+        self._session.secret = on
+        self.kept_changed.emit()
+
     @Slot()
     def dismiss(self) -> None:
         self._set_problem(None)

@@ -53,7 +53,7 @@ Story {
             x: 326; y: 6; width: 36; height: 36; radius: 18; color: s.kit.brand
             scale: s.held ? 0.88 : 1
             Behavior on scale { NumberAnimation { duration: 110 } }
-            Icon { anchors.centerIn: parent; name: "corner-down-left"; size: 18; color: s.kit.overBrand }
+            Icon { anchors.centerIn: parent; name: "chevron-right"; size: 20; color: s.kit.overBrand }
         }
     }
 }

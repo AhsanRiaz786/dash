@@ -61,15 +61,19 @@ Pane {
         Row { id: right; anchors { right: send.left; rightMargin: 12 } spacing: 12 }
         Item {
             id: send
-            property string text: root.working ? "Stop" : root.action
-            readonly property bool live: root.working || root.ready
+            // With nothing typed it takes down what is said instead.
+            readonly property bool speaks: !root.working && input.text === "" && root.enabled
+            readonly property bool hearing: speaks && Dictate.phase === "recording"
+            readonly property bool writing: speaks && ["opening", "writing"].includes(Dictate.phase)
+            property string text: root.working ? "Stop" : hearing ? "Write it down" : speaks ? "Speak" : root.action
+            readonly property bool live: root.working || root.ready || speaks
             anchors.right: parent.right
             width: 36; height: 36
             activeFocusOnTab: live
             Accessible.role: Accessible.Button
             Accessible.name: text
             Accessible.onPressAction: press()
-            function press() { if (root.working) root.stopped(); else if (root.ready) root.sent() }
+            function press() { if (root.working) root.stopped(); else if (root.ready) root.sent(); else if (speaks) { Window.window.put(input); Dictate.toggle() } }
             Keys.onSpacePressed: press()
             Keys.onReturnPressed: press()
             scale: mouse.pressed && live ? 0.96 : 1
@@ -77,7 +81,17 @@ Pane {
             FocusRing { target: send; anchors.margins: -4; radius: 22 }
             ChipFace { anchors.fill: parent; lit: mouse.containsMouse && send.live }
             Rectangle { anchors.fill: parent; radius: 18; color: Theme.c.brand; opacity: root.ready && !root.working ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } }
-            LiveIcon { anchors.centerIn: parent; name: root.working ? "square" : "corner-down-left"; size: root.working ? 14 : 17; color: root.working ? Theme.c.ink : send.live ? Theme.c.overBrand : Theme.c.faint; lively: mouse.containsMouse && send.live }
+            Rectangle { anchors.centerIn: parent; width: 36 + 14 * Dictate.level; height: width; radius: width / 2; color: Theme.c.warm; opacity: send.hearing ? 0.3 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } } }
+            LiveIcon {
+                id: sign
+                readonly property string wanted: root.working || send.hearing ? "square" : send.speaks ? "mic" : "chevron-right"
+                anchors.centerIn: parent; name: wanted; size: wanted === "square" ? 14 : 18
+                color: root.ready && !root.working ? Theme.c.overBrand : send.hearing ? Theme.c.brand : Theme.c.ink
+                opacity: send.writing ? 0.4 : 1
+                lively: mouse.containsMouse && send.live
+                onWantedChanged: if (Theme.motion) turn.restart()
+                NumberAnimation { id: turn; target: sign; property: "scale"; from: 0.5; to: 1; duration: 350; easing { type: Easing.BezierSpline; bezierCurve: [0.27, 1.06, 0.18, 1, 1, 1] } }
+            }
             MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: send.live ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: send.press() }
             Hint { text: send.text; shown: mouse.containsMouse && !mouse.pressed && send.live }
         }

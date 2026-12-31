@@ -19,7 +19,7 @@ Window {
     property bool switching: false       // the list of models opens as soon as its button is there
     function open(name) {
         // During the welcome there is one place to choose who answers.
-        if (welcome) { if (["settings.accounts", "switch"].includes(name)) hello.item?.go(1); return }
+        if (welcome) { if (["settings.accounts", "switch"].includes(name)) hello.item?.go(hello.item.steps.indexOf("Answers")); return }
         if (name === "switch") {
             if (!Accounts.ready) { open("settings.accounts"); return }
             if (page !== "ask") page = "session"
@@ -31,7 +31,6 @@ Window {
         else { section = name.split(".")[1]; page = name.split(".")[0] }
     }
     property alias answers: overlay
-    property real inset: 0               // the panel beside the page, so messages sit in the middle of the page
     property Item free: null             // the buttons of a page, which no message may cover
     function say(text, icon, action, then, topic) { toasts.lift = above(); toasts.say(text, icon, action, then, topic) }
     onFreeChanged: settled.restart()
@@ -65,10 +64,45 @@ Window {
     function feedback(kind) { Desk.feedback(kind, spot); say("The feedback page opens in your browser", "external-link") }
     function ask(title, note, action, then, icon, keep, gentle) { confirm.ask(title, note, action, then, icon, keep, gentle) }
 
+    // The small window: only the conversation, in the corner of the large one and in front of other apps.
+    property bool small: false
+    property rect large
+    property bool filled: false          // it took the whole screen before
+    function resize() { if (!welcome && !resizing.running) { if (Theme.motion && visible) resizing.start(); else change() } }
+    function change() {
+        const on = !small
+        if (on) {
+            filled = visibility === Window.Maximized || visibility === Window.FullScreen
+            if (filled) showNormal()
+            large = Qt.rect(x, y, width, height)
+            if (page !== "ask") page = "session"
+        }
+        small = on
+        flags = on ? flags | Qt.WindowStaysOnTopHint : flags & ~Qt.WindowStaysOnTopHint
+        if (on) {
+            const tall = Math.min(640, large.height)
+            setGeometry(large.x + large.width - 400, large.y + large.height - tall, 400, tall)
+        } else { setGeometry(large.x, large.y, large.width, large.height); if (filled) showMaximized() }
+        tint()
+    }
+    // Every other page needs the room.
+    onPageChanged: if (small && page !== "ask" && page !== "session") resize()
+    SequentialAnimation {
+        id: resizing
+        NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 110 }
+        ScriptAction { script: root.change() }
+        PauseAnimation { duration: 60 }
+        ParallelAnimation {
+            NumberAnimation { target: stage; property: "opacity"; to: 1; duration: 200 }
+            NumberAnimation { target: stage; property: "scale"; from: 0.96; to: 1; duration: 350; easing { type: Easing.BezierSpline; bezierCurve: [0.27, 1.06, 0.18, 1, 1, 1] } }
+        }
+    }
+    Shortcut { sequence: "Ctrl+J"; enabled: !root.welcome; onActivated: root.resize() }
+
     width: 1060
     height: 740
-    minimumWidth: 780
-    minimumHeight: 580
+    minimumWidth: small ? 360 : 780
+    minimumHeight: small ? 440 : 580
     visible: false
     title: "Dash"
     color: Theme.c.bg
@@ -127,7 +161,9 @@ Window {
         visible: !root.welcome
         Sidebar {
             id: side
-            readonly property bool cramped: root.width < 900
+            readonly property bool cramped: root.width < 900 && !root.small
+            visible: !root.small
+            onShrink: root.resize()
             readonly property bool folded: cramped || Prefs.v.app_slim
             width: folded ? 68 : 214
             Behavior on width { enabled: Theme.motion && side.settled && !side.cramped; NumberAnimation { duration: 320; easing { type: Easing.BezierSpline; bezierCurve: [0.2, 0, 0, 1, 1, 1] } } }
@@ -143,25 +179,26 @@ Window {
         }
         Swap {
             id: view
-            anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+            anchors { left: root.small ? parent.left : side.right; right: parent.right; top: strip.visible ? strip.bottom : parent.top; bottom: parent.bottom }
             active: !root.welcome
             readonly property var pages: ["Session", "Ask", "History", "Meetings", "Practice", "Documents", "Profile", "Settings"]
             readonly property int at: pages.findIndex(name => name.toLowerCase() === root.page)
             show: ({ page: Qt.resolvedUrl("pages/" + pages[at] + ".qml"), at: at })
         }
+        Strip { id: strip; width: parent.width; visible: root.small; onGrow: root.resize() }
         Loader {
             id: news
             // Release cards, only for people who used an earlier version.
             anchors.fill: parent
             z: 50
-            active: !root.welcome && !root.covered && Prefs.v.app_seen_edition !== Desk.edition
+            active: !root.welcome && !root.small && !root.covered && Prefs.v.app_seen_edition !== Desk.edition
             source: "news/WhatsNew.qml"
         }
     }
     }
     Loader {
         // Never in the middle of a call or an answer.
-        active: Updates.card && root.calm && !root.welcome
+        active: Updates.card && root.calm && !root.welcome && !root.small
         z: 55; anchors { right: parent.right; bottom: parent.bottom; margins: 22 }
         sourceComponent: UpdateCard {}
     }
@@ -174,7 +211,7 @@ Window {
         Component.onCompleted: { was = root.activeFocusItem; if (item) item.forceActiveFocus() }
     }
     Spread { id: spread; z: 900; stage: stage; Component.onCompleted: Theme.painter = () => { from = Date.now() - root.lastPress < 900 ? root.lastSpot : Qt.point(36, 38); change() } }
-    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22 + lift; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
+    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22 + lift; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome || root.small ? 0 : side.width) / 2 } }
     Confirm { id: confirm }
 
     Overlay { id: overlay; chatting: root.active && root.page === "ask" && !root.welcome }

@@ -5,8 +5,9 @@ import Dash
 // the box moves to the bottom, the conversation takes the middle and the stage stands on top.
 Item {
     id: page
-    readonly property real wide: Math.min(width - 72, width > 1120 ? 920 : 760)      // the same left edge as every other page
-    readonly property real edge: Math.max(36, (width - wide) / 2)
+    readonly property bool narrow: width < 520           // in the small window
+    readonly property real wide: Math.min(width - (narrow ? 28 : 72), width > 1120 ? 920 : 760)      // the same left edge as every other page
+    readonly property real edge: Math.max(narrow ? 14 : 36, (width - wide) / 2)
     readonly property var turn: Live.turn?.id > -1000 ? Live.turn : null      // not one that was opened again in Ask
     readonly property bool canListen: Accounts.stt_cloud ? Accounts.stt_ready : Models.ready
     readonly property var headline: ({ off: canListen ? "Ready when you are" : Accounts.stt_cloud ? "Add a speech key first" : Models.busy ? "Almost ready" : Models.paused ? (talking ? "Paused" : "Download paused") : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
@@ -50,12 +51,12 @@ Item {
 
     Scroll {
         id: talk
-        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: page.talking && page.live ? 30 + hero.height + 4 : 0; bottom: dock.top; bottomMargin: 10 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: page.talking && page.live && !page.narrow ? 30 + hero.height + 4 : 0; bottom: dock.top; bottomMargin: 10 }
         opacity: Math.max(0, page.sit * 2 - 1); visible: opacity > 0
         edge: page.edge; lead: page.talking ? 18 : 30
         under: more.visible ? more.height + 40 : 24
         rightward: page.width - page.edge - page.wide
-        Item { visible: !page.talking; width: parent.width; height: hero.height }
+        Item { visible: !page.talking && !page.narrow; width: parent.width; height: hero.height }
         Panel {
             visible: page.canListen && !page.talking
             width: parent.width; pad: 0; implicitHeight: 64
@@ -96,7 +97,7 @@ Item {
     Rise {
         // On the start page it scrolls along. Over a conversation it stays.
         id: stage
-        opacity: page.live ? Math.max(0, page.sit * 2 - 1) : 0; visible: opacity > 0
+        opacity: page.live ? Math.max(0, page.sit * 2 - 1) : 0; visible: opacity > 0 && !page.narrow
         Behavior on opacity { enabled: !page.live && Theme.motion; NumberAnimation { duration: 180 } }
         z: 1; x: page.edge; y: 30 - (page.talking ? 0 : talk.contentY); width: page.wide
         Rectangle {
@@ -191,7 +192,7 @@ Item {
             VoiceRing { id: orbit; side: 148; anchors.horizontalCenter: parent.horizontalCenter; y: -6; mode: "idle" }
             Puff { size: 62; x: orbit.x + 74 - size * 0.586; y: orbit.y + 74 - size * 0.512; mode: page.way ? "worried" : "idle" }
         }
-        Rise { width: parent.width; order: 1; Txt { width: hello.width; horizontalAlignment: Text.AlignHCenter; text: Next.greeting; kind: "title"; font.pixelSize: page.small ? 28 : 34; wrapMode: Text.NoWrap; elide: Text.ElideRight } }
+        Rise { width: parent.width; order: 1; Txt { width: hello.width; horizontalAlignment: Text.AlignHCenter; text: Next.greeting; kind: "title"; font.pixelSize: page.narrow ? 25 : page.small ? 28 : 34; wrapMode: Text.NoWrap; elide: Text.ElideRight } }
     }
     Column {
         id: next
@@ -270,7 +271,7 @@ Item {
                 placeholder: page.turn ? Live.scope.kind === "meeting" ? "Ask about this meeting" : "Ask a follow-up question" : page.live ? "Or type a question" : "Ask anything"
                 working: page.busy
                 light: page.turn?.status === "thinking" && page.turn.source === "typed"
-                tools: IconPush { chip: true; icon: "crop"; hint: "Ask about part of the screen"; onClicked: Desk.pick_area() }
+                tools: [PlusMenu {}, Pill { visible: Live.secret && !page.narrow; chosen: true; icon: "x"; hint: "End this chat"; text: "Not saved"; onClicked: Live.hide(false) }, IconPush { visible: Live.secret && page.narrow; chip: true; on: true; icon: "eye-off"; hint: "Not saved. Press to end this chat"; onClicked: Live.hide(false) }]
                 aside: Switcher {}
                 note: Live.queued ? "Goes out after this answer" : ""
                 // The first words somebody types belong here.

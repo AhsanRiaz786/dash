@@ -8,6 +8,7 @@ Rectangle {
     property bool foldable: true
     signal picked(string id)
     signal fold()
+    signal shrink()                    // to the small window
     // 0 is open, 1 is folded to the icons. The words are gone before there is no room for them.
     readonly property real folded: Math.max(0, Math.min(1, (214 - width) / 146))
     readonly property real wordy: Math.max(0, 1 - folded * 2.6)
@@ -51,6 +52,13 @@ Rectangle {
         hint: root.narrow ? "Open the menu" : "Fold the menu"
         HoverHandler { id: spot }
         onClicked: root.fold()
+    }
+    IconPush {
+        // The conversation alone, small and in front of other apps.
+        visible: root.wordy > 0; opacity: root.wordy; enabled: !root.narrow
+        size: 38; iconSize: 19; icon: "window-small"; ink: Theme.c.fieldSoft; hint: "Small window"
+        x: root.width - width - (root.foldable ? 50 : 12); y: 21
+        onClicked: root.shrink()
     }
     Item {
         id: list

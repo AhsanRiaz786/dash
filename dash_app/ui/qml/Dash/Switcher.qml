@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Templates as T
 
 // Who answers, and with which model. The list grows out of the button, right where a question is typed.
 Item {
@@ -7,7 +6,7 @@ Item {
     readonly property string who: Prefs.v.provider
     readonly property string model: { Prefs.v[who === "gemini" ? "gemini_fast_model" : who + "_model"]; return Accounts.model(who) }
     readonly property var names: Words.brief
-    readonly property alias opened: menu.opened
+    readonly property alias opened: menu.visible
     property bool again: false           // it was opened because an answer failed, so the question goes out once more
     function open() { Accounts.look_up(who); menu.open() }
     // Asked for from somewhere else, such as a failed answer.
@@ -16,7 +15,8 @@ Item {
     Component.onCompleted: if (called) Qt.callLater(answer)
     function answer() { if (!called) return; Window.window.switching = false; again = Live.turn?.status === "failed"; open() }
     visible: Accounts.ready
-    implicitWidth: Math.min(line.implicitWidth + 26, 250)
+    implicitWidth: Math.min(line.implicitWidth + 26, tight ? 176 : 250)
+    readonly property bool tight: (Window.window?.width ?? 0) < 520
     implicitHeight: 36
     Behavior on implicitWidth { enabled: Theme.motion; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
     activeFocusOnTab: true
@@ -29,41 +29,30 @@ Item {
     scale: mouse.pressed ? 0.96 : 1
     Behavior on scale { NumberAnimation { duration: Theme.ms(150); easing.type: Easing.OutCubic } }
     FocusRing { target: root; anchors.margins: -4; radius: 22 }
-    ChipFace { anchors.fill: parent; lit: mouse.containsMouse || menu.opened }
+    ChipFace { anchors.fill: parent; lit: mouse.containsMouse || menu.visible }
     Row {
         id: line
         x: 9; anchors.verticalCenter: parent.verticalCenter; spacing: 8
         Chip { width: 20; height: 20; maker: root.who === "other" ? "" : root.who; name: "plug"; lively: mouse.containsMouse; anchors.verticalCenter: parent.verticalCenter }
-        Txt { id: said; width: Math.min(implicitWidth, 172); text: Accounts.called(root.who, root.model) || root.names[root.who]; kind: "label"; wrapMode: Text.NoWrap; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
+        Txt { id: said; width: Math.min(implicitWidth, root.tight ? 104 : 172); text: Accounts.called(root.who, root.model) || root.names[root.who]; kind: "label"; wrapMode: Text.NoWrap; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
             onTextChanged: if (Theme.motion) fresh.restart()
             NumberAnimation { id: fresh; target: said; property: "opacity"; from: 0; to: 1; duration: 260 } }
-        Icon { name: "chevron-down"; size: 14; color: Theme.c.faint; rotation: menu.opened ? 180 : 0; anchors.verticalCenter: parent.verticalCenter; Behavior on rotation { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } } }
+        Icon { name: "chevron-down"; size: 14; color: Theme.c.faint; rotation: menu.visible ? 180 : 0; anchors.verticalCenter: parent.verticalCenter; Behavior on rotation { NumberAnimation { duration: Theme.ms(260); easing.type: Easing.OutBack } } }
     }
-    MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.opened ? menu.close() : root.open() }
-    Hint { text: "Choose who answers"; shown: mouse.containsMouse && !mouse.pressed && !menu.opened; y: -height - 7 }
+    MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.visible ? menu.close() : root.open() }
+    Hint { text: "Choose who answers"; shown: mouse.containsMouse && !mouse.pressed && !menu.visible; y: -height - 7 }
 
-    T.Popup {
+    Drop {
         id: menu
         readonly property var able: Accounts.able
-        readonly property var found: { Accounts.models; Prefs.v[root.who + "_model"]; return opened || visible ? Accounts.choices(root.who) : [] }
+        readonly property var found: { Accounts.models; Prefs.v[root.who + "_model"]; return visible ? Accounts.choices(root.who) : [] }
         x: root.width - width; y: -height - 8
         width: 330
         height: body.implicitHeight + 12
-        margins: 10; padding: 6
-        focus: true
-        closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
-        transformOrigin: T.Popup.BottomRight
+        padding: 6
+        transformOrigin: Drop.BottomRight
         onClosed: root.again = false
-        onOpened: { rows.currentIndex = 0; rows.forceActiveFocus() }
-        enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(110) }
-            NumberAnimation { property: "scale"; from: 0.86; to: 1; duration: Theme.ms(300); easing.type: Easing.OutBack; easing.overshoot: 1.2 }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(120) }
-            NumberAnimation { property: "scale"; to: 0.94; duration: Theme.ms(120) }
-        }
-        background: Lifted { radius: 18 }
+        onAboutToShow: { rows.currentIndex = 0; rows.forceActiveFocus() }
         contentItem: Column {
             id: body
             spacing: 6
@@ -101,12 +90,12 @@ Item {
             }
             ListView {
                 id: rows
-                width: parent.width; height: Math.min(contentHeight, 246)
-                Behavior on height { enabled: Theme.motion && menu.opened; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                width: parent.width; height: Math.min(contentHeight, 273)
+                Behavior on height { enabled: Theme.motion && menu.visible; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 clip: true; boundsBehavior: Flickable.StopAtBounds; keyNavigationWraps: true
                 model: menu.found
                 highlightMoveDuration: Theme.ms(170); highlightResizeDuration: 0
-                highlight: Rectangle { radius: 11; color: Theme.c.ink; opacity: 0.07 }
+                highlight: Rectangle { radius: 14; color: Theme.c.ink; opacity: 0.07 }
                 function take(one) { const ask = root.again; Accounts.use(root.who, one.id); menu.close(); root.forceActiveFocus(); if (ask) Live.again() }
                 Keys.onReturnPressed: take(menu.found[currentIndex])
                 Keys.onSpacePressed: take(menu.found[currentIndex])
@@ -115,7 +104,7 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool on: modelData.id === root.model
-                    width: rows.width; height: 38
+                    width: rows.width; height: 42
                     Accessible.role: Accessible.ListItem
                     Accessible.name: modelData.label + (modelData.note ? ", " + modelData.note : "") + (on ? ", in use" : "")
                     Accessible.onPressAction: rows.take(modelData)

@@ -78,6 +78,7 @@ class Session:
     def __init__(self, settings: Settings, library: Library, history: History,
                  embedder: Embedder, emit: Emit, meetings: Optional[Meetings] = None) -> None:
         self.settings, self.library, self.history = settings, library, history
+        self.secret = False  # this conversation is not to be saved
         self.answerer = Answerer(settings)
         self.memory = Memory(settings.get("memory.turns"), settings.get("memory.images"))
         if settings.get("memory.resume") and settings.get("history.save"):
@@ -519,7 +520,7 @@ class Session:
         """Forget the conversation, also after a restart. Saved history stays."""
         self.cancel_answer()
         self.memory.clear()
-        self.chat = 0
+        self.chat, self.secret = 0, False
         self.settings.set("memory.since", time.time())
 
     @property
@@ -552,7 +553,7 @@ class Session:
                              "about": about})
         threading.Thread(target=self._answer, name=f"answer-{number}", daemon=True,
                          args=(number, source, question, build, picture, cancel, title or question,
-                               {} if told is None else told, look, chat)).start()
+                               {} if told is None else told, look, chat, self.secret)).start()
         return number
 
     def _with_screen(self, build: Build, purpose: str, show: Callable[[str], None],
@@ -580,7 +581,7 @@ class Session:
 
     def _answer(self, number: int, source: str, question: str, build: Build,
                 picture: Optional[tuple], cancel: threading.Event, title: str,
-                told: Dict[str, Any], look: bool = False, chat: int = 0) -> None:
+                told: Dict[str, Any], look: bool = False, chat: int = 0, secret: bool = False) -> None:
         purpose = {"screen": "image", "typed": "voice"}.get(source, source)
 
         def show(text: str) -> None:
@@ -609,7 +610,7 @@ class Session:
             self.memory.add_image(*picture, answer.text, answer.own)
         else:
             self.memory.add(question, answer.text, answer.own)
-        kept = wanted = self.settings.get("history.save")
+        kept = wanted = self.settings.get("history.save") and not secret
         if wanted:
             try:
                 self.history.add(source, title, answer.text, answer.provider, answer.seconds,

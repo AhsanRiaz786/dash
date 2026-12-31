@@ -4,8 +4,9 @@ import Dash
 // A conversation with Dash about the person's meetings, documents and anything else, beside the earlier ones.
 Item {
     id: page
-    readonly property real edge: Math.max(36, (width - all) / 2)      // the same left edge as every other page
-    readonly property real all: Math.min(width - 72, width > 1120 ? 920 : 760)
+    readonly property real edge: Math.max(narrow ? 14 : 36, (width - all) / 2)      // the same left edge as every other page
+    readonly property bool narrow: width < 520           // in the small window
+    readonly property real all: Math.min(width - (narrow ? 28 : 72), width > 1120 ? 920 : 760)
     readonly property bool roomy: all >= 700 && Past.chats.length > 0
     readonly property real wide: roomy ? all - 234 : all
     readonly property var turn: Live.turn
@@ -81,8 +82,10 @@ Item {
         light: page.turn?.status === "thinking"
         note: Live.queued ? "Goes out after this answer" : ""
         tools: [
+            PlusMenu {},
+            Pill { visible: Live.secret && !page.narrow; chosen: true; icon: "x"; hint: "End this chat"; text: "Not saved"; onClicked: Live.hide(false) }, IconPush { visible: Live.secret && page.narrow; chip: true; on: true; icon: "eye-off"; hint: "Not saved. Press to end this chat"; onClicked: Live.hide(false) },
             Segments {
-                visible: !page.one && (page.met || Docs.items.length > 0)
+                visible: !page.narrow && !page.one && (page.met || Docs.items.length > 0)
                 small: true; name: "Answer from"; value: Live.scope.kind
                 options: [{ id: "all", label: "Everything" }, { id: "meetings", label: "Meetings" }, { id: "documents", label: "Documents" }]
                 onPicked: id => Live.about(id)

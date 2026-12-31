@@ -157,7 +157,10 @@ def test_nothing_that_is_written_somewhere_can_make_dash_act(open_dash, app, tra
         dash.session.state = "off"
         dash.live._on_state("off")
     assert caught == []
-    assert dash.settings._values == before
+    after = dict(dash.settings._values)
+    # Opening the page was a visit, and of that only the kind and the time are noted.
+    assert re.fullmatch(r'(\[(\["(documents|practice)", \d+\](, )?)*\])?', after.pop("app.habits", ""))
+    assert after == before
 
 
 def test_what_is_drawn_can_fetch_nothing_even_if_a_mark_slips_through(open_dash, app, trap):  # noqa: F811
