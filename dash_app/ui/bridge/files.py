@@ -414,6 +414,11 @@ def _refused(files: List[Tuple[str, Exception]]) -> Any:
     return {"title": f"{len(files)} files were not added", "kind": "document", "fix": "\n".join(lines)}
 
 
+def _day(when: time.struct_time) -> str:
+    written, today = time.strftime("%Y%j", when), time.strftime("%Y%j")
+    return "Today" if written == today else time.strftime("%d %B" if written[:4] == today[:4] else "%d %B %Y", when)
+
+
 class Past(Bridge):
     """History, newest first."""
 
@@ -432,6 +437,8 @@ class Past(Bridge):
         self._paying = threading.Lock()
         self._restored = 0
         self._found: List[Any] = []
+        self._chats: List[dict] = []
+        self._chats_old = True
         self._old = True     # something changed since `_found` was read
         self._stuck = False  # the file was busy when Dash wanted to read it
         self._retry = QTimer(self, singleShot=True, interval=3000)
@@ -443,6 +450,7 @@ class Past(Bridge):
     def refresh(self) -> None:
         """Read the file again. What is on the page asks at the moment of the signal, so this comes first."""
         self._old = self._old or not self._stuck
+        self._chats_old = True
         self.changed.emit()
 
     def _again(self) -> None:
@@ -481,19 +489,39 @@ class Past(Bridge):
 
     @Property("QVariant", notify=changed)
     def items(self) -> List[dict]:
-        today = time.strftime("%Y%j")
         out = []
         for e in self._find()[:self._limit]:
             when = time.localtime(e.asked)
-            written = time.strftime("%Y%j", when)
-            day = "Today" if written == today else time.strftime(
-                "%d %B" if written[:4] == today[:4] else "%d %B %Y", when)
             parts = practice.recall(e.answer) if e.source == "practice" else None
             out.append({"id": e.id, "question": e.question, "source": e.source, "parts": parts,
                         "answer": practice.readable(e.answer) if parts else e.answer,
-                        "provider": NAMES.get(e.provider, e.provider), "saved": e.saved, "day": day,
+                        "provider": NAMES.get(e.provider, e.provider), "saved": e.saved, "day": _day(when),
                         "time": time.strftime("%H:%M", when), "seconds": round(e.seconds, 1)})
         return out
+
+    @Property("QVariant", notify=changed)
+    def chats(self) -> List[dict]:
+        """The conversations, each with the number of its newest answer. The last known while the file is busy."""
+        if not self._chats_old:
+            return self._chats
+        self._chats_old = False
+        try:
+            self._chats = [{"id": ident, "chat": chat, "title": title, "day": _day(time.localtime(used))}
+                           for chat, ident, title, used in self._history.chats()]
+        except sqlite3.Error as error:
+            _log.warning("The conversations could not be read: %s", error)
+        return self._chats
+
+    @Slot(int)
+    def remove_chat(self, ident: int) -> None:
+        """The whole conversation that this answer belongs to."""
+        try:
+            entries = self._history.conversation(ident)
+        except sqlite3.Error as error:
+            self._refused(error)
+            return
+        for entry in entries:
+            self.remove(entry.id)
 
     @Property("QVariant", notify=changed)
     def looking(self) -> dict:
@@ -582,6 +610,16 @@ class Past(Bridge):
                 _log.warning("An answer could not be put back yet: %s", error)
                 return False
         return True
+
+    @Slot(float, float, result="QVariant")
+    def during(self, began: float, lasted: float) -> List[dict]:
+        """What Dash answered while a meeting went on, oldest first."""
+        try:
+            entries = self._history.between(began, began + lasted + 90)
+        except sqlite3.Error as error:
+            _log.warning("The history could not be read: %s", error)
+            return []
+        return [{"id": e.id, "question": e.question, "answer": e.answer, "time": time.strftime("%H:%M", time.localtime(e.asked))} for e in entries]
 
     @Slot(result=bool)
     def clear(self) -> bool:

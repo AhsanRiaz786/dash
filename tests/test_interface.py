@@ -19,7 +19,7 @@ from dash_app.core import feedback, keys, paths
 from dash_app.engine import providers
 from dash_app.ui.shell import call
 
-PAGES = ("session", "meetings", "practice", "history", "documents", "settings")
+PAGES = ("session", "ask", "meetings", "practice", "history", "documents", "settings")
 SECTIONS = ("general", "answers", "accounts", "listening", "overlay", "shortcuts", "privacy")
 
 

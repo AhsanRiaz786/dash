@@ -48,6 +48,7 @@ Item {
             anchors.right: parent.right
             spacing: 4
             visible: !top.bare
+            Push { small: true; kind: "ghost"; icon: "message-circle"; text: "Chat"; onClicked: Window.window.open("ask") }
             Push { small: true; kind: "ghost"; icon: "download"; text: "Save as a table"; enabled: Past.items.length > 0; onClicked: file.open() }
             Push { small: true; kind: "ghost"; icon: "trash-2"; text: "Delete all"; enabled: Past.items.length > 0; onClicked: Window.window.ask("Delete all history?", "Every saved question and answer goes for good.", "Delete all", () => { if (Past.clear()) Window.window.say("History deleted", "check") }, "", "Keep my history") }
         }
@@ -132,6 +133,7 @@ Item {
                         spacing: 4
                         Txt { text: row.modelData.provider ? row.modelData.provider + ", " + row.modelData.seconds + " s" : ""; kind: "small"; anchors.verticalCenter: parent.verticalCenter; rightPadding: 8 }
                         CopyPush { value: row.modelData.answer }
+                        Push { visible: row.modelData.source !== "practice"; small: true; kind: "ghost"; icon: "message-circle"; text: "Go on with this"; onClicked: { const window = Window.window; if (Live.carry_on(row.modelData.id)) window.open("ask"); else window.say("Your history is busy. Try again in a moment.", "triangle-alert") } }
                         Push { visible: row.modelData.source === "practice"; small: true; kind: "ghost"; icon: "rotate-ccw"; text: "Practise again"; onClicked: { const window = Window.window; if (Coach.ask(row.modelData.question)) window.open("practice"); else window.say("Finish what you began in Practice first", "messages-square") } }
                         IconPush { size: 30; iconSize: 15; icon: "trash-2"; hint: "Delete this answer"; onClicked: page.remove(row.modelData.id) }
                     }

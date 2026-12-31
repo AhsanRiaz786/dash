@@ -17,6 +17,7 @@ Window {
     property bool dismissed: false                       // hidden by the person
     property bool open: false                            // card rather than pill
     property bool help: false
+    property bool chatting: false                        // the person reads the answers in the main window
     property string message: ""
     property string messageIcon: ""
     property bool spread: false                          // drawn as a card, kept while it fades away
@@ -48,7 +49,7 @@ Window {
     Connections {
         target: Live
         // Hidden with the shortcut means hidden: only something the person asks for brings it back.
-        function onAsked() { root.sampling = false; if (!root.dismissed || Live.turn?.source !== "voice") root.reveal() }
+        function onAsked() { root.sampling = false; if (root.chatting && Live.turn?.source === "typed") return; if (!root.dismissed || Live.turn?.source !== "voice") root.reveal() }
         function onAnswered() { root.hold() }
         function onTurn_changed() { if (!Live.count) root.open = false }
     }

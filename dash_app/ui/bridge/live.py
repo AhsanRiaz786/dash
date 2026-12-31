@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import re
+import sqlite3
 import time
 from typing import Any, List
 
@@ -17,6 +18,7 @@ from dash_app.ui.bridge.base import Bridge, problem
 from dash_app.ui.prose import safe
 
 READY = ["Make it shorter", "Explain it simply", "Give an example"]  # follow-ups at a press
+_THREAD = 60  # answers of one conversation that stay on the page
 _BOXES = 60  # pieces of one answer; the rest shares the last box
 _CODE = re.compile(r"```([\w+#.-]*)\n?(.*?)(?:```|\Z)", re.DOTALL)
 
@@ -69,6 +71,7 @@ class Live(Bridge):
         self._level, self._source, self._heard, self._waiting = 0.0, "", "", ""
         self._problem: Any = None
         self._silent = False
+        self._scope, self._topic = ("all", 0), ""  # what a typed question is answered from
         self._draft = ""  # what is in the box and not asked yet
         self._next = ""   # a question that goes out as soon as this answer ends
         self._pictures: dict = {}  # the last few, so that one can be asked about again
@@ -147,8 +150,7 @@ class Live(Bridge):
         # A ready-made follow-up says nothing by itself, so it names its question.
         turn["title"] = f"{turn['question']}: {turn['about']}" if turn["about"] and turn["question"] in READY \
             else turn["question"]
-        limit = self._session.settings.get("overlay.cards")
-        self._turns = [*self._turns, turn][-limit:]
+        self._turns = [*self._turns, turn][-_THREAD:]
         self._index = len(self._turns) - 1
         self._heard = self._waiting = ""
         self.heard_changed.emit()
@@ -268,23 +270,85 @@ class Live(Bridge):
     def ready_made(self) -> List[str]:
         return READY
 
+    def _first(self) -> int:
+        """Where the answers begin that the answer window can go back to."""
+        return max(0, len(self._turns) - self._session.settings.get("overlay.cards"))
+
     @Property(int, notify=turn_changed)
     def index(self) -> int:
-        return self._index
+        return self._index - self._first()
 
     @Property(int, notify=turn_changed)
     def count(self) -> int:
-        return len(self._turns)
+        return len(self._turns) - self._first()
 
     @Property("QVariant", notify=kept_changed)
     def kept(self) -> List[int]:
-        """The numbers of all answers that can still be read, oldest first."""
+        """The numbers of the answers that the answer window can go back to, oldest first."""
+        return [turn["id"] for turn in self._turns[self._first():]]
+
+    @Property("QVariant", notify=kept_changed)
+    def thread(self) -> List[int]:
+        """The numbers of the whole conversation, oldest first."""
         return [turn["id"] for turn in self._turns]
 
     @Slot(int, result="QVariant")
     def read(self, number: int) -> dict:
         turn = self._turn(number)
-        return {"title": turn.get("title", ""), "text": turn.get("text", ""), "pieces": pieces(turn.get("text", ""))}
+        return {**turn, "title": turn.get("title", ""), "pieces": pieces(turn.get("text", ""))}
+
+    @Property(float, notify=kept_changed)
+    def chat(self) -> float:
+        """The conversation that the next answer belongs to, 0 for a new one."""
+        return self._session.chat
+
+    @Property("QVariant", notify=kept_changed)
+    def scope(self) -> dict:
+        return {"kind": self._scope[0], "id": self._scope[1], "title": self._topic}
+
+    @Slot(str)
+    @Slot(str, int, str)
+    def about(self, kind: str, ident: int = 0, title: str = "") -> None:
+        """Answer typed questions from everything, the documents, all meetings, or one of them."""
+        self._scope, self._topic = (kind, ident), title
+        self.kept_changed.emit()
+
+    @Slot(int, str, str)
+    def ask_meeting(self, ident: int, title: str, text: str) -> None:
+        """A question on the page of a meeting begins a conversation about it."""
+        self.clear()
+        self.about("meeting", ident, title)
+        self.ask(text)
+
+    @Slot()
+    def pick_up(self) -> None:
+        """Show what was talked about just before Dash was closed, which it still remembers."""
+        if not self._turns and self._session.untouched:
+            try:
+                last = next((newest for chat, newest, _title, _used in self._session.history.chats() if chat == self._session.chat), 0)
+            except sqlite3.Error:
+                return
+            if last:
+                self.carry_on(last)
+
+    @Slot(int, result=bool)
+    def carry_on(self, ident: int) -> bool:
+        """Open the conversation of an old answer again."""
+        try:
+            entries = self._session.carry_on(ident)
+        except (sqlite3.Error, OSError):
+            return False
+        if not entries:
+            return False
+        self._pictures, self._next, self._scope, self._topic = {}, "", ("all", 0), ""
+        self._turns = [dict(id=-1000 - one.id, question=one.question, title=one.question, source=one.source, about="", text=one.answer,
+                            status="done", provider=NAMES.get(one.provider, one.provider), seconds=round(one.seconds, 1), own=one.own,
+                            kept=True, notes="", fell_back="", cut=False, problem=None, stranger=False, unread=False, saw=False,
+                            unseen=False, unsaved=False) for one in entries][-_THREAD:]
+        self._index = len(self._turns) - 1
+        self.turn_changed.emit()
+        self.kept_changed.emit()
+        return True
 
     @Slot(str, result="QVariant")
     def split(self, text: str) -> List[dict]:
@@ -352,7 +416,7 @@ class Live(Bridge):
         if text.strip():
             self._session.ask(text.strip(), source="typed", after=after,
                               about=(turn.get("about") or turn["question"]) if after else "",
-                              stayed=bool(after and turn.get("own")), title=title)
+                              stayed=bool(after and turn.get("own")), title=title, scope=self._scope)
 
     @Slot()
     def ask_waiting(self) -> None:
@@ -391,7 +455,7 @@ class Live(Bridge):
         """Ask the current question once more."""
         turn = self.turn
         if turn and turn["source"] in ("voice", "typed"):
-            self._session.ask(turn["question"], source=turn["source"])
+            self._session.ask(turn["question"], source=turn["source"], scope=self._scope)
         elif turn and turn["source"] == "text":
             self._session.ask_selection(turn["question"])
         elif turn and turn["id"] in self._pictures:
@@ -413,7 +477,7 @@ class Live(Bridge):
 
     @Slot(int)
     def move(self, step: int) -> None:
-        wanted = min(max(self._index + step, 0), len(self._turns) - 1)
+        wanted = min(max(self._index + step, self._first()), len(self._turns) - 1)
         if wanted != self._index:
             self._index = wanted
             self.turn_changed.emit()
@@ -423,6 +487,7 @@ class Live(Bridge):
         """Start a new topic with an empty answer window. Saved history stays."""
         self._session.start_fresh()
         self._turns, self._index, self._pictures, self._next = [], -1, {}, ""
+        self._scope, self._topic = ("all", 0), ""
         self.turn_changed.emit()
         self.kept_changed.emit()
 

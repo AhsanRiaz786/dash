@@ -9,7 +9,7 @@ from typing import Any, Dict, List
 
 from PySide6.QtCore import Property, QTimer, QUrl, Signal, Slot
 
-from dash_app.core import log
+from dash_app.core import log, store
 from dash_app.engine import minutes
 from dash_app.engine.meetings import WRITTEN, Meeting, Meetings
 from dash_app.engine.notetaker import NoteTaker
@@ -98,10 +98,8 @@ class Notes(Bridge):
                     for kind in ("tasks", "decisions", "open")} if written else {"tasks": [], "decisions": [], "open": []}
             out.append({"id": one.id, "title": one.title or "Meeting", "gist": one.notes.get("gist", ""),
                         "day": _day(one.began), "time": time.strftime("%H:%M", time.localtime(one.began)),
-                        "minutes": max(1, round(one.lasted / 60)), "written": written,
+                        "began": one.began, "lasted": one.lasted, "minutes": max(1, round(one.lasted / 60)), "written": written,
                         "writing": one.id in self._taker.writing, "problem": problem(trouble) if trouble else None,
-                        "whole": [{"time": minutes.clock(line["at"]), "me": line["who"] == minutes.ME, "text": line["text"]}
-                                  for line in one.notes.get("lines", [])],
                         "alone": bool(one.notes.get("alone")), **made})
         return out
 
@@ -125,6 +123,26 @@ class Notes(Bridge):
         """To paste somewhere else."""
         one = next((one for one in self._all() if one.id == ident), None)
         return minutes.as_text(one.title, one.notes) if one and one.state == WRITTEN else ""
+
+    @Slot(int, result="QVariant")
+    def lines(self, ident: int) -> List[Dict[str, Any]]:
+        """What was said, for the page of one meeting. All of them together would hold up the list."""
+        one = next((one for one in self._all() if one.id == ident), None)
+        return [{"time": minutes.clock(line["at"]), "me": line["who"] == minutes.ME, "text": line["text"]}
+                for line in one.notes.get("lines", [])] if one and one.state == WRITTEN else []
+
+    @Slot(str, result="QVariant")
+    def matching(self, words: str) -> List[int]:
+        """The numbers of the meetings in which all these words occur, also in what was said."""
+        asked, out = store.fold(words).split(), []
+        for one in self._all():
+            text = f"{one.title} {_day(one.began)}"
+            if one.state == WRITTEN:
+                text += f" {minutes.as_text(one.title, one.notes)} {minutes.transcript(one.notes)}"
+            text = store.fold(text)
+            if all(word in text for word in asked):
+                out.append(one.id)
+        return out
 
     @Slot(int, result=str)
     def transcript(self, ident: int) -> str:

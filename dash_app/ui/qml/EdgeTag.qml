@@ -112,7 +112,8 @@ Window {
         id: body
         readonly property var kinds: ({ rest: [46, 30], wide: [132, 44], opening: [172, 44], recording: [172, 44], writing: [172, 44], typed: [96, 44] })
         readonly property string kind: root.busy ? root.phase : root.wide ? "wide" : "rest"
-        width: kinds[kind][0]; height: kinds[kind][1]
+        readonly property var goal: kinds[kind] ?? kinds.rest
+        width: goal[0]; height: goal[1]
         readonly property point off: root.aside(width, height)
         x: root.width / 2 + off.x - width / 2
         y: root.height / 2 + off.y - height / 2

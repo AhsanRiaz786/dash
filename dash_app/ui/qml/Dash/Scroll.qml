@@ -7,6 +7,7 @@ Flickable {
     property real side: 36
     property real lead: 30
     property real most: width > 1120 ? 920 : 760      // every page begins at the same left edge
+    property real edge: -1             // where the content begins, when something stands beside it
     property alias spacing: column.spacing
     property bool crisp: false         // no fades at the edges, for pages with a dark card
     property Item whole: null          // shown completely or not at all when the page follows something
@@ -43,8 +44,8 @@ Flickable {
     flickDeceleration: 4000
     Column {
         id: column
-        x: Math.max(root.side, (root.width - width) / 2); y: root.lead
-        width: Math.min(root.width - root.side * 2, root.most)
+        x: root.edge >= 0 ? root.edge : Math.max(root.side, (root.width - width) / 2); y: root.lead
+        width: root.edge >= 0 ? root.width - root.edge - 20 : Math.min(root.width - root.side * 2, root.most)
         spacing: 16
     }
     WheelHandler {

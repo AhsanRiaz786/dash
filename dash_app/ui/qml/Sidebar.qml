@@ -7,10 +7,10 @@ Rectangle {
     property bool narrow: false
     signal picked(string id)
     readonly property var places: [
-        { id: "session", label: "Live", icon: "audio-lines" }, { id: "meetings", label: "Meetings", icon: "list-checks" }, { id: "practice", label: "Practice", icon: "messages-square" },
-        { id: "history", label: "History", icon: "history" }, { id: "documents", label: "Documents", icon: "file-text" },
+        { id: "session", label: "Live", icon: "audio-lines" }, { id: "ask", label: "Ask", icon: "message-circle" }, { id: "meetings", label: "Meetings", icon: "list-checks" }, { id: "practice", label: "Practice", icon: "messages-square" },
+        { id: "documents", label: "Documents", icon: "file-text" },
         { id: "settings", label: "Settings", icon: "settings" }]
-    readonly property int at: places.findIndex(p => p.id === page)
+    readonly property int at: places.findIndex(p => p.id === (page === "history" ? "ask" : page))
     property int over: -1
     property bool settled: false       // nothing glides while the window opens
     Timer { running: true; interval: 500; onTriggered: root.settled = true }
@@ -128,8 +128,9 @@ Rectangle {
     Feedback {
         // A quiet row above the button that starts Dash. Where that button is not needed, it glides down to the floor.
         id: tell
-        x: 12; width: parent.width - 24; y: parent.height - height - (floor.away ? 12 : floor.height + 24)
-        Behavior on y { enabled: Theme.motion && root.settled; Spring { epsilon: 0.3 } }
+        x: 12; width: parent.width - 24; y: parent.height - height - lift
+        property real lift: floor.away ? 12 : floor.height + 24      // only this glides, so it stays put while the window is resized
+        Behavior on lift { enabled: Theme.motion && root.settled; Spring { epsilon: 0.3 } }
         narrow: root.narrow; shown: root.Window.window?.calm ?? true
     }
     Column {

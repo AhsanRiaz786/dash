@@ -17,7 +17,7 @@ listening to or recording a conversation.**
 - **From any app**: ask about selected text or a part of the screen, or speak and Dash types it for you. Every shortcut can be changed.
 - **On your screen**: a small tag to start from, which you can throw to any edge, and a coloured frame while Dash listens.
 - **Documents**: answers use your résumé, notes and code first.
-- **History**: search, star and export earlier answers.
+- **Ask**: chat about your meetings, your documents or anything else. Earlier chats stay beside it, and you can search, star and export every answer.
 
 ## Install
 

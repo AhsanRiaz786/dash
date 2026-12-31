@@ -7,6 +7,7 @@ Window {
     property alias overlay: overlay
     property string page: "session"
     property string section: "general"
+    property int meeting: -1             // the one to open on the Meetings page
     property bool quitting: false
     property bool welcome: !Prefs.v.app_welcomed
     // The keyboard is in use, so show where it is.
@@ -17,7 +18,8 @@ Window {
     function open(name) {
         // During the welcome there is one place to choose who answers.
         if (welcome) { if (name === "settings.accounts") hello.item?.go(1); return }
-        if (name === "settings" || !name.includes(".")) page = name
+        if (name.startsWith("meetings.")) { meeting = Number(name.split(".")[1]); page = "meetings" }
+        else if (name === "settings" || !name.includes(".")) page = name
         else { section = name.split(".")[1]; page = name.split(".")[0] }
     }
     property alias answers: overlay
@@ -93,7 +95,7 @@ Window {
         // Reads the other pages while nothing happens, so that the first press on one is quick too.
         property var read: []
         interval: 700; running: !root.welcome && root.visible && !root.greeting
-        onTriggered: read = ["pages/Meetings", "pages/Practice", "pages/History", "pages/Documents", "pages/Settings", "settings/General", "settings/Answers", "settings/ProviderKeys", "settings/Listening", "settings/Overlay", "settings/Shortcuts", "settings/Privacy"].map(name => Qt.createComponent(Qt.resolvedUrl(name + ".qml"), Component.Asynchronous))
+        onTriggered: read = ["pages/Ask", "pages/Meetings", "pages/Meeting", "pages/Practice", "pages/History", "pages/Documents", "pages/Settings", "settings/General", "settings/Answers", "settings/ProviderKeys", "settings/Listening", "settings/Overlay", "settings/Shortcuts", "settings/Privacy"].map(name => Qt.createComponent(Qt.resolvedUrl(name + ".qml"), Component.Asynchronous))
     }
     Item {
         id: shell
@@ -111,7 +113,7 @@ Window {
             id: view
             anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
             active: !root.welcome
-            readonly property var pages: ["Session", "Meetings", "Practice", "History", "Documents", "Settings"]
+            readonly property var pages: ["Session", "Ask", "History", "Meetings", "Practice", "Documents", "Settings"]
             readonly property int at: pages.findIndex(name => name.toLowerCase() === root.page)
             show: ({ page: Qt.resolvedUrl("pages/" + pages[at] + ".qml"), at: at })
         }
@@ -143,7 +145,7 @@ Window {
     Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22 + lift; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? root.inset : side.width) / 2 } }
     Confirm { id: confirm }
 
-    Overlay { id: overlay }
+    Overlay { id: overlay; chatting: root.active && root.page === "ask" && !root.welcome }
     EdgeTag { id: tag; answers: overlay; ready: !root.welcome && !root.greeting; onOpened: Desk.wanted("") }
     Loader { active: frame.there; sourceComponent: ScreenFrame { on: frame.on; onGone: Qt.callLater(() => frame.there = frame.on); level: Dictate.level; steady: !Dictate.on; display: Dictate.on ? tag.display : overlay.display; hide: overlay.away } }
     QtObject { id: frame; property bool there: false; readonly property bool on: Prefs.v.frame_on && (Dictate.on || Live.on); onOnChanged: if (on) there = true }
@@ -170,7 +172,7 @@ Window {
             root.chime("ready")
             if (root.page === "meetings" && root.active) return
             const text = "Notes ready" + (mine ? ", " + mine + (mine === 1 ? " task for you" : " tasks for you") : "")
-            if (root.active) root.say(text, "list-checks", "Open", () => root.open("meetings")); else overlay.tell(text, "list-checks")
+            if (root.active) root.say(text, "list-checks", "Open", () => root.open("meetings." + id)); else overlay.tell(text, "list-checks")
         }
         function onFailed(text) { root.say(text, "triangle-alert") }
     }

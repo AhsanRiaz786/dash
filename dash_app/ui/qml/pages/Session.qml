@@ -3,7 +3,7 @@ import Dash
 
 Scroll {
     id: page
-    readonly property var turn: Live.turn
+    readonly property var turn: Live.turn?.id > -1000 ? Live.turn : null      // not one that was opened again in Ask
     readonly property bool canListen: Accounts.stt_cloud ? Accounts.stt_ready : Models.ready
     readonly property var headline: ({ off: canListen ? "Ready when you are" : Accounts.stt_cloud ? "Add a speech key first" : Models.busy ? "Almost ready" : Models.paused ? (talking ? "Paused" : "Download paused") : "One download first", starting: "Getting ready", listening: "Listening", hearing: "Hearing a voice" })
     // While an answer is made, that is the news. A new voice still comes first.
@@ -182,7 +182,7 @@ Scroll {
         Composer {
             id: type
             width: parent.width
-            placeholder: page.turn ? "Ask a follow-up question" : "Or type a question"
+            placeholder: page.turn ? Live.scope.kind === "meeting" ? "Ask about this meeting" : "Ask a follow-up question" : "Or type a question"
             working: page.busy
             light: page.turn?.status === "thinking" && page.turn.source === "typed"
             tools: IconPush { chip: true; icon: "crop"; hint: "Ask about part of the screen"; onClicked: Desk.pick_area() }
@@ -211,6 +211,7 @@ Scroll {
                     model: page.turn?.status === "done" ? Live.ready_made : []
                     Pill { required property string modelData; text: modelData; icon: "chevron-right"; onClicked: Live.refine(modelData) }
                 }
+                Pill { visible: Live.thread.length > 1; text: "Whole chat"; icon: "message-circle"; next: true; onClicked: Window.window.open("ask") }
                 Pill { text: "New topic"; icon: "plus"; onClicked: { Live.clear(); type.input.forceActiveFocus(); Window.window.say(Words.fresh, "check") } }
             }
         }
