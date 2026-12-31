@@ -1,4 +1,12 @@
-The first public release of Dash, for Windows 10 and 11 (64-bit) and, as an early version, for Macs with macOS 13 or newer.
+Dash for Windows 10 and 11 (64-bit) and, as an early version, for Macs with macOS 13 or newer.
+
+**New in 1.1.0**
+- Tabs, menus, dialogs, tooltips and messages open with a spring and fold away again. The chosen tab stretches to its new place.
+- The page of a meeting slides in from the side of the tab you pick.
+- In a long list, the arrow keys keep the chosen row in sight.
+- "Less movement" in Settings, General, still turns all of it off.
+
+Do you have 1.0.0? Dash offers this update by itself.
 
 **What Dash does**
 - It hears a question in a call, a class or a video, and shows a short answer beside it.
@@ -9,7 +17,7 @@ The first public release of Dash, for Windows 10 and 11 (64-bit) and, as an earl
 - Seven themes. The first steps are a small chat with Dash.
 - A small tag stays at the edge of your screen, round or as a thin bar. It turns green when a call starts.
 
-**Did you try Dash before this release?** The test versions had higher numbers, up to 1.5.0, so they can't update to this one by themselves. Install 1.0.0 over yours this once. Your settings, keys and history stay.
+**Do you have a test version from before 1.0.0?** Those had higher numbers, up to 1.5.0, and can't update to this one by themselves. Install this one over yours once. Your settings, keys and history stay.
 
 **Install on Windows**
 

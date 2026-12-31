@@ -28,7 +28,7 @@ _NOT_KEPT = 'application/x-qt-windows-mime;value="ExcludeClipboardContentFromMon
 _READ_BY_THEN = 900  # milliseconds
 
 # Change this only when there is something new to tell. Each person sees it once.
-EDITION = "first"
+EDITION = "smooth"
 
 LINKS = {
     **{name: one.page for name, one in COMPANIES.items()},

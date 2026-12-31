@@ -93,7 +93,7 @@ Notes in `data/notes` can be added under Documents.
 Dash is free to use, at home and at work. You may read its code, but not copy, change, sell or
 publish it: see [LICENSE](LICENSE). The code from before 30 December 2026,
 with the tags v1.0.0 and v1.0.1, came out under the MIT licence and keeps it. The release
-Dash 1.0.0 has the tag v1.0.
+Dash 1.0.0 has the tag v1.0, and 1.1.0 has the tag v1.1.
 
 Qt and PySide6 are used under the LGPL 3. `packaging/notices.py` collects the licences
 of everything that ships in the installer.
