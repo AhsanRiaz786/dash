@@ -1,7 +1,7 @@
 pragma Singleton
 import QtQuick
 
-// What the parts of an icon are and how they move. Made by tools/icon_set.py, shared with the website.
+// What the parts of an icon are and how they move. The drawings come from tools/icon_set.py.
 QtObject {
     readonly property var moves: IconSet.moves
     readonly property var still: ({ x: 0, y: 0, r: 0, w: 1, h: 1, o: 1 })

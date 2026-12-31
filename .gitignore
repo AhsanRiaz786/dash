@@ -26,8 +26,3 @@ data/notes/my_projects.md
 # Installers and their tools
 packaging/tools/
 packaging/output/
-
-# Website
-node_modules/
-.next/
-out/
