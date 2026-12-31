@@ -43,7 +43,17 @@ def test_the_whole_way_by_hand(open_dash, app):  # noqa: F811
         QTest.keyClick(dash.window, key)
     assert spin(app, lambda: get("notes.name").lower() == "sam" and button(dash).property("text") == "Continue")
     QTest.keyClick(dash.window, Qt.Key.Key_Return)
-    on(dash, app, "Nice to meet you, sam! What can I help you with?")
+    on(dash, app, "Nice to meet you, sam! Pick my look.")
+    assert get("app.theme") == "glass"
+    has = lambda one, name: one.metaObject().indexOfProperty(name) >= 0
+    tile = lambda place: next(one for one in everything(dash.window.contentItem()) if one.isVisible() and has(one, "first")
+                              and has(one, "chosen") and has(one, "index") and one.property("index") == place)
+    press(dash, tile(5))
+    assert spin(app, lambda: get("app.theme") == "cute")      # the whole window wears it at once
+    press(dash, tile(0))
+    assert spin(app, lambda: get("app.theme") == "glass")
+    press(dash, button(dash))
+    on(dash, app, "What can I help you with?")
     cards = {one.property("title"): one for one in seen(dash, "ChoiceCard")}
     press(dash, cards["Meetings"]), press(dash, cards["Interviews"])
     assert spin(app, lambda: get("profile.uses") == "interviews,meetings")
@@ -58,7 +68,7 @@ def test_the_whole_way_by_hand(open_dash, app):  # noqa: F811
     press(dash, button(dash))
     on(dash, app, "Who should answer?")
     assert button(dash).property("text") == "Later"
-    for title in ("What should I listen to?", "Pick my look.", "This is where my answers appear.", "Now try one question."):
+    for title in ("What should I listen to?", "This is where my answers appear.", "Now try one question."):
         press(dash, button(dash))
         on(dash, app, title)
     assert "What does return on investment mean?" in [one.property("title") for one in seen(dash, "ChoiceCard")]
@@ -97,7 +107,7 @@ def test_nothing_is_cut_in_the_smallest_window(open_dash, app, step):  # noqa: F
 
 
 def test_every_service_can_be_chosen(open_dash, app):  # noqa: F811
-    dash = open_dash({"app.welcome_step": 3, "audio.download_paused": True})
+    dash = open_dash({"app.welcome_step": 4, "audio.download_paused": True})
     on(dash, app, "Who should answer?")
     cards = {one.property("title"): one for one in seen(dash, "ChoiceCard")}
     assert list(cards) == ["Groq", "Gemini", "OpenAI", "Claude", "Ollama", "More"]
@@ -113,12 +123,12 @@ def test_every_service_can_be_chosen(open_dash, app):  # noqa: F811
 
 
 def test_the_chat_remembers_and_leads_back(open_dash, app):  # noqa: F811
-    dash = open_dash({"app.welcome_step": 2, "audio.download_paused": True, "notes.name": "Sam", "profile.uses": "interviews,meetings,calls"})
+    dash = open_dash({"app.welcome_step": 3, "audio.download_paused": True, "notes.name": "Sam", "profile.uses": "interviews,meetings,calls"})
     dash.window.resize(1100, 900)
     on(dash, app, "Tell me a little about you.")
-    assert [one.property("text") for one in bubbles(dash, True)] == ["I'm Sam.", "Interviews, meetings and customer calls."]
+    assert [one.property("text") for one in bubbles(dash, True)] == ["I'm Sam.", "Liquid Glass.", "Interviews, meetings and customer calls."]
     questions = bubbles(dash, False)
-    assert [one.property("loud") for one in questions] == [False, False, True]
+    assert [one.property("loud") for one in questions] == [False, False, False, True]
     # Every word can be read at the end, and each bubble is as large as what is in it.
     assert spin(app, lambda: not any(one.property("talking") for one in bubbles(dash, False)))
     assert "Then my answers sound like yours." in words(dash)
@@ -129,7 +139,7 @@ def test_the_chat_remembers_and_leads_back(open_dash, app):  # noqa: F811
 
 
 def test_dash_answers_what_happens(open_dash, app):  # noqa: F811
-    dash = open_dash({"app.welcome_step": 1, "audio.download_paused": True})
+    dash = open_dash({"app.welcome_step": 2, "audio.download_paused": True})
     on(dash, app, "What can I help you with?")
     press(dash, next(one for one in seen(dash, "ChoiceCard") if one.property("title") == "Classes"))
     assert spin(app, lambda: any("goes by too fast" in one.property("text") for one in bubbles(dash, False)))
@@ -139,7 +149,7 @@ def test_dash_answers_what_happens(open_dash, app):  # noqa: F811
 
 
 def test_the_chat_moves_beside_the_page_when_there_is_room(open_dash, app):  # noqa: F811
-    dash = open_dash({"app.welcome_step": 3, "audio.download_paused": True, "notes.name": "Sam"})
+    dash = open_dash({"app.welcome_step": 4, "audio.download_paused": True, "notes.name": "Sam"})
     for width, height, wide in ((780, 580, False), (979, 700, False), (980, 700, True), (1600, 1000, True)):
         dash.window.resize(width, height)
         spin(app, lambda: False, 0.7)

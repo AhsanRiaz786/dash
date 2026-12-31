@@ -26,9 +26,19 @@ Item {
         x: page.edge - 12; y: 92; width: 176; height: list.height
         property Item goal: null
         Rectangle {
+            // The side it moves to goes first and the other one follows, so it stretches like a drop on its way.
+            id: drop
+            readonly property real place: rail.goal ? rail.goal.parent.y + rail.goal.y : 0
+            property bool down: true
+            property real begins: place
+            property real ends: place + 34
             visible: rail.goal !== null
-            y: rail.goal ? rail.goal.parent.y + rail.goal.y : 0; width: parent.width; height: 34; radius: 10; color: Theme.c.picked
-            Behavior on y { enabled: Theme.motion && page.visible; NumberAnimation { duration: 350; easing { type: Easing.BezierSpline; bezierCurve: [0.27, 1.06, 0.18, 1, 1, 1] } } }
+            onPlaceChanged: down = place >= begins
+            // Never longer than a row and a half, or it would hide the names it passes.
+            y: down ? Math.max(begins, ends - 52) : begins
+            width: parent.width; height: Math.max(24, Math.min(52, ends - begins)); radius: 10; color: Theme.c.picked
+            Behavior on begins { enabled: Theme.motion && page.visible; NumberAnimation { duration: drop.down ? 420 : 300; easing.type: Easing.OutCubic } }
+            Behavior on ends { enabled: Theme.motion && page.visible; NumberAnimation { duration: drop.down ? 300 : 420; easing.type: Easing.OutCubic } }
         }
         Column {
             id: list
@@ -60,7 +70,7 @@ Item {
                             Behavior on scale { NumberAnimation { duration: Theme.ms(150); easing.type: Easing.OutCubic } }
                             FocusRing { target: tab; radius: 14 }
                             Rectangle { anchors.fill: parent; radius: 12; color: Theme.c.ink; opacity: over.containsMouse && !tab.on ? 0.06 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } } }
-                            LiveIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: tab.modelData.icon; size: 17; fill: tab.on; lively: over.containsMouse; color: tab.on ? Theme.c.pickedMark : Theme.c.soft }
+                            LiveIcon { x: tab.on || over.containsMouse ? 14 : 12; Behavior on x { enabled: Theme.motion; Spring { lively: true; epsilon: 0.02 } } anchors.verticalCenter: parent.verticalCenter; name: tab.modelData.icon; size: 17; fill: tab.on; lively: over.containsMouse; color: tab.on ? Theme.c.pickedMark : Theme.c.soft }
                             Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; text: tab.modelData.label; wrapMode: Text.NoWrap; color: tab.on ? Theme.c.pickedInk : Theme.c.ink; Behavior on color { ColorAnimation { duration: Theme.ms(150) } } }
                             MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.pick(tab.modelData.id) }
                         }
@@ -82,7 +92,12 @@ Item {
         anchors { left: parent.left; leftMargin: page.roomy ? page.edge + 176 : page.edge - 20; right: parent.right; rightMargin: page.roomy ? Math.max(0, page.edge - 20) : page.edge - 20; top: parent.top; topMargin: page.roomy ? 76 : 134; bottom: parent.bottom }
         across: !page.roomy
         function file(id) { return Qt.resolvedUrl("../settings/" + (id === "accounts" ? "ProviderKeys" : id.replace(/^./, c => c.toUpperCase())) + ".qml") }
-        show: ({ page: file(page.section), at: page.tabs.findIndex(tab => tab.id === page.section) })
+        // A section that is not built yet waits for the shape beside it, so that neither of them stops halfway.
+        property string shown: "general"
+        Component.onCompleted: shown = page.section
+        Connections { target: page; function onSectionChanged() { if (view.stock[view.file(page.section)] || !page.visible || !Theme.motion) { late.stop(); view.shown = page.section } else late.restart() } }
+        Timer { id: late; interval: 300; onTriggered: view.shown = page.section }
+        show: ({ page: file(shown), at: page.tabs.findIndex(tab => tab.id === shown) })
         Timer {
             // The other sections are ready by the time they are pressed.
             property int next: 0

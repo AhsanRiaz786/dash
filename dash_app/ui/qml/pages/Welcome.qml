@@ -6,7 +6,7 @@ import Dash
 // It remembers the step, so it can be left and picked up.
 Item {
     id: root
-    readonly property var steps: ["Hello", "Uses", "You", "Answers", "Sound", "Look", "Controls", "Try it"].concat(Desk.can_report ? ["Help out"] : [])
+    readonly property var steps: ["Hello", "Look", "Uses", "You", "Answers", "Sound", "Controls", "Try it"].concat(Desk.can_report ? ["Help out"] : [])
     property bool answered: Prefs.v.help_asked   // about the crash reports
     property int step: Math.min(Prefs.v.app_welcome_step, steps.length - 1)
     readonly property string at: steps[step]
@@ -21,11 +21,11 @@ Item {
     readonly property bool tried: at === "Try it" && Live.turn?.status === "done"
     readonly property var talk: [
         { ask: "Hi, I'm Dash. What should I call you?", more: "So I can greet you, and know which tasks in a meeting are yours.", mine: who ? "I'm " + who + "." : "" },
-        { ask: who ? "Nice to meet you, " + who + "! What can I help you with?" : "What can I help you with?", more: "Choose as many as you like.", mine: list(uses.map(use => names[use] ?? use)) },
+        { ask: who ? "Nice to meet you, " + who + "! Pick my look." : "Pick my look.", more: "You can change it any time.", mine: ({ light: "Light", dark: "Dark", system: "Same as my device", signature: "Ember", cute: "Peach Fuzz", festive: "Fairy Lights", glass: "Liquid Glass" })[Prefs.v.app_theme] + "." },
+        { ask: "What can I help you with?", more: "Choose as many as you like.", mine: list(uses.map(use => names[use] ?? use)) },
         { ask: "Tell me a little about you.", more: "Then my answers sound like yours.", mine: about },
         { ask: "Who should answer?", more: "It gets your question and fitting notes, never sound.", mine: Accounts.ready ? Words.brief[Prefs.v.provider] + "." : "" },
         { ask: "What should I listen to?", more: "I never save the sound, and I never send it.", mine: Prefs.v.audio_source === "system" ? "The computer's sound." : "My microphone." },
-        { ask: "Pick my look.", more: "You can change it any time.", mine: ({ light: "Light", dark: "Dark", system: "Same as my device", signature: "Ember", cute: "Peach Fuzz", festive: "Fairy Lights", glass: "Liquid Glass" })[Prefs.v.app_theme] + "." },
         { ask: "This is where my answers appear.", more: "In a small window above your other apps.", mine: "Got it." },
         tried ? { ask: "That's it. I work!", more: "The same answer is in the answer window, at the edge of your screen." }
             : { ask: "Now try one question.", more: Accounts.ready ? "Press one and watch the answer arrive." : "I can't answer yet. First choose who answers, or do it later." }]
@@ -130,7 +130,7 @@ Item {
         anchors { top: parent.top; bottom: foot.top; topMargin: root.alone || root.wide ? 60 : guide.y + guide.height + 4 }
         Swap {
             anchors.fill: parent; across: true
-            show: ({ page: [hello, wishes, you, answers, sound, look, controls, trying, helping][root.step], at: root.step })
+            show: ({ page: [hello, look, wishes, you, answers, sound, controls, trying, helping][root.step], at: root.step })
         }
     }
     Item {
@@ -247,6 +247,11 @@ Item {
             Component.onCompleted: Desk.look_again()
             Item { width: 1; height: 2 }
             SoundPicker { width: parent.width; big: true }
+            Group {
+                visible: root.uses.length === 0 || root.uses.some(use => ["meetings", "calls", "classes"].includes(use))
+                title: "Your notes"; icon: "list-checks"
+                SettingRow { last: true; title: "Write notes of my meetings"; note: "Tasks, decisions and open questions, when you stop."; NotesSwitch {} }
+            }
         }
     }
     Component {
