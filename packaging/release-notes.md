@@ -12,8 +12,11 @@ Dash for Windows 10 and 11, 64-bit, and an early version for Macs with macOS 13 
 - A profile page, a start page with likely next steps, and settings in three groups.
 - Pages open without waiting, and the menu folds to its icons.
 - A button in the menu when a new version is ready.
+- Dash on a Mac can put in new versions by itself.
 
 If you have an older version, install this one over it. Your settings, keys and history stay.
+
+**You have Dash on a Mac already?** Versions up to 1.3.0 only close when you press Update now. Install 1.4.0 by hand this once, as described below. From then on Dash updates itself.
 
 **Install on Windows**
 

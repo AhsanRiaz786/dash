@@ -52,6 +52,8 @@ jobs:
       - name: Open it and wait for the newer one
         run: |
           (cd site && nohup python -m http.server 8177 --bind 127.0.0.1 > "$RUNNER_TEMP/site.txt" 2>&1 &)
+          for _ in $(seq 1 60); do curl -sf -m 3 -o /dev/null "$DASH_UPDATE_HOST/update.json" && break; sleep 2; done
+          curl -sf -m 5 "$DASH_UPDATE_HOST/update.json" | head -c 80; echo
           version() { /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" /Applications/Dash.app/Contents/Info.plist; }
           open --env "DASH_UPDATE_HOST=$DASH_UPDATE_HOST" /Applications/Dash.app
           for _ in $(seq 1 60); do

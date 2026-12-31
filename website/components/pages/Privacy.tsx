@@ -85,7 +85,7 @@ function OnDisk() {
   )
 }
 
-const CONNECTIONS: [string, string][] = [['The AI you chose', 'For each answer, with your own key.'], ['Hugging Face', 'Once, to download the speech files from huggingface.co.'], ['This website', 'When Dash opens and once a day, to see if there is a new version. A new one comes from GitHub.'], ['A web page', 'Only when you press a link in Dash. The feedback page also learns the version and the screen you came from.']]
+const CONNECTIONS: [string, string][] = [['The AI you chose', 'For each answer, with your own key.'], ['Hugging Face', 'Once, to download the speech files from huggingface.co.'], ['This website', 'When Dash opens and once a day, to see if there is a new version. A new one comes from GitHub.'], ['A web page', 'Only when you press a link in Dash. The feedback page also learns the version, whether you use Mac or Windows, and the screen you came from.']]
 
 export const Privacy = () => (
   <>

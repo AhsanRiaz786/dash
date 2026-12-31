@@ -711,15 +711,18 @@ def test_the_microphone_closes_with_the_window(open_dash, app, monkeypatch):
     assert spin(app, lambda: dash.coach.phase == "ready") and "not listening" in dash.tray.toolTip()
 
 
-def test_feedback_opens_a_page_that_learns_only_the_version_and_the_screen(open_dash, app, monkeypatch):
+def test_feedback_opens_a_page_that_learns_only_the_version_the_system_and_the_screen(open_dash, app, monkeypatch):
     opened = []
     monkeypatch.setattr("dash_app.ui.bridge.desk.QDesktopServices.openUrl", lambda url: opened.append(url.toString()))
     shell = open_dash({"app.welcomed": True, "app.seen_edition": "bar"})
     shell.window.setProperty("page", "settings")
     shell.window.setProperty("section", "accounts")
-    call(shell.window, "feedback", "review")
-    assert opened == ["https://lab.m-faizananwar.com/feedback?product=dash&kind=review"
-                      f"&version={dash_app.__version__}&page=settings/accounts&lang=en"]
+    for system, name in (("win32", "Windows"), ("darwin", "Mac")):
+        with monkeypatch.context() as patch:
+            patch.setattr(feedback.sys, "platform", system)
+            call(shell.window, "feedback", "review")
+        assert opened.pop() == ("https://lab.m-faizananwar.com/feedback?product=dash&kind=review"
+                                f"&version={dash_app.__version__}%20{name}&page=settings/accounts&lang=en")
     said = feedback.address("anything", "a <b> & 'c'?x=1 " * 9)
     assert "kind=problem" in said and re.search(r"&page=(?:[a-z0-9]|%20){1,40}&lang=en$", said)
 
