@@ -1,0 +1,72 @@
+# Installs an older Dash on a clean Mac, lets it fetch the version that is out, closes it, and looks
+# whether the new one took its place. Start it by hand from the Actions page before a release goes out.
+name: Updates
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: The version that gets replaced
+        default: "1.2.0"
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            chip: apple-silicon
+          - os: macos-15-intel
+            chip: intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      FROM: ${{ inputs.from }}
+      FILE: Dash-${{ inputs.from }}-macos-${{ matrix.chip }}.dmg
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Install the older version
+        run: |
+          gh release download "v$FROM" --repo "$GITHUB_REPOSITORY" --pattern "$FILE" --dir "$RUNNER_TEMP"
+          hdiutil attach "$RUNNER_TEMP/$FILE" -mountpoint "$RUNNER_TEMP/disk" -nobrowse -quiet
+          ditto "$RUNNER_TEMP/disk/Dash.app" /Applications/Dash.app
+          hdiutil detach "$RUNNER_TEMP/disk" -quiet
+          sw_vers
+          csrutil status
+          ls -ld /Applications /Applications/Dash.app
+
+      - name: Let it fetch the new one, then close it
+        run: |
+          home="$HOME/Library/Application Support/Dash"
+          open /Applications/Dash.app
+          for _ in $(seq 1 90); do
+            [ -d "$home/cache/updates/ready/Dash.app/Contents/_CodeSignature" ] && break
+            sleep 4
+          done
+          sleep 25
+          ls -la "$home/cache/updates" "$home/cache/updates/ready" || true
+          pgrep -fl Dash.app || echo "Dash is not running"
+          /Applications/Dash.app/Contents/MacOS/Dash --quit || echo "asking it to close failed"
+          sleep 20
+          pgrep -fl Dash.app || echo "Dash has closed"
+
+      - name: What the Mac says about it
+        if: always()
+        run: |
+          home="$HOME/Library/Application Support/Dash"
+          ls -la "$home/cache/updates" "$home/cache/updates/ready" || true
+          cat "$home/cache/updates/tried.json" || true
+          tail -40 "$home"/logs/* || true
+          ls "$HOME/Library/Logs/DiagnosticReports" || true
+          log show --last 6m --style compact --predicate 'eventMessage CONTAINS[c] "SystemPolicyAppBundles" OR eventMessage CONTAINS[c] "Dash.app"' | grep -iE "deny|denied|prevent|AppBundles|modif" | tail -40 || true
+
+      - name: The new version is in its place
+        run: |
+          now=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" /Applications/Dash.app/Contents/Info.plist)
+          echo "Dash $FROM became $now"
+          codesign --verify --deep --strict /Applications/Dash.app
+          [ "$now" != "$FROM" ]
