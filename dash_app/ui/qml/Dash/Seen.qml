@@ -16,7 +16,7 @@ Item {
     function below(up, edge) { return root.parent.mapToItem(up.contentItem, 0, 0).y > up.contentY + up.height - edge }
     Connections {
         target: root.page
-        function onContentYChanged() { if (!root.below(root.page, 28)) { root.page = null; come.start() } }
+        function onContentYChanged() { if (root.page && !root.below(root.page, 28)) { root.page = null; come.start() } }
         function onHeightChanged() { onContentYChanged() }
     }
     NumberAnimation { id: come; target: root; property: "part"; to: 1; duration: Theme.ms(620); easing { type: Easing.OutBack; overshoot: 0.9 } }

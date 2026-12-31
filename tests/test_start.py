@@ -64,16 +64,22 @@ def test_nothing_overlaps_at_any_size(dash, app, size):  # noqa: F811
     assert 0 <= high(title) and high(title) + title.height() <= high(top)
 
 
-def test_warnings_leave_only_the_ideas_that_fit(dash, app):  # noqa: F811
+def test_many_warnings_never_push_the_question_box_out(dash, app):  # noqa: F811
     dash.window.resize(780, 580)
-    assert spin(app, lambda: seen(dash, "IdeaRow"))      # a computer without sound has a warning already
+    assert spin(app, lambda: seen(dash, "IdeaRow"))
+    # At once: broken files, no sound, no key and no speech files.
     dash.live.receive("problem", {"kind": "no_device", "title": "Dash hears nothing", "fix": "Check the microphone, then start again."})
-    dash.models._problem = {"kind": "offline", "title": "No connection", "fix": "Dash goes on by itself once the internet is back. Nothing is lost."}
+    dash.desk._damaged = ["settings", "history"]
+    dash.desk.changed.emit()
+    dash.models._problem = {"kind": "offline", "title": "No connection", "fix": "Dash goes on by itself once the internet is back. " * 3}
     dash.models.changed.emit()
-    assert spin(app, lambda: len(seen(dash, "Notice")) >= 2 and len(seen(dash, "IdeaRow")) < 3)
+    assert spin(app, lambda: len(seen(dash, "Notice")) == 2)
     spin(app, lambda: False, 0.7)
     assert high(box(dash)) + box(dash).height() <= dash.window.height()
     assert all(high(row) + row.height() <= dash.window.height() for row in seen(dash, "IdeaRow"))
+    # The next one comes when one is solved.
+    dash.desk.forgive()
+    assert spin(app, lambda: len(seen(dash, "Notice")) == 2)
     dash.window.resize(1060, 900)
     assert spin(app, lambda: len(seen(dash, "IdeaRow")) == 3)
 

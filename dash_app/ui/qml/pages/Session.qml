@@ -29,6 +29,8 @@ Item {
     readonly property bool busy: turn?.status === "thinking" || turn?.status === "writing"
     readonly property bool talking: !!turn         // the answer matters more than the ring now
     readonly property var way: Live.problem && Live.problem.kind !== "no_models" && (Accounts.ready || Live.problem.kind !== "no_key") ? Live.problem : null
+    // Two warnings at a time are enough, the most urgent first. More would push the question box out of a small window.
+    readonly property var warned: [wayCard, savingCard, lostCard, silenceCard, movedCard, keyCard, filesCard].filter(one => one.problem).slice(0, 2)
     readonly property bool live: Live.state !== "off"
     readonly property bool calm: !live && !talking
     // 0 is the page at rest, 1 the page at work. Everything between the two follows from it.
@@ -239,33 +241,33 @@ Item {
                 Push { id: reply; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Answer it"; kind: "main"; next: true; onClicked: Live.ask_waiting() }
             }
         }
-        Notice {
+        Notice { id: lostCard; visible: page.warned.includes(lostCard)
             width: parent.width; warm: true; closable: true; onClosed: Desk.forgive()
             problem: Desk.damaged.length ? { title: "Dash could not read its " + Desk.damaged.join(" and "), fix: "It started with new ones. The old file is kept in the data folder.", kind: "document" } : null
             action: "Open the folder"; onActed: Desk.open("data")
         }
-        Notice {
+        Notice { id: savingCard; visible: page.warned.includes(savingCard)
             width: parent.width; warm: true
             problem: Desk.read_only ? { title: "Dash can't save anything right now", fix: "Its history file is read-only, or another program is using it. Dash keeps trying. Until then, new answers and documents last only while Dash is open.", kind: "document" } : null
             action: "Open the folder"; onActed: Desk.open("data")
         }
-        Notice { width: parent.width; problem: page.way; closable: true; onClosed: Live.dismiss(); action: "Check the sound"; onActed: Window.window.open("settings.listening") }
-        Notice {
+        Notice { id: wayCard; visible: page.warned.includes(wayCard); width: parent.width; problem: page.way; closable: true; onClosed: Live.dismiss(); action: "Check the sound"; onActed: Window.window.open("settings.listening") }
+        Notice { id: movedCard; visible: page.warned.includes(movedCard)
             width: parent.width; warm: true; closable: true; onClosed: Live.forget_switch()
             problem: Live.switched && Live.on ? { title: "This computer listens now", fix: Live.switched + " Nothing was lost.", kind: "offline" } : null
             action: "Speech settings"; onActed: Window.window.open("settings.listening")
         }
-        Notice {
+        Notice { id: silenceCard; visible: page.warned.includes(silenceCard)
             width: parent.width; warm: true
             problem: Live.silent && Live.on ? { title: "No sound has reached Dash yet", fix: Prefs.v.audio_source === "system" ? "Play something on this computer. If the line stays flat, check where Dash listens." : "Say something. If the line stays flat, check which microphone Dash uses.", kind: "silent" } : null
             action: "Check the sound"; onActed: { Live.stop(); Window.window.open("settings.listening") }
         }
-        Notice {
+        Notice { id: keyCard; visible: page.warned.includes(keyCard)
             width: parent.width; warm: true
             problem: Accounts.ready ? null : Prefs.v.provider === "ollama" ? { title: "Dash has not reached Ollama yet", fix: "Open Ollama, then check the connection once.", kind: "offline" } : { title: "Choose who answers", fix: "Add a key from Groq or Google. It is free and takes about two minutes.", kind: "no_key" }
             action: Prefs.v.provider === "ollama" ? "Check it" : "Add a key"; onActed: Window.window.open("settings.accounts")
         }
-        Notice {
+        Notice { id: filesCard; visible: page.warned.includes(filesCard)
             width: parent.width; warm: true
             problem: Accounts.stt_cloud || Models.ready || Models.busy ? null : Models.problem
             action: "Carry on"; onActed: Models.start()
