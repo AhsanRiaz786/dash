@@ -1,10 +1,10 @@
-"""Builds the icon set of the app and the website from a folder of drawings.
+"""Builds the icon set of the app from a folder of drawings.
 
     python tools/icon_set.py <the folder; NOTICES.txt says where the drawings come from>
 
 Every icon keeps its separate strokes and a second tone, so each part can move by itself: the lid of
 the bin lifts, the clapper of the bell swings late, the hand of the clock goes round. The table below
-says which part does what. It drives the website (app/icons.css) and the app (assets/icons.json) alike.
+says which part does what. It ends up in assets/icons.json.
 """
 
 import json
@@ -49,43 +49,6 @@ OWN = {"more": [["l", "M66,128a6,6,0,1,1,-12,0a6,6,0,1,1,12,0Z", "up", 60, 128, 
        "panel-left": [["b", "M40,48h52v160h-52a8,8,0,0,1,-8,-8v-144a8,8,0,0,1,8,-8Z", "left", 62,128,0], ["l", "M40,48L216,48A8,8,0,0,1,224,56L224,200A8,8,0,0,1,216,208L40,208A8,8,0,0,1,32,200L32,56A8,8,0,0,1,40,48Z"], ["l", "M92,48L92,208"]],
        "window-small": [["b", "M136,132h64a8,8,0,0,1,8,8v44a8,8,0,0,1,-8,8h-64a8,8,0,0,1,-8,-8v-44a8,8,0,0,1,8,-8Z", "se", 168, 162, 0], ["l", "M40,48L216,48A8,8,0,0,1,224,56L224,200A8,8,0,0,1,216,208L40,208A8,8,0,0,1,32,200L32,56A8,8,0,0,1,40,48Z"]],
        "window-full": [["l", "M168,48L208,48L208,88", "ne", 188, 68, 0], ["l", "M88,208L48,208L48,168", "sw", 68, 188, 0], ["l", "M208,168L208,208L168,208", "se", 188, 188, 0], ["l", "M48,88L48,48L88,48", "nw", 68, 68, 0]]}
-SITE = {
-    "AlignLeft": "text-align-left", "AppWindow": "app-window", "ArrowUp": "arrow-up",
-    "AudioLines": "waveform", "Ban": "prohibit", "Bell": "bell", "BellRing": "bell-ringing",
-    "BookOpen": "book-open", "Briefcase": "briefcase", "Bug": "bug",
-    "CalendarDays": "calendar-dots", "CalendarPlus": "calendar-plus", "Captions": "subtitles",
-    "CaptionsOff": "subtitles-slash", "Check": "check", "ChevronDown": "caret-down",
-    "ChevronLeft": "caret-left", "ChevronRight": "caret-right", "ChevronUp": "caret-up",
-    "ChevronsDown": "caret-double-down", "ChevronsLeftRight": "arrows-horizontal",
-    "Circle": "circle", "CircleAlert": "warning-circle", "CircleCheck": "check-circle",
-    "CircleHelp": "question", "Clock": "clock", "Cloud": "cloud", "Code": "code", "Copy": "copy",
-    "CornerUpLeft": "arrow-bend-up-left", "Cpu": "cpu", "Crop": "crop",
-    "Download": "download-simple", "ExternalLink": "arrow-square-out", "Eye": "eye",
-    "FileCheck2": "seal-check", "FileText": "file-text", "FileX2": "file-x", "Hammer": "hammer",
-    "HardDrive": "hard-drive",
-    "Hand": "hand", "Handshake": "handshake", "Headphones": "headphones", "Heart": "heart",
-    "History": "clock-counter-clockwise", "Hourglass": "hourglass", "Inbox": "tray",
-    "Info": "info", "KeyRound": "key", "Keyboard": "keyboard", "Laptop": "laptop",
-    "Lightbulb": "lightbulb", "List": "list-bullets", "ListChecks": "list-checks",
-    "Maximize": "corners-out", "Megaphone": "megaphone", "Menu": "list",
-    "MessageCircle": "chat-circle", "MessageCircleQuestionMark": "chat-circle-text",
-    "MessagesSquare": "chats", "Mic": "microphone", "Minus": "minus",
-    "MonitorUp": "monitor-arrow-up", "Moon": "moon", "MousePointer2": "cursor",
-    "MousePointerClick": "cursor-click",
-    "PackageOpen": "package", "PanelTop": "app-window", "Pause": "pause",
-    "Pencil": "pencil-simple", "PhoneOff": "phone-slash", "Pin": "push-pin", "Play": "play",
-    "Plus": "plus", "RotateCcw": "arrow-counter-clockwise", "Scale": "scales", "Scan": "scan",
-    "Shield": "shield-check", "Wifi": "wifi-high",
-    "School": "chalkboard-teacher", "Search": "magnifying-glass", "SearchX": "binoculars",
-    "Send": "paper-plane-right", "Settings": "gear-six", "ShieldAlert": "shield-warning",
-    "Shuffle": "shuffle", "SlidersHorizontal": "sliders-horizontal", "Sparkle": "sparkle",
-    "Square": "stop", "SquareDashedMousePointer": "selection", "Star": "star", "Sun": "sun",
-    "Target": "target", "Trash2": "trash", "Type": "text-t", "Upload": "upload-simple",
-    "UserRound": "user", "Users": "users", "Video": "video-camera", "Volume2": "speaker-high",
-    "VolumeX": "speaker-slash", "X": "x",
-    "Teams": "microsoft-teams-logo", "Slack": "slack-logo", "Discord": "discord-logo",
-    "WhatsApp": "whatsapp-logo",
-}
 # Without a body there is nothing to fill: these are lines only.
 LINES = set("check x plus minus list list-bullets list-checks text-align-left corners-out shuffle waveform "
             "download-simple upload-simple crop code selection text-t".split())
@@ -98,7 +61,6 @@ KINDS = {
     "corners-out": "2,3:a", "selection": "0-7:a", "user": "1:l", "calendar-dots": "0:b", "calendar-plus": "0:b", "package": "2:b",
     "microphone": "0:b", "plugs": "2,6:l", "paper-plane-right": "1:b", "handshake": "0:l",
 }
-LOGOS = {"microsoft-teams-logo", "slack-logo", "discord-logo", "whatsapp-logo"}  # as their owners draw them
 
 # How a part can move: moments between 0 and 1, and what is different there. x, y in units of 256, r in degrees.
 MOTIONS = {
@@ -252,10 +214,7 @@ def numbers(which: str, count: int) -> list:
 
 
 def parts(folder: Path, name: str) -> list:
-    """[kind, drawing, motion, x, y, turn in the row] for each part. See KINDS; t is a ground, l a line, d a dot, s a logo."""
-    if name in LOGOS:
-        text = (folder / f"assets/fill/{name}-fill.svg").read_text(encoding="utf-8")
-        return [["s", "".join(re.findall(r'<path d="([^"]+)"', text)), "grow", 128, 128, 0]]
+    """[kind, drawing, motion, x, y, turn in the row] for each part. See KINDS; t is a ground, l a line, d a dot."""
     kind = "bold" if name in LINES or name.startswith(("arrow", "caret")) else "duotone"
     text = (folder / f"raw/{kind}/{name}-{kind}.svg").read_text(encoding="utf-8")
     tones, strokes = [], []
@@ -298,60 +257,6 @@ def parts(folder: Path, name: str) -> list:
     return sorted(out + drawn, key=lambda one: "kbt".find(one[0]) if one[0] in "kbt" else 3)
 
 
-SITE_HEAD = """\
-// Made by tools/icon_set.py. The licence is in NOTICES.txt.
-import type { CSSProperties, SVGProps } from 'react'
-
-export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref'> & { size?: number | string; solid?: boolean }
-export type IconType = (props: IconProps) => React.JSX.Element
-type Part = [kind: string, d: string, move?: string, x?: number, y?: number, turn?: number]
-
-/** Lines over a second tone. Each part has its own movement, see app/icons.css. */
-const icon = (...parts: Part[]): IconType => {
-  const Icon = ({ size = 24, solid, ...rest }: IconProps) => (
-    <svg width={size} height={size} viewBox="0 0 256 256" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden data-icon={solid ? 'solid' : ''} {...rest}>
-      {parts.map(([kind, d, move, x, y, turn], i) => (
-        <path key={i} d={d} className={`i-${kind}`} data-go={move} pathLength={move === 'draw' ? 1 : undefined}
-          style={move ? { transformOrigin: `${x}px ${y}px`, '--n': turn || undefined } as CSSProperties : undefined} />
-      ))}
-    </svg>
-  )
-  return Icon
-}
-
-"""
-CSS_HEAD = """\
-/* Made by tools/icon_set.py: how the parts of an icon move when the pointer is on what it belongs to. */
-"""
-
-
-def moment(at: float, what: dict) -> str:
-    steps = []
-    if "x" in what or "y" in what:
-        steps.append(f"translate({what.get('x', 0)}px, {what.get('y', 0)}px)")
-    if "r" in what:
-        steps.append(f"rotate({what['r']}deg)")
-    if "s" in what or "w" in what or "h" in what:
-        steps.append(f"scale({what.get('s', what.get('w', 1))}, {what.get('s', what.get('h', 1))})")
-    words = [f"transform: {' '.join(steps)}"] if steps else []
-    words += [f"opacity: {what['o']}"] if "o" in what else []
-    return f"{at * 100:g}% {{ {'; '.join(words)} }}"
-
-
-def styles(used: set) -> str:
-    text = CSS_HEAD
-    for name in sorted(used - {"draw"}):
-        text += f"@keyframes i-{name} {{ {' '.join(moment(at, what) for at, what in MOTIONS[name][1].items())} }}\n"
-    text += "@keyframes i-draw { from { stroke-dashoffset: 1; } }\n"
-    text += "@media (hover: hover) and (prefers-reduced-motion: no-preference) {\n"
-    text += "  :is(a, button, summary, label, [role='tab'], [role='menuitem'], [role='option'], [data-lively]):not(:disabled):hover {\n"
-    for name in sorted(used):
-        late = f" calc(var(--n, 0) * {90 if name == 'draw' else 55}ms)" if name in STAGGER else ""
-        dash = " stroke-dasharray: 1;" if name == "draw" else ""
-        text += f"    & [data-go='{name}'] {{{dash} animation: i-{name} {MOTIONS[name][0]}ms{late} cubic-bezier(.35, .1, .25, 1) backwards; }}\n"
-    return text + "  }\n}\n"
-
-
 def main(folder: Path) -> None:
     short = lambda part: part if part[2] else part[:2]
     app = {name: [short(part) for part in parts(folder, source)] for name, source in APP.items()} | OWN
@@ -359,14 +264,7 @@ def main(folder: Path) -> None:
     moves = {name: [time, {f"{at:g}": what for at, what in steps.items()}] for name, (time, steps) in {**MOTIONS, "draw": (380, {0: {"s": .3, "o": 0}, .7: {"s": 1.1}})}.items()}
     (ROOT / "dash_app/assets/icons.json").write_text(
         json.dumps({"icons": app, "moves": moves}, separators=(",", ":")).replace('],"', '],\n"') + "\n", encoding="utf-8", newline="\n")
-    site, used = SITE_HEAD, set()
-    for name, source in SITE.items():
-        drawn = [short(part) for part in parts(folder, source)]
-        used |= {part[2] for part in drawn if len(part) > 2}
-        site += f"export const {name} = /*#__PURE__*/ icon({', '.join(json.dumps(part) for part in drawn)})\n"
-    (ROOT / "website/components/icons.tsx").write_text(site, encoding="utf-8", newline="\n")
-    (ROOT / "website/app/icons.css").write_text(styles(used), encoding="utf-8", newline="\n")
-    print(len(app), "for the app,", len(SITE), "for the website")
+    print(len(app), "icons")
 
 
 if __name__ == "__main__":

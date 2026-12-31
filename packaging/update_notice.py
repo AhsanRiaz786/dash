@@ -7,7 +7,7 @@
 The private half stays in one file outside the code (DASH_UPDATE_KEY, or .dash-signing/update.key in your
 home folder). Keep a copy somewhere safe: without it nobody can send an update to the copies that are out.
 
-`write` signs website/public/update.json. Dash looks at that file, so publishing the website sends it out.
+`write` signs packaging/output/update.json. Dash looks at that file on its website, so putting it there sends it out.
     --kind soft    a small card says that the new version is ready (the usual way)
     --kind quiet   no card; it installs when Dash is closed
     --oldest 1.1.0 older versions have to update before they go on. Only for something dangerous or broken.
@@ -88,7 +88,7 @@ def main() -> None:
     one.add_argument("--text", default="")
     one.add_argument("--some", action="store_true", help="not every system has this version")
     one.add_argument("--place", default=PLACE)
-    one.add_argument("--out", default=str(ROOT / "website/public/update.json"))
+    one.add_argument("--out", default=str(ROOT / "packaging/output/update.json"))
     options = parser.parse_args()
     make_key() if options.what == "key" else write(options)
 
