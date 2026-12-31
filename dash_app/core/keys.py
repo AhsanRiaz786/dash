@@ -2,16 +2,24 @@
 
 Windows Credential Manager or the macOS Keychain holds the values. They are
 never written to the settings file, the log or the database.
+
+They are read once and then remembered while Dash runs. A Mac may ask the person
+before it hands one over, so there all of them lie in a single entry: one question,
+not one for every key and every page that wants to know about it.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import sys
+import threading
+from typing import Dict, Optional, Tuple
 
 import keyring
 from keyring.errors import PasswordDeleteError
 
+import dash_app
 from dash_app.core import log
 
 NAMES = ("groq", "groq_backup", "gemini", "elevenlabs", "deepgram", "assemblyai",
@@ -19,6 +27,12 @@ NAMES = ("groq", "groq_backup", "gemini", "elevenlabs", "deepgram", "assemblyai"
 
 
 LONGEST = 1200  # what Windows keeps in one entry
+TOGETHER = "all"  # the entry that holds every key on a Mac
+
+_line = threading.RLock()
+_held: Optional[Dict[str, Tuple[str, str]]] = None  # what was read: the key, and the server it is for
+_refusal: Optional["KeyStoreError"] = None          # the person said no, so nobody asks again by itself
+_place: tuple = ()                                  # where it was read from
 
 
 class KeyStoreError(RuntimeError):
@@ -45,23 +59,95 @@ def use_native_store() -> None:
         keyring.set_keyring(Keyring())
 
 
+def together() -> bool:
+    return sys.platform == "darwin"
+
+
+def afresh() -> None:
+    """Forget what was read, so that the next look goes to the store again."""
+    global _held, _refusal
+    with _line:
+        _held = _refusal = None
+
+
+def unread() -> bool:
+    """The next look may bring up a question of the system, so it should not happen in front of the person."""
+    return together() and _held is None and _refusal is None
+
+
+def _all() -> Dict[str, Tuple[str, str]]:
+    global _held, _refusal, _place
+    with _line:
+        place = (keyring.get_keyring(), _service())
+        if not _place or place[0] is not _place[0] or place[1] != _place[1]:
+            _place = place
+            afresh()
+        if _refusal is not None:
+            raise _refusal
+        if _held is None:
+            try:
+                _held = _read_together() if together() else _read_each()
+            except Exception as error:  # Windows raises its own kind, next to the ones of keyring
+                if not together():  # nobody is asked here, so it can be tried every time
+                    raise KeyStoreError("Your computer did not let Dash read your keys.") from error
+                _refusal = KeyStoreError("Your Mac did not let Dash read your keys.", "Open Dash again and press Always Allow.")
+                raise _refusal from error
+            for value, _site in _held.values():
+                log.hide(value)
+        return _held
+
+
+def _read_each() -> Dict[str, Tuple[str, str]]:
+    found = {}
+    for name in NAMES:
+        value, _between, site = (keyring.get_password(_service(), name) or "").strip().partition("\n")
+        if value.strip():
+            found[name] = (value.strip(), site.strip())
+    return found
+
+
+def _read_together() -> Dict[str, Tuple[str, str]]:
+    raw = keyring.get_password(_service(), TOGETHER)
+    if raw:
+        try:
+            kept = json.loads(raw)
+            found = {name: (str(one[0]), str(one[1])) for name, one in kept["keys"].items() if name in NAMES}
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+            return {}  # nobody can read this any more, and it must not stand in the way of a new key
+        if kept.get("by") != dash_app.__version__:
+            # The entry belongs to the version that wrote it. Written once more it is this one's, and the Mac stays quiet.
+            _write_together(found)
+        return found
+    found = _read_each()  # versions up to 1.5.0 had an entry for each
+    if found:
+        _write_together(found)
+        for name in found:
+            _drop(name)
+    return found
+
+
+def _write_together(found: Dict[str, Tuple[str, str]]) -> None:
+    text = json.dumps({"by": dash_app.__version__, "keys": found})
+    try:
+        keyring.set_password(_service(), TOGETHER, text)
+    except Exception:  # the old entry is already gone by now, so it has to work the second time
+        keyring.set_password(_service(), TOGETHER, text)
+
+
+def _drop(name: str) -> None:
+    try:
+        keyring.delete_password(_service(), name)
+    except PasswordDeleteError:
+        pass  # nothing was stored
+
+
 def owner(name: str) -> str:
     """The server a key was saved for. It lies beside the key, where no settings file can change it."""
-    return _saved(name)[1]
+    return _all().get(name, ("", ""))[1]
 
 
 def get(name: str) -> str:
-    return _saved(name)[0]
-
-
-def _saved(name: str) -> tuple:
-    try:
-        value, _line, site = (keyring.get_password(_service(), name) or "").strip().partition("\n")
-        value = value.strip()
-        log.hide(value)
-        return value, site.strip()
-    except Exception as error:  # Windows raises its own kind, next to the ones of keyring
-        raise KeyStoreError("Your computer did not let Dash read your keys.") from error
+    return _all().get(name, ("", ""))[0]
 
 
 def put(name: str, value: str, site: str = "") -> None:
@@ -75,24 +161,62 @@ def put(name: str, value: str, site: str = "") -> None:
     if len(value) + len(site) > LONGEST and sys.platform == "win32":
         raise KeyStoreError("This key is too long for Windows to keep.",
                             "Check that you copied only the key, and nothing around it.")
-    try:
-        keyring.set_password(_service(), name, f"{value}\n{site}" if site else value)
-    except Exception as error:
-        raise KeyStoreError("Your computer did not let Dash save the key.") from error
+    with _line:
+        if _refusal is not None:  # the person is doing something with a key now, so it may ask once more
+            afresh()
+        after = {**_all(), name: (value, site)}
+        try:
+            if together():
+                _write_together(after)
+            else:
+                keyring.set_password(_service(), name, f"{value}\n{site}" if site else value)
+        except Exception as error:
+            afresh()
+            raise KeyStoreError("Your computer did not let Dash save the key.") from error
+        _keep(after)
 
 
 def remove(name: str) -> None:
-    try:
-        keyring.delete_password(_service(), name)
-    except Exception as error:
-        # Usually nothing was stored. A refusal looks the same, so see if the key is still there.
-        if not isinstance(error, PasswordDeleteError) or get(name):
-            raise KeyStoreError("Your computer did not let Dash remove the key.") from error
+    with _line:
+        if _refusal is not None:
+            afresh()
+        before = _all()
+        if name not in before:
+            return
+        after = {one: kept for one, kept in before.items() if one != name}
+        try:
+            if not together():
+                keyring.delete_password(_service(), name)
+            elif after:
+                _write_together(after)
+            else:
+                keyring.delete_password(_service(), TOGETHER)
+        except Exception as error:
+            # Something else may have removed it already. A refusal looks the same, so see if it is still there.
+            afresh()
+            if not isinstance(error, PasswordDeleteError) or get(name):
+                raise KeyStoreError("Your computer did not let Dash remove the key.") from error
+            return
+        _keep(after)
+
+
+def _keep(found: Dict[str, Tuple[str, str]]) -> None:
+    global _held
+    _held = found
 
 
 def forget() -> int:
     """`Dash --forget-keys`: the uninstaller asks for this when a person wants everything gone."""
     use_native_store()
+    if together():  # without reading them, so that nobody is asked for a password on the way out
+        try:
+            for name in (TOGETHER, *NAMES):
+                _drop(name)
+            return 0
+        except Exception:
+            return 1
+        finally:
+            afresh()
     left = 0
     for name in NAMES:
         try:

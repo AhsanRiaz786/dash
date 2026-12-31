@@ -225,6 +225,13 @@ _PERMISSION_HINT = (
 )
 
 
+def may_record() -> bool:
+    """Whether Dash may hear and see the screen. macOS shows its own question for this only the first time."""
+    import Quartz
+
+    return bool(Quartz.CGPreflightScreenCaptureAccess() or Quartz.CGRequestScreenCaptureAccess())
+
+
 _STOPPED_BY_PERSON = -3817  # SCStreamErrorUserStopped: "Stop Sharing" in the menu bar
 _ATTEMPTS = 6               # restarts in a row without any sound before giving up
 

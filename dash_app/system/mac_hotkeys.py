@@ -47,16 +47,19 @@ class MacHotkeys:
 
     def _run(self) -> None:
         import Quartz
+        from ApplicationServices import AXIsProcessTrusted
 
         mask = (Quartz.CGEventMaskBit(Quartz.kCGEventKeyDown)
                 | Quartz.CGEventMaskBit(Quartz.kCGEventFlagsChanged))
         while not self._stop.is_set():
-            self._tap = Quartz.CGEventTapCreate(
-                Quartz.kCGSessionEventTap, Quartz.kCGHeadInsertEventTap,
-                Quartz.kCGEventTapOptionDefault, mask, self._received, None)
+            # Trying without the permission can bring up the system's question, again and again. Looking does not.
+            if AXIsProcessTrusted():
+                self._tap = Quartz.CGEventTapCreate(
+                    Quartz.kCGSessionEventTap, Quartz.kCGHeadInsertEventTap,
+                    Quartz.kCGEventTapOptionDefault, mask, self._received, None)
             if self._tap is not None:
                 break
-            # No permission yet. It can be given while Dash runs, so look again.
+            # Not yet. It can be given while Dash runs, so look again.
             self._stop.wait(1.0)
         if self._tap is None:
             return

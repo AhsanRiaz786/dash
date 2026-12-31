@@ -154,6 +154,89 @@ def test_a_key_that_stays_is_never_called_removed(monkeypatch):
     keys.remove("gemini")  # nothing was stored, so nothing is wrong
 
 
+class Counting:
+    """The store of the tests, on a Mac, with a list of what was read from it."""
+
+    def __init__(self, monkeypatch):
+        self.store, self.read = keys.keyring.get_keyring(), []
+        before = self.store.get_password
+        monkeypatch.setattr(keys, "together", lambda: True)
+        monkeypatch.setattr(self.store, "get_password", lambda service, name: (self.read.append(name), before(service, name))[1])
+        keys.afresh()
+
+
+def test_a_mac_is_asked_for_the_keys_only_once(monkeypatch):
+    mac = Counting(monkeypatch)
+    keys.put("groq", "mock-good-key", "api.groq.com")
+    keys.put("gemini", "mock-other-key")
+    assert {name for _service, name in mac.store.values} == {keys.TOGETHER}
+    keys.afresh()  # Dash starts again
+    mac.read.clear()
+    for _ in range(3):
+        assert keys.get("groq") == "mock-good-key" and keys.owner("groq") == "api.groq.com" and keys.hint("gemini") == "•••• -key"
+        assert keys.get("claude") == ""
+    assert mac.read == [keys.TOGETHER]
+    keys.remove("groq")
+    keys.remove("gemini")
+    assert not mac.store.values and mac.read == [keys.TOGETHER]
+
+
+def test_keys_of_an_older_version_move_into_the_one_entry(monkeypatch):
+    keys.put("groq", "mock-good-key", "api.groq.com")
+    keys.put("claude", "mock-other-key")
+    mac = Counting(monkeypatch)
+    assert keys.get("groq") == "mock-good-key" and keys.owner("groq") == "api.groq.com" and keys.get("claude") == "mock-other-key"
+    assert {name for _service, name in mac.store.values} == {keys.TOGETHER}
+    keys.afresh()
+    assert keys.get("claude") == "mock-other-key"
+
+
+def test_the_entry_belongs_to_the_new_version_after_an_update(monkeypatch):
+    mac = Counting(monkeypatch)
+    keys.put("groq", "mock-good-key")
+    monkeypatch.setattr(keys.dash_app, "__version__", "99.0.0")
+    keys.afresh()
+    assert keys.get("groq") == "mock-good-key" and '"by": "99.0.0"' in mac.store.values[keys._service(), keys.TOGETHER]
+
+
+def test_a_no_on_a_mac_is_not_asked_again_until_a_key_is_saved(monkeypatch):
+    mac = Counting(monkeypatch)
+    answer, asked = [OSError("denied")], []
+
+    def store(_service, name):
+        asked.append(name)
+        if answer:
+            raise answer[0]
+
+    monkeypatch.setattr(mac.store, "get_password", store)
+    for _ in range(4):
+        with pytest.raises(keys.KeyStoreError) as error:
+            keys.get("groq")
+    assert asked == [keys.TOGETHER] and "Always Allow" in error.value.fix
+    answer.clear()
+    keys.put("groq", "mock-good-key")
+    assert keys.get("groq") == "mock-good-key"
+
+
+def test_a_damaged_entry_does_not_stand_in_the_way(monkeypatch):
+    mac = Counting(monkeypatch)
+    for broken in ("nonsense", "[]", '{"keys": 3}', '{"keys": {"groq": []}}'):
+        mac.store.values[keys._service(), keys.TOGETHER] = broken
+        keys.afresh()
+        assert keys.get("groq") == ""
+    keys.put("groq", "mock-good-key")
+    keys.afresh()
+    assert keys.get("groq") == "mock-good-key"
+
+
+def test_the_uninstaller_takes_the_one_entry_without_reading_it(monkeypatch):
+    mac = Counting(monkeypatch)
+    monkeypatch.setattr(keys, "use_native_store", lambda: None)
+    keys.put("groq", "mock-good-key")
+    mac.read.clear()
+    assert keys.forget() == 0 and not mac.store.values and not mac.read
+
+
 def test_asking_a_dash_that_never_ran_to_close_leaves_nothing(monkeypatch, private_home):
     from dash_app.ui import shell
 
@@ -182,6 +265,7 @@ def test_what_the_key_store_says_reaches_the_person(monkeypatch, settings):
         raise OSError("credential manager is off")
 
     monkeypatch.setattr(keys.keyring.get_keyring(), "get_password", broken)
+    keys.afresh()
     with pytest.raises(keys.KeyStoreError) as error:
         answers.Answerer(settings).ask([Message("user", "Hi")], "voice", lambda _t: None)
     assert "did not let Dash" in error.value.message

@@ -251,8 +251,14 @@ class MacSystemSound(Source):
         self._stop = threading.Event()
 
     def start(self, on_block: OnBlock) -> None:
-        from dash_app.system.mac_sound import SystemAudioCapture
+        from dash_app.system.mac_sound import SystemAudioCapture, may_record
 
+        refused = AudioError(
+            "Dash needs permission to hear this computer's sound.",
+            "Open System Settings, Privacy & Security, Screen & System Audio Recording, "
+            "turn Dash on, then open Dash again.", "permission")
+        if not may_record():  # going on anyway would bring up the same question at every start
+            raise refused
         converters = {}
         self._stop.clear()
         self._capture = SystemAudioCapture()
@@ -263,10 +269,7 @@ class MacSystemSound(Source):
                 on_block(block)
 
         if not self._capture.start(on_block=received, stop_event=self._stop):
-            raise AudioError(
-                "Dash needs permission to hear this computer's sound.",
-                "Open System Settings, Privacy & Security, Screen & System Audio Recording, "
-                "turn Dash on, then open Dash again.", "permission")
+            raise refused
 
     def trouble(self) -> Optional[AudioError]:
         if self._capture is not None and self._capture.stopped_by_person:

@@ -97,7 +97,12 @@ class Keys(Bridge):
         self._asked: Dict[str, int] = {}  # how often each key was checked
         self._line, self._removed = threading.Lock(), 0  # how often a key was removed
         self._preview = None
-        self._refresh()
+        if keys.unread():
+            # The window is there first. Otherwise a question of the system would stand in front of nothing.
+            self._hints = dict.fromkeys(keys.NAMES, "")
+            self.run(lambda: keys.get("groq"), lambda _key: self._refresh(), lambda _error: self._refresh())
+        else:
+            self._refresh()
 
     def _refresh(self) -> None:
         for name in keys.NAMES:

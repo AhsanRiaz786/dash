@@ -63,6 +63,7 @@ class Desk(Bridge):
         self._keys = Hotkeys(lambda name: self.later(self.pressed.emit, name),
                              lambda: self.later(self.pressed.emit, "recall"))
         settings.on_change(lambda key, _v: self.claim() if key.startswith("hotkey.") else None)
+        self._sent_to_settings = False
         self._reduce = desktop.reduce_motion()
         self._allowed = desktop.permissions()
         self._at_sign_in = desktop.starts_at_sign_in()
@@ -369,6 +370,16 @@ class Desk(Bridge):
         timer.timeout.connect(look)
         timer.start()
 
+    def _may_look(self) -> bool:
+        """Without the permission a Mac would ask at every picture. So the page to allow it opens once, and after that Dash only says so."""
+        if desktop.permissions().get("screen", True):
+            return True
+        if not self._sent_to_settings:
+            self._sent_to_settings = True
+            desktop.ask_permission("screen")
+        self.notice.emit("Dash can't see the screen yet. Allow it once in System Settings, then open Dash again.", "scan")
+        return False
+
     def _grab(self) -> tuple:
         screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
         return screen, screen.grabWindow(0).toImage()
@@ -380,8 +391,10 @@ class Desk(Bridge):
 
         def take(_value: object) -> None:
             try:
+                if not desktop.permissions().get("screen", True):
+                    return
                 screen, image = self._grab()
-                if not image.isNull() and desktop.permissions().get("screen", True):
+                if not image.isNull():
                     spot = cover.intersected(screen.geometry()).translated(-screen.geometry().topLeft())
                     scale = image.width() / max(1, screen.geometry().width())
                     image.setDevicePixelRatio(1)
@@ -400,6 +413,8 @@ class Desk(Bridge):
 
     @Slot()
     def take_screen(self) -> None:
+        if not self._may_look():
+            return
         _screen, image = self._grab()
         if image.isNull():
             self.notice.emit("Dash can't see the screen. Check its permission in Settings.", "scan")
@@ -408,6 +423,8 @@ class Desk(Bridge):
 
     @Slot()
     def pick_area(self) -> None:
+        if not self._may_look():
+            return
         screen, image = self._grab()
         if image.isNull():
             self.notice.emit("Dash can't see the screen. Check its permission in Settings.", "scan")
