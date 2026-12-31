@@ -1,13 +1,10 @@
-# Installs an older Dash on a clean Mac, lets it fetch the version that is out, closes it, and looks
-# whether the new one took its place. Start it by hand from the Actions page before a release goes out.
+# Lets an installed Mac app replace itself, the way it happens at home. It builds two versions that trust a key
+# made for this run only. The first one finds the second, puts it in, and has to be open again as the second.
+# Start it by hand from the Actions page before a release goes out.
 name: Updates
 
 on:
   workflow_dispatch:
-    inputs:
-      from:
-        description: The version that gets replaced
-        default: "1.2.0"
 
 permissions:
   contents: read
@@ -17,56 +14,61 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            chip: apple-silicon
-          - os: macos-15-intel
-            chip: intel
+        os: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
-      FROM: ${{ inputs.from }}
-      FILE: Dash-${{ inputs.from }}-macos-${{ matrix.chip }}.dmg
-      GH_TOKEN: ${{ github.token }}
+      DASH_UPDATE_HOST: http://127.0.0.1:8177
+      DASH_UPDATE_KEY: ${{ github.workspace }}/build/run-only.key
     steps:
-      - name: Install the older version
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+
+      - name: Build the newer version
         run: |
-          gh release download "v$FROM" --repo "$GITHUB_REPOSITORY" --pattern "$FILE" --dir "$RUNNER_TEMP"
-          hdiutil attach "$RUNNER_TEMP/$FILE" -mountpoint "$RUNNER_TEMP/disk" -nobrowse -quiet
+          mkdir -p build site/v9.0.0
+          public=$(python packaging/update_notice.py key | sed -n 's/^Public half: //p')
+          sed -i '' "s|^KEY = .*|KEY = \"$public\"|" dash_app/core/updates.py
+          sed -i '' 's|^__version__ = .*|__version__ = "9.0.0"|' dash_app/__init__.py
+          python packaging/build.py
+          python packaging/update_notice.py write --some --place "$DASH_UPDATE_HOST" --out site/update.json packaging/output/*.dmg
+          mv packaging/output/*.dmg site/v9.0.0/
+
+      - name: Build the older version, which presses Update now by itself
+        run: |
+          sed -i '' 's|^__version__ = .*|__version__ = "8.0.0"|' dash_app/__init__.py
+          sed -i '' 's|self._now = self._later = self._ending = False|self._now, self._later, self._ending = True, False, False|' dash_app/ui/bridge/updates.py
+          grep -q "= True, False, False" dash_app/ui/bridge/updates.py
+          python packaging/build.py
+          hdiutil attach packaging/output/*.dmg -mountpoint "$RUNNER_TEMP/disk" -nobrowse -quiet
           ditto "$RUNNER_TEMP/disk/Dash.app" /Applications/Dash.app
           hdiutil detach "$RUNNER_TEMP/disk" -quiet
-          sw_vers
-          csrutil status
-          ls -ld /Applications /Applications/Dash.app
 
-      - name: Let it fetch the new one, then close it
+      - name: Open it and wait for the newer one
         run: |
-          home="$HOME/Library/Application Support/Dash"
-          open /Applications/Dash.app
-          for _ in $(seq 1 90); do
-            [ -d "$home/cache/updates/ready/Dash.app/Contents/_CodeSignature" ] && break
-            sleep 4
+          (cd site && nohup python -m http.server 8177 --bind 127.0.0.1 > "$RUNNER_TEMP/site.txt" 2>&1 &)
+          version() { /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" /Applications/Dash.app/Contents/Info.plist; }
+          open --env "DASH_UPDATE_HOST=$DASH_UPDATE_HOST" /Applications/Dash.app
+          for _ in $(seq 1 60); do
+            [ "$(version 2>/dev/null)" = 9.0.0 ] && break
+            sleep 3
           done
-          sleep 25
-          ls -la "$home/cache/updates" "$home/cache/updates/ready" || true
-          pgrep -fl Dash.app || echo "Dash is not running"
-          /Applications/Dash.app/Contents/MacOS/Dash --quit || echo "asking it to close failed"
-          sleep 20
-          pgrep -fl Dash.app || echo "Dash has closed"
+          sleep 15
+          echo "Installed now: $(version)"
+          [ "$(version)" = 9.0.0 ]
+          codesign --verify --deep --strict /Applications/Dash.app
+          pgrep -fl /Applications/Dash.app
+          grep "Dash 9.0.0 starting" "$HOME/Library/Application Support/Dash/logs/"*
 
-      - name: What the Mac says about it
+      - name: What happened
         if: always()
         run: |
           home="$HOME/Library/Application Support/Dash"
-          ls -la "$home/cache/updates" "$home/cache/updates/ready" || true
-          cat "$home/cache/updates/tried.json" || true
-          tail -40 "$home"/logs/* || true
-          ls "$HOME/Library/Logs/DiagnosticReports" || true
-          log show --last 6m --style compact --predicate 'eventMessage CONTAINS[c] "SystemPolicyAppBundles" OR eventMessage CONTAINS[c] "Dash.app"' | grep -iE "deny|denied|prevent|AppBundles|modif" | tail -40 || true
-
-      - name: The new version is in its place
-        run: |
-          now=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" /Applications/Dash.app/Contents/Info.plist)
-          echo "Dash $FROM became $now"
-          codesign --verify --deep --strict /Applications/Dash.app
-          [ "$now" != "$FROM" ]
+          cat "$RUNNER_TEMP/site.txt" || true
+          ls -la "$home/cache/updates" || true
+          tail -30 "$home"/logs/* || true

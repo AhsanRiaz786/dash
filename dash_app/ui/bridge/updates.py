@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import threading
 from pathlib import Path
 from typing import Optional
@@ -206,8 +207,10 @@ class Updates(Bridge):
     # -- the end of Dash ------------------------------------------------------------
 
     def signing_out(self) -> None:
-        """The computer is about to turn off. An installer that is cut short would leave half a Dash."""
-        self._ending = True
+        """The computer is about to turn off. An installer that is cut short would leave half a Dash.
+
+        A Mac says this every time Dash closes, and there the swap is only a change of names."""
+        self._ending = sys.platform != "darwin"
 
     def stop(self) -> None:
         self._daily.stop()

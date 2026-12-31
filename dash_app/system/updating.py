@@ -15,13 +15,17 @@ from dash_app.core import log
 
 _log = log.get("updates")
 
-# Waits for Dash to be gone, then swaps the two. When the new one can't go in, the old one comes back.
+# Waits for Dash to be gone, then swaps the two. When the new one can't go in, the old one comes back,
+# and a note tells it to ask for a download by hand. Whoever pressed Update now always gets a Dash again.
 _SWAP = """
 n=0
 while kill -0 "$1" 2>/dev/null; do n=$((n+1)); [ $n -gt 300 ] && exit 1; sleep 0.1; done
 rm -rf "$4"
-mv "$2" "$4" || exit 1
-if mv "$3" "$2"; then rm -rf "$4"; else rm -rf "$2"; mv "$4" "$2"; fi
+if mv "$2" "$4"; then
+  if mv "$3" "$2"; then rm -rf "$4"; else rm -rf "$2"; mv "$4" "$2"; : > "$6"; fi
+else
+  : > "$6"
+fi
 [ "$5" = 1 ] && open "$2"
 exit 0
 """
@@ -78,7 +82,7 @@ def swap(new: Path, old: Path, again: bool, pid: int = 0) -> "subprocess.Popen[b
     """Mac: `new` takes the place of `old` once Dash has closed."""
     return subprocess.Popen(
         ["/bin/sh", "-c", _SWAP, "dash-update", str(pid or os.getpid()), str(old), str(new),
-         str(new.parent / "before.app"), "1" if again else "0"],
+         str(new.parent / "before.app"), "1" if again else "0", str(new.parent.parent / "stuck")],
         start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         cwd="/", env=_clean())
 

@@ -53,6 +53,8 @@ def test_nothing_overlaps_at_any_size(dash, app, size):  # noqa: F811
     dash.window.resize(*size)
     assert spin(app, lambda: len(seen(dash, "IdeaRow")) == 3 and dash.window.width() == size[0])
     spin(app, lambda: False, 0.7)
+    lowest = lambda: max(high(row) + row.height() for row in seen(dash, "IdeaRow"))  # noqa: E731
+    spin(app, lambda: lowest() <= dash.window.height(), 4)  # a slow computer is still moving things here
     top = box(dash)
     rows = sorted(seen(dash, "IdeaRow"), key=high)
     assert high(rows[0]) >= high(top) + top.height()

@@ -218,7 +218,36 @@ def test_required_only_when_the_website_says_so_now(bridge, site):
     assert not two.must and not two.card
 
 
-def test_no_installer_starts_while_the_computer_turns_off(bridge):
+def test_a_mac_that_closes_dash_still_gets_the_new_one(bridge, monkeypatch):
+    one = bridge()
+    one.look()
+    bridge.until(lambda: one.state == "ready")
+    one.go()
+    monkeypatch.setattr(sys, "platform", "darwin")
+    one.signing_out()  # a Mac says so at every end, not only when it turns off
+    one.finish()
+    assert one.installed == [("Dash-9.0.0.exe", True)]
+
+
+def test_one_clear_no_leads_to_the_download(bridge, monkeypatch):
+    opened = []
+    monkeypatch.setattr("dash_app.ui.bridge.updates.QDesktopServices.openUrl", lambda url: opened.append(url.toString()))
+    updates.tried("9.0.0")
+    assert updates.tries("9.0.0") == 1
+    (updates.folder() / "stuck").touch()
+    one = bridge()
+    one.look()
+    bridge.until(lambda: one.state == "offered")
+    assert one.card and not one.able
+    one.go()
+    assert opened == [updates.PAGE] and not one.busy and not one.left
+    assert updates.tries("9.1.0") == 0  # the next version gets its own chance
+    updates.tried("9.1.0")
+    assert updates.tries("9.1.0") == 1
+
+
+def test_no_installer_starts_while_the_computer_turns_off(bridge, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "win32")
     one = bridge()
     one.look()
     bridge.until(lambda: one.state == "ready")
@@ -278,3 +307,14 @@ def test_a_mac_app_is_replaced_out_of_its_disk_image(tmp_path):
     assert helper.wait(20) == 0
     assert "9.0.0" in (old / "Contents/MacOS/Dash").read_text() and not new.exists()
     subprocess.run(["codesign", "--verify", "--strict", str(old)], check=True)
+    assert not (tmp_path / "stuck").exists()
+
+    # The Mac does not let go of the old one: it stays, and Dash hears about it.
+    new = updating.unpack(image, "9.0.0")
+    (new / "Contents/new").touch()
+    old.parent.chmod(0o555)
+    try:
+        assert updating.swap(new, old, again=False, pid=running.pid).wait(20) == 0
+    finally:
+        old.parent.chmod(0o755)
+    assert old.exists() and not (old / "Contents/new").exists() and (tmp_path / "stuck").exists()

@@ -23,5 +23,5 @@ T.ToolTip {
     }
     exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Theme.ms(90) } }
     contentItem: Txt { text: root.text; kind: "label"; color: "#F5F2F0"; wrapMode: Text.NoWrap }
-    background: Rectangle { radius: 8; color: root.pal.dark ? "#3A312C" : "#17120F" }
+    background: Rectangle { radius: 8; color: root.pal?.dark ? "#3A312C" : "#17120F" }
 }

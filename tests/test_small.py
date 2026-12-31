@@ -173,11 +173,15 @@ def test_speaking_and_sending_share_a_button(open_dash, app):  # noqa: F811
     dash = with_key(open_dash)
     spin(app, lambda: False, 0.8)
     box = seen(dash, "Composer")[0]
-    names = lambda: [one.property("name") for one in seen(dash, "LiveIcon")]  # noqa: E731
+    def icons(item):
+        return [item] * item.metaObject().className().startswith("LiveIcon_") + [
+            found for child in item.childItems() for found in icons(child)]
+
+    names = lambda: [one.property("name") for one in icons(box) if one.isVisible()]  # noqa: E731
     asked = []
     dash.dictate.told.connect(lambda text, _icon: asked.append(text))
     assert spin(app, lambda: "mic" in names() and "chevron-right" not in names(), 4), names()
-    button = next(one for one in seen(dash, "LiveIcon") if one.property("name") == "mic")
+    button = next(one for one in icons(box) if one.property("name") == "mic")
     press(dash, button)                               # without speech files it says what is missing
     assert spin(app, lambda: asked)
     box.setProperty("text", "What is a hash table?")

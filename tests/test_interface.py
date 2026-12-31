@@ -61,6 +61,7 @@ def open_dash(app, settings, monkeypatch):
         return shells[-1]
 
     yield start
+    closing = len(said)
     for one in shells:
         one._quitting()
         one.close()
@@ -78,6 +79,8 @@ def open_dash(app, settings, monkeypatch):
     gc.collect()
     qInstallMessageHandler(before)
     # Fonts, shaders and window masks do not exist here; mistakes in our own files do.
+    # A page that was still being built when its window closed says so, and that is fine.
+    said[closing:] = [line for line in said[closing:] if "destroyed during incubation" not in line]
     assert [line for line in said if ".qml:" in line and "Shader" not in line] == []
 
 
@@ -272,7 +275,7 @@ def test_a_busy_history_file_is_asked_once(open_dash, app, monkeypatch):
         assert dash.past.items and len(asked) == 1
     dash.history.add("typed", "Later", "Yes.", "groq", 1.0)
     dash.past._again()
-    assert spin(app, lambda: len(dash.past.items) == 2) and not dash.past.stuck
+    assert spin(app, lambda: len(dash.past.items) == 2 and not dash.past.stuck)
 
 
 def test_practice_gives_feedback(open_dash, app):

@@ -63,7 +63,9 @@ def system() -> str:
     if sys.platform == "win32":
         return "windows"
     if sys.platform == "darwin":
-        return "macos-apple-silicon" if platform.machine() == "arm64" else "macos-intel"
+        # Copies up to 1.3.0 ask for "macos-..." and only close when they should swap themselves. They find
+        # nothing under these names, so their button opens the download instead.
+        return "mac-apple-silicon" if platform.machine() == "arm64" else "mac-intel"
     return ""
 
 
@@ -164,10 +166,12 @@ def tidy(keep: str = "") -> None:
 
 
 def tries(version: str) -> int:
-    """How often this version was installed without arriving."""
+    """How often this version was installed without arriving. Twice is enough, and so is one clear no from the Mac."""
     try:
         told = json.loads((folder() / "tried.json").read_text(encoding="utf-8"))
-        return int(told["times"]) if told["version"] == version else 0
+        if told["version"] != version:
+            return 0
+        return max(int(told["times"]), 2 if (folder() / "stuck").exists() else 0)
     except (OSError, ValueError, TypeError, KeyError):
         return 0
 
@@ -175,4 +179,5 @@ def tries(version: str) -> int:
 def tried(version: str) -> None:
     times = tries(version) + 1
     with contextlib.suppress(OSError):
+        (folder() / "stuck").unlink(missing_ok=True)
         (folder() / "tried.json").write_text(json.dumps({"version": version, "times": times}), encoding="utf-8")
