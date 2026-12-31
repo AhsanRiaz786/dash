@@ -722,7 +722,7 @@ def test_feedback_opens_a_page_that_learns_only_the_version_the_system_and_the_s
             patch.setattr(feedback.sys, "platform", system)
             call(shell.window, "feedback", "review")
         assert opened.pop() == ("https://lab.m-faizananwar.com/feedback?product=dash&kind=review"
-                                f"&version={dash_app.__version__}%20{name}&page=settings/accounts&lang=en")
+                                f"&version={dash_app.__version__} {name}&page=settings/accounts&lang=en")
     said = feedback.address("anything", "a <b> & 'c'?x=1 " * 9)
     assert "kind=problem" in said and re.search(r"&page=(?:[a-z0-9]|%20){1,40}&lang=en$", said)
 
