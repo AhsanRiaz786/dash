@@ -3,7 +3,7 @@ import Dash
 
 Scroll {
     id: page
-    lead: 16; spacing: 26
+    lead: 16; spacing: 26; side: 20
     readonly property string who: Prefs.v.stt_provider
     readonly property bool here: who === "local"
     readonly property bool shared: ["groq", "gemini", "openai", "other"].includes(who)      // the same key as under AI account

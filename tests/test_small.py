@@ -176,7 +176,7 @@ def test_speaking_and_sending_share_a_button(open_dash, app):  # noqa: F811
     names = lambda: [one.property("name") for one in seen(dash, "LiveIcon")]  # noqa: E731
     asked = []
     dash.dictate.told.connect(lambda text, _icon: asked.append(text))
-    assert "mic" in names() and "chevron-right" not in names()
+    assert spin(app, lambda: "mic" in names() and "chevron-right" not in names(), 4), names()
     button = next(one for one in seen(dash, "LiveIcon") if one.property("name") == "mic")
     press(dash, button)                               # without speech files it says what is missing
     assert spin(app, lambda: asked)
@@ -225,3 +225,24 @@ def test_the_folded_start_button_has_a_ground_of_its_own(open_dash, app):  # noq
     ratio = picture.devicePixelRatio()
     field, ground = (picture.pixelColor(int(a * ratio), int(y * ratio)) for a in (6, x - 14))
     assert field != ground
+
+
+def test_the_menu_folds_in_a_narrow_window_from_every_page(open_dash, app):  # noqa: F811
+    dash = open_dash(READY)
+    spin(app, lambda: False, 0.8)
+    side = seen(dash, "Sidebar")[0]
+    QMetaObject.invokeMethod(dash.window, "open", Q_ARG("QVariant", "settings.privacy"))
+    for width, menu in ((1500, 214), (790, 68), (1060, 214), (790, 68)):
+        dash.window.resize(width, 640)
+        assert spin(app, lambda: side.width() == menu, 2), (width, side.width())
+
+
+def test_a_page_made_in_the_background_marks_what_is_chosen(open_dash, app):  # noqa: F811
+    dash = open_dash(READY)
+    QMetaObject.invokeMethod(dash.window, "open", Q_ARG("QVariant", "settings.general"))
+    spin(app, lambda: False, 3.5)                     # the other sections are built meanwhile
+    QMetaObject.invokeMethod(dash.window, "open", Q_ARG("QVariant", "settings.answers"))
+    assert spin(app, lambda: bool(seen(dash, "Segments")))
+    row = seen(dash, "Segments")[0]
+    glide = next(one for one in row.childItems() if one.property("built") is not None)
+    assert glide.isVisible() and glide.width() > 30

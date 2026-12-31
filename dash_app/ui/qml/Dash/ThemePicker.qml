@@ -54,6 +54,7 @@ Item {
                 Behavior on scale { enabled: Theme.motion; Spring {} }
                 onWidthChanged: requestPaint()
                 onPaint: {
+                    if (width < 20) return                       // a page made ahead has no room yet
                     const g = getContext("2d"), wide = width, tall = height
                     g.reset(); g.beginPath(); g.roundedRect(0.5, 0.5, wide - 1, tall - 1, 11, 11); g.save(); g.clip()
                     const draw = look => {

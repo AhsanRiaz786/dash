@@ -89,9 +89,11 @@ Item {
             Loader {
                 id: hold
                 asynchronous: one.early
-                width: root.width; height: root.height
+                // Out of sight it keeps its size, so that a window that changes moves only what is seen.
+                Binding { target: hold; property: "width"; value: root.width; when: one.visible; restoreMode: Binding.RestoreNone }
+                Binding { target: hold; property: "height"; value: root.height; when: one.visible; restoreMode: Binding.RestoreNone }
                 x: root.across ? one.side * 90 * one.shift : 0; y: root.across ? 0 : one.side * 72 * one.shift
-                Component.onCompleted: if (one.page instanceof Component) sourceComponent = one.page; else source = one.page
+                Component.onCompleted: { width = root.width; height = root.height; if (one.page instanceof Component) sourceComponent = one.page; else source = one.page }
             }
             MouseArea { anchors.fill: parent; visible: !one.front; hoverEnabled: true }
         }

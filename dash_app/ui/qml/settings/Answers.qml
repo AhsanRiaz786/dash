@@ -4,7 +4,7 @@ import Dash
 Scroll {
     readonly property bool stays: true
     function arrived() { contentY = 0 }
-    lead: 16; spacing: 26
+    lead: 16; spacing: 26; side: 20
     Column {
         width: parent.width; spacing: 10
         Row { spacing: 9; Chip { name: "message-circle"; width: 26; height: 26 } Txt { text: "Style"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }

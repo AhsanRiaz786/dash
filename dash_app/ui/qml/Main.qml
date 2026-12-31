@@ -150,8 +150,9 @@ Window {
             readonly property bool cramped: root.width < 900
             onShrink: root.shrink()
             readonly property bool folded: cramped || Prefs.v.app_slim
-            width: folded ? 68 : 214
-            Behavior on width { enabled: Theme.motion && side.settled && !side.cramped; NumberAnimation { duration: 320; easing { type: Easing.BezierSpline; bezierCurve: [0.2, 0, 0, 1, 1, 1] } } }
+            readonly property int goal: folded ? 68 : 214
+            width: goal
+            Behavior on width { enabled: Theme.motion && side.settled; NumberAnimation { duration: 320; easing { type: Easing.BezierSpline; bezierCurve: [0.2, 0, 0, 1, 1, 1] } } }
             height: parent.height
             narrow: folded
             foldable: !cramped
@@ -166,7 +167,8 @@ Window {
         }
         Swap {
             id: view
-            anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+            // The page takes its new width once and then only glides along with the menu. Words that wrap anew in every picture would stutter.
+            x: side.width; width: parent.width - side.goal; height: parent.height
             active: !root.welcome
             readonly property var pages: ["Session", "Ask", "History", "Meetings", "Practice", "Documents", "Profile", "Settings"]
             readonly property int at: pages.findIndex(name => name.toLowerCase() === root.page)

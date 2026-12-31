@@ -6,7 +6,7 @@ Scroll {
     readonly property bool stays: true
     function arrived() { contentY = 0 }
     id: page
-    lead: 16; spacing: 26
+    lead: 16; spacing: 26; side: 20
     property var found: null
     FileDialog { id: env; title: "Choose your old settings file"; nameFilters: ["Settings (.env *.env *.txt)", "Everything (*)"]; onAccepted: page.found = Accounts.preview_env(selectedFile) }
     Group {

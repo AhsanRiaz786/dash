@@ -193,6 +193,7 @@ def test_every_page_begins_at_the_same_left_edge(open_dash, app):  # noqa: F811
     dash = at_practice(open_dash, app)
     for width in (780, 1060, 1440):
         dash.window.resize(width, 740)
+        spin(app, lambda: False, 0.6)                 # the menu has folded or opened
         edges = set()
         for page, title in (("meetings", "Meetings"), ("practice", "Practice"), ("history", "History"), ("documents", "Documents"), ("profile", "Profile"), ("settings", "Settings")):
             dash.window.setProperty("page", page)

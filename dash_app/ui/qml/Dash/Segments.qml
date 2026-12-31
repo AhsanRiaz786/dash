@@ -19,7 +19,8 @@ Item {
     Glass { visible: active && !root.bare; radius: 14; color: Theme.c.sunk; much: 0.6; lens: 12 }
     Rectangle {
         id: glide
-        readonly property Item goal: root.at >= 0 && root.at < tabs.count ? tabs.itemAt(root.at) : null
+        property int built: 0        // a page that is made in the background gets its buttons one by one
+        readonly property Item goal: { built; return root.at >= 0 && root.at < tabs.count ? tabs.itemAt(root.at) : null }
         visible: goal !== null
         // The side it moves to goes first and the other side follows.
         property real begins: goal ? goal.x + 4 : 4
@@ -41,6 +42,7 @@ Item {
         Repeater {
             id: tabs
             model: root.options
+            onItemAdded: glide.built++
             Item {
                 id: tab
                 required property var modelData

@@ -3,7 +3,7 @@ import Dash
 
 Scroll {
     id: page
-    lead: 16; spacing: 26
+    lead: 16; spacing: 26; side: 20
     property bool more: false
     property string open: Prefs.v.provider      // the provider whose tools show
     Connections { target: Prefs; function onChanged() { if (page.first !== Prefs.v.provider) page.open = page.first = Prefs.v.provider } }

@@ -5,7 +5,7 @@ Scroll {
     readonly property bool stays: true
     function arrived() { contentY = 0 }
     id: page
-    lead: 16; spacing: 26
+    lead: 16; spacing: 26; side: 20
     readonly property string failed: "Not everything could be deleted. Close other programs and try again."
     HelpCard { visible: Desk.can_report; width: parent.width }
     Group {

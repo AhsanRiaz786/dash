@@ -4,7 +4,7 @@ import Dash
 Scroll {
     id: root
     function show() { Window.window.answers.sample() }
-    lead: 16; spacing: 26
+    lead: 16; spacing: 26; side: 20
     // Every change shows at once on the real window, with an example in it.
     Connections { target: Prefs; function onChanged(key) { if (key.startsWith("overlay.") && key !== "overlay.told") root.show() } }
     readonly property bool stays: true
