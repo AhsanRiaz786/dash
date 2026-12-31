@@ -130,7 +130,7 @@ def _look(report: Path, home: str) -> int:
             shell.window.frameSwapped.connect(lambda: frames.append(1))
             wait(1.5)
             shell.settings.set("app.welcomed", True)
-            shell.settings.set("app.seen_edition", "bar")
+            shell.settings.set("app.seen_edition", "hello")
             for page in ("session", "ask", "meetings", "practice", "history", "documents", "profile", "settings"):
                 shell.window.setProperty("page", page)
                 wait(0.4)

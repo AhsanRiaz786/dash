@@ -8,7 +8,7 @@ from test_welcome import press
 
 from dash_app.core import keys
 
-READY = {"app.welcomed": True, "app.seen_edition": "bar", "app.guided": True, "audio.download_paused": True}
+READY = {"app.welcomed": True, "app.seen_edition": "hello", "app.guided": True, "audio.download_paused": True}
 
 
 def with_key(open_dash):  # noqa: F811

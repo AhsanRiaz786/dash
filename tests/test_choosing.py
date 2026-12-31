@@ -7,7 +7,7 @@ from dash_app.core.companies import COMPANIES
 from dash_app.ui.bridge.desk import LINKS
 from tests.test_interface import app, open_dash, spin  # noqa: F401
 
-READY = {"app.welcomed": True, "app.seen_edition": "bar"}
+READY = {"app.welcomed": True, "app.seen_edition": "hello"}
 
 
 def test_every_company_has_a_page_for_keys_and_one_for_credit():

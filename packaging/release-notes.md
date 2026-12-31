@@ -1,22 +1,13 @@
 Dash for Windows 10 and 11, 64-bit, and an early version for Macs with macOS 13 or newer.
 
-**New in 1.4.0**
-- The bar: press Ctrl+Alt+J in any app, and Dash opens as one small line in front of it. The answer opens above it.
-- Nine AI services to choose from: Groq, Gemini, OpenAI, Claude, OpenRouter, DeepSeek, OpenCode, Cohere Command and Command Code. Ollama and your own server still work. Dash shows where to get each key.
-- Switch the AI or the model right where you type.
-- When an answer fails, Dash says why and what helps: a refused key, a used up limit, no credit, no connection or a model that is gone.
-- Your chats are in the menu. Rename, pin or delete them, or start one that is not saved.
-- Answers scroll like a chat.
-- Liquid Glass, a new theme with drops, bubbles and glass.
-- A new first start that asks for your name, what you need and how Dash should look.
-- A profile page, a start page with likely next steps, and settings in three groups.
-- Pages open without waiting, and the menu folds to its icons.
-- A button in the menu when a new version is ready.
-- Dash on a Mac can put in new versions by itself.
+**New in 1.5.0**
+- A new font, with more room between letters and calmer rows on every page.
+- Every icon is drawn again as one thin, round line.
+- The first start is now a small chat with Dash. To see it again: Settings, General, Run the welcome again.
 
 If you have an older version, install this one over it. Your settings, keys and history stay.
 
-**You have Dash on a Mac already?** Versions up to 1.3.0 only close when you press Update now. Install 1.4.0 by hand this once, as described below. From then on Dash updates itself.
+**You have Dash on a Mac already?** Versions up to 1.3.0 only close when you press Update now. Install 1.5.0 by hand this once, as described below. From then on Dash updates itself.
 
 **Install on Windows**
 

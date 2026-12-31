@@ -5,9 +5,8 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneBar.qml", title: "Dash as one small bar.", text: "Press the small window button, or " + (Desk.pretty(Prefs.v.hotkey_bar) || "its shortcut") + " in any app. Ask, and the answer opens above it." },
-        { scene: "SceneSwitch.qml", title: "Choose any AI, any time.", text: "Nine services now, OpenAI, Claude and DeepSeek too. Switch right where you type." },
-        { scene: "SceneGlass.qml", title: "Water and glass.", text: "The new Liquid Glass theme is in Settings, General. Your chats are now in the menu." }]
+        { scene: "SceneFresh.qml", title: "A calmer look.", text: "A new font, thinner icons and more room between things, on every page." },
+        { scene: "SceneHello.qml", title: "Say hello again.", text: "The first steps are a small chat with Dash now. Try them under Settings, General, Run the welcome again." }]
     property int at: 0
     property real pos: 0                // where the row is, in cards
     property real words: 0              // the text follows a moment later
