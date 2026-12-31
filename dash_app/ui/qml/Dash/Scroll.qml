@@ -11,6 +11,8 @@ Flickable {
     property real rightward: 20        // and the room on its other side
     property alias spacing: column.spacing
     property bool crisp: false         // no fades at the edges, for pages with a dark card
+    property color ground: Theme.c.bg  // what the edges fade into
+    property bool middle: false        // little content stands in the middle
     property Item whole: null          // shown completely or not at all when the page follows something
     property real under: 24            // room that stays below what the page follows
     property Item following: null      // kept in view while it grows, until the person scrolls
@@ -19,7 +21,7 @@ Flickable {
     function glideTo(y) { glide.to = Math.max(0, Math.min(end, y)); if (Math.abs(glide.to - contentY) > 1) glide.restart() }
     function reveal(item) { following = item; Qt.callLater(chase) }
     function chase() {
-        if (!following) return
+        if (!following || typeof glideTo !== "function") return       // the page may be gone by the time this is called
         // Show the end of it, but never push its beginning off the top.
         const y = following.mapToItem(contentItem, 0, 0).y, from = glide.running ? glide.to : contentY
         const low = y + following.height + under - height
@@ -46,7 +48,7 @@ Flickable {
     flickDeceleration: 4000
     Column {
         id: column
-        x: root.edge >= 0 ? root.edge : Math.max(root.side, (root.width - width) / 2); y: root.lead
+        x: root.edge >= 0 ? root.edge : Math.max(root.side, (root.width - width) / 2); y: root.middle ? Math.max(root.lead, (root.height - implicitHeight) * 0.42) : root.lead
         width: root.edge >= 0 ? root.width - root.edge - root.rightward : Math.min(root.width - root.side * 2, root.most)
         spacing: 16
     }
@@ -68,7 +70,7 @@ Flickable {
             rotation: index ? 180 : 0
             color: "transparent"
             gradient: Theme.c.glass ? null : plain
-            Gradient { id: plain; GradientStop { position: 0; color: Theme.c.bg } GradientStop { position: 1; color: Qt.alpha(Theme.c.bg, 0) } }
+            Gradient { id: plain; GradientStop { position: 0; color: root.ground } GradientStop { position: 1; color: Qt.alpha(root.ground, 0) } }
             Glass { lens: 0; fade: 1 }
             Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
         }

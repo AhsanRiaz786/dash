@@ -110,3 +110,5 @@ Even 1.0 Even.qml
 UpdateCard 1.0 UpdateCard.qml
 UpdateWall 1.0 UpdateWall.qml
 Voice 1.0 Voice.qml
+Guide 1.0 Guide.qml
+Saying 1.0 Saying.qml

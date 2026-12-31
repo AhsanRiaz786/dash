@@ -14,6 +14,10 @@ def words(shell):
     return [one.property("text") for one in seen(shell, "Txt")]
 
 
+def bubbles(shell, mine):
+    return [one for one in seen(shell, "Saying") if one.property("mine") is mine and one.property("text")]
+
+
 def button(shell):
     """The one that leads on."""
     return max((one for one in seen(shell, "Push") if one.property("text") in ("Skip", "Continue", "Later", "Open Dash")), key=high)
@@ -25,7 +29,8 @@ def press(shell, item):
 
 
 def on(shell, app, title):  # noqa: F811
-    assert spin(app, lambda: any(title in text for text in words(shell))), words(shell)
+    said = lambda: words(shell) + [one.property("text") for one in bubbles(shell, False)]
+    assert spin(app, lambda: any(title in text for text in said())), said()
     spin(app, lambda: False, 0.6)
 
 
@@ -38,7 +43,7 @@ def test_the_whole_way_by_hand(open_dash, app):  # noqa: F811
         QTest.keyClick(dash.window, key)
     assert spin(app, lambda: get("notes.name").lower() == "sam" and button(dash).property("text") == "Continue")
     QTest.keyClick(dash.window, Qt.Key.Key_Return)
-    on(dash, app, "What can I help you with, sam?")
+    on(dash, app, "Nice to meet you, sam! What can I help you with?")
     cards = {one.property("title"): one for one in seen(dash, "ChoiceCard")}
     press(dash, cards["Meetings"]), press(dash, cards["Interviews"])
     assert spin(app, lambda: get("profile.uses") == "interviews,meetings")
@@ -53,7 +58,7 @@ def test_the_whole_way_by_hand(open_dash, app):  # noqa: F811
     press(dash, button(dash))
     on(dash, app, "Who should answer?")
     assert button(dash).property("text") == "Later"
-    for title in ("What should Dash listen to?", "Pick your look", "Where answers appear", "Try one question"):
+    for title in ("What should I listen to?", "Pick my look.", "This is where my answers appear.", "Now try one question."):
         press(dash, button(dash))
         on(dash, app, title)
     assert "What does return on investment mean?" in [one.property("title") for one in seen(dash, "ChoiceCard")]
@@ -79,10 +84,12 @@ def test_nothing_is_cut_in_the_smallest_window(open_dash, app, step):  # noqa: F
     dash = open_dash({"app.welcome_step": step, "audio.download_paused": True, "notes.name": "Bartholomew-Alexander", "profile.uses": "interviews,meetings"})
     dash.window.resize(780, 580)
     spin(app, lambda: False, 1.0)
-    # The first line of the page stands under the mascot, and the button to go on is there.
-    title = max((one for one in seen(dash, "Txt") if one.property("kind") == "display"), key=lambda one: one.width())
+    # What Dash says stands beside it and above the page, whole, and the button to go on is there.
     guide = min((one for one in seen(dash, "Puff") if one.property("size") > 45), key=high)
-    assert high(title) >= high(guide) + guide.height() - 6
+    said, = bubbles(dash, False)
+    assert said.mapToScene(said.boundingRect().topLeft()).x() >= guide.mapToScene(guide.boundingRect().topLeft()).x() + guide.width()
+    assert high(said) >= 44 and high(said) + said.height() <= 200
+    assert said.mapToScene(said.boundingRect().topRight()).x() <= 780
     assert high(button(dash)) + button(dash).height() < 580
     for card in seen(dash, "ChoiceCard"):
         text = [one for one in everything(card) if one.metaObject().className().startswith("Txt_") and one.isVisible()]
@@ -103,3 +110,49 @@ def test_every_service_can_be_chosen(open_dash, app):  # noqa: F811
     keys.put("deepseek", "mock-good-key", answers.site(dash.settings.get("deepseek.url")))
     dash.keys._refresh()
     assert spin(app, lambda: button(dash).property("text") == "Continue")
+
+
+def test_the_chat_remembers_and_leads_back(open_dash, app):  # noqa: F811
+    dash = open_dash({"app.welcome_step": 2, "audio.download_paused": True, "notes.name": "Sam", "profile.uses": "interviews,meetings,calls"})
+    dash.window.resize(1100, 900)
+    on(dash, app, "Tell me a little about you.")
+    assert [one.property("text") for one in bubbles(dash, True)] == ["I'm Sam.", "Interviews, meetings and customer calls."]
+    questions = bubbles(dash, False)
+    assert [one.property("loud") for one in questions] == [False, False, True]
+    # Every word can be read at the end, and each bubble is as large as what is in it.
+    assert spin(app, lambda: not any(one.property("talking") for one in bubbles(dash, False)))
+    assert "Then my answers sound like yours." in words(dash)
+    # Pressing an answer goes back to it, and what comes later is out of the chat again.
+    press(dash, bubbles(dash, True)[0])
+    assert spin(app, lambda: dash.settings.get("app.welcome_step") == 0)
+    assert spin(app, lambda: len(bubbles(dash, False)) == 1 and not bubbles(dash, True))
+
+
+def test_dash_answers_what_happens(open_dash, app):  # noqa: F811
+    dash = open_dash({"app.welcome_step": 1, "audio.download_paused": True})
+    on(dash, app, "What can I help you with?")
+    press(dash, next(one for one in seen(dash, "ChoiceCard") if one.property("title") == "Classes"))
+    assert spin(app, lambda: any("goes by too fast" in one.property("text") for one in bubbles(dash, False)))
+    press(dash, button(dash))
+    on(dash, app, "Tell me a little about you.")
+    assert not any("goes by too fast" in one.property("text") for one in bubbles(dash, False))
+
+
+def test_the_chat_moves_beside_the_page_when_there_is_room(open_dash, app):  # noqa: F811
+    dash = open_dash({"app.welcome_step": 3, "audio.download_paused": True, "notes.name": "Sam"})
+    for width, height, wide in ((780, 580, False), (979, 700, False), (980, 700, True), (1600, 1000, True)):
+        dash.window.resize(width, height)
+        spin(app, lambda: False, 0.7)
+        assert (len(bubbles(dash, False)) > 1) is wide, width
+        said = next(one for one in bubbles(dash, False) if one.property("loud"))
+        card = min(seen(dash, "ChoiceCard"), key=high)
+        left, right = said.mapToScene(said.boundingRect().topRight()), card.mapToScene(card.boundingRect().topLeft())
+        assert left.x() <= right.x() if wide else high(said) + said.height() <= high(card), width
+        assert high(said) >= 0 and high(said) + said.height() <= height
+
+
+def test_nothing_is_said_word_by_word_without_motion(open_dash, app):  # noqa: F811
+    dash = open_dash({"app.welcome_step": 0, "app.reduce_motion": True, "audio.download_paused": True})
+    on(dash, app, "What should I call you?")
+    assert not any(one.property("talking") for one in bubbles(dash, False))
+    assert "Hi, I'm Dash. What should I call you?" in words(dash)

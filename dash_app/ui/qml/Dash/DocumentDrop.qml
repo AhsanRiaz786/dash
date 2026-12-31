@@ -6,6 +6,7 @@ Item {
     id: root
     readonly property bool low: Docs.items.length > 0      // with files below it, the place to add more is smaller
     property bool loud: true      // the main thing to press on its page
+    property bool face: true      // with Dash itself beside the words
     implicitHeight: low ? 104 : 156
     Behavior on implicitHeight { enabled: Theme.motion; NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
     FileDialog { id: files; title: "Choose files for Dash"; fileMode: FileDialog.OpenFiles; nameFilters: ["Documents (" + Docs.types.map(t => "*" + t).join(" ") + ")", "Everything (*)"]; onAccepted: Docs.add(selectedFiles) }
@@ -27,7 +28,8 @@ Item {
         spacing: root.low ? 14 : 22
         Item {
             id: puff
-            width: root.low ? 64 : 88; height: width; anchors.verticalCenter: parent.verticalCenter
+            visible: root.face
+            width: !root.face ? 0 : root.low ? 64 : 88; height: width; anchors.verticalCenter: parent.verticalCenter
             Puff { size: 88; anchors.centerIn: parent; scale: parent.width / 88; mode: Docs.busy ? "thinking" : drop.containsDrag ? "listening" : "idle" }
         }
         Item {

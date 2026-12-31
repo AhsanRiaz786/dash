@@ -302,6 +302,18 @@ def test_every_piece_of_the_puff_draws():
         assert 100 < filled < 3900
 
 
+def test_every_piece_of_clay_draws_and_keeps_its_outline():
+    from PySide6.QtCore import QSize
+    from dash_app.ui import clay, puff
+    from dash_app.ui.icons import draw
+    for name in clay.PIECES:
+        flat = draw(puff.layer(name), QSize(96, 96))
+        lit = clay.draw(name, 96, lambda piece, size: draw(puff.layer(piece), size))
+        assert (lit.width(), lit.height()) == (96, 96)
+        apart = sum(abs(flat.pixelColor(x, y).alpha() - lit.pixelColor(x, y).alpha()) > 90 for x in range(96) for y in range(96))
+        assert apart < 96, name
+
+
 def test_windows_keeps_the_answer_window_out_of_captures(monkeypatch):
     asked, allowed = [], {0, 0x1, 0x11}
 
@@ -319,3 +331,20 @@ def test_windows_keeps_the_answer_window_out_of_captures(monkeypatch):
     assert windows.prepare_overlay(7, False) and asked[-2:] == [0x11, 0x1]
     allowed.clear()
     assert not windows.prepare_overlay(7, False)
+
+
+def test_every_weight_of_the_font_is_found_under_one_name():
+    """Some font engines only read the oldest of the names in the file."""
+    from PySide6.QtGui import QFont, QFontDatabase, QFontInfo, QFontMetricsF
+    from dash_app.core import paths
+    for file in paths.asset("fonts").glob("*.ttf"):
+        assert QFontDatabase.addApplicationFont(str(file)) >= 0
+    for family, weights in (("Google Sans Flex", (400, 500, 600, 700)), ("Google Sans Flex 36pt", (500, 600)), ("Geist Mono", (400,))):
+        widths = []
+        for weight in weights:
+            font = QFont(family)
+            font.setPixelSize(100)
+            font.setWeight(QFont.Weight(weight))
+            assert QFontInfo(font).family() == family
+            widths.append(QFontMetricsF(font).horizontalAdvance("Good evening"))
+        assert family == "Geist Mono" or widths == sorted(set(widths)), family

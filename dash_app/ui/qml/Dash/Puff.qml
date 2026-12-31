@@ -8,6 +8,8 @@ Item {
     property real level: 0          // how loud the voice is, 0 to 1
     property int size: 56
     property bool rim: false
+    property bool lit: false        // soft clay under a lamp, for a large one that stands in a room
+    readonly property alias air: hops.y     // how far it is off the ground
     property bool looks: true       // follows the pointer over the item it sits on
     readonly property bool sweet: Theme.c.plump     // rosy cheeks, bigger eyes, and three small hearts when it is glad
     readonly property real u: size / 256
@@ -37,8 +39,10 @@ Item {
     component Bounce: SpringAnimation { spring: 4.2; damping: 0.3; mass: 0.8 }
     component Piece: Image {
         required property string part
-        anchors.fill: parent; source: "image://puff/" + part; mipmap: true
-        sourceSize: Qt.size(Math.ceil(root.size * Screen.devicePixelRatio), Math.ceil(root.size * Screen.devicePixelRatio))
+        readonly property bool clay: root.lit && !root.plain
+        readonly property int fine: clay ? 384 : Math.ceil(root.size * Screen.devicePixelRatio)     // the clay is made once and then only scaled
+        anchors.fill: parent; source: "image://puff/" + part + (clay ? "-lit" : ""); mipmap: true; asynchronous: clay
+        sourceSize: Qt.size(fine, fine)
     }
     function blink() { if (Theme.motion && !root.pose.eyes) blinking.restart() }
     function dash() { if (Theme.motion) dashing.restart() }    // off to the next thing
