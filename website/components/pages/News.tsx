@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, Hand, ListChecks, Mic, type IconType } from '@/components/icons'
+import { Download, ListChecks, MessagesSquare, PanelTop, type IconType } from '@/components/icons'
 import Link from 'next/link'
 import { Shot } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
@@ -7,14 +7,14 @@ import { Compare, Tag, Timeline } from '@/components/ui/Show'
 import { OUT, RELEASE } from '@/lib/release'
 
 const NEW: { icon: IconType; title: string; text: string; href: string }[] = [
-  { icon: Mic, title: 'Speak, and Dash types it.', text: 'In any app, right where your cursor is.', href: '/features/#anywhere' },
-  { icon: Hand, title: 'Throw the tag to any edge.', text: 'It waits there while you work.', href: '/features/#shortcuts' },
-  { icon: AudioLines, title: 'Choose who writes along.', text: 'Your computer, or a speech service.', href: '/privacy/' },
-  { icon: ListChecks, title: 'See your open tasks first.', text: 'Before the next meeting starts.', href: '/features/#notes' },
+  { icon: MessagesSquare, title: 'Ask about any meeting.', text: 'Dash says which one it comes from.', href: '/features/#notes' },
+  { icon: ListChecks, title: 'Every meeting has its page.', text: 'Notes, transcript and answers.', href: '/features/#notes' },
+  { icon: PanelTop, title: 'Scroll back to an answer.', text: 'The answer window keeps them.', href: '/features/#overlay' },
+  { icon: Download, title: 'Take it with you.', text: 'Copy a meeting, or save it as a file.', href: '/features/#notes' },
 ]
 const DETAILS: [string, string[]][] = [
-  ['New', ['Speaking into any app', 'A small tag to throw', 'A frame that shows Dash listens', 'Eight speech services', 'More languages, through a service', 'Names learned from your screen', 'Open tasks before a meeting']],
-  ['Better', ['Pages flow in', 'An opening with the mascot', 'A dropped line comes back']],
+  ['New', ['A page to ask and chat', 'Earlier chats to go on with', 'A page for every meeting', 'The full transcript, if you want it', 'Meetings saved as a file', 'Search in what was said']],
+  ['Better', ['Answers open where your mouse is', 'The tag opens smoothly', 'Many meetings open quickly', 'Only starred answers have a star']],
   ['Still missing', ['Who said what', 'A link to your calendar', 'A paid certificate']],
 ]
 

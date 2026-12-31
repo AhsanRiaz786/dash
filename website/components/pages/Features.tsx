@@ -1,5 +1,5 @@
 'use client'
-import { AudioLines, Crop, FileText, Hand, Keyboard, Laptop, ListChecks, MessagesSquare, Mic, MousePointer2, PanelTop, Pencil, Users, type IconType } from '@/components/icons'
+import { AudioLines, Crop, Download, FileText, Hand, Keyboard, Laptop, ListChecks, MessagesSquare, Mic, MousePointer2, PanelTop, Pencil, Users, type IconType } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { Draw, Find, Playground, Sure } from '@/components/pages/Demos'
 import { Afterwards } from '@/components/sections/Afterwards'
@@ -35,6 +35,7 @@ export function Features() {
         <div className="band wrap">
           <Top icon={ListChecks} title="It writes down your tasks.">What you promised, what others promised, what is decided and what is open.</Top>
           <Rise className="mt-10"><Talk /></Rise>
+          <Facts className="mt-12 md:grid-cols-3" items={[[MessagesSquare, 'Ask about any meeting later'], [FileText, 'Keep the full transcript'], [Download, 'Save it as a file']]} />
         </div>
       </section>
       <Afterwards />

@@ -12,7 +12,7 @@ import { VisitsChoice } from '@/components/Visits'
 const THINGS: { icon: IconType; name: string; here: string; sent?: string; always?: string }[] = [
   { icon: AudioLines, name: 'Sound', here: 'Turned into text on your computer, then thrown away.', always: 'Nothing, unless you choose a speech service. Then that service hears it.' },
   { icon: MessageCircle, name: 'Questions', here: 'Kept in your history, until you delete it or switch it off.', sent: 'The question in writing, with a few earlier answers.' },
-  { icon: ListChecks, name: 'Meeting notes', here: 'The notes, each with its sentence. The rest only if you ask for it.', sent: 'The text of the meeting, once, when Take notes is on.' },
+  { icon: ListChecks, name: 'Meeting notes', here: 'The notes, each with its sentence. The rest only if you ask for it.', sent: 'The text of the meeting, to write the notes. The notes again when you ask about it, with the transcript if you keep it.' },
   { icon: FileText, name: 'Documents', here: 'The files, and the index Dash searches.', sent: 'Only the parts that match a question.' },
   { icon: UserRound, name: 'About you', here: 'What you wrote about yourself.', sent: 'Only with questions about you.' },
   { icon: Target, name: 'What you prepare for', here: 'The job description or topic you pasted.', sent: 'With every question.' },

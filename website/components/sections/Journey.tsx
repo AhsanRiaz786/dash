@@ -9,7 +9,7 @@ const BARS = [18, 30, 24, 46, 34, 62, 40, 78, 52, 36, 88, 60, 44, 96, 70, 48, 82
 const STEPS = [
   ['The sound stays here.', 'From your computer or your microphone.'],
   ['It becomes text here.', 'The sound is deleted. It goes to a speech service only if you choose one.'],
-  ['Only the question leaves.', 'With the notes that fit. With Take notes on, the meeting’s text goes once too.'],
+  ['Only the question leaves.', 'With the notes that fit. With Take notes on, the meeting’s text goes too.'],
   ['The answer comes back.', 'Groq, Gemini or your own. You choose who gets the question.'],
 ]
 
