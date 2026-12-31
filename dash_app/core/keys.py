@@ -28,6 +28,7 @@ NAMES = ("groq", "groq_backup", "gemini", "elevenlabs", "deepgram", "assemblyai"
 
 LONGEST = 1200  # what Windows keeps in one entry
 TOGETHER = "all"  # the entry that holds every key on a Mac
+NOT_THERE = -25300  # what a Mac says when it has no such entry
 
 _line = threading.RLock()
 _held: Optional[Dict[str, Tuple[str, str]]] = None  # what was read: the key, and the server it is for
@@ -122,7 +123,10 @@ def _read_together() -> Dict[str, Tuple[str, str]]:
     if found:
         _write_together(found)
         for name in found:
-            _drop(name)
+            try:
+                _drop(name)
+            except PasswordDeleteError:
+                pass  # it stays behind unused, and forget() finds it again
     return found
 
 
@@ -137,8 +141,11 @@ def _write_together(found: Dict[str, Tuple[str, str]]) -> None:
 def _drop(name: str) -> None:
     try:
         keyring.delete_password(_service(), name)
-    except PasswordDeleteError:
-        pass  # nothing was stored
+    except PasswordDeleteError as error:
+        # Nothing stored and not allowed look the same, but the Mac gives a number with it.
+        status = next(iter(getattr(error.__cause__, "args", ())), None)
+        if status != NOT_THERE and (status is not None or keyring.get_password(_service(), name)):
+            raise
 
 
 def owner(name: str) -> str:

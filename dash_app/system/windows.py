@@ -142,7 +142,10 @@ def microphone_users() -> Optional[List[str]]:
                 if ended == 0 and begun / 10_000_000 - 11_644_473_600 >= started:
                     found.append(name)
 
-    look(_MICROPHONE)
+    try:
+        look(_MICROPHONE)
+    except FileNotFoundError:
+        return []  # nothing has used a microphone on this computer yet
     return found
 
 

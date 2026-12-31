@@ -19,7 +19,9 @@ T.Popup {
     }
     background: Lifted { radius: root.radius }
     // It belongs to the window as it was when it opened.
-    readonly property Window place: parent?.Window.window ?? null
+    property Window place: null
     readonly property bool front: place?.active ?? true
+    onAboutToShow: place = parent?.Window.window ?? null
+    onClosed: place = null
     onFrontChanged: if (!front) close()
 }

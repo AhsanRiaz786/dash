@@ -260,6 +260,23 @@ def test_the_uninstaller_can_take_every_key_along(monkeypatch):
     assert keys.forget() == 1
 
 
+@pytest.mark.parametrize("status, left", [(-25300, 0), (-25244, 1)])
+def test_a_mac_that_keeps_the_keys_is_not_called_empty(monkeypatch, status, left):
+    monkeypatch.setattr(keys, "use_native_store", lambda: None)
+    monkeypatch.setattr(keys, "together", lambda: True)
+    keys.put("groq", "mock-good-key")
+
+    def refuse(_service, _name):
+        raise keys.PasswordDeleteError("no") from OSError(status, "what the Mac said")
+
+    def asked(_service, _name):
+        raise AssertionError("nobody may be asked for a password on the way out")
+
+    monkeypatch.setattr(keys.keyring.get_keyring(), "delete_password", refuse)
+    monkeypatch.setattr(keys.keyring.get_keyring(), "get_password", asked)
+    assert keys.forget() == left
+
+
 def test_what_the_key_store_says_reaches_the_person(monkeypatch, settings):
     def broken(_service, _name):
         raise OSError("credential manager is off")

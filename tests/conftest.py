@@ -46,7 +46,7 @@ class MemoryKeyring(KeyringBackend):
 
     def delete_password(self, service, username):
         if self.values.pop((service, username), None) is None:
-            raise PasswordDeleteError("missing")
+            raise PasswordDeleteError("missing") from OSError(-25300, "Item not found")
 
 
 @pytest.fixture(autouse=True)

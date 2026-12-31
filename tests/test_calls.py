@@ -81,6 +81,12 @@ def test_the_system_can_be_asked_and_never_complains():
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_a_new_windows_has_nobody_at_the_microphone(monkeypatch):
+    monkeypatch.setattr(windows, "_MICROPHONE", rf"Software\DashTests\none{time.time_ns()}")
+    assert desktop.microphone_users() == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
 def test_windows_says_who_has_the_microphone_open(monkeypatch):
     import winreg
 
