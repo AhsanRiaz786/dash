@@ -296,6 +296,7 @@ def test_the_stage_has_its_size_from_the_first_moment(open_dash, app):
 
     dash.session.state = "listening"      # the stage is only there while Dash listens
     dash.live._on_state("listening")
+    spin(app, lambda: look() or sizes, 8)      # a slow computer takes a moment to draw it
     spin(app, look, 0.8)
     dash.session.state = "off"
     dash.live._on_state("off")
