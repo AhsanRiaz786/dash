@@ -336,7 +336,10 @@ def test_windows_keeps_the_answer_window_out_of_captures(monkeypatch):
 def test_every_weight_of_the_font_is_found_under_one_name():
     """Some font engines only read the oldest of the names in the file."""
     from PySide6.QtGui import QFont, QFontDatabase, QFontInfo, QFontMetricsF
+    from PySide6.QtWidgets import QApplication
     from dash_app.core import paths
+    one = QApplication.instance() or QApplication([])     # fonts are only there while an app is running
+    assert one
     for file in paths.asset("fonts").glob("*.ttf"):
         assert QFontDatabase.addApplicationFont(str(file)) >= 0
     for family, weights in (("Google Sans Flex", (400, 500, 600, 700)), ("Google Sans Flex 36pt", (500, 600)), ("Geist Mono", (400,))):

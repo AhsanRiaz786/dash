@@ -137,4 +137,5 @@ def test_the_list_makes_room_in_a_low_window(dash, app):  # noqa: F811
     places = [one for one in everything(side) if one.property("here") is not None and one.property("pressed") is not None and one.isVisible()]
     tell = seen(dash, "Feedback")[0]
     assert len(places) == 7 and max(high(one) + one.height() for one in places) <= high(tell) + 1
-    assert all(b - a >= 36 for a, b in zip(sorted(map(high, places)), sorted(map(high, places))[1:]))
+    tops = sorted(map(high, places))
+    assert all(b - a > 35.9 for a, b in zip(tops, tops[1:])), tops

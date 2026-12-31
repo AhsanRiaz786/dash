@@ -31,7 +31,7 @@ for (const { title, licence, text } of seen.values()) {
   groups.set(key, [...(groups.get(key) ?? []), `${title} (${licence})`])
 }
 // The entry about the icons in the file that holds the licences of everything else in Dash.
-const icons = readFileSync(join(root, '..', 'NOTICES.txt'), 'utf8').replaceAll('\r', '').split('='.repeat(78)).map(part => part.trim()).find(part => part.startsWith('Icons\n')).slice(6).trim()
+const icons = readFileSync(join(root, '..', 'NOTICES.txt'), 'utf8').replaceAll('\r', '').split('='.repeat(78)).map(part => part.trim()).find(part => part.startsWith('Icons on the website\n')).slice(21).trim()
 const own = readFileSync(join(root, '..', 'LICENSE'), 'utf8').replaceAll('\r', '').trim()
 const parts = [['Dash', own], ['Icons (MIT)', icons], ...[...groups].map(([text, names]) => [names.sort().join('\n'), text])]
 mkdirSync(join(root, 'public'), { recursive: true })
