@@ -67,7 +67,7 @@ def test_the_box_goes_down_when_there_is_work(dash, app):  # noqa: F811
     before = high(box(dash))
     state(dash, "listening")
     assert spin(app, lambda: not seen(dash, "IdeaRow") and high(box(dash)) > before + 100)
-    assert any(ring.property("side") > 200 for ring in seen(dash, "VoiceRing"))
+    assert spin(app, lambda: any(ring.property("side") > 200 for ring in seen(dash, "VoiceRing")))
     state(dash, "off")
     assert spin(app, lambda: len(seen(dash, "IdeaRow")) == 3 and abs(high(box(dash)) - before) < 2)
 
