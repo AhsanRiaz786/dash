@@ -5,15 +5,15 @@
       "chip": "Apple silicon",
       "about": "M1 and newer",
       "file": "Dash-1.4.0-macos-apple-silicon.dmg",
-      "bytes": 99024953,
-      "sha256": "991b9fa272de13c0ea934487300e479c007c4a50c487cc3becdbf1ccfcb20065"
+      "bytes": 101418558,
+      "sha256": "a691162b3e280202830a24be333595b749637621603256c607a45bc4f8c38fb0"
     },
     {
       "chip": "Intel",
       "about": "Most Macs before late 2020",
       "file": "Dash-1.4.0-macos-intel.dmg",
-      "bytes": 118198820,
-      "sha256": "45b3556fcbbbc670f257086b19b4d15fb557fd0b9dab5dc464cb9b18c2c9a596"
+      "bytes": 117946218,
+      "sha256": "dd3bb8095328266c414c2540ae2f470526288372e020905cf6ba9aaddd3eb07a"
     }
   ]
 }
