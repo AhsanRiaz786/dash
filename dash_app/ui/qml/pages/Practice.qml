@@ -29,8 +29,9 @@ Scroll {
     onHeardChanged: if (heard) Qt.callLater(() => { if (onward.visible) page.Window.window?.rest(onward) })
     // No message may cover these.
     readonly property Item ways: judged ? further : buttons
-    onWaysChanged: if (Window.window) Window.window.free = ways
-    Component.onCompleted: { say.put(Coach.answer); Window.window.free = ways; if (Coach.phase === "ready") Qt.callLater(() => page.Window.window?.rest(say.input)) }
+    onWaysChanged: if (visible && Window.window) Window.window.free = ways
+    readonly property bool stays: true
+    function arrived() { say.put(Coach.answer); Window.window.free = ways; if (Coach.phase === "ready") Qt.callLater(() => page.Window.window?.rest(say.input)) }
     readonly property bool over: Coach.phase === "summary"
     property bool adding: false
     property bool asking: false
@@ -62,7 +63,7 @@ Scroll {
     function keep() { gone.head = topic.text; gone.line = ask.text }
     readonly property int asks: judged ? (roomy ? 21 : 18) : Coach.question.text.length > 170 ? (roomy ? 22 : 18) : Coach.question.text.length > 110 ? (roomy ? 26 : 21) : roomy ? 32 : 25      // how large the question is written
     Timer { interval: 1000; repeat: true; running: Coach.mock && !page.over; onRunningChanged: page.spent = Coach.spent(); onTriggered: page.spent = Coach.spent() }
-    Component.onDestruction: {
+    function parted() {
         if (page.Window.window?.free === ways) page.Window.window.free = null
         if (Coach.phase === "recording") Desk.notice("Recording stopped. What you said is written down in Practice.", "check")
         Coach.finish()

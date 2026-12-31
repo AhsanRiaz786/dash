@@ -7,14 +7,16 @@ Item {
     property string value: ""
     property string name: ""
     property bool small: false
+    property bool bare: false         // on a surface of its own
+    property bool round: false
     signal picked(string id)
     readonly property int at: options.findIndex(o => o.id === value)
 
     implicitHeight: small ? 34 : 40
     implicitWidth: row.implicitWidth + 8
 
-    Rectangle { visible: !Theme.c.glass; anchors.fill: parent; radius: 12; color: Theme.c.sunk; border { width: 1; color: Theme.c.line } }
-    Glass { radius: 14; color: Theme.c.sunk; much: 0.6; lens: 12 }
+    Rectangle { visible: !Theme.c.glass && !root.bare; anchors.fill: parent; radius: 12; color: Theme.c.sunk; border { width: 1; color: Theme.c.line } }
+    Glass { visible: active && !root.bare; radius: 14; color: Theme.c.sunk; much: 0.6; lens: 12 }
     Rectangle {
         id: glide
         readonly property Item goal: root.at >= 0 && root.at < tabs.count ? tabs.itemAt(root.at) : null
@@ -26,7 +28,7 @@ Item {
         onGoalChanged: if (goal) forth = goal.x + 4 >= x
         x: begins; y: 4
         width: Math.max(0, ends - begins); height: parent.height - 8
-        radius: 9
+        radius: root.round ? height / 2 : 9
         color: Theme.c.picked
         Behavior on begins { enabled: Theme.motion; NumberAnimation { duration: glide.forth ? 400 : 230; easing.type: Easing.OutCubic } }
         Behavior on ends { enabled: Theme.motion; NumberAnimation { duration: glide.forth ? 230 : 400; easing.type: Easing.OutCubic } }

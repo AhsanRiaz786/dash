@@ -13,6 +13,8 @@ Pane {
     property alias tools: left.data     // buttons at the start of the row
     property alias aside: right.data    // and in front of the button that sends
     readonly property bool ready: input.text.trim() !== "" && enabled
+    property bool bare: false           // it stands on a surface of its own
+    property real keep: 0               // room for something beside the words
     property string note: ""            // a few words between the buttons
     signal sent()
     signal queued()                     // Enter while an answer is still being written
@@ -21,19 +23,20 @@ Pane {
     function put(words) { input.text = words; input.cursorPosition = input.length }      // typing goes on after them
     function enter() { if (root.ready) { if (root.working) root.queued(); else root.sent() } }
     implicitHeight: Math.min(196, Math.max(104, input.contentHeight + 80))
-    color: Theme.c.raised
+    color: bare ? "transparent" : Theme.c.raised
+    border.width: bare ? 0 : 1
     border.color: input.activeFocus ? Theme.rim : hover.hovered ? Qt.tint(Theme.c.ring, Qt.alpha(Theme.c.ink, 0.06)) : Theme.c.ring
     opacity: enabled ? 1 : 0.55
     Behavior on border.color { ColorAnimation { duration: Theme.ms(140) } }
     Behavior on implicitHeight { NumberAnimation { duration: Theme.ms(150); easing.type: Easing.OutCubic } }
     HoverHandler { id: hover; cursorShape: Qt.IBeamCursor }
     TapHandler { onTapped: input.forceActiveFocus() }
-    FocusRing { target: root; radius: root.radius + 3; shown: input.activeFocus }
-    Beam { on: root.light; along: true; surface: root.color }
+    FocusRing { target: root; radius: root.radius + 3; shown: input.activeFocus && !root.bare }
+    Beam { on: root.light; along: true; surface: Theme.c.raised }
 
     Flickable {
         id: view
-        anchors { left: parent.left; leftMargin: 16; right: parent.right; rightMargin: 16; top: parent.top; topMargin: 15; bottom: row.top; bottomMargin: 13 }
+        anchors { left: parent.left; leftMargin: root.bare ? 27 : 16; right: parent.right; rightMargin: 16 + root.keep; top: parent.top; topMargin: 15; bottom: row.top; bottomMargin: 13 }
         clip: true
         contentHeight: input.contentHeight
         boundsBehavior: Flickable.StopAtBounds

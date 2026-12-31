@@ -4,6 +4,12 @@ import QtQuick
 Column {
     id: root
     signal about()                  // the person wants to tell something about themselves
+    property bool awake: true       // a page that is out of sight stands still
+    property var turn: null
+    property var pieces: []
+    Binding { target: root; property: "turn"; value: Live.turn; when: root.awake; restoreMode: Binding.RestoreNone }
+    Binding { target: root; property: "pieces"; value: Live.pieces; when: root.awake; restoreMode: Binding.RestoreNone }
+    onAwakeChanged: if (awake) match()
     readonly property int count: talks.count
     function last() { return lines.itemAt(lines.count - 1) }
     function match() {
@@ -16,7 +22,7 @@ Column {
         for (; n < now.length; n++) talks.append({ number: now[n] })
     }
     ListModel { id: talks }
-    Connections { target: Live; function onKept_changed() { root.match() } }
+    Connections { target: Live; enabled: root.awake; function onKept_changed() { root.match() } }
     Component.onCompleted: match()
     spacing: 26
     Repeater {
@@ -25,10 +31,10 @@ Column {
         Rise {
             id: line
             required property int number
-            readonly property bool current: Live.turn?.id === number
+            readonly property bool current: root.turn?.id === number
             readonly property var old: { Live.thread; return Live.read(number) }
             width: root.width; rise: 14
-            Exchange { width: parent.width; current: line.current; turn: line.current ? Live.turn : line.old; pieces: line.current ? Live.pieces : line.old.pieces; onAbout: root.about() }
+            Exchange { width: parent.width; current: line.current; turn: line.current ? root.turn : line.old; pieces: line.current ? root.pieces : line.old.pieces; onAbout: root.about() }
         }
     }
 }

@@ -2,6 +2,8 @@ import QtQuick
 import Dash
 
 Scroll {
+    readonly property bool stays: true
+    function arrived() { contentY = 0 }
     lead: 16; spacing: 26
     Column {
         width: parent.width; spacing: 10

@@ -233,7 +233,7 @@ def test_the_history_is_as_it_was_left(open_dash, app):  # noqa: F811
     dash.window.setProperty("page", "history")
     page = lambda: shown(dash, "History")[0]  # noqa: E731
     assert spin(app, lambda: shown(dash, "History") and len(dash.past.items) == 2)
-    line = lambda: next(one for one in texts(dash.window.contentItem()) if one.property("text") == long)  # noqa: E731
+    line = lambda: next(one for one in texts(page()) if one.property("text") == long)  # noqa: E731
     assert line().property("truncated")
     page().setProperty("source", "typed")
     page().setProperty("open", number)

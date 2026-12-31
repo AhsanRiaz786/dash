@@ -81,9 +81,18 @@ def open_dash(app, settings, monkeypatch):
     assert [line for line in said if ".qml:" in line and "Shader" not in line] == []
 
 
+def waits(item):
+    """Whether it belongs to a page that is kept out of sight until it is wanted again."""
+    while item is not None and hasattr(item, "parentItem"):
+        if item.property("early") is not None and not item.isVisible():
+            return True
+        item = item.parentItem()
+    return False
+
+
 def shown(shell, kind):
     return [item for item in shell.window.findChildren(QObject)
-            if item.metaObject().className().startswith(kind)]
+            if item.metaObject().className().startswith(kind) and not waits(item)]
 
 
 def test_first_start_opens_the_welcome(open_dash):

@@ -4,6 +4,7 @@ import QtQuick
 Item {
     id: root
     readonly property alias opened: menu.visible
+    property bool below: false          // where the menu opens
     readonly property var all: [
         { id: "region", icon: "crop", label: "Part of the screen" },
         { id: "files", icon: "file-text", label: "Add documents" },
@@ -39,8 +40,8 @@ Item {
     Hint { text: "Add something"; shown: mouse.containsMouse && !mouse.pressed && !menu.visible; y: -height - 7 }
     Drop {
         id: menu
-        y: -height - 8; width: 236; height: rows.contentHeight + 16
-        transformOrigin: Drop.BottomLeft
+        y: root.below ? root.height + 8 : -height - 8; width: 236; height: rows.contentHeight + 16
+        transformOrigin: root.below ? Drop.TopLeft : Drop.BottomLeft
         onAboutToShow: rows.currentIndex = 0
         contentItem: ListView {
             id: rows

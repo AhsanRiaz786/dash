@@ -15,8 +15,9 @@ Scroll {
         Window.window.seek = ""
         if (what === "words") Qt.callLater(() => { page.reveal(names); page.Window.window?.put(words.input) })
     }
-    Component.onCompleted: seek()
-    Connections { target: page.Window.window; function onSeekChanged() { page.seek() } }
+    readonly property bool stays: true
+    function arrived() { contentY = 0; seek() }
+    Connections { target: page.Window.window; function onSeekChanged() { if (page.visible) page.seek() } }
     FileDialog { id: files; title: "Choose your résumé"; nameFilters: ["Documents (" + Docs.types.map(t => "*" + t).join(" ") + ")", "Everything (*)"]; onAccepted: Docs.add_as([selectedFile], "resume") }
     Column {
         width: parent.width; spacing: 5

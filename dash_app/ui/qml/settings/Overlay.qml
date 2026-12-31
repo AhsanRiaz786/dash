@@ -7,7 +7,9 @@ Scroll {
     lead: 16; spacing: 26
     // Every change shows at once on the real window, with an example in it.
     Connections { target: Prefs; function onChanged(key) { if (key.startsWith("overlay.") && key !== "overlay.told") root.show() } }
-    Component.onDestruction: Window.window?.answers.put_away()
+    readonly property bool stays: true
+    function arrived() { contentY = 0 }
+    function parted() { Window.window?.answers.put_away() }
     Item {
         width: parent.width; height: Math.max(more.height, hello.implicitHeight)
         Txt { id: hello; anchors.verticalCenter: parent.verticalCenter; width: parent.width - more.width - 24; color: Theme.c.soft; text: "Where your answers appear." }

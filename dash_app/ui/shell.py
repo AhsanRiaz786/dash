@@ -104,6 +104,7 @@ class Shell(QObject):
             raise RuntimeError("The interface could not be loaded")
         self.window = self.engine.rootObjects()[0]
         self.overlay = self.window.findChild(QWindow, "overlay")
+        self.bar = self.window.findChild(QWindow, "bar")
 
         self._tray()
         self._connect()
@@ -247,7 +248,7 @@ class Shell(QObject):
             return
         self.desk.came_back()
         # A click on the Dock icon brings the window back; a click on the overlay does not.
-        if (desktop.MAC and not self.window.isVisible()
+        if (desktop.MAC and not self.window.isVisible() and not self.bar.isVisible()
                 and not self.overlay.geometry().contains(QCursor.pos())):
             self.show()
 
@@ -271,6 +272,9 @@ class Shell(QObject):
             "screen": lambda: self._without_overlay(self.desk.take_screen),
             "region": lambda: self._without_overlay(self.desk.pick_area),
         }
+        if name == "bar":
+            QMetaObject.invokeMethod(self.bar, "shortcut")
+            return
         if name in actions:
             actions[name]()
         call(self.overlay, "shortcut", name)
@@ -281,7 +285,7 @@ class Shell(QObject):
 
     def _without_overlay(self, then) -> None:
         """Dash should not appear in its own picture of the screen."""
-        if not self.overlay.isVisible() and not self.settings.get("tag.on") and not self.settings.get("frame.on"):
+        if not self.overlay.isVisible() and not self.bar.isVisible() and not self.settings.get("tag.on") and not self.settings.get("frame.on"):
             then()
             return
         self.overlay.setProperty("away", True)

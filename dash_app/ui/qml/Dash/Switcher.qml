@@ -16,7 +16,8 @@ Item {
     function answer() { if (!called) return; Window.window.switching = false; again = Live.turn?.status === "failed"; open() }
     visible: Accounts.ready
     implicitWidth: Math.min(line.implicitWidth + 26, tight ? 176 : 250)
-    readonly property bool tight: (Window.window?.width ?? 0) < 520
+    property bool tight: false
+    property bool below: false           // where the list opens
     implicitHeight: 36
     Behavior on implicitWidth { enabled: Theme.motion; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
     activeFocusOnTab: true
@@ -46,11 +47,11 @@ Item {
         id: menu
         readonly property var able: Accounts.able
         readonly property var found: { Accounts.models; Prefs.v[root.who + "_model"]; return visible ? Accounts.choices(root.who) : [] }
-        x: root.width - width; y: -height - 8
+        x: root.width - width; y: root.below ? root.height + 8 : -height - 8
         width: 330
         height: body.implicitHeight + 12
         padding: 6
-        transformOrigin: Drop.BottomRight
+        transformOrigin: root.below ? Drop.TopRight : Drop.BottomRight
         onClosed: root.again = false
         onAboutToShow: { rows.currentIndex = 0; rows.forceActiveFocus() }
         contentItem: Column {

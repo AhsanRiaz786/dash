@@ -141,6 +141,11 @@ _OVERLAY = [
     Setting("tag.screen", "auto"),
     Setting("tag.side", "bottom", choices=("left", "right", "top", "bottom")),
     Setting("tag.at", 0.5, low=0.0, high=1.0),
+    # The bar in front of other apps: how far along and down its screen.
+    Setting("bar.screen", "auto"),
+    Setting("bar.x", 0.5, low=0.0, high=1.0),
+    Setting("bar.y", 0.88, low=0.0, high=1.0),
+    Setting("bar.told", False),      # how to bring it back was shown
     Setting("frame.on", True),       # colour around the screen while Dash listens
 ]
 
@@ -171,6 +176,7 @@ _PRIVACY = [
 HOTKEYS = {
     "listen": (f"{_MOD}+L", ""),
     "dictate": (f"{_MOD}+W", ""),
+    "bar": (f"{_MOD}+J", ""),
     "text": (f"{_MOD}+G", "HOTKEY_TEXT"),
     "region": (f"{_MOD}+I", "HOTKEY_IMAGE"),
     "screen": (f"{_MOD}+9", "HOTKEY_SCREENSHOT"),

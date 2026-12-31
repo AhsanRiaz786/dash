@@ -71,47 +71,18 @@ Window {
     function feedback(kind) { Desk.feedback(kind, spot); say("The feedback page opens in your browser", "external-link") }
     function ask(title, note, action, then, icon, keep, gentle) { confirm.ask(title, note, action, then, icon, keep, gentle) }
 
-    // The small window: only the conversation, in the corner of the large one and in front of other apps.
-    property bool small: false
-    readonly property bool menuless: small || side.folded      // the menu shows no conversations
-    property rect large
-    property bool filled: false          // it took the whole screen before
-    function resize() { if (!welcome && !resizing.running) { if (Theme.motion && visible) resizing.start(); else change() } }
-    function change() {
-        const on = !small
-        if (on) {
-            filled = visibility === Window.Maximized || visibility === Window.FullScreen
-            if (filled) showNormal()
-            large = Qt.rect(x, y, width, height)
-            if (page !== "ask") page = "session"
-        }
-        small = on
-        flags = on ? flags | Qt.WindowStaysOnTopHint : flags & ~Qt.WindowStaysOnTopHint
-        if (on) {
-            const tall = Math.min(640, large.height)
-            setGeometry(large.x + large.width - 400, large.y + large.height - tall, 400, tall)
-        } else { setGeometry(large.x, large.y, large.width, large.height); if (filled) showMaximized() }
-        tint()
-    }
-    // Every other page needs the room.
-    onPageChanged: if (small && page !== "ask" && page !== "session") resize()
-    SequentialAnimation {
-        id: resizing
-        NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 110 }
-        ScriptAction { script: root.change() }
-        PauseAnimation { duration: 60 }
-        ParallelAnimation {
-            NumberAnimation { target: stage; property: "opacity"; to: 1; duration: 200 }
-            NumberAnimation { target: stage; property: "scale"; from: 0.96; to: 1; duration: 350; easing { type: Easing.BezierSpline; bezierCurve: [0.27, 1.06, 0.18, 1, 1, 1] } }
-        }
-    }
-    Shortcut { sequence: "Ctrl+J"; enabled: !root.welcome; onActivated: root.resize() }
+    readonly property bool menuless: side.folded      // the menu shows no conversations
+    // The bar in front of other apps takes the place of this window, and gives it back.
+    function shrink() { if (welcome || greeting || Updates.must) return; bar.begin(); root.hide() }
+    function come() { visible = true; raise(); requestActivate() }
+    onVisibleChanged: if (visible) bar.on = false
+    Shortcut { sequence: "Ctrl+J"; enabled: !root.welcome; onActivated: root.shrink() }
     Shortcut { sequence: "Ctrl+N"; enabled: !root.welcome; onActivated: root.begin() }
 
     width: 1060
     height: 740
-    minimumWidth: small ? 360 : 780
-    minimumHeight: small ? 440 : 580
+    minimumWidth: 780
+    minimumHeight: 580
     visible: false
     title: "Dash"
     color: Theme.c.bg
@@ -136,7 +107,7 @@ Window {
         Item {
             // The liquid of the glass theme: it drifts while the window is used, and stands still otherwise.
             id: liquid
-            readonly property bool flows: Theme.c.glass && Theme.motion && root.active && root.visible
+            readonly property bool flows: Theme.c.glass && Theme.motion && (root.active && root.visible || bar.active && bar.visible)
             Timer { interval: 33; repeat: true; running: liquid.flows; onTriggered: Theme.pond.time += 0.033 }
             NumberAnimation { id: ring; target: Theme.pond; property: "wave"; from: 0.01; to: 2.2; duration: 2190; onFinished: Theme.pond.wave = 0 }
             property real x_: follow.hovered ? follow.point.position.x : -400
@@ -164,15 +135,20 @@ Window {
         interval: 700; running: !root.welcome && root.visible && !root.greeting
         onTriggered: read = ["pages/Ask", "pages/Meetings", "pages/Meeting", "pages/Practice", "pages/History", "pages/Documents", "pages/Profile", "pages/Settings", "settings/General", "settings/Answers", "settings/ProviderKeys", "settings/Listening", "settings/Overlay", "settings/Shortcuts", "settings/Privacy"].map(name => Qt.createComponent(Qt.resolvedUrl(name + ".qml"), Component.Asynchronous))
     }
+    Timer {
+        // Then builds the ones that take longest, one by one, before anybody asks for them.
+        property var next: ["ask", "settings", "practice", "profile", "session"]
+        interval: 900; repeat: true; running: !root.welcome && root.visible && !root.greeting && next.length > 0
+        onTriggered: { view.ahead(next[0]); next = next.slice(1) }
+    }
     Item {
         id: shell
         anchors.fill: parent
         visible: !root.welcome
         Sidebar {
             id: side
-            readonly property bool cramped: root.width < 900 && !root.small
-            visible: !root.small
-            onShrink: root.resize()
+            readonly property bool cramped: root.width < 900
+            onShrink: root.shrink()
             readonly property bool folded: cramped || Prefs.v.app_slim
             width: folded ? 68 : 214
             Behavior on width { enabled: Theme.motion && side.settled && !side.cramped; NumberAnimation { duration: 320; easing { type: Easing.BezierSpline; bezierCurve: [0.2, 0, 0, 1, 1, 1] } } }
@@ -190,26 +166,27 @@ Window {
         }
         Swap {
             id: view
-            anchors { left: root.small ? parent.left : side.right; right: parent.right; top: strip.visible ? strip.bottom : parent.top; bottom: parent.bottom }
+            anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
             active: !root.welcome
             readonly property var pages: ["Session", "Ask", "History", "Meetings", "Practice", "Documents", "Profile", "Settings"]
             readonly property int at: pages.findIndex(name => name.toLowerCase() === root.page)
-            show: ({ page: Qt.resolvedUrl("pages/" + pages[at] + ".qml"), at: at })
+            function file(at) { return Qt.resolvedUrl("pages/" + pages[at] + ".qml") }
+            function ahead(name) { const at = pages.findIndex(one => one.toLowerCase() === name); prepare(file(at), at) }
+            show: ({ page: file(at), at: at })
         }
-        Strip { id: strip; width: parent.width; visible: root.small; onGrow: root.resize() }
         Loader {
             id: news
             // Release cards, only for people who used an earlier version.
             anchors.fill: parent
             z: 50
-            active: !root.welcome && !root.small && !root.covered && Prefs.v.app_seen_edition !== Desk.edition
+            active: !root.welcome && !root.covered && Prefs.v.app_seen_edition !== Desk.edition
             source: "news/WhatsNew.qml"
         }
     }
     }
     Loader {
         // Never in the middle of a call or an answer.
-        active: Updates.card && root.calm && !root.welcome && !root.small
+        active: Updates.card && root.calm && !root.welcome
         z: 55; anchors { right: parent.right; bottom: parent.bottom; margins: 22 }
         sourceComponent: UpdateCard {}
     }
@@ -222,10 +199,11 @@ Window {
         Component.onCompleted: { was = root.activeFocusItem; if (item) item.forceActiveFocus() }
     }
     Spread { id: spread; z: 900; stage: stage; Component.onCompleted: Theme.painter = () => { from = Date.now() - root.lastPress < 900 ? root.lastSpot : Qt.point(36, 38); change() } }
-    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22 + lift; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome || root.small ? 0 : side.width) / 2 } }
+    Toasts { id: toasts; z: 60; anchors { bottom: parent.bottom; bottomMargin: root.welcome ? 92 : 22 + lift; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: (root.welcome ? 0 : side.width) / 2 } }
     Confirm { id: confirm }
 
-    Overlay { id: overlay; chatting: root.active && root.page === "ask" && !root.welcome }
+    Overlay { id: overlay; elsewhere: bar.on; chatting: root.active && root.page === "ask" && !root.welcome; onSwitched: bar.hushed = !bar.hushed }
+    Bar { id: bar; home: root; answers: overlay }
     EdgeTag { id: tag; answers: overlay; ready: !root.welcome && !root.greeting; onOpened: Desk.wanted("") }
     Loader { active: frame.there; sourceComponent: ScreenFrame { on: frame.on; onGone: Qt.callLater(() => frame.there = frame.on); level: Dictate.level; steady: !Dictate.on; display: Dictate.on ? tag.display : overlay.display; hide: overlay.away } }
     QtObject { id: frame; property bool there: false; readonly property bool on: Prefs.v.frame_on && (Dictate.on || Live.on); onOnChanged: if (on) there = true }

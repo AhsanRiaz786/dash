@@ -8,7 +8,8 @@ Scroll {
     property string open: Prefs.v.provider      // the provider whose tools show
     Connections { target: Prefs; function onChanged() { if (page.first !== Prefs.v.provider) page.open = page.first = Prefs.v.provider } }
     property string first: Prefs.v.provider
-    Component.onCompleted: first = Prefs.v.provider
+    readonly property bool stays: true
+    function arrived() { contentY = 0; if (first !== Prefs.v.provider) open = first = Prefs.v.provider }
     // Everybody Dash can ask. The ones that are set up, or being set up, have a card. The rest wait below as tiles.
     readonly property var everybody: Accounts.companies.concat([
         { id: "ollama", label: "Ollama", note: "Free and private. Needs the Ollama app and a model downloaded in it.", free: true },

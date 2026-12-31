@@ -4,9 +4,8 @@ import Dash
 // A conversation with Dash about the person's meetings, documents and anything else. The earlier ones are in the menu.
 Item {
     id: page
-    readonly property real edge: Math.max(narrow ? 14 : 36, (width - all) / 2)      // the same left edge as every other page
-    readonly property bool narrow: width < 520           // in the small window
-    readonly property real all: Math.min(width - (narrow ? 28 : 72), width > 1120 ? 920 : 760)
+    readonly property real edge: Math.max(36, (width - all) / 2)      // the same left edge as every other page
+    readonly property real all: Math.min(width - 72, width > 1120 ? 920 : 760)
     readonly property var turn: Live.turn
     readonly property bool busy: ["thinking", "writing"].includes(turn?.status ?? "")
     readonly property bool fresh: lines.count === 0
@@ -19,7 +18,8 @@ Item {
     function send() { if (type.text.trim()) { Live.ask(type.text); type.text = "" } }
     Connections { target: page.Window.window; function onResumed() { page.Window.window.put(type.input); Qt.callLater(() => { talk.following = null; talk.contentY = talk.end }) } }
     Connections { target: Live; function onAsked() { Qt.callLater(() => { const last = lines.last(); if (last) talk.reveal(last) }) } function onDraft_sent() { type.text = "" } }
-    Component.onCompleted: {
+    readonly property bool stays: true
+    function arrived() {
         Past.refresh(); Notes.refresh()
         // What was being talked about a moment ago is still there.
         Live.pick_up()
@@ -37,7 +37,7 @@ Item {
             readonly property bool alone: page.Window.window?.menuless ?? false
             Push { visible: !page.fresh && parent.alone; small: true; icon: "plus"; text: "New chat"; onClicked: page.Window.window.begin() }
             Push { visible: parent.alone && Past.chats.length > 0; small: true; kind: "ghost"; icon: "history"; text: "Earlier"; onClicked: Window.window.open("history") }
-            IconPush { visible: !page.narrow && (page.fresh || Live.secret); size: 38; iconSize: 19; icon: "eye-off"; on: Live.secret; hint: Live.secret ? "End the unsaved chat" : "Chat without saving"; onClicked: Live.hide(!Live.secret) }
+            IconPush { visible: (page.fresh || Live.secret); size: 38; iconSize: 19; icon: "eye-off"; on: Live.secret; hint: Live.secret ? "End the unsaved chat" : "Chat without saving"; onClicked: Live.hide(!Live.secret) }
         }
     }
     Scroll {
@@ -65,7 +65,7 @@ Item {
                 }
             }
         }
-        Talk { id: lines; visible: count > 0; width: parent.width; onAbout: Desk.wanted("profile") }
+        Talk { id: lines; awake: page.visible; visible: count > 0; width: parent.width; onAbout: Desk.wanted("profile") }
         Flow {
             id: more_
             visible: !page.fresh && page.turn?.status === "done"
@@ -83,9 +83,9 @@ Item {
         note: Live.queued ? "Goes out after this answer" : ""
         tools: [
             PlusMenu {},
-            Pill { visible: Live.secret && !page.narrow; chosen: true; icon: "x"; hint: "End this chat"; text: "Not saved"; onClicked: Live.hide(false) }, IconPush { visible: Live.secret && page.narrow; chip: true; on: true; icon: "eye-off"; hint: "Not saved. Press to end this chat"; onClicked: Live.hide(false) },
+            Pill { visible: Live.secret; chosen: true; icon: "x"; hint: "End this chat"; text: "Not saved"; onClicked: Live.hide(false) },
             Segments {
-                visible: !page.narrow && !page.one && (page.met || Docs.items.length > 0)
+                visible: !page.one && (page.met || Docs.items.length > 0)
                 small: true; name: "Answer from"; value: Live.scope.kind
                 options: [{ id: "all", label: "Everything" }, { id: "meetings", label: "Meetings" }, { id: "documents", label: "Documents" }]
                 onPicked: id => Live.about(id)

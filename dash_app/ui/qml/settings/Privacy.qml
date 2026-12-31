@@ -2,6 +2,8 @@ import QtQuick
 import Dash
 
 Scroll {
+    readonly property bool stays: true
+    function arrived() { contentY = 0 }
     id: page
     lead: 16; spacing: 26
     readonly property string failed: "Not everything could be deleted. Close other programs and try again."

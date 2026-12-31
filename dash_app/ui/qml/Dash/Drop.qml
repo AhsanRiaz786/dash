@@ -20,8 +20,6 @@ T.Popup {
     background: Lifted { radius: root.radius }
     // It belongs to the window as it was when it opened.
     readonly property Window place: parent?.Window.window ?? null
-    readonly property bool narrowed: place?.small ?? false
     readonly property bool front: place?.active ?? true
-    onNarrowedChanged: close()
     onFrontChanged: if (!front) close()
 }

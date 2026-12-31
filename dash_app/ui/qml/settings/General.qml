@@ -3,6 +3,8 @@ import QtQuick.Dialogs
 import Dash
 
 Scroll {
+    readonly property bool stays: true
+    function arrived() { contentY = 0 }
     id: page
     lead: 16; spacing: 26
     property var found: null

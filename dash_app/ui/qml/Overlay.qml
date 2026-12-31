@@ -18,6 +18,8 @@ Window {
     property bool open: false                            // card rather than pill
     property bool help: false
     property bool chatting: false                        // the person reads the answers in the main window
+    property bool elsewhere: false                       // the bar shows them instead
+    signal switched()                                    // the key to hide was pressed, and the bar is meant
     property string message: ""
     property string messageIcon: ""
     property bool spread: false                          // drawn as a card, kept while it fades away
@@ -25,7 +27,7 @@ Window {
     readonly property var turn: sampling ? { id: -2, question: "Why do we have leap years?", status: "done", provider: "Example", seconds: 0.9 } : Live.turn
     readonly property string status: turn?.status ?? ""
     readonly property bool pinned: Prefs.v.overlay_pinned
-    readonly property bool wanted: sampling || !dismissed && (open || Live.on || message !== "")
+    readonly property bool wanted: sampling || !dismissed && (!elsewhere && (open || Live.on) || message !== "")
     readonly property int stay: Math.max(Prefs.v.overlay_seconds * 1000, Math.min(120000, (turn?.text ?? "").length * 45))
     Binding { target: root; property: "spread"; value: root.open || root.sampling; when: root.wanted; delayed: true; restoreMode: Binding.RestoreNone }
 
@@ -35,6 +37,7 @@ Window {
 
     function tell(text, icon) { message = text; messageIcon = icon; quiet.restart() }
     function shortcut(name) {
+        if (elsewhere && name === "hide") { switched(); return }
         if (name === "hide") { if (wanted) dismissed = true; else { dismissed = false; if (Live.count) reveal(); else if (!Live.on) tell("No answer to show. Ask a question first.", "info") } }
         else if (name === "help") { help = !help; dismissed = false; open = help || open; if (help) fade.stop(); else hold() }
         else if (name === "pin") { Prefs.set("overlay.pinned", !pinned); tell(pinned ? "Answers now stay until you close them." : "Answers now close by themselves.", pinned ? "pin" : "pin-off") }
@@ -49,7 +52,7 @@ Window {
     Connections {
         target: Live
         // Hidden with the shortcut means hidden: only something the person asks for brings it back.
-        function onAsked() { root.sampling = false; if (root.chatting && Live.turn?.source === "typed") return; if (!root.dismissed || Live.turn?.source !== "voice") root.reveal() }
+        function onAsked() { root.sampling = false; if (root.elsewhere) return; if (root.chatting && Live.turn?.source === "typed") return; if (!root.dismissed || Live.turn?.source !== "voice") root.reveal() }
         function onAnswered() { root.hold() }
         function onTurn_changed() { if (!Live.count) root.open = false }
     }

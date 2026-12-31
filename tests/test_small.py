@@ -1,4 +1,4 @@
-"""The small window, the menus at the question box, speaking into it and chats that are not saved."""
+"""The bar in front of other apps, the menus at the question box, speaking into it and chats that are not saved."""
 
 from PySide6.QtCore import Q_ARG, QMetaObject, Qt
 from PySide6.QtTest import QTest
@@ -25,44 +25,102 @@ def rows(shell):
     return [one.property("text") for one in seen(shell, "Txt")]
 
 
-def test_the_small_window_and_back(open_dash, app):  # noqa: F811
+def inside(shell, kind):
+    found, stack = [], [shell.bar.contentItem()]
+    while stack:
+        one = stack.pop()
+        if one.isVisible():
+            found += [one] if one.metaObject().className().startswith(kind + "_") else []
+            stack += one.childItems()
+    return found
+
+
+def shrink(dash, app):
+    QMetaObject.invokeMethod(dash.window, "shrink")
+    assert spin(app, lambda: dash.bar.isVisible() and not dash.window.isVisible())
+    spin(app, lambda: False, 0.5)
+
+
+def test_the_bar_and_back(open_dash, app):  # noqa: F811
     dash = open_dash(READY)
-    window = dash.window
+    window, bar = dash.window, dash.bar
     spin(app, lambda: False, 0.8)
     before = window.geometry()
-    side = seen(dash, "Sidebar")[0]
     press(dash, next(one for one in seen(dash, "IconPush") if one.property("hint").startswith("Small window")))
-    assert spin(app, lambda: window.property("small") and window.width() == 400)
+    assert spin(app, lambda: bar.isVisible() and not window.isVisible())
     spin(app, lambda: False, 0.6)
-    assert window.flags() & Qt.WindowType.WindowStaysOnTopHint and not side.isVisible()
-    assert window.geometry().right() == before.right() and window.geometry().bottom() == before.bottom()
-    for one in seen(dash, "Composer") + seen(dash, "IdeaRow"):
-        left = one.mapToScene(one.boundingRect().topLeft()).x()
-        assert left >= 0 and left + one.width() <= 400
-    # A page that needs the room brings the large window back, where it was.
-    QMetaObject.invokeMethod(window, "open", Q_ARG("QVariant", "settings"))
-    assert spin(app, lambda: not window.property("small") and window.geometry() == before)
-    assert not window.flags() & Qt.WindowType.WindowStaysOnTopHint
-    assert spin(app, lambda: side.isVisible() and bool(seen(dash, "Settings")))
-    spin(app, lambda: False, 0.6)
-    QTest.keyClick(window, Qt.Key.Key_J, Qt.KeyboardModifier.ControlModifier)
-    assert spin(app, lambda: window.property("small") and window.property("page") == "session")
-    spin(app, lambda: False, 0.6)
-    QTest.keyClick(window, Qt.Key.Key_J, Qt.KeyboardModifier.ControlModifier)
-    assert spin(app, lambda: window.geometry() == before)
+    assert bar.flags() & Qt.WindowType.WindowStaysOnTopHint and bar.flags() & Qt.WindowType.FramelessWindowHint
+    box = inside(dash, "Composer")[0]
+    for one in inside(dash, "PlusMenu") + inside(dash, "Scope") + inside(dash, "Pill") + inside(dash, "Switcher"):
+        left = one.mapToItem(box, one.boundingRect().topLeft()).x()
+        assert left >= 0 and left + one.width() <= box.width()
+    # Clicks above the bar belong to the app below it.
+    assert 0 < bar.mask().boundingRect().height() < bar.height() / 2
+    QTest.keyClick(bar, Qt.Key.Key_J, Qt.KeyboardModifier.ControlModifier)
+    assert spin(app, lambda: window.isVisible() and not bar.isVisible())
+    assert window.geometry() == before
 
 
-def test_pressing_twice_does_not_lose_the_large_window(open_dash, app):  # noqa: F811
+def test_a_page_that_needs_room_brings_the_window_back(open_dash, app):  # noqa: F811
+    dash = open_dash(READY)
+    shrink(dash, app)
+    QMetaObject.invokeMethod(dash.bar, "open", Q_ARG("QVariant", "documents"))
+    assert spin(app, lambda: dash.window.isVisible() and not dash.bar.isVisible())
+    assert dash.window.property("page") == "documents"
+    shrink(dash, app)
+    dash.show("settings")                             # from the menu beside the clock
+    assert spin(app, lambda: dash.window.isVisible() and not dash.bar.isVisible())
+
+
+def test_the_bar_answers_and_the_answer_window_stays_quiet(open_dash, app):  # noqa: F811
+    dash = with_key(open_dash)
+    shrink(dash, app)
+    bar = dash.bar
+    inside(dash, "Composer")[0].setProperty("text", "What is a hash table?")
+    QTest.keyClick(bar, Qt.Key.Key_Return)
+    assert spin(app, lambda: (dash.live.property("turn") or {}).get("status") == "done", 10)
+    spin(app, lambda: False, 0.8)
+    assert bar.property("spread") and inside(dash, "Exchange") and not dash.overlay.isVisible()
+    QTest.keyClick(bar, Qt.Key.Key_Escape)            # first the conversation closes, then the bar
+    assert spin(app, lambda: not inside(dash, "Exchange")) and bar.isVisible()
+    QTest.keyClick(bar, Qt.Key.Key_Escape)
+    assert spin(app, lambda: not bar.isVisible()) and not dash.window.isVisible()
+    dash._pressed("bar")                              # and the key brings it back from any app
+    assert spin(app, lambda: bar.isVisible())
+    dash._pressed("hide")
+    assert spin(app, lambda: not bar.isVisible())
+    dash._pressed("hide")
+    assert spin(app, lambda: bar.isVisible())
+
+
+def test_the_bar_stays_on_its_screen(open_dash, app):  # noqa: F811
+    dash = open_dash(READY)
+    room = dash.desk.room(app.primaryScreen().name())
+    for x, y in ((0, 0), (1, 1), (0.5, 0.5), (1, 0)):
+        dash.settings.set("bar.x", x)
+        dash.settings.set("bar.y", y)
+        shrink(dash, app)
+        for kind in ("Composer", "Segments"):
+            one = inside(dash, kind)[0]
+            top = one.mapToGlobal(one.boundingRect().topLeft())
+            end = one.mapToGlobal(one.boundingRect().bottomRight())
+            assert room.left() <= top.x() and room.top() <= top.y(), (x, y, kind)
+            assert end.x() <= room.right() + 1 and end.y() <= room.bottom() + 1, (x, y, kind)
+        QMetaObject.invokeMethod(dash.bar, "grow")
+        assert spin(app, lambda: dash.window.isVisible() and not dash.bar.isVisible())
+
+
+def test_going_back_and_forth_quickly_leaves_one_window(open_dash, app):  # noqa: F811
     dash = open_dash(READY)
     spin(app, lambda: False, 0.6)
     before = dash.window.geometry()
-    for _ in range(5):
-        QMetaObject.invokeMethod(dash.window, "resize")
-        spin(app, lambda: False, 0.05)
-    spin(app, lambda: False, 0.9)
-    if dash.window.property("small"):
-        QMetaObject.invokeMethod(dash.window, "resize")
-    assert spin(app, lambda: dash.window.geometry() == before)
+    for _ in range(4):
+        QMetaObject.invokeMethod(dash.window, "shrink")
+        spin(app, lambda: False, 0.04)
+        QMetaObject.invokeMethod(dash.bar, "grow")
+        spin(app, lambda: False, 0.04)
+    assert spin(app, lambda: dash.window.isVisible() and not dash.bar.isVisible())
+    assert dash.window.geometry() == before
 
 
 def test_the_plus_menu_by_keyboard(open_dash, app):  # noqa: F811
@@ -140,16 +198,20 @@ def test_every_menu_opens_and_closes(open_dash, app):  # noqa: F811
     assert spin(app, lambda: bool(seen(dash, "Pick")) or bool(seen(dash, "Segments")))
 
 
-def test_an_open_menu_does_not_stay_behind_when_the_window_changes(open_dash, app):  # noqa: F811
+def test_the_menus_of_the_bar_open_inside_its_window(open_dash, app):  # noqa: F811
     dash = with_key(open_dash)
-    spin(app, lambda: False, 0.6)
-    for name in ("PlusMenu", "Switcher"):
-        menu = seen(dash, name)[0]
+    shrink(dash, app)
+    for name in ("PlusMenu", "Scope", "Switcher"):
+        menu = inside(dash, name)[0]
         QMetaObject.invokeMethod(menu, "open")
         assert spin(app, lambda: menu.property("opened"))
-        QMetaObject.invokeMethod(dash.window, "resize")
-        assert spin(app, lambda: not menu.property("opened"))
-        spin(app, lambda: False, 0.6)
+        assert dash.bar.mask().isEmpty() or dash.bar.mask().boundingRect().height() == dash.bar.height()
+        tap_bar(dash, Qt.Key.Key_Escape)
+        assert spin(app, lambda: not menu.property("opened")) and dash.bar.isVisible()
+
+
+def tap_bar(dash, key):
+    QTest.keyClick(dash.bar, key)
 
 
 def test_the_folded_start_button_has_a_ground_of_its_own(open_dash, app):  # noqa: F811

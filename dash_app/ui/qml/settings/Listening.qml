@@ -10,7 +10,9 @@ Scroll {
     readonly property string company: Words.sttMakers[who] ?? ""
     // The one that needs no new key comes first.
     readonly property string easiest: Accounts.hints.groq ? "groq" : Accounts.hints.gemini ? "gemini" : "groq"
-    Component.onCompleted: { Desk.look_again(); Models.refresh() }
+    readonly property bool stays: true
+    function arrived() { contentY = 0; Desk.look_again(); Models.refresh() }
+    function parted() { Sound.stop() }
     Column {
         width: parent.width; spacing: 12
         Row { spacing: 9; Chip { name: "headphones"; width: 26; height: 26 } Txt { text: "Where to listen"; kind: "heading"; anchors.verticalCenter: parent.verticalCenter } }

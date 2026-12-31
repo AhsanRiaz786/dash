@@ -120,7 +120,7 @@ def test_the_app_side(tmp_path, monkeypatch):
     settings.on_change(lambda key, _value: prefs.changed.emit(key))
     shell = SimpleNamespace(settings=settings, prefs=prefs, models=part(ready=True, detail=""), notes=part(), past=part(), docs=part(items=[]),
                             desk=part(failed=[], pretty=lambda chord: chord), keys=part(stt_cloud=False, stt_ready=True),
-                            meetings=SimpleNamespace(list=lambda: []), history=SimpleNamespace(chats=lambda limit: []))
+                            meetings=SimpleNamespace(list=lambda: []), history=SimpleNamespace(chats=lambda: []))
     bridge = Next(shell)
     bridge.did("practice")
     shell.desk.pressed.emit("region")
