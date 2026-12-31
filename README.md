@@ -54,7 +54,7 @@ only read when you pick it.
 | --- | --- |
 | Sound | Stays on your computer. Turned into text, then thrown away. If you choose a speech service, it goes to that company instead. Dash never saves it. |
 | Questions | Sent to the provider you chose, with matching passages from your documents. |
-| Meeting notes | With Take notes on, the text of the meeting is sent once to that provider to write the notes. |
+| Meeting notes | With Take notes on, the text of the meeting is sent to that provider to write the notes. When you ask about a meeting, its notes go there again, with the transcript if you keep it. |
 | Screenshots | Sent to that provider when you press the shortcut, or ask about your screen with that setting on. |
 | New versions | When Dash opens, and once a day, it reads a small signed file on its website. Nothing about you is sent along. You can switch off that new versions go in by themselves. |
 | Usage | Dash collects nothing. |

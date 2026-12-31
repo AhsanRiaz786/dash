@@ -16,7 +16,7 @@ from dash_app.engine.library import Library
 from dash_app.engine.meetings import WRITTEN, Meetings
 from dash_app.engine.session import Session
 
-READY = {"app.welcomed": True, "app.seen_edition": "speaking", "app.reduce_motion": True}
+READY = {"app.welcomed": True, "app.seen_edition": "meetings", "app.reduce_motion": True}
 
 
 def keep(meetings, title="Budget for the spring campaign", began=None, own=False, whole=False):

@@ -92,6 +92,7 @@ Rules
 - Use only the notes below, and say which meeting and which day it comes from.
 - "Me" and "You" in the notes are the person who asks. Speak to them as "you".
 - Several things go in a short list, each line starting with '- '. Leave out tasks that were not asked for.
+- Days in the notes, like "tomorrow" or "by Friday", count from the day of that meeting. Give the date, and say when it has passed.
 - If the notes do not say it, tell them so in one sentence and do not guess.
 - Ask them to check what is marked [check this].
 - For a mail or a message, write it ready to send.

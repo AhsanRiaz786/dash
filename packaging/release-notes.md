@@ -1,15 +1,16 @@
 Dash for Windows 10 and 11, 64-bit, and an early version for Macs with macOS 13 or newer.
 
-**New in 1.2.0**
-- Speak into any app: press the shortcut, talk, and Dash types it where your cursor is.
-- A small tag on the edge of the screen starts it. Throw it to any edge, or switch it off.
-- A coloured frame shows when Dash listens. It can be switched off too.
-- Choose who turns speech into text: this computer, or one of eight speech services with your own key. Services know more languages.
-- When a speech service drops out, Dash connects again, and this computer takes over if it has the speech files.
-- If you allow it, Dash learns the names on your screen and spells them right.
-- Open tasks from earlier meetings show before you start the next one.
-- Dash opens with its mascot, and pages flow in.
-- Fixed: Practice forgot a half-written answer after a recording.
+**New in 1.3.0**
+- Ask: chat about your meetings, your documents or anything else. Earlier chats stay, and you can go on with them.
+- Every meeting has a page of its own with its notes, its transcript and the answers Dash gave. Ask about just that meeting there.
+- Switch on Full transcript to keep every word. Copy a meeting, or save it as a file.
+- Search also looks in what was said.
+- The answer window scrolls back to earlier answers, and opens on the screen where your mouse is.
+- The tag on the edge opens smoothly, and many meetings open quickly.
+- History is now under Ask, All answers.
+- Fixed: every answer in History showed a coloured star.
+
+When you ask about a meeting, its notes go to the AI you chose, with the transcript if you keep it. With Ollama on your own computer they stay there.
 
 If you have an older version, install this one over it. Your settings, keys and history stay.
 

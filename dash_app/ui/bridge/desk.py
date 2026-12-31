@@ -27,7 +27,7 @@ _NOT_KEPT = 'application/x-qt-windows-mime;value="ExcludeClipboardContentFromMon
 _READ_BY_THEN = 900  # milliseconds
 
 # Change this only when there is something new to tell. Each person sees it once.
-EDITION = "speaking"
+EDITION = "meetings"
 
 LINKS = {
     "groq": "https://console.groq.com/keys",

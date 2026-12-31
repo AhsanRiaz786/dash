@@ -5,10 +5,9 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
-        { scene: "SceneSpeak.qml", title: "Speak, and Dash types it.", text: "In any app: press " + (Prefs.v.hotkey_dictate || "the microphone on the tag") + ", talk, and press it again. The words appear where your cursor is." },
-        { scene: "SceneTag.qml", title: "Throw the tag to any edge.", text: "Dash waits there while you work. Point at it to speak or to listen. Settings, Answer window switches it off." },
-        { scene: "SceneListener.qml", title: "Choose who writes along.", text: "This computer, or a speech service with your own key for more languages. If its line drops, this computer can take over." },
-        { scene: "SceneTasks.qml", title: "See your open tasks first.", text: "With Take notes on, what is left from earlier meetings shows before the next one starts." }]
+        { scene: "SceneAsk.qml", title: "Ask about any meeting.", text: "The new Ask page looks through your notes and documents, and keeps your earlier chats." },
+        { scene: "SceneMeeting.qml", title: "Every meeting has its page.", text: "Notes, answers and, with Full transcript on, every word. Copy it, or save it as a file." },
+        { scene: "SceneBack.qml", title: "Scroll back to an answer.", text: "The answer window keeps what it said before. It now opens on the screen where your mouse is." }]
     property int at: 0
     property real pos: 0                // where the row is, in cards
     property real words: 0              // the text follows a moment later
