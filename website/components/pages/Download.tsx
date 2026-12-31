@@ -89,7 +89,7 @@ export function Download() {
       <section className="deep">
         <div className="band wrap grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
           <div>
-            <Words className="h-two">Then five short steps.</Words>
+            <Words className="h-two">Then a few short questions.</Words>
             <Rise className="lead mt-5">Dash opens by itself and guides you.</Rise>
             <Rise className="mt-7"><Button href="/setup/" next>See every step</Button></Rise>
           </div>

@@ -10,7 +10,7 @@ const STEPS = [
   ['The sound stays here.', 'From your computer or your microphone.'],
   ['It becomes text here.', 'The sound is deleted. It goes to a speech service only if you choose one.'],
   ['Only the question leaves.', 'With the notes that fit. With Take notes on, the meeting’s text goes too.'],
-  ['The answer comes back.', 'Groq, Gemini or your own. You choose who gets the question.'],
+  ['The answer comes back.', 'Groq, OpenAI, Claude or another. You choose who gets the question.'],
 ]
 
 /** What stays on the computer and what leaves it, told by the scroll. */
@@ -43,7 +43,7 @@ export function Journey() {
             <div className="leave-there">
               <p className="leave-tag"><Cloud size={20} />The company you chose</p>
               <p className="leave-empty">Nothing yet.</p>
-              <p className="leave-names">Groq, Gemini or your own</p>
+              <p className="leave-names">Any of nine, or your own</p>
             </div>
             <p className="leave-slip leave-ask">{ASK}<small><FileText size={14} />One line from Refund rules</small></p>
             <p className="leave-slip leave-answer">Five days at most, back to the same card.</p>

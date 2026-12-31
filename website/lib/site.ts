@@ -13,7 +13,8 @@ export const PROVIDERS = [
   { name: 'Groq', url: 'https://console.groq.com/keys', line: 'The fastest to answer.' },
   { name: 'Google Gemini', url: 'https://aistudio.google.com/apikey', line: 'Strong with pictures.' },
   { name: 'Ollama', url: 'https://ollama.com/download', line: 'Runs on your own computer.' },
-  { name: 'Any other', url: '', line: 'OpenAI, OpenRouter, LM Studio and many others.' },
+  { name: 'OpenAI', url: 'https://platform.openai.com/api-keys', line: 'Pay as you go.' },
+  { name: 'Claude', url: 'https://platform.claude.com/keys/api-keys', line: 'Pay as you go.' },
 ] as const
 
 export type NavItem = { href: string; title: string; line: string; icon: string }

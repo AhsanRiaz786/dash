@@ -1,5 +1,5 @@
 'use client'
-import { Download, ListChecks, MessagesSquare, PanelTop, type IconType } from '@/components/icons'
+import { MessagesSquare, PanelTop, Sparkle, Users, type IconType } from '@/components/icons'
 import Link from 'next/link'
 import { Shot } from '@/components/product/Shot'
 import { Rise, Words } from '@/components/Rise'
@@ -7,14 +7,14 @@ import { Compare, Tag, Timeline } from '@/components/ui/Show'
 import { OUT, RELEASE } from '@/lib/release'
 
 const NEW: { icon: IconType; title: string; text: string; href: string }[] = [
-  { icon: MessagesSquare, title: 'Ask about any meeting.', text: 'Dash says which one it comes from.', href: '/features/#notes' },
-  { icon: ListChecks, title: 'Every meeting has its page.', text: 'Notes, transcript and answers.', href: '/features/#notes' },
-  { icon: PanelTop, title: 'Scroll back to an answer.', text: 'The answer window keeps them.', href: '/features/#overlay' },
-  { icon: Download, title: 'Take it with you.', text: 'Copy a meeting, or save it as a file.', href: '/features/#notes' },
+  { icon: PanelTop, title: 'Dash as one small bar.', text: 'Press Ctrl Alt J in any app and ask.', href: '/features/#anywhere' },
+  { icon: MessagesSquare, title: 'Choose any AI, any time.', text: 'Nine services. Switch right where you type.', href: '/setup/#key' },
+  { icon: Sparkle, title: 'Water and glass.', text: 'A new theme with drops that drift.', href: '/setup/#look' },
+  { icon: Users, title: 'It gets to know you.', text: 'Your name, your work, what you prepare for.', href: '/setup/#you' },
 ]
 const DETAILS: [string, string[]][] = [
-  ['New', ['A page to ask and chat', 'Earlier chats to go on with', 'A page for every meeting', 'The full transcript, if you want it', 'Meetings saved as a file', 'Search in what was said']],
-  ['Better', ['Answers open where your mouse is', 'The tag opens smoothly', 'Many meetings open quickly', 'Only starred answers have a star']],
+  ['New', ['Your chats in the menu, with names and pins', 'A start page with likely next steps', 'A page for your profile', 'Chats that are not saved', 'A menu that folds to its icons', 'A button when a new version waits']],
+  ['Better', ['Answers scroll like a chat', 'Pages open without waiting', 'Settings in three groups', 'Every failed answer says what helps']],
   ['Still missing', ['Who said what', 'A link to your calendar', 'A paid certificate']],
 ]
 
