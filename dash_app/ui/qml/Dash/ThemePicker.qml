@@ -3,7 +3,7 @@ import QtQuick
 // Every theme as a small picture of itself. One frame glides to the chosen one.
 Item {
     id: root
-    readonly property var options: [{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "system", label: "Same as my device" }, { id: "signature", label: "Ember" }, { id: "cute", label: "Peach Fuzz" }, { id: "festive", label: "Fairy Lights" }, { id: "glass", label: "Liquid Glass" }]
+    readonly property var options: [{ id: "glass", label: "Liquid Glass" }, { id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "system", label: "Same as my device" }, { id: "signature", label: "Ember" }, { id: "cute", label: "Peach Fuzz" }, { id: "festive", label: "Fairy Lights" }]
     readonly property string kept: Prefs.v.app_theme
     property string picked: kept
     onKeptChanged: picked = kept

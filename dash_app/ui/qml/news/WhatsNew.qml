@@ -5,6 +5,7 @@ import Dash
 FocusScope {
     id: root
     readonly property var cards: [
+        { scene: "SceneGlass.qml", title: "Liquid Glass comes first.", text: "It is the look Dash starts with now. All the others are still in Settings, General." },
         { scene: "SceneFresh.qml", title: "A calmer look.", text: "A new font, thinner icons and more room between things, on every page." },
         { scene: "SceneHello.qml", title: "Say hello again.", text: "The first steps are a small chat with Dash now. Try them under Settings, General, Run the welcome again." }]
     property int at: 0

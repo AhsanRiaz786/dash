@@ -1,6 +1,7 @@
 Dash for Windows 10 and 11, 64-bit, and an early version for Macs with macOS 13 or newer.
 
 **New in 1.5.0**
+- Dash now starts in Liquid Glass, the theme with drops and clear panes. If you chose a theme before, yours stays. All of them are in Settings, General.
 - A new font, with more room between letters and calmer rows on every page.
 - Every icon is drawn again as one thin, round line.
 - The first start is now a small chat with Dash. To see it again: Settings, General, Run the welcome again.
