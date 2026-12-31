@@ -107,3 +107,11 @@ def moves(monkeypatch):
 
     say(True)
     return say
+
+
+@pytest.fixture(autouse=True)
+def no_real_reports(monkeypatch):
+    """Dash asks about crash reports as it does for everybody, but a test can never send one out."""
+    from dash_app.core import reports
+
+    monkeypatch.setattr(reports, "ADDRESS", "https://test@127.0.0.1/1")

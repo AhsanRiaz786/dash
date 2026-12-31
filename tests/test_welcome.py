@@ -28,6 +28,19 @@ def press(shell, item):
     QTest.mouseClick(shell.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, middle)
 
 
+def no_reports(shell, app):  # noqa: F811
+    """The last question: may Dash send crash reports? It waits for an answer, and a no is asked about once."""
+    on(shell, app, "Help make Dash better?")
+    leads = lambda: [one for one in seen(shell, "Push") if one.property("text") in ("Skip", "Continue", "Open Dash")]
+    assert not leads() and shell.settings.get("app.welcomed") is False
+    for text in ("No thanks", "I’m sure, no thanks"):
+        press(shell, next(one for one in seen(shell, "Push") if one.property("text") == text))
+        spin(app, lambda: False, 0.5)
+    assert spin(app, lambda: bool(leads()), 6)
+    spin(app, lambda: False, 0.6)
+    assert shell.settings.get("help.asked") is True and shell.settings.get("help.reports") is False
+
+
 def on(shell, app, title):  # noqa: F811
     said = lambda: words(shell) + [one.property("text") for one in bubbles(shell, False)]
     assert spin(app, lambda: any(title in text for text in said())), said()
@@ -73,6 +86,8 @@ def test_the_whole_way_by_hand(open_dash, app):  # noqa: F811
         on(dash, app, title)
     assert "What does return on investment mean?" in [one.property("title") for one in seen(dash, "ChoiceCard")]
     press(dash, button(dash))
+    no_reports(dash, app)
+    press(dash, button(dash))
     assert spin(app, lambda: get("app.welcomed") is True)
     on(dash, app, ", sam")
     assert len(seen(dash, "IdeaRow")) == 3
@@ -84,9 +99,20 @@ def test_everything_can_be_skipped(open_dash, app):  # noqa: F811
     for _ in range(8):
         press(dash, button(dash))
         spin(app, lambda: False, 0.7)
-    assert dash.settings.get("app.welcomed") is True
+    no_reports(dash, app)
+    press(dash, button(dash))
+    assert spin(app, lambda: dash.settings.get("app.welcomed") is True)
     assert dash.settings.get("notes.name") == "" == dash.settings.get("profile.uses")
     assert any(text.startswith("Good ") and "," not in text for text in words(dash))
+
+
+def test_the_question_about_reports_fits_the_smallest_window(open_dash, app):  # noqa: F811
+    dash = open_dash({"app.welcome_step": 8, "audio.download_paused": True})
+    dash.window.resize(780, 580)
+    on(dash, app, "Help make Dash better?")
+    both = [one for one in seen(dash, "Push") if one.property("text") in ("Yes, help", "No thanks")]
+    assert len(both) == 2 and len({one.width() for one in both}) == 1      # neither looks like the right answer
+    assert all(44 < high(one) and high(one) + one.height() < 580 for one in both)
 
 
 @pytest.mark.parametrize("step", range(8))

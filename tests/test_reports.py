@@ -16,6 +16,7 @@ from dash_app.core import reports
 from dash_app.core.settings import Settings
 
 SECRET = "What is my salary at Miller and Sons"
+SHIPPED = reports.ADDRESS     # read before a test puts another one there
 
 
 @pytest.fixture
@@ -54,6 +55,12 @@ def wait_for(got, number=1, seconds=4):
         time.sleep(0.02)
     time.sleep(0.1)
     return len(got)
+
+
+def test_the_address_that_goes_out_is_a_proper_one(monkeypatch):
+    assert "sentry.io" not in reports.ADDRESS       # no test ever reaches the real place
+    monkeypatch.setattr(reports, "ADDRESS", SHIPPED)
+    assert reports.possible() and reports._target()[0].startswith("https://")
 
 
 def test_nothing_is_sent_before_a_yes(inbox, private_home, monkeypatch):

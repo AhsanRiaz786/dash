@@ -22,7 +22,7 @@ Scroll {
                 ["scan", "Screenshots", (whom ? "Sent only when you press the shortcut" : "Stay on this computer. Taken only when you press the shortcut") + (Prefs.v.screen_look ? ", or when a question points at your screen." : ".") + (Prefs.v.audio_context ? " While Dash listens it also looks now and then, to learn the names on it. Only the names are kept, until you stop." : "")],
                 ["key-round", "Keys", "Kept by " + (Desk.mac ? "your Keychain" : "Windows Credential Manager") + "."],
                 ["download", "New versions", "When Dash opens, and once a day, it reads a small file on its website. It sends nothing about you."],
-                ["gauge", "Usage", (Prefs.v.help_reports ? "When something breaks, a crash report goes to the makers of Dash. Never your words, sound, files or keys." : "Dash collects nothing.") + " The feedback page opens in your browser and is told only the version and the screen you came from."]]
+                ["gauge", "Usage", (Prefs.v.help_reports ? "When something breaks, a crash report goes to the makers of Dash, through Sentry. Never your words, sound, files or keys." : "Dash collects nothing.") + " The feedback page opens in your browser and is told only the version and the screen you came from."]]
             Item {
                 id: row
                 required property var modelData

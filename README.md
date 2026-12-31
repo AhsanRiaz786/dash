@@ -59,7 +59,8 @@ only read when you pick it.
 | Meeting notes | With Take notes on, the text of the meeting is sent to that provider to write the notes. When you ask about a meeting, its notes go there again, with the transcript if you keep it. |
 | Screenshots | Sent to that provider when you press the shortcut, or ask about your screen with that setting on. |
 | New versions | When Dash opens, and once a day, it reads a small signed file on its website. Nothing about you is sent along. You can switch off that new versions go in by themselves. |
-| Usage | Dash collects nothing. |
+| Crash reports | Only if you say yes. Then Dash sends the kind of error, the place in the code, its version and your system to Sentry, which keeps it in the EU without your IP address. Never your voice, questions, notes, files or keys. You can stop any time under Settings, Privacy. |
+| Usage | Dash collects nothing else. |
 
 ## Send out a new version
 

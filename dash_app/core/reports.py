@@ -24,8 +24,8 @@ import dash_app
 from dash_app.core import log, paths
 
 # Where reports go: the public address of the project that collects them. It can only receive.
-# While it is empty Dash does not offer reports, and can send none.
-ADDRESS = ""
+# Empty it, and Dash does not offer reports and can send none.
+ADDRESS = "https://824df2faf1b11f8ac9a3a1937bd5dd61@o4511626080092160.ingest.de.sentry.io/4512698810630224"
 
 _log = log.get("reports")
 _DAY, _MOST = 86_400, 5     # the same crash once a day, and never more than five in all
