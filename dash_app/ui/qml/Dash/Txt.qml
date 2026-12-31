@@ -4,11 +4,13 @@ import QtQuick
 Text {
     property string kind: "body"
     property var pal: Theme.c
+    // Size, weight, from line to line and from letter to letter. The smaller the text, the more air it gets.
     readonly property var kinds: ({
-        display: [35, Font.Medium, 1.06], title: [26, Font.Medium, 1.12], heading: [16, Font.DemiBold, 1.25],
-        body: [14, Font.Normal, 1.45], strong: [14, Font.DemiBold, 1.35], small: [13, Font.Normal, 1.4],
-        label: [13, Font.Medium, 1.25], mono: [12, Font.Normal, 1.5]
+        display: [35, Font.Medium, 1.2, 0], title: [26, Font.Medium, 1.22, 0.005], heading: [16, Font.DemiBold, 1.45, 0.015],
+        body: [14, Font.Normal, 1.45, 0.02], strong: [14, Font.DemiBold, 1.43, 0.03], small: [13, Font.Normal, 1.42, 0.035],
+        label: [13, Font.Medium, 1.35, 0.035], mono: [12, Font.Normal, 1.5, 0]
     })
+    readonly property bool oneLine: wrapMode === Text.NoWrap
     readonly property bool headline: kind === "display" || kind === "title"
     // Screen readers read it, unless the control it stands in says it already.
     readonly property bool said: { for (let item = parent; item; item = item.parent) if (item.activeFocusOnTab) return true; return false }
@@ -20,8 +22,8 @@ Text {
     font.family: headline ? Theme.display : kind === "mono" ? Theme.mono : Theme.text
     font.pixelSize: kinds[kind][0]
     font.weight: kinds[kind][1]
-    font.letterSpacing: headline ? kinds[kind][0] * -0.035 : 0
-    lineHeight: wrapMode === Text.NoWrap ? 1 : kinds[kind][2]
+    font.letterSpacing: kinds[kind][0] * (kind === "body" && oneLine ? 0.03 : kinds[kind][3])
+    lineHeight: oneLine ? 1 : kinds[kind][2] / Theme.natural
     // Extra line height goes above and below, so text sits in the middle of its box.
     topPadding: Math.round((lineHeight - 1) * font.pixelSize * 0.45)
     bottomPadding: -topPadding

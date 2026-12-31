@@ -27,8 +27,8 @@ Column {
                 wrapMode: Text.WordWrap
                 color: root.pal.ink
                 linkColor: root.pal.brand
-                lineHeight: piece.part.dense ? 1 : 1.42
-                font { family: Theme.text; pixelSize: root.size }
+                lineHeight: piece.part.dense ? 1 : 1.24
+                font { family: Theme.text; pixelSize: root.size; letterSpacing: root.size * 0.02 }
             }
             Rectangle {
                 id: box
@@ -52,7 +52,7 @@ Column {
                         text: piece.part.code ? piece.part.text : ""
                         textFormat: Text.PlainText
                         color: "#EFE8E3"
-                        lineHeight: 1.4
+                        lineHeight: 1.18
                         font { family: Theme.mono; pixelSize: root.size - 1 }
                     }
                 }

@@ -27,7 +27,7 @@ Item {
         property Item goal: null
         Rectangle {
             visible: rail.goal !== null
-            y: rail.goal ? rail.goal.parent.y + rail.goal.y : 0; width: parent.width; height: 38; radius: 12; color: Theme.c.picked
+            y: rail.goal ? rail.goal.parent.y + rail.goal.y : 0; width: parent.width; height: 34; radius: 10; color: Theme.c.picked
             Behavior on y { enabled: Theme.motion && page.visible; NumberAnimation { duration: 350; easing { type: Easing.BezierSpline; bezierCurve: [0.27, 1.06, 0.18, 1, 1, 1] } } }
         }
         Column {
@@ -48,7 +48,7 @@ Item {
                             readonly property bool on: modelData.id === page.section
                             onOnChanged: if (on) rail.goal = tab
                             Component.onCompleted: if (on) rail.goal = tab
-                            width: group.width; height: 38
+                            width: group.width; height: 34
                             activeFocusOnTab: true
                             Accessible.role: Accessible.PageTab
                             Accessible.name: modelData.label
@@ -61,7 +61,7 @@ Item {
                             FocusRing { target: tab; radius: 14 }
                             Rectangle { anchors.fill: parent; radius: 12; color: Theme.c.ink; opacity: over.containsMouse && !tab.on ? 0.06 : 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } } }
                             LiveIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: tab.modelData.icon; size: 17; fill: tab.on; lively: over.containsMouse; color: tab.on ? Theme.c.pickedMark : Theme.c.soft }
-                            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; text: tab.modelData.label; kind: "label"; wrapMode: Text.NoWrap; color: tab.on ? Theme.c.pickedInk : Theme.c.ink; Behavior on color { ColorAnimation { duration: Theme.ms(150) } } }
+                            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; text: tab.modelData.label; wrapMode: Text.NoWrap; color: tab.on ? Theme.c.pickedInk : Theme.c.ink; Behavior on color { ColorAnimation { duration: Theme.ms(150) } } }
                             MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.pick(tab.modelData.id) }
                         }
                     }

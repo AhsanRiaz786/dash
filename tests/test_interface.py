@@ -25,7 +25,10 @@ SECTIONS = ("general", "answers", "accounts", "listening", "overlay", "shortcuts
 
 @pytest.fixture(scope="module")
 def app():
-    return QApplication.instance() or QApplication([])
+    from dash_app.ui.shell import load_fonts
+    one = QApplication.instance() or QApplication([])
+    load_fonts()        # so that texts are as wide here as on a screen
+    return one
 
 
 def spin(app, until, seconds=8.0):
@@ -454,7 +457,7 @@ def test_a_file_that_goes_leaves_no_empty_row(open_dash, app, tmp_path, monkeypa
     files.setProperty("over", list(rows(files))[-1])     # the pointer rests on the last file
     app.processEvents()
     dash.docs.remove(dash.docs.items[-1]["id"])
-    assert spin(app, lambda: files.height() == before - 62, 2), (before, files.height())
+    assert spin(app, lambda: abs(files.height() - (before - 62)) < 0.01, 2), (before, files.height())
     assert files.property("over") is None
 
 

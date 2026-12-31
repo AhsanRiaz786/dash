@@ -27,9 +27,11 @@ QtObject {
     // A page that was already seen arrives at once instead of card by card.
     property bool calm: false
 
-    readonly property string display: "Host Grotesk"
-    readonly property string text: "Host Grotesk"
+    readonly property string display: "Google Sans Flex 36pt"     // the same letters, drawn for large sizes
+    readonly property string text: "Google Sans Flex"
     readonly property string mono: "Geist Mono"
+    readonly property real natural: 1.252      // how far apart the letters themselves put two lines
+    readonly property real air: 0.42           // between letters where people read and type
     readonly property int radius: c.plump ? 24 : c.glass ? 20 : 14
 
     // The liquid of the glass theme. The window lets the time run, moves the near drop and says where it was pressed.

@@ -12,7 +12,7 @@ Item {
     function choose(kind) { menu.close(); Window.window.feedback(kind) }
     onShownChanged: if (!shown) menu.close()
 
-    implicitHeight: 40
+    implicitHeight: 34
     opacity: shown ? 1 : 0
     visible: opacity > 0
     enabled: shown
@@ -33,9 +33,9 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
     }
     Row {
-        x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 11
+        x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 10
         LiveIcon { name: "megaphone"; size: 19; color: root.pal.fieldSoft; lively: mouse.containsMouse || menu.opened; anchors.verticalCenter: parent.verticalCenter }
-        Txt { opacity: root.narrow ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(root.narrow ? 90 : 220) } } text: "Feedback"; kind: "strong"; font.weight: Font.Medium; color: root.pal.fieldSoft; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+        Txt { opacity: root.narrow ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: Theme.ms(root.narrow ? 90 : 220) } } text: "Feedback"; color: root.pal.fieldInk; wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.opened ? menu.close() : menu.open() }
     Hint { text: root.narrow ? "Feedback" : ""; shown: mouse.containsMouse && !menu.opened; x: root.width + 8; y: 4 }
@@ -64,7 +64,7 @@ Item {
         contentItem: Item {
             ListView {
                 id: list
-                width: parent.width; height: root.kinds.length * 40
+                width: parent.width; height: root.kinds.length * 36
                 model: root.kinds
                 interactive: false; keyNavigationWraps: true
                 Keys.onPressed: event => { menu.byMouse = false; event.accepted = false }
@@ -76,7 +76,7 @@ Item {
                     id: row
                     required property var modelData
                     required property int index
-                    width: list.width; height: 40
+                    width: list.width; height: 36
                     Accessible.role: Accessible.MenuItem
                     Accessible.name: modelData[1]
                     Accessible.onPressAction: root.choose(modelData[0])

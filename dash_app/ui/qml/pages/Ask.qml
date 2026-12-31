@@ -46,13 +46,14 @@ Item {
         width: page.edge + page.all + 20
         edge: page.edge; lead: 12; spacing: 26; under: more_.visible ? more_.height + 50 : 24
         Notice {
+            id: nobody
             width: parent.width; warm: true
             problem: Accounts.ready ? null : { title: "Choose who answers", fix: "Add a key from Groq or Google. It is free and takes about two minutes.", kind: "no_key" }
             action: "Add a key"; onActed: Window.window.open("settings.accounts")
         }
         Item {
             visible: page.fresh
-            width: parent.width; height: Math.max(hello.implicitHeight, talk.height - 30)
+            width: parent.width; height: Math.max(hello.implicitHeight, talk.height - 30 - (nobody.visible ? nobody.height + talk.spacing : 0))
             Column {
                 id: hello
                 anchors.centerIn: parent; width: parent.width; spacing: 14

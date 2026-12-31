@@ -66,6 +66,7 @@ Item {
             passwordCharacter: "•"
             font.family: root.mono || root.secret ? Theme.mono : Theme.text
             font.pixelSize: root.mono || root.secret ? 13 : 14
+            font.letterSpacing: root.mono || root.secret ? 0 : Theme.air
             Accessible.name: root.name
             Accessible.description: root.error || (root.secret ? root.placeholder : "")     // Windows keeps the name of a hidden field to itself
             onAccepted: root.accepted()

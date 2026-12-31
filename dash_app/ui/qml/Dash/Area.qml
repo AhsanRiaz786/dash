@@ -42,7 +42,7 @@ Rectangle {
             selectedTextColor: Theme.c.overBrand
             selectByMouse: true
             activeFocusOnTab: true
-            font { family: Theme.text; pixelSize: root.roomy ? 16 : 14 }
+            font { family: Theme.text; pixelSize: root.roomy ? 16 : 14; letterSpacing: Theme.air }
             Accessible.name: root.name
             onCursorRectangleChanged: view.follow(cursorRectangle)
             onTextChanged: if (activeFocus) root.edited()

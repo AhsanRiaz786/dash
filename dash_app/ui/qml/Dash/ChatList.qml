@@ -57,10 +57,10 @@ Item {
             // The list ends softly instead of being cut.
             readonly property real low: list.height - (y - list.contentY) - height
             readonly property bool below: list.contentY + list.height < list.contentHeight - 4
-            width: list.width; height: (head ? 28 : 0) + 34
+            width: list.width; height: (head ? 30 : 0) + 34
             Txt {
                 visible: chat.head; x: 12; y: 6; opacity: box.opacity
-                text: chat.pinned ? "Pinned" : "Chats"; kind: "small"; color: Theme.c.fieldSoft
+                text: chat.pinned ? "Pinned" : "Chats"; wrapMode: Text.NoWrap; color: Theme.c.fieldSoft
             }
             Item {
                 id: box
@@ -95,8 +95,8 @@ Item {
                 Txt {
                     visible: !chat.named
                     anchors { left: parent.left; leftMargin: sign.visible ? 34 : 12; right: parent.right; rightMargin: more.opacity > 0 ? 36 : 10; verticalCenter: parent.verticalCenter }
-                    text: chat.title; wrapMode: Text.NoWrap; elide: Text.ElideRight; font.pixelSize: 13
-                    color: chat.on || press.containsMouse ? Theme.c.fieldInk : Theme.c.fieldSoft
+                    text: chat.title; wrapMode: Text.NoWrap; elide: Text.ElideRight
+                    color: chat.on || press.containsMouse ? Theme.c.fieldInk : Qt.alpha(Theme.c.fieldInk, 0.86)
                     Behavior on color { ColorAnimation { duration: Theme.ms(140) } }
                 }
                 IconPush {
@@ -122,7 +122,7 @@ Item {
                             function keep(takes) { if (done) return; done = true; if (takes && text.trim() !== chat.title) Past.name_chat(chat.id, text); root.naming = 0; if (activeFocus) box.forceActiveFocus() }
                             anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                             verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; maximumLength: 120
-                            font.family: Theme.text; font.pixelSize: 13; color: Theme.c.ink; selectionColor: Theme.c.brand; selectedTextColor: Theme.c.overBrand
+                            font.family: Theme.text; font.pixelSize: 14; font.letterSpacing: Theme.air; color: Theme.c.ink; selectionColor: Theme.c.brand; selectedTextColor: Theme.c.overBrand
                             text: chat.title
                             Accessible.name: "Name of this chat"
                             Component.onCompleted: { forceActiveFocus(); select(length, 0) }

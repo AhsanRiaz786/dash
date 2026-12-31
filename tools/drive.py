@@ -133,6 +133,7 @@ def main() -> int:
     os.environ["QT_FORCE_STDERR_LOGGING"] = "1"
     # Animations must advance even while the display is asleep.
     os.environ.setdefault("QSG_RENDER_LOOP", "basic")
+    os.environ.setdefault("QSG_DISTANCEFIELD_ANTIALIASING", "gray")      # as in Dash itself
     os.environ.setdefault("QT_D3D_NO_VBLANK_THREAD", "1")
     if os.environ.get("DASH_HOME"):
         return run(options, Path(os.environ["DASH_HOME"]))

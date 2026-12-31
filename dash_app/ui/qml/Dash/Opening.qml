@@ -67,7 +67,7 @@ Item {
                     required property int index
                     property real up: 0
                     text: modelData; color: root.ink; Accessible.ignored: true
-                    font { family: Theme.display; weight: Font.DemiBold; pixelSize: root.tall; letterSpacing: -0.05 * root.tall }
+                    font { family: Theme.display; weight: Font.DemiBold; pixelSize: root.tall; letterSpacing: -0.01 * root.tall }
                     opacity: Math.min(1, up * 2)
                     transform: Translate { y: (1 - letter.up) * 46 }
                     SequentialAnimation on up { PauseAnimation { duration: letter.index * 60 } NumberAnimation { to: 1; duration: 560; easing { type: Easing.OutBack; overshoot: 1.4 } } }

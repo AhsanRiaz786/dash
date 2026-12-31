@@ -82,7 +82,7 @@ Item {
         spacing: 3
         Row {
             spacing: 8; height: 20
-            Txt { text: root.title; kind: "strong"; color: root.chosen ? root.over : Theme.c.ink; Behavior on color { ColorAnimation { duration: Theme.ms(160) } } wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
+            Txt { text: root.title; kind: "strong"; font.weight: Font.Medium; color: root.chosen ? root.over : Theme.c.ink; Behavior on color { ColorAnimation { duration: Theme.ms(160) } } wrapMode: Text.NoWrap; anchors.verticalCenter: parent.verticalCenter }
             Tag { visible: root.tag !== ""; text: root.tag; anchors.verticalCenter: parent.verticalCenter }
         }
         Txt { width: parent.width; text: root.note; kind: "small"; color: root.chosen ? root.over : Theme.c.soft; Behavior on color { ColorAnimation { duration: Theme.ms(160) } } visible: root.note !== "" }

@@ -26,14 +26,14 @@ Item {
     readonly property bool off: !enabled && kind !== "ghost"
     function strong(colour) { return !!colour && (Qt.colorEqual(colour, pal.brand) || Qt.colorEqual(colour, pal.call)) }      // a full ground
     function over(colour) { return !!colour && (Qt.colorEqual(colour, pal.overBrand) || Qt.colorEqual(colour, "#2B1204")) }     // words that stand on it
-    implicitWidth: row.implicitWidth + (small ? 32 : 40) + (busy && wait ? Math.max(0, full.advanceWidth - label.implicitWidth) : 0)
+    implicitWidth: row.implicitWidth + (small ? 26 : 32) + (busy && wait ? Math.max(0, full.advanceWidth - label.implicitWidth) : 0)
     // New words make it wider or narrower in one movement, and what stands beside it glides along.
     property bool settled: false
     function settle() { settled = true }      // by its name, so nothing is called when the button is gone by then
     Component.onCompleted: Qt.callLater(root.settle)
     Behavior on implicitWidth { enabled: root.settled && root.visible && Theme.motion; NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
     TextMetrics { id: full; text: root.text; font: label.font }
-    implicitHeight: small ? 36 : 40
+    implicitHeight: small ? 32 : 36
     opacity: enabled || off ? 1 : 0.6
     activeFocusOnTab: true
     readonly property real round: height / 2

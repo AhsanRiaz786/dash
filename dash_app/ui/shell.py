@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import os
 import re
 import sqlite3
 import sys
@@ -400,13 +401,18 @@ def _only_one(word: bytes) -> "QLockFile | None":
 
 
 def make_app() -> QApplication:
+    os.environ.setdefault("QSG_DISTANCEFIELD_ANTIALIASING", "gray")     # letters without coloured edges, as thin as they are drawn
     app = QApplication(sys.argv)
     app.setApplicationName("Dash")
     app.setApplicationVersion(dash_app.__version__)
     app.setQuitOnLastWindowClosed(False)
+    load_fonts()
+    return app
+
+
+def load_fonts() -> None:
     for font in paths.asset("fonts").glob("*.ttf"):
         QFontDatabase.addApplicationFont(str(font))
-    return app
 
 
 def _sorry(error: Exception) -> int:
