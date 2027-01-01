@@ -17,9 +17,23 @@ class Hotkeys:
             from dash_app.system.win_hotkeys import WindowsHotkeys as Backend
         elif sys.platform == "darwin":
             from dash_app.system.mac_hotkeys import MacHotkeys as Backend
+        elif sys.platform.startswith("linux"):
+            from dash_app.system.linux_hotkeys import LinuxHotkeys as Backend
         else:
             Backend = _Nothing
         self._backend = Backend(on_press, on_double_tap)
+
+    @property
+    def unavailable(self) -> bool:
+        return bool(getattr(self._backend, "unavailable", False))
+
+    @property
+    def managed(self) -> bool:
+        return bool(getattr(self._backend, "managed", False))
+
+    def configure(self) -> bool:
+        action = getattr(self._backend, "configure", None)
+        return bool(action()) if callable(action) else False
 
     def set(self, wanted: Dict[str, str], double_tap_seconds: float = 0.0) -> List[str]:
         chords: Dict[str, Chord] = {}
@@ -38,6 +52,9 @@ class Hotkeys:
 
 
 class _Nothing:
+    unavailable = True
+    managed = False
+
     def __init__(self, *_callbacks) -> None:
         pass
 
