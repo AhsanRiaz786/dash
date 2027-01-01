@@ -1,4 +1,4 @@
-"""Draw the app icons from the logo: build/dash.ico for Windows, build/dash.icns for macOS."""
+"""Draw the app icons from the logo: build/dash.ico (Windows), build/dash.icns (macOS), and hicolor PNGs (Linux)."""
 
 import os
 import struct
@@ -58,4 +58,8 @@ if __name__ == "__main__":
     ico(out / "dash.ico")
     icns(out / "dash.icns")
     (out / "dash.png").write_bytes(png(1024))
+    for size in (16, 32, 48, 64, 128, 256, 512):
+        folder = out / "icons" / f"{size}x{size}" / "apps"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "io.github.m-faizananwar.dash.png").write_bytes(png(size))
     print("Icons drawn in", out)

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Dash
+Comment=Quiet notes from live sound and screen
+Exec=@EXEC@
+Icon=io.github.m-faizananwar.dash
+Terminal=false
+Categories=Utility;
+StartupWMClass=io.github.m-faizananwar.dash
+X-GNOME-UsesNotifications=true

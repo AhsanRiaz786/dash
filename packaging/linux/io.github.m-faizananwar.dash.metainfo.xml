@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.m-faizananwar.dash</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Dash</name>
+  <summary>Quiet notes from live sound and screen</summary>
+  <description>
+    <p>Dash listens to your computer, notices when someone asks a question, and shows an answer you can say using your own notes and résumé.</p>
+    <p>Use it for interview practice, studying, and meetings where assistance is allowed.</p>
+  </description>
+  <launchable type="desktop-id">io.github.m-faizananwar.dash.desktop</launchable>
+  <url type="homepage">https://github.com/m-faizananwar/dash</url>
+  <url type="bugtracker">https://github.com/m-faizananwar/dash/issues</url>
+  <provides>
+    <binary>dash-desktop</binary>
+  </provides>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

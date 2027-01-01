@@ -33,7 +33,8 @@ from dash_app.core import updates
 KEY = Path(os.environ.get("DASH_UPDATE_KEY") or Path.home() / ".dash-signing/update.key")
 PLACE = "https://github.com/m-faizananwar/dash/releases/download"
 SYSTEMS = {"-windows-x64-setup.exe": "windows", "-macos-apple-silicon.dmg": "mac-apple-silicon",
-           "-macos-intel.dmg": "mac-intel"}
+           "-macos-intel.dmg": "mac-intel", "-linux-x86_64.AppImage": "linux-x86_64",
+           "-linux-aarch64.AppImage": "linux-arm64"}
 
 
 def make_key() -> None:
