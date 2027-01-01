@@ -21,7 +21,7 @@ class Place(NamedTuple):
 _CALLS, _CHATS, _BROWSERS = 3.0, 14.0, 9.0
 # How the name of the program (Windows/Linux) or of the app (macOS) begins, in small letters.
 _KNOWN = [
-    (("zoom.exe", "zoomvideo", "us.zoom.", "zoom"), "Zoom", _CALLS),
+    (("zoom.exe", "zoomvideo", "us.zoom.", "zoom.real"), "Zoom", _CALLS),
     (("ms-teams", "msteams", "teams.exe", "com.microsoft.teams", "teams-for-linux"), "Teams", _CALLS),
     (("webex", "ciscocollabhost", "ciscowebex", "atmgr", "cisco-systems.spark", "com.webex.", "com.cisco.webex"), "Webex", _CALLS),
     (("g2mcomm", "gotomeeting", "goto.exe", "com.logmein.goto"), "GoTo", _CALLS),
@@ -87,6 +87,8 @@ _ADDED = re.compile(r"( and \d+ more pages?)?( - [^-|]{1,40})? - microsoft\W*edg
 
 def _known(user: str) -> Optional[Tuple[Tuple[str, ...], str, float]]:
     short = user.replace("\\", "#").rsplit("#", 1)[-1].lower()
+    if short == "zoom":
+        return _KNOWN[0]
     return next((one for one in _KNOWN if short.startswith(one[0])), None)
 
 

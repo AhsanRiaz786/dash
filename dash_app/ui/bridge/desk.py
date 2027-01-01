@@ -291,8 +291,7 @@ class Desk(Bridge):
     def guard(self, window: QObject) -> None:
         """This window follows the choice whether others see it."""
         self._guarded = [one for one in self._guarded if shiboken6.isValid(one) and one is not window] + [window]
-        handle = 0 if desktop.LINUX else int(window.winId())
-        desktop.prepare_overlay(handle, self._settings.get("overlay.in_capture"))
+        desktop.prepare_overlay(int(window.winId()), self._settings.get("overlay.in_capture"))
 
     def guard_again(self) -> None:
         for window in list(self._guarded):
