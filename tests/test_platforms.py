@@ -670,3 +670,27 @@ def test_a_shortcut_that_is_held_down_counts_once():
     once.released(46, 3.25)
     assert not once.pressed(46, 3.251)      # a keyboard that lets go between two repeats
     assert once.pressed(47, 3.26) and once.pressed(46, 9.0)
+
+
+def test_linux_asks_whether_windows_can_be_see_through(monkeypatch):
+    class Callable:
+        def __init__(self, answer, seen=None):
+            self.answer, self.seen = answer, seen
+        def __call__(self, *values):
+            if self.seen is not None:
+                self.seen.append(values[1])
+            return self.answer
+
+    asked = []
+    library = types.SimpleNamespace(
+        XOpenDisplay=Callable(1), XCloseDisplay=Callable(0), XDefaultScreen=Callable(0),
+        XInternAtom=Callable(7, asked), XGetSelectionOwner=Callable(0))
+    monkeypatch.setattr(linux.ctypes, "CDLL", lambda _name: library)
+    monkeypatch.setattr(linux_portal, "is_wayland", lambda: False)
+    monkeypatch.setenv("DISPLAY", ":0")
+    assert linux.see_through() is False and asked == [b"_NET_WM_CM_S0"]
+    library.XGetSelectionOwner = Callable(42)
+    assert linux.see_through() is True
+    library.XGetSelectionOwner = Callable(0)
+    monkeypatch.setattr(linux_portal, "is_wayland", lambda: True)
+    assert linux.see_through() is True

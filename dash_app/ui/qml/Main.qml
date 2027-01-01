@@ -208,7 +208,7 @@ Window {
     Bar { id: bar; home: root; answers: overlay }
     EdgeTag { id: tag; answers: overlay; ready: !root.welcome && !root.greeting; onOpened: Desk.wanted("") }
     Loader { active: frame.there; sourceComponent: ScreenFrame { on: frame.on; onGone: Qt.callLater(() => frame.there = frame.on); level: Dictate.level; steady: !Dictate.on; display: Dictate.on ? tag.display : overlay.display; hide: overlay.away } }
-    QtObject { id: frame; property bool there: false; readonly property bool on: Prefs.v.frame_on && (Dictate.on || Live.on); onOnChanged: if (on) there = true }
+    QtObject { id: frame; property bool there: false; readonly property bool on: Prefs.v.frame_on && (Dictate.on || Live.on) && Desk.see_through(); onOnChanged: if (on) there = true }
     Region { id: region }
     Connections {
         target: Desk

@@ -49,6 +49,7 @@ _starts_at_sign_in = _careful(here.starts_at_sign_in, None)
 _permissions = _careful(here.permissions, None)
 microphone_users = _careful(here.microphone_users, None)  # None when the system does not say
 window_titles = _careful(here.window_titles, [])
+see_through = _careful(here.see_through, True)
 
 
 def permissions() -> Dict[str, bool]:

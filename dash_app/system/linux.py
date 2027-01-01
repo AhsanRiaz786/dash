@@ -281,6 +281,30 @@ def window_titles(programs: Tuple[str, ...]) -> List[str]:
     return found
 
 
+def see_through() -> bool:
+    """Whether windows can be see-through. Plain X11 window managers without a compositor draw black instead."""
+    if linux_portal.is_wayland() or not os.environ.get("DISPLAY"):
+        return True
+    x11 = ctypes.CDLL("libX11.so.6")
+    x11.XOpenDisplay.argtypes = (ctypes.c_char_p,)
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    x11.XCloseDisplay.argtypes = (ctypes.c_void_p,)
+    x11.XDefaultScreen.argtypes = (ctypes.c_void_p,)
+    x11.XInternAtom.argtypes = (ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int)
+    x11.XInternAtom.restype = ctypes.c_ulong
+    x11.XGetSelectionOwner.argtypes = (ctypes.c_void_p, ctypes.c_ulong)
+    x11.XGetSelectionOwner.restype = ctypes.c_ulong
+    dpy = x11.XOpenDisplay(None)
+    if not dpy:
+        return True
+    try:
+        # A compositor owns this name for as long as it runs.
+        name = x11.XInternAtom(dpy, b"_NET_WM_CM_S%d" % x11.XDefaultScreen(dpy), 0)
+        return bool(x11.XGetSelectionOwner(dpy, name))
+    finally:
+        x11.XCloseDisplay(dpy)
+
+
 def permissions() -> Dict[str, bool]:
     """Linux has no macOS-style upfront permission list."""
     return {}

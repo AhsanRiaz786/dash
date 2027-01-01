@@ -121,6 +121,10 @@ def window_titles(_programs: Tuple[str, ...]) -> List[str]:
     return []
 
 
+def see_through() -> bool:
+    return True
+
+
 def permissions() -> Dict[str, bool]:
     """Which permissions Dash has. A microphone nobody was asked about counts as allowed,
     because macOS asks the first time it is used."""

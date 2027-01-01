@@ -124,6 +124,11 @@ class Desk(Bridge):
 
         return linux_portal.is_wayland()
 
+    @Slot(result=bool)
+    def see_through(self) -> bool:
+        """Asked each time, because a compositor can be started or stopped while Dash runs."""
+        return QGuiApplication.platformName() == "offscreen" or desktop.see_through()
+
     @Property(bool, constant=True)
     def can_hide_overlay(self) -> bool:
         return not desktop.LINUX

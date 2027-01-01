@@ -177,6 +177,10 @@ def window_titles(programs: Tuple[str, ...]) -> List[str]:
     return found
 
 
+def see_through() -> bool:
+    return True
+
+
 def permissions() -> Dict[str, bool]:
     """Windows asks for nothing up front. A blocked microphone shows up when it is opened."""
     return {}
