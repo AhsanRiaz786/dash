@@ -92,6 +92,8 @@ def _line(line: str, listed: bool) -> str:
     words = _inline(rest)
     if _UNDERLINE.fullmatch(rest) or words[:1] in ("#", "+", "-") and not marks:
         words = f"\\{words}"  # would underline the line above, or begin a list
+    elif _MARKS.match(rest):
+        words = f"{_ZERO}{words}"  # stops deeper list nesting once the cap is reached
     # Four spaces without a list around them would turn the line into code.
     return " " * (room if marks and listed else min(room, 3)) + marks + words
 
