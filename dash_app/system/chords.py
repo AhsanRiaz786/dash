@@ -8,9 +8,10 @@ from typing import Dict, FrozenSet, Optional
 
 MODIFIERS = ("Ctrl", "Alt", "Shift", "Cmd")
 _ALIASES = {"control": "Ctrl", "ctrl": "Ctrl", "alt": "Alt", "option": "Alt", "shift": "Shift",
-            "cmd": "Cmd", "command": "Cmd", "win": "Cmd", "meta": "Cmd"}
+            "cmd": "Cmd", "command": "Cmd", "win": "Cmd", "meta": "Cmd", "super": "Cmd"}
 _MAC_SIGNS = {"Ctrl": "⌃", "Alt": "⌥", "Shift": "⇧", "Cmd": "⌘",
               "Left": "←", "Right": "→", "Up": "↑", "Down": "↓"}
+_XDG_MODS = {"Ctrl": "CTRL", "Alt": "ALT", "Shift": "SHIFT", "Cmd": "LOGO"}
 _NAMED = {name.lower(): name for name in (
     "Left", "Right", "Up", "Down", "Space", "Enter", "Tab", "Home", "End", "PageUp", "PageDown",
     *(f"F{number}" for number in range(1, 13)))}
@@ -34,6 +35,26 @@ MAC_CODES: Dict[str, int] = {
     "`": 50, "Left": 123, "Right": 124, "Down": 125, "Up": 126, "Home": 115, "End": 119,
     "PageUp": 116, "PageDown": 121, "F1": 122, "F2": 120, "F3": 99, "F4": 118, "F5": 96,
     "F6": 97, "F7": 98, "F8": 100, "F9": 101, "F10": 109, "F11": 103, "F12": 111,
+}
+LINUX_KEYSYMS: Dict[str, int] = {
+    **{chr(code): ord(chr(code).lower()) for code in range(ord("A"), ord("Z") + 1)},
+    **{chr(code): code for code in range(ord("0"), ord("9") + 1)},
+    **{f"F{n}": 0xFFBD + n for n in range(1, 13)},
+    "Left": 0xFF51, "Up": 0xFF52, "Right": 0xFF53, "Down": 0xFF54, "Space": 0x0020,
+    "Enter": 0xFF0D, "Tab": 0xFF09, "Home": 0xFF50, "End": 0xFF57, "PageUp": 0xFF55,
+    "PageDown": 0xFF56,
+    ";": 0x003B, "=": 0x003D, ",": 0x002C, "-": 0x002D, ".": 0x002E, "/": 0x002F,
+    "`": 0x0060, "[": 0x005B, "\\": 0x005C, "]": 0x005D, "'": 0x0027,
+}
+XDG_KEYS: Dict[str, str] = {
+    **{chr(code): chr(code).lower() for code in range(ord("A"), ord("Z") + 1)},
+    **{chr(code): chr(code) for code in range(ord("0"), ord("9") + 1)},
+    **{f"F{n}": f"F{n}" for n in range(1, 13)},
+    "Left": "Left", "Up": "Up", "Right": "Right", "Down": "Down", "Space": "space",
+    "Enter": "Return", "Tab": "Tab", "Home": "Home", "End": "End", "PageUp": "Prior",
+    "PageDown": "Next",
+    ";": "semicolon", "=": "equal", ",": "comma", "-": "minus", ".": "period", "/": "slash",
+    "`": "grave", "[": "bracketleft", "\\": "backslash", "]": "bracketright", "'": "apostrophe",
 }
 
 
@@ -67,11 +88,19 @@ def parse(text: str) -> Optional[Chord]:
     return Chord(frozenset(modifiers), key)
 
 
+def xdg_trigger(chord: Chord) -> str:
+    """Format a chord for the XDG GlobalShortcuts portal preferred_trigger field."""
+    parts = [_XDG_MODS[m] for m in MODIFIERS if m in chord.modifiers]
+    return "+".join([*parts, XDG_KEYS[chord.key]])
+
+
 def pretty(text: str) -> str:
-    """How this computer shows a shortcut: ⌘⇧G on a Mac, Ctrl+Alt+G on Windows."""
+    """How this computer shows a shortcut: ⌘⇧G on a Mac, Alt+Super+L on Linux, Ctrl+Alt+G on Windows."""
     chord = parse(text)
     if chord is None:
         return ""
-    if sys.platform != "darwin":
-        return str(chord)
-    return "".join(_MAC_SIGNS.get(part, part) for part in str(chord).split("+"))
+    if sys.platform == "darwin":
+        return "".join(_MAC_SIGNS.get(part, part) for part in str(chord).split("+"))
+    if sys.platform.startswith("linux"):
+        return "+".join("Super" if part == "Cmd" else part for part in str(chord).split("+"))
+    return str(chord)

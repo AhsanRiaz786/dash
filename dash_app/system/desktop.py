@@ -1,7 +1,7 @@
 """The computer Dash runs on.
 
-`windows.py` and `mac.py` hold the same functions; this file picks one, and makes sure a
-question the system does not answer never stops Dash.
+`windows.py`, `mac.py` and `linux.py` hold the same functions; this file picks one, and makes
+sure a question the system does not answer never stops Dash.
 """
 
 from __future__ import annotations
@@ -12,9 +12,12 @@ from typing import Dict, Optional
 from dash_app.core import log
 
 MAC, WINDOWS = sys.platform == "darwin", sys.platform == "win32"
+LINUX = sys.platform.startswith("linux")
 
 if MAC:
     from dash_app.system import mac as here
+elif LINUX:
+    from dash_app.system import linux as here
 else:
     from dash_app.system import windows as here
 

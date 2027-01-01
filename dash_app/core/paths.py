@@ -21,13 +21,20 @@ def place() -> Path:
     elif sys.platform == "darwin":
         root = Path.home() / "Library" / "Application Support" / "Dash"
     else:
-        root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "dash"
+        xdg = os.environ.get("XDG_DATA_HOME", "").strip()
+        base = Path(xdg) if xdg and Path(xdg).is_absolute() else Path.home() / ".local" / "share"
+        root = base / "dash"
     return root
 
 
 def data_dir() -> Path:
     root = place()
     root.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix":
+        try:
+            os.chmod(root, 0o700)
+        except OSError:
+            pass
     return root
 
 

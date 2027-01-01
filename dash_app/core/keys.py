@@ -1,7 +1,8 @@
 """API keys, kept in the operating system's credential store.
 
-Windows Credential Manager or the macOS Keychain holds the values. They are
-never written to the settings file, the log or the database.
+Windows Credential Manager, the macOS Keychain, or the Linux Secret Service
+(GNOME Keyring / KWallet) holds the values. They are never written to the
+settings file, the log or the database.
 
 They are read once and then remembered while Dash runs. A Mac may ask the person
 before it hands one over, so there all of them lie in a single entry: one question,
@@ -41,8 +42,11 @@ class KeyStoreError(RuntimeError):
 
     kind = "keys"
 
-    def __init__(self, message: str, fix: str = "Restart your computer, then try again.") -> None:
+    def __init__(self, message: str, fix: str = "") -> None:
         super().__init__(message)
+        if not fix:
+            fix = ("Unlock or install GNOME Keyring or KWallet, then try again."
+                   if sys.platform.startswith("linux") else "Restart your computer, then try again.")
         self.message, self.fix = message, fix
 
 
@@ -58,6 +62,12 @@ def use_native_store() -> None:
     elif sys.platform == "darwin":
         from keyring.backends.macOS import Keyring
         keyring.set_keyring(Keyring())
+    elif sys.platform.startswith("linux"):
+        try:
+            from keyring.backends.SecretService import Keyring
+            keyring.set_keyring(Keyring())
+        except Exception as error:
+            log.get("keys").warning("Could not select Linux Secret Service keyring: %s", error)
 
 
 def together() -> bool:

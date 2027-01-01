@@ -14,8 +14,9 @@ from dash_app.core import address
 from dash_app.core.companies import ADDED, COMPANIES
 
 _MAC = sys.platform == "darwin"
-# Ctrl+Alt is free in most Windows apps; the Windows key is reserved by the system.
-_MOD = "Ctrl+Cmd" if _MAC else "Ctrl+Alt"  # the Mac already uses Shift and Command with most letters
+_LINUX = sys.platform.startswith("linux")
+# Ctrl+Alt is free in most Windows apps; on Linux Ctrl+Alt+L locks the screen, so use Alt+Super (Alt+Cmd).
+_MOD = "Ctrl+Cmd" if _MAC else "Alt+Cmd" if _LINUX else "Ctrl+Alt"  # the Mac already uses Shift and Command with most letters
 
 
 @dataclass(frozen=True)
@@ -182,8 +183,8 @@ HOTKEYS = {
     "text": (f"{_MOD}+G", "HOTKEY_TEXT"),
     "region": (f"{_MOD}+I", "HOTKEY_IMAGE"),
     "screen": (f"{_MOD}+9", "HOTKEY_SCREENSHOT"),
-    "back": (f"{_MOD}+Left", "HOTKEY_BACK"),
-    "forward": (f"{_MOD}+Right", "HOTKEY_FORWARD"),
+    "back": (f"{_MOD}+[" if _LINUX else f"{_MOD}+Left", "HOTKEY_BACK"),
+    "forward": (f"{_MOD}+]" if _LINUX else f"{_MOD}+Right", "HOTKEY_FORWARD"),
     "pin": (f"{_MOD}+P", "HOTKEY_PIN"),
     "hide": (f"{_MOD}+H", "HOTKEY_HIDE"),
     "help": (f"{_MOD}+/", "HOTKEY_HELP"),
