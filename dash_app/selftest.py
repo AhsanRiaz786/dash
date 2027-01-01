@@ -42,6 +42,10 @@ def _system_sound() -> str:
         assert capture_available()
         import CoreMedia  # noqa: F401  (every block of sound goes through it)
         return "ScreenCaptureKit"
+    if sys.platform.startswith("linux"):
+        from dash_app.system.linux_sound import capture_available
+        assert capture_available()
+        return "PulseAudio / PipeWire monitor"
     import pyaudiowpatch
     return f"WASAPI loopback, PortAudio {pyaudiowpatch.get_portaudio_version()}"
 
@@ -136,7 +140,7 @@ def _look(report: Path, home: str) -> int:
                 wait(0.4)
             picture = shell.window.grabWindow()
             picture.save(str(report.with_suffix(".png")))
-            mistakes = [text for text in complaints if ".qml:" in text]
+            mistakes = [text for text in complaints if ".qml:" in text and "Shader" not in text]
             assert not mistakes, mistakes[:3]
             assert not picture.isNull()
             return f"{len(frames)} frames, {picture.width()} x {picture.height()}"

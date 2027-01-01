@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import ctypes
+import os
 import sys
 import time
-from typing import Callable, Optional
+from typing import Callable, List, Optional
 
 import numpy as np
 
@@ -60,11 +61,51 @@ class _PaBufferAttr(ctypes.Structure):
     ]
 
 
+class _PaChannelMap(ctypes.Structure):
+    _fields_ = [
+        ("channels", ctypes.c_uint8),
+        ("map", ctypes.c_int * 32),
+    ]
+
+
+class _PaCVolume(ctypes.Structure):
+    _fields_ = [
+        ("channels", ctypes.c_uint8),
+        ("values", ctypes.c_uint32 * 32),
+    ]
+
+
+class _PaSourceOutputInfo(ctypes.Structure):
+    _fields_ = [
+        ("index", ctypes.c_uint32),
+        ("name", ctypes.c_char_p),
+        ("owner_module", ctypes.c_uint32),
+        ("client", ctypes.c_uint32),
+        ("source", ctypes.c_uint32),
+        ("sample_spec", _PaSampleSpec),
+        ("channel_map", _PaChannelMap),
+        ("buffer_usec", ctypes.c_uint64),
+        ("source_usec", ctypes.c_uint64),
+        ("resample_method", ctypes.c_char_p),
+        ("driver", ctypes.c_char_p),
+        ("proplist", ctypes.c_void_p),
+        ("corked", ctypes.c_int),
+        ("volume", _PaCVolume),
+        ("mute", ctypes.c_int),
+        ("has_volume", ctypes.c_int),
+        ("volume_writable", ctypes.c_int),
+        ("format", ctypes.c_void_p),
+    ]
+
+
 _CTX_NOTIFY_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p)
 _STREAM_NOTIFY_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p)
 _STREAM_REQ_CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p)
 _SERVER_INFO_CB = ctypes.CFUNCTYPE(
     None, ctypes.c_void_p, ctypes.POINTER(_PaServerInfo), ctypes.c_void_p
+)
+_SOURCE_OUTPUT_CB = ctypes.CFUNCTYPE(
+    None, ctypes.c_void_p, ctypes.POINTER(_PaSourceOutputInfo), ctypes.c_int, ctypes.c_void_p
 )
 
 
@@ -88,8 +129,13 @@ def _load_libpulse():
     lib.pa_context_get_state.argtypes = (ctypes.c_void_p,)
     lib.pa_context_get_server_info.argtypes = (ctypes.c_void_p, _SERVER_INFO_CB, ctypes.c_void_p)
     lib.pa_context_get_server_info.restype = ctypes.c_void_p
+    lib.pa_context_get_source_output_info_list.argtypes = (ctypes.c_void_p, _SOURCE_OUTPUT_CB, ctypes.c_void_p)
+    lib.pa_context_get_source_output_info_list.restype = ctypes.c_void_p
     lib.pa_context_disconnect.argtypes = (ctypes.c_void_p,)
     lib.pa_context_unref.argtypes = (ctypes.c_void_p,)
+
+    lib.pa_proplist_gets.argtypes = (ctypes.c_void_p, ctypes.c_char_p)
+    lib.pa_proplist_gets.restype = ctypes.c_char_p
 
     lib.pa_operation_get_state.argtypes = (ctypes.c_void_p,)
     lib.pa_operation_unref.argtypes = (ctypes.c_void_p,)
@@ -234,6 +280,104 @@ def default_device(kind: str, timeout: float = 1.0) -> str:
     except Exception as error:
         _log.debug("Could not read default PulseAudio device: %s", error)
         return ""
+    finally:
+        if started:
+            _stop_pulse(lib, ml, ctx)
+
+
+def recording_clients(timeout: float = 0.5) -> Optional[List[str]]:
+    """Return process binary names with active PulseAudio/PipeWire capture streams, or None if unavailable."""
+    if not sys.platform.startswith("linux"):
+        return None
+    try:
+        lib = _load_libpulse()
+    except OSError:
+        return None
+    ml = lib.pa_threaded_mainloop_new()
+    if not ml:
+        return None
+    ctx = None
+    started = False
+    mine = str(os.getpid())
+    try:
+        api = lib.pa_threaded_mainloop_get_api(ml)
+        ctx = lib.pa_context_new(api, b"Dash")
+        if not ctx:
+            lib.pa_threaded_mainloop_free(ml)
+            return None
+
+        def on_ctx(_c, _userdata) -> None:
+            lib.pa_threaded_mainloop_signal(ml, 0)
+
+        cb = _CTX_NOTIFY_CB(on_ctx)
+        lib.pa_context_set_state_callback(ctx, cb, None)
+        lib.pa_threaded_mainloop_lock(ml)
+        if lib.pa_context_connect(ctx, None, _PA_CONTEXT_NOAUTOSPAWN, None) < 0:
+            lib.pa_threaded_mainloop_unlock(ml)
+            _stop_pulse(lib, ml, ctx)
+            return None
+        if lib.pa_threaded_mainloop_start(ml) < 0:
+            lib.pa_threaded_mainloop_unlock(ml)
+            lib.pa_context_disconnect(ctx)
+            lib.pa_context_unref(ctx)
+            lib.pa_threaded_mainloop_free(ml)
+            return None
+        started = True
+        deadline = time.monotonic() + timeout
+        ready = False
+        while time.monotonic() < deadline:
+            state = lib.pa_context_get_state(ctx)
+            if state == _PA_CONTEXT_READY:
+                ready = True
+                break
+            if state in (_PA_CONTEXT_FAILED, _PA_CONTEXT_TERMINATED):
+                break
+            lib.pa_threaded_mainloop_wait(ml)
+        if not ready:
+            lib.pa_threaded_mainloop_unlock(ml)
+            return None
+
+        found: List[str] = []
+        done = False
+
+        def on_output(_c, info_ptr, eol, _userdata) -> None:
+            nonlocal done
+            if eol:
+                done = True
+                lib.pa_threaded_mainloop_signal(ml, 0)
+                return
+            if not info_ptr:
+                return
+            info = info_ptr.contents
+            if info.corked or not info.proplist:
+                return
+            pid_raw = lib.pa_proplist_gets(info.proplist, b"application.process.id")
+            if pid_raw and pid_raw.decode("utf-8", "ignore") == mine:
+                return
+            binary = lib.pa_proplist_gets(info.proplist, b"application.process.binary")
+            app = lib.pa_proplist_gets(info.proplist, b"application.name")
+            name = (binary or app or b"").decode("utf-8", "ignore").strip()
+            if name:
+                found.append(name)
+
+        out_cb = _SOURCE_OUTPUT_CB(on_output)
+        op = lib.pa_context_get_source_output_info_list(ctx, out_cb, None)
+        try:
+            if op:
+                deadline = time.monotonic() + timeout
+                while not done and time.monotonic() < deadline:
+                    state = lib.pa_context_get_state(ctx)
+                    if state in (_PA_CONTEXT_FAILED, _PA_CONTEXT_TERMINATED):
+                        break
+                    lib.pa_threaded_mainloop_wait(ml)
+        finally:
+            if op:
+                lib.pa_operation_unref(op)
+            lib.pa_threaded_mainloop_unlock(ml)
+        return found if done else None
+    except Exception as error:
+        _log.debug("Could not list PulseAudio recording clients: %s", error)
+        return None
     finally:
         if started:
             _stop_pulse(lib, ml, ctx)

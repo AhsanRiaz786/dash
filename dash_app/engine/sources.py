@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes.util
+import os
 import sys
 import threading
 from typing import Callable, List, Optional
@@ -53,17 +54,41 @@ def sound_library():
     """The one that came with Dash. By itself it would first take any `portaudio` that lies in the PATH."""
     with _finding:
         if "sounddevice" not in sys.modules:
-            find, ctypes.util.find_library = ctypes.util.find_library, lambda _name: None
-            try:
-                import sounddevice
-            finally:
-                ctypes.util.find_library = find
+            if desktop.LINUX:
+                # Linux wheels of sounddevice do not bundle PortAudio; use the system library
+                # and fall back to a copy bundled in sys._MEIPASS when packaged.
+                orig_find = ctypes.util.find_library
+
+                def _linux_find(name: str) -> Optional[str]:
+                    found = orig_find(name)
+                    if found:
+                        return found
+                    if name == "portaudio":
+                        meipass = getattr(sys, "_MEIPASS", "")
+                        if meipass:
+                            candidate = os.path.join(meipass, "libportaudio.so.2")
+                            if os.path.exists(candidate):
+                                return candidate
+                    return None
+
+                ctypes.util.find_library = _linux_find
+                try:
+                    import sounddevice
+                finally:
+                    ctypes.util.find_library = orig_find
+            else:
+                find, ctypes.util.find_library = ctypes.util.find_library, lambda _name: None
+                try:
+                    import sounddevice
+                finally:
+                    ctypes.util.find_library = find
         import sounddevice
         return sounddevice
 
 
 _devices = threading.Lock()
 _open = 0  # microphones in use right now
+_LINUX_NOISE = ("sysdefault", "dmix", "dsnoop", "lavrate", "samplerate", "speexrate", "upmix", "vdownmix", "spdif", "iec958", "hdmi", "front", "surround")
 
 
 def _look_again() -> None:
@@ -77,9 +102,8 @@ def _look_again() -> None:
 
 def microphones() -> List[str]:
     """Names of the inputs people would recognise, without duplicates."""
-    sounddevice = sound_library()
-
     try:
+        sounddevice = sound_library()
         with _devices:
             _look_again()
             hosts = sounddevice.query_hostapis()
@@ -91,6 +115,9 @@ def microphones() -> List[str]:
         return []
     names = [devices[i]["name"] for i in (preferred["devices"] if preferred else [])
              if devices[i]["max_input_channels"] > 0]
+    if desktop.LINUX:
+        cleaned = [n for n in names if not n.lower().startswith(_LINUX_NOISE)]
+        names = cleaned or names
     return list(dict.fromkeys(names))
 
 
@@ -117,13 +144,12 @@ class Microphone(Source):
 
     def start(self, on_block: OnBlock) -> None:
         global _open
-        sounddevice = sound_library()
-
         # A Mac hands out silence instead of an error when the microphone is not allowed.
         if not desktop.permissions().get("microphone", True):
             raise AudioError("Dash is not allowed to use the microphone.", desktop.MICROPHONE_FIX,
                              "permission")
         try:
+            sounddevice = sound_library()
             with _devices:
                 _look_again()
                 device = self._device()
@@ -290,9 +316,69 @@ class MacSystemSound(Source):
             capture.stop()
 
 
+class LinuxSystemSound(Source):
+    """System sound on Linux through PulseAudio or PipeWire monitor streams."""
+
+    label = "Computer sound"
+
+    def __init__(self) -> None:
+        self._capture = None
+        self._stop = threading.Event()
+        self._sink = ""
+
+    def start(self, on_block: OnBlock) -> None:
+        from dash_app.system.linux_sound import SystemAudioCapture, capture_available
+
+        unavailable = AudioError(
+            "Dash can't hear this computer's sound.",
+            "Make sure PipeWire or PulseAudio is running and speakers or headphones are connected.",
+        )
+        if not capture_available():
+            raise unavailable
+        converters = {}
+        self._stop.clear()
+        self._capture = SystemAudioCapture()
+
+        def received(samples: np.ndarray, rate: int) -> None:
+            converter = converters.setdefault(rate, Converter(rate, 1))
+            for block in converter.feed(samples):
+                on_block(block)
+
+        if not self._capture.start(on_block=received, stop_event=self._stop):
+            self._capture = None
+            raise unavailable
+        self._sink = self._capture.sink_name
+        if self._sink:
+            self.label = self._sink
+
+    def moved(self) -> bool:
+        if not self._sink:
+            return False
+        now = desktop.default_sound("output")
+        return bool(now) and now != self._sink
+
+    def trouble(self) -> Optional[AudioError]:
+        if self._capture is not None and self._capture.lost:
+            return AudioError(
+                "Dash lost this computer's sound.",
+                "Press Start listening. If it does not come back, check PipeWire or PulseAudio.",
+            )
+        return None
+
+    def stop(self) -> None:
+        self._stop.set()
+        capture, self._capture = self._capture, None
+        if capture is not None:
+            capture.stop()
+
+
 def create(source: str, device: str) -> Source:
     if source == "mic":
         return Microphone()
     if source == "device":
         return Microphone(device)
-    return MacSystemSound() if desktop.MAC else WindowsSystemSound()
+    if desktop.MAC:
+        return MacSystemSound()
+    if desktop.LINUX:
+        return LinuxSystemSound()
+    return WindowsSystemSound()
