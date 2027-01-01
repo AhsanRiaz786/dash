@@ -7,5 +7,5 @@ Exec=@EXEC@
 Icon=io.github.m-faizananwar.dash
 Terminal=false
 Categories=Utility;
-StartupWMClass=io.github.m-faizananwar.dash
+StartupWMClass=Dash
 X-GNOME-UsesNotifications=true

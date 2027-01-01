@@ -7,7 +7,7 @@ import secrets
 import sys
 import time
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 from dash_app.core import log
 
@@ -23,17 +23,25 @@ REQUEST_IFACE = "org.freedesktop.portal.Request"
 
 
 def is_wayland() -> bool:
-    """True when Qt or the session runs on native Wayland. Never overrides offscreen tests."""
+    """Whether the person's desktop is Wayland, also when Dash's own windows go through X11. Never in offscreen tests."""
     if "PySide6.QtGui" in sys.modules:
         from PySide6.QtGui import QGuiApplication
 
         app = QGuiApplication.instance()
-        if app is not None:
+        if app is not None and app.platformName() != "xcb":
             return app.platformName().startswith("wayland")
     return (
         os.environ.get("XDG_SESSION_TYPE", "").strip().lower() == "wayland"
         or bool(os.environ.get("WAYLAND_DISPLAY", "").strip())
     )
+
+
+def window_system() -> List[str]:
+    """What Qt is told at the start. Wayland lets no app place its windows or keep them above others,
+    and the answer window needs both, so Dash goes through the X11 that Wayland desktops bring along."""
+    if os.environ.get("QT_QPA_PLATFORM") or not os.environ.get("DISPLAY") or not is_wayland():
+        return []
+    return ["-platform", "xcb;wayland"]
 
 
 def register_host_app(conn) -> None:

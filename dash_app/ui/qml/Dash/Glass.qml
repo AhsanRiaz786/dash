@@ -14,7 +14,8 @@ Loader {
     visible: active
     // A page that is on its way in is drawn as a picture of its own, which begins somewhere else.
     property var sheets: []
-    readonly property point origin: { for (const one of sheets) if (one.apart) return one.place; return Qt.point(0, 0) }
+    readonly property Item sheet: { for (const one of sheets) if (one.apart) return one; return null }
+    readonly property point origin: sheet ? sheet.place : Qt.point(0, 0)
     onActiveChanged: seek()
     Component.onCompleted: seek()
     function seek() {
@@ -37,7 +38,8 @@ Loader {
         property real life: Theme.motion ? 1 : 0
         property size size: Qt.size(width, height)
         property point origin: root.origin
-        property size all: Qt.size(Window.width, Window.height)
+        property real tall: GraphicsInfo.api === GraphicsInfo.OpenGL && !root.sheet ? Window.height : 0    // a picture of its own is turned already
+        property size whole: Qt.size(Window.width, Window.height)
         property point near: Qt.point(pond.x, pond.y)
         property point poke: pond.poke
         property color ground: root.pal.bg

@@ -1,6 +1,7 @@
 Dash for Windows 10 and 11 (64-bit) and, as early versions, for Macs with macOS 13 or newer and Linux (`.AppImage` and `.deb`).
 
 **New in 1.1.0**
+- Dash for Linux, on Intel, AMD and ARM computers.
 - Tabs, menus, dialogs, tooltips and messages open with a spring and fold away again. The chosen tab stretches to its new place.
 - The page of a meeting slides in from the side of the tab you pick.
 - In a long list, the arrow keys keep the chosen row in sight.
@@ -36,10 +37,18 @@ Did you install 1.1.0 before the crash reports came? It has the same number, so 
 The Mac version installs and opens in our automatic tests, but nobody has used it day to day yet. Tell us what breaks.
 
 **Install on Linux**
-1. **AppImage (any distro):** download the `.AppImage` file (`x86_64` or `aarch64`), run `chmod +x Dash-*.AppImage`, and open it. No `libfuse2` is needed.
+
+Intel and AMD computers need Ubuntu 22.04, Debian 12 or a system as new as those. ARM needs Ubuntu 24.04 or as new.
+
+1. **AppImage:** download the `.AppImage` file (`x86_64` or `aarch64`), run `chmod +x Dash-*.AppImage`, and open it. No `libfuse2` is needed.
 2. **Debian / Ubuntu (`.deb`):** download the `.deb` file (`amd64` for x86_64, `arm64` for ARM64) and run `sudo apt install ./Dash-*.deb`. Launch Dash from your app menu or run `dash-desktop`.
 
-The Linux version installs, opens and captures PulseAudio/PipeWire sound in our automatic tests, and is an early version until more desktops have tried it day to day. Tell us what breaks.
+Good to know on Linux:
+- On Wayland your desktop asks once whether Dash may use its shortcuts. That needs GNOME 48, KDE Plasma or another desktop that offers it. Without it, use the tag at the edge of the screen.
+- On Wayland, Dash copies what you dictate, and you paste it.
+- Linux can't hide a window from screen sharing. If you share your whole screen, others see the answers.
+
+The Linux version installs and opens in our automatic tests, but nobody has used it day to day yet. Tell us what breaks.
 
 **Not tried yet**
 

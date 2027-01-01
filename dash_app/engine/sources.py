@@ -344,7 +344,7 @@ class LinuxSystemSound(Source):
             for block in converter.feed(samples):
                 on_block(block)
 
-        if not self._capture.start(on_block=received, stop_event=self._stop):
+        if not self._capture.start(on_block=received):
             self._capture = None
             raise unavailable
         self._sink = self._capture.sink_name  # a technical name, so the label stays as it is

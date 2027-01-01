@@ -119,3 +119,18 @@ def test_glass_can_be_read_over_every_drop():
                     if got < 4.5:
                         faults.append(f"{name}: {ink} on {on} over {drop} is {got:.2f}")
     assert not faults, "\n".join(faults)
+
+
+def test_opengl_finds_every_value_of_a_shader():
+    """The compiler quietly renames what OpenGL keeps for itself, such as "all". Qt then can't set it, and it stays 0."""
+    for file in QML.parent.rglob("*.qsb"):
+        source = re.sub(r"//[^\n]*", "", file.with_suffix("").read_text(encoding="utf-8"))
+        block = re.search(r"uniform\s+\w+\s*\{(.*?)\}", source, re.S)
+        if not block:
+            continue
+        names = re.findall(r"(\w+)(?:\[\w+\])?\s*;", block[1])
+        made = re.findall(rb"#version (?:100|120|150).*?(?=#version|\Z)", zlib.decompress(file.read_bytes()[4:]), re.S)
+        assert len(made) == 3, file.name
+        for one in made:
+            given = re.search(r"struct \w+\s*\{(.*?)\}", one.decode("latin-1"), re.S)
+            assert re.findall(r"(\w+)(?:\[\w+\])?\s*;", given[1]) == names, file.name

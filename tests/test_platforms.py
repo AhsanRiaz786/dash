@@ -5,14 +5,19 @@ code show up on any computer. A stand-in only knows the names it was given; the 
 on GitHub runs the same tests, and the packaged app, on real Macs.
 """
 
+import importlib
 import inspect
 import os
 import plistlib
+import shutil
+import subprocess
 import sys
 import threading
 import time
 import types
+import wave as wavefile
 from pathlib import Path
+from unittest.mock import create_autospec
 
 import numpy as np
 import pytest
@@ -533,6 +538,68 @@ def test_linux_sound_server_that_never_answers(monkeypatch):
     assert linux_sound.recording_clients(timeout=0.1) is None
     assert not linux_sound.SystemAudioCapture().start(lambda *_values: None, timeout=0.1)
     assert time.monotonic() - begun < 5
+
+
+def _speakers() -> bool:
+    """Is there a PulseAudio with test speakers, as on GitHub's Linux computer?"""
+    if not sys.platform.startswith("linux") or not shutil.which("paplay"):
+        return False
+    told = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True, timeout=10)
+    return told.stdout.strip() == "speakers"
+
+
+@pytest.mark.skipif(not _speakers(), reason="needs a PulseAudio whose default is the test speakers")
+def test_linux_hears_what_the_computer_plays(tmp_path):
+    tone = tmp_path / "tone.wav"
+    wave = (np.sin(np.arange(48000 * 8) * 2 * np.pi * 440 / 48000) * 12000).astype("<i2")
+    with wavefile.open(str(tone), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(48000)
+        out.writeframes(wave.tobytes())
+    heard, source = [], sources.create("system", "")
+    playing = subprocess.Popen(["paplay", str(tone)])
+    try:
+        source.start(heard.append)
+        end = time.monotonic() + 6
+        while time.monotonic() < end and not any(np.abs(block).max() > 0.1 for block in heard):
+            time.sleep(0.05)
+    finally:
+        source.stop()
+        playing.kill()
+        playing.wait()
+    assert any(np.abs(block).max() > 0.1 for block in heard)
+
+
+@pytest.mark.parametrize("name, capture, allowed", [
+    ("LinuxSystemSound", "linux_sound", "capture_available"), ("MacSystemSound", "mac_sound", "may_record")])
+def test_computer_sound_starts_the_way_its_capture_wants(monkeypatch, name, capture, allowed):
+    module = importlib.import_module(f"dash_app.system.{capture}")
+    made = create_autospec(module.SystemAudioCapture, instance=True, sink_name="", lost=False)
+    made.start.return_value = True
+    monkeypatch.setattr(module, "SystemAudioCapture", lambda: made)
+    monkeypatch.setattr(module, allowed, lambda: True)
+    source = getattr(sources, name)()
+    source.start(lambda _block: None)   # a wrong argument raises here
+    made.start.assert_called_once()
+    source.stop()
+    made.stop.assert_called_once()
+
+
+def test_dash_places_its_windows_on_wayland(monkeypatch):
+    for name in ("QT_QPA_PLATFORM", "XDG_SESSION_TYPE", "WAYLAND_DISPLAY", "DISPLAY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("PySide6.QtGui.QGuiApplication.platformName", lambda *_: "xcb")
+    monkeypatch.setenv("DISPLAY", ":0")
+    assert not linux_portal.is_wayland() and linux_portal.window_system() == []       # a plain X11 desktop
+    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+    assert linux_portal.is_wayland()         # shortcuts and pictures still go the Wayland way
+    assert linux_portal.window_system() == ["-platform", "xcb;wayland"]
+    monkeypatch.setenv("QT_QPA_PLATFORM", "wayland")
+    assert linux_portal.window_system() == []       # the person chose something else
+    monkeypatch.delenv("QT_QPA_PLATFORM")
+    monkeypatch.delenv("DISPLAY")
+    assert linux_portal.window_system() == []       # a desktop without X11
 
 
 def test_wayland_picture_reaches_dash(monkeypatch):

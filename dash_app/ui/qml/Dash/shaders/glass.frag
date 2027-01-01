@@ -19,7 +19,8 @@ layout(std140, binding = 0) uniform buf {
     float life;       // 0 without the small bubbles
     vec2 size;
     vec2 origin;      // where the picture begins that this is drawn in
-    vec2 all;         // the size of the window
+    float tall;       // OpenGL counts rows from the bottom: the height to turn them round with, or 0
+    vec2 whole;       // the size of the window. Not "all", which OpenGL keeps for itself
     vec2 near;        // the drop that follows the pointer
     vec2 poke;        // where the press was
     vec4 ground;
@@ -52,7 +53,7 @@ vec3 pond(vec2 p, float soft) {
             float age = fract(time * (0.021 + 0.013 * own) + n * 0.371), end = 0.62 + 0.3 * fract(n * 0.47);
             float pop = clamp((age - end) / 0.006, 0.0, 1.0);
             float r = (7.0 + 21.0 * fract(n * 0.733 + 0.1)) * (0.55 + 0.45 * smoothstep(0.0, 0.25, age)) * (1.0 + 0.45 * pop);
-            vec2 c = vec2(all.x * (0.04 + 0.92 * own) + sin(time * (0.7 + 0.3 * own) + n * 2.1) * (9.0 + r * 0.6), all.y * (1.06 - 1.2 * age));
+            vec2 c = vec2(whole.x * (0.04 + 0.92 * own) + sin(time * (0.7 + 0.3 * own) + n * 2.1) * (9.0 + r * 0.6), whole.y * (1.06 - 1.2 * age));
             bubble(p, glow, c, r, (1.0 - pop) * life, 0.06 * sin(time * (2.3 + own) + n));
         }
         // A press throws a few droplets, which fall back.
@@ -67,12 +68,12 @@ vec3 pond(vec2 p, float soft) {
     float far = length(off) + 0.001, front = far - wave * 620.0;
     p -= off / far * sin(front * 0.045) * exp(-front * front / 9000.0) * 26.0 * exp(-wave * 2.6) * step(0.0001, wave);
 
-    float s = min(all.x, all.y), sum = 0.0;
+    float s = min(whole.x, whole.y), sum = 0.0;
     vec3 paint = vec3(0.0);
     vec2 slope = vec2(0.0);
     for (int i = 0; i < 6; i++) {
         float n = float(i);
-        vec2 c = all * (0.5 + vec2(0.46, 0.44) * vec2(sin(time * (0.11 + 0.017 * n) + n * 2.4), cos(time * (0.09 + 0.021 * n) + n * 1.7)));
+        vec2 c = whole * (0.5 + vec2(0.46, 0.44) * vec2(sin(time * (0.11 + 0.017 * n) + n * 2.4), cos(time * (0.09 + 0.021 * n) + n * 1.7)));
         float r = s * (0.13 + 0.05 * sin(n * 1.9 + 0.6) + 0.012 * sin(time * 0.7 + n));
         if (i == 5) { c = near; r = s * 0.055; }
         vec2 d = p - c;
@@ -80,7 +81,7 @@ vec3 pond(vec2 p, float soft) {
         vec3 ink = i == 0 || i == 3 || i == 5 ? one.rgb : i == 1 ? two.rgb : three.rgb;
         sum += w; paint += ink * w; slope -= 2.0 * w * d / q;
     }
-    paint /= sum;
+    paint /= max(sum, 1e-6);
     float drop = smoothstep(1.0 - soft, 1.0 + soft, sum);
     float rim = drop * (1.0 - smoothstep(1.0, 1.7, sum));
     float light = pow(max(0.0, dot(normalize(slope + 1e-6), normalize(vec2(0.5, 0.85)))), 3.0);
@@ -89,7 +90,9 @@ vec3 pond(vec2 p, float soft) {
 }
 
 void main() {
-    vec2 at = qt_TexCoord0 * size, p = gl_FragCoord.xy / dots + origin;
+    vec2 at = qt_TexCoord0 * size, p = gl_FragCoord.xy / dots;
+    if (tall > 0.0) p.y = tall - p.y;
+    p += origin;
     if (lens <= 0.0) {
         float some = (1.0 - fade * qt_TexCoord0.y) * qt_Opacity;
         fragColor = vec4(pond(p, 0.03) * some, some);

@@ -31,7 +31,8 @@ publishing.
    Look in your Pictures folder: no screenshot from Dash may stay there.
 7. **Answer window honesty**: under Settings, Answer window, confirm the toggle stays locked on with
    the note explaining that Linux does not hide windows from screen sharing.
-   On Wayland, click another window and check that the answer window stays above it.
+   On Wayland, click another window and check that the answer window stays above it, and that the
+   small tag sits at the edge where you put it. Dash draws through XWayland there for this reason.
 8. **Themes, bar & crash reports**: switch through the seven themes (including Liquid Glass), open
    the floating bar (`Alt+Super+J`), and confirm crash reporting stays off until you opt in.
 9. **Tray & autostart**: test on a desktop with a tray (KDE, XFCE, GNOME with AppIndicator) and on

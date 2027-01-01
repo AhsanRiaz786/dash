@@ -417,12 +417,15 @@ def _only_one(word: bytes) -> "QLockFile | None":
 
 def make_app() -> QApplication:
     os.environ.setdefault("QSG_DISTANCEFIELD_ANTIALIASING", "gray")     # letters without coloured edges, as thin as they are drawn
-    app = QApplication(sys.argv)
-    app.setApplicationName("Dash")
-    app.setApplicationVersion(dash_app.__version__)
+    drawn_by = []
     if desktop.LINUX:
         from dash_app.system import linux_portal
 
+        drawn_by = linux_portal.window_system()
+    app = QApplication([*sys.argv, *drawn_by])
+    app.setApplicationName("Dash")
+    app.setApplicationVersion(dash_app.__version__)
+    if desktop.LINUX:
         app.setDesktopFileName(linux_portal.APP_ID)
     app.setQuitOnLastWindowClosed(False)
     load_fonts()
