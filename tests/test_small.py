@@ -249,4 +249,4 @@ def test_a_page_made_in_the_background_marks_what_is_chosen(open_dash, app):  # 
     assert spin(app, lambda: bool(seen(dash, "Segments")))
     row = seen(dash, "Segments")[0]
     glide = next(one for one in row.childItems() if one.property("built") is not None)
-    assert glide.isVisible() and glide.width() > 30
+    assert spin(app, lambda: glide.isVisible() and glide.width() > 30, 3)        # it glides there
