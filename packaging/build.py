@@ -214,6 +214,10 @@ def _build_deb(dist_dir: Path, deb_arch: str) -> Path:
     (meta / f"{APP_ID}.metainfo.xml").write_text(_render_metainfo(), encoding="utf-8")
     _copy_hicolor(stage)
 
+    papers = stage / "usr/share/doc/dash-desktop"
+    papers.mkdir(parents=True, exist_ok=True)
+    (papers / "copyright").write_text((ROOT / "LICENSE").read_text(encoding="utf-8"), encoding="utf-8")
+
     control = (
         "Package: dash-desktop\n"
         f"Version: {VERSION}\n"
@@ -261,6 +265,8 @@ def _build_appimage(dist_dir: Path, appimage_arch: str) -> Path:
     pa_override = os.environ.get("DASH_PORTAUDIO_SO", "").strip()
     if pa_override and Path(pa_override).is_file():
         shutil.copy2(pa_override, internal / "libportaudio.so.2")
+    if not (internal / "libportaudio.so.2").exists():
+        print("Without DASH_PORTAUDIO_SO the microphone needs libportaudio2 on the computer that runs this AppImage")
     for libname in ("libxcb-cursor.so.0",):
         if not (internal / libname).exists():
             found = _find_library_file(libname)

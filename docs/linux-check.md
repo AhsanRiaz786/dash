@@ -27,8 +27,11 @@ publishing.
    - Confirm `Ctrl+Alt+L` still locks your screen and `Super+Alt+Left/Right` still switch workspaces.
 6. **Screen capture**: on Wayland, verify the screenshot portal prompt does not freeze Dash and the
    answer window stays hidden while the capture is taken.
+   With two screens, choose a part of the second one and check that the picture shows that part.
+   Look in your Pictures folder: no screenshot from Dash may stay there.
 7. **Answer window honesty**: under Settings, Answer window, confirm the toggle stays locked on with
    the note explaining that Linux does not hide windows from screen sharing.
+   On Wayland, click another window and check that the answer window stays above it.
 8. **Themes, bar & crash reports**: switch through the seven themes (including Liquid Glass), open
    the floating bar (`Alt+Super+J`), and confirm crash reporting stays off until you opt in.
 9. **Tray & autostart**: test on a desktop with a tray (KDE, XFCE, GNOME with AppIndicator) and on

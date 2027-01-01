@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import secrets
 import sys
-import tempfile
 import time
 from pathlib import Path
 from typing import Optional
@@ -139,14 +138,16 @@ def request_path(conn, token: str) -> str:
     return f"/org/freedesktop/portal/desktop/request/{sender}/{token}"
 
 
-def wait_response(conn, path: str, timeout: float):
-    """Wait for org.freedesktop.portal.Request::Response on `path`."""
+def wait_response(conn, path: str, timeout: float, stopped=lambda: False):
+    """Wait for org.freedesktop.portal.Request::Response on `path`, until `stopped` says to give up."""
     from jeepney import MessageType
 
     deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        left = max(0.05, deadline - time.monotonic())
-        msg = conn.receive(timeout=left)
+    while time.monotonic() < deadline and not stopped():
+        try:
+            msg = conn.receive(timeout=min(0.5, max(0.05, deadline - time.monotonic())))
+        except TimeoutError:
+            continue
         if (
             msg.header.message_type == MessageType.signal
             and msg.header.fields.get(1) == path
@@ -165,12 +166,11 @@ def subscribe_signal(conn, path: Optional[str], interface: str, member: str) -> 
     conn.send_and_get_reply(message_bus.AddMatch(rule), timeout=1.0)
 
 
-def _delete_if_temp(path: Path) -> None:
+def _delete_picture(path: Path, since: float) -> None:
+    """Some desktops leave every picture in the Pictures folder. Only one made for this request goes."""
     try:
-        temp_root = Path(tempfile.gettempdir()).resolve()
-        resolved = path.resolve()
-        if resolved.is_relative_to(temp_root):
-            resolved.unlink(missing_ok=True)
+        if path.is_file() and path.stat().st_mtime >= since - 1:
+            path.unlink()
     except OSError:
         pass
 
@@ -182,6 +182,7 @@ def screenshot(timeout: float = 30.0) -> Optional[object]:
     from jeepney import DBusAddress, new_method_call
     from jeepney.io.blocking import open_dbus_connection
 
+    since = time.time()
     conn = open_dbus_connection("SESSION")
     try:
         register_host_app(conn)
@@ -208,7 +209,7 @@ def screenshot(timeout: float = 30.0) -> Optional[object]:
         local_path = Path(local)
         image = QImage(str(local_path))
         result = image.copy() if not image.isNull() else None
-        _delete_if_temp(local_path)
+        _delete_picture(local_path, since)
         return result
     except Exception as error:
         _log.warning("Portal screenshot failed: %s", error)

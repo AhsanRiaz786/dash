@@ -336,10 +336,14 @@ class _WaylandPortalHotkeys:
         self._stop_flag = False
         self.unavailable = False
         self.managed = False
+        self._on_change: Callable[[], None] = lambda: None
+
+    def tell(self, on_change: Callable[[], None]) -> None:
+        """Call this when `managed` or `unavailable` has changed."""
+        self._on_change = on_change
 
     def _open_session(self) -> bool:
-        if self._session_handle and self._conn is not None:
-            return True
+        conn = None
         try:
             from jeepney import DBusAddress, new_method_call
             from jeepney.io.blocking import open_dbus_connection
@@ -361,21 +365,20 @@ class _WaylandPortalHotkeys:
                 ),
                 timeout=2.0,
             )
-            code, results = linux_portal.wait_response(conn, req_path, 5.0)
+            code, results = linux_portal.wait_response(conn, req_path, 5.0, lambda: self._stop_flag)
             if code != 0 or "session_handle" not in results:
-                conn.close()
-                self.unavailable = True
-                return False
+                raise RuntimeError("the desktop refused a session")
             raw_handle = results["session_handle"]
             handle = raw_handle[1] if isinstance(raw_handle, tuple) else raw_handle
             self._conn = conn
             self._session_handle = str(handle)
             self.managed = True
             self.unavailable = False
-            self._stop_flag = False
             return True
         except Exception as error:
             _log.info("GlobalShortcuts portal unavailable: %s", error)
+            if conn is not None:
+                conn.close()
             self.unavailable = True
             self.managed = False
             return False
@@ -391,7 +394,7 @@ class _WaylandPortalHotkeys:
             new_method_call(addr, "ListShortcuts", "oa{sv}", (self._session_handle, {"handle_token": ("s", token)})),
             timeout=2.0,
         )
-        code, results = linux_portal.wait_response(self._conn, req_path, 3.0)
+        code, results = linux_portal.wait_response(self._conn, req_path, 3.0, lambda: self._stop_flag)
         if code != 0 or "shortcuts" not in results:
             return set()
         raw = results["shortcuts"]
@@ -424,7 +427,7 @@ class _WaylandPortalHotkeys:
             ),
             timeout=2.0,
         )
-        code, results = linux_portal.wait_response(self._conn, req_path, 60.0)
+        code, results = linux_portal.wait_response(self._conn, req_path, 60.0, lambda: self._stop_flag)
         if code == 0 and "shortcuts" in results:
             raw = results["shortcuts"]
             items = raw[1] if isinstance(raw, tuple) else raw
@@ -433,23 +436,28 @@ class _WaylandPortalHotkeys:
     def set(self, chords: Dict[str, Chord], _double_tap: float) -> List[str]:
         with self._lock:
             # Do not tear down the portal session when Desk.release() passes {}.
-            if not chords or self._thread is not None:
+            if not chords or self._stop_flag or self._thread is not None and self._thread.is_alive():
                 return []
-            if not self._open_session():
-                return []
-            try:
-                existing = self._list_existing()
-                if existing:
-                    self._bound_ids |= existing
-                missing = {name: chord for name, chord in chords.items() if name not in self._bound_ids}
-                if missing:
-                    self._register_shortcuts(chords)
-            except Exception as error:
-                _log.warning("Could not register portal shortcuts: %s", error)
-                self.unavailable = True
-            self._thread = threading.Thread(target=self._listen, daemon=True)
+            # The desktop may ask the person first. The window must not wait for that answer.
+            self._thread = threading.Thread(target=self._serve, args=(dict(chords),), name="portal-hotkeys", daemon=True)
             self._thread.start()
             return []
+
+    def _serve(self, chords: Dict[str, Chord]) -> None:
+        """Ask the desktop for the shortcuts, then wait for them. Runs on a thread of its own."""
+        if not self._open_session():
+            self._on_change()
+            return
+        try:
+            self._bound_ids |= self._list_existing()
+            if any(name not in self._bound_ids for name in chords):
+                self._register_shortcuts(chords)
+        except Exception as error:
+            if not self._stop_flag:
+                _log.warning("Could not register portal shortcuts: %s", error)
+                self.unavailable, self.managed = True, False
+        self._on_change()
+        self._listen()
 
     def configure(self) -> bool:
         with self._lock:
@@ -470,9 +478,10 @@ class _WaylandPortalHotkeys:
     def _listen(self) -> None:
         from jeepney import MessageType
 
-        while not self._stop_flag and self._conn is not None:
+        conn = self._conn
+        while not self._stop_flag and conn is not None:
             try:
-                msg = self._conn.receive(timeout=0.5)
+                msg = conn.receive(timeout=0.5)
             except TimeoutError:
                 continue
             except Exception:
@@ -489,6 +498,8 @@ class _WaylandPortalHotkeys:
     def stop(self) -> None:
         self._stop_flag = True
         thread, self._thread = self._thread, None
+        if thread is not None:
+            thread.join(timeout=1.0)  # it looks at the flag twice a second
         conn, self._conn = self._conn, None
         self._session_handle = ""
         if conn is not None:
@@ -496,8 +507,6 @@ class _WaylandPortalHotkeys:
                 conn.close()
             except Exception:
                 pass
-        if thread is not None:
-            thread.join(timeout=1.0)
 
 
 class _NoHotkeys:
@@ -531,6 +540,10 @@ class LinuxHotkeys:
             self._inner = _WaylandPortalHotkeys(on_press, on_double_tap)
         else:
             self._inner = _X11Hotkeys(on_press, on_double_tap)
+
+    def tell(self, on_change: Callable[[], None]) -> None:
+        if hasattr(self._inner, "tell"):
+            self._inner.tell(on_change)
 
     @property
     def unavailable(self) -> bool:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sys
-from typing import Callable, Dict, List
+from typing import Callable, Dict, List, Optional
 
 from dash_app.system.chords import Chord, parse
 
@@ -12,7 +12,8 @@ class Hotkeys:
     """`set` takes {name: "Ctrl+Alt+G"} and returns the names it could not claim."""
 
     def __init__(self, on_press: Callable[[str], None],
-                 on_double_tap: Callable[[], None]) -> None:
+                 on_double_tap: Callable[[], None],
+                 on_change: Optional[Callable[[], None]] = None) -> None:
         if sys.platform == "win32":
             from dash_app.system.win_hotkeys import WindowsHotkeys as Backend
         elif sys.platform == "darwin":
@@ -22,6 +23,8 @@ class Hotkeys:
         else:
             Backend = _Nothing
         self._backend = Backend(on_press, on_double_tap)
+        if on_change is not None and hasattr(self._backend, "tell"):
+            self._backend.tell(on_change)
 
     @property
     def unavailable(self) -> bool:

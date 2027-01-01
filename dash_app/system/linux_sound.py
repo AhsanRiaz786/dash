@@ -138,6 +138,7 @@ def _load_libpulse():
     lib.pa_proplist_gets.restype = ctypes.c_char_p
 
     lib.pa_operation_get_state.argtypes = (ctypes.c_void_p,)
+    lib.pa_operation_cancel.argtypes = (ctypes.c_void_p,)
     lib.pa_operation_unref.argtypes = (ctypes.c_void_p,)
 
     lib.pa_stream_new.argtypes = (
@@ -168,6 +169,13 @@ def capture_available() -> bool:
         return hasattr(lib, "pa_threaded_mainloop_new") and hasattr(lib, "pa_stream_new")
     except OSError:
         return False
+
+
+def _pause(lib, ml) -> None:
+    """Let the sound thread work for a moment. Waiting for its signal would have no time limit."""
+    lib.pa_threaded_mainloop_unlock(ml)
+    time.sleep(0.005)
+    lib.pa_threaded_mainloop_lock(ml)
 
 
 def _stop_pulse(lib, ml, ctx, stream=None) -> None:
@@ -215,10 +223,11 @@ def _query_server_info(lib, ml, ctx, timeout: float) -> Optional[tuple]:
             state = lib.pa_context_get_state(ctx)
             if state in (_PA_CONTEXT_FAILED, _PA_CONTEXT_TERMINATED):
                 return None
-            lib.pa_threaded_mainloop_wait(ml)
+            _pause(lib, ml)
         return (found["sink"], found["source"]) if "sink" in found else None
     finally:
         if op:
+            lib.pa_operation_cancel(op)  # a late answer must not reach a callback that is gone
             lib.pa_operation_unref(op)
         lib.pa_threaded_mainloop_unlock(ml)
 
@@ -269,7 +278,7 @@ def default_device(kind: str, timeout: float = 1.0) -> str:
                 break
             if state in (_PA_CONTEXT_FAILED, _PA_CONTEXT_TERMINATED):
                 break
-            lib.pa_threaded_mainloop_wait(ml)
+            _pause(lib, ml)
         lib.pa_threaded_mainloop_unlock(ml)
         if not ready:
             return ""
@@ -332,7 +341,7 @@ def recording_clients(timeout: float = 0.5) -> Optional[List[str]]:
                 break
             if state in (_PA_CONTEXT_FAILED, _PA_CONTEXT_TERMINATED):
                 break
-            lib.pa_threaded_mainloop_wait(ml)
+            _pause(lib, ml)
         if not ready:
             lib.pa_threaded_mainloop_unlock(ml)
             return None
@@ -369,9 +378,10 @@ def recording_clients(timeout: float = 0.5) -> Optional[List[str]]:
                     state = lib.pa_context_get_state(ctx)
                     if state in (_PA_CONTEXT_FAILED, _PA_CONTEXT_TERMINATED):
                         break
-                    lib.pa_threaded_mainloop_wait(ml)
+                    _pause(lib, ml)
         finally:
             if op:
+                lib.pa_operation_cancel(op)
                 lib.pa_operation_unref(op)
             lib.pa_threaded_mainloop_unlock(ml)
         return found if done else None
@@ -483,7 +493,7 @@ class SystemAudioCapture:
                 break
             if state in (_PA_CONTEXT_FAILED, _PA_CONTEXT_TERMINATED):
                 break
-            lib.pa_threaded_mainloop_wait(ml)
+            _pause(lib, ml)
         lib.pa_threaded_mainloop_unlock(ml)
         if not ready:
             self.stop()
@@ -522,7 +532,7 @@ class SystemAudioCapture:
                 break
             if state in (_PA_STREAM_FAILED, _PA_STREAM_TERMINATED):
                 break
-            lib.pa_threaded_mainloop_wait(ml)
+            _pause(lib, ml)
         self._started = stream_ready
         lib.pa_threaded_mainloop_unlock(ml)
         if not stream_ready:

@@ -1,13 +1,13 @@
-# Builds the installers for Windows and the Mac. Start it by hand from the Actions page or push
-# a branch such as installers/1.0.1 to try a build. A tag such as v1.0.0 also prepares a draft
-# release for Windows. A draft is only visible to the repository's owners until someone presses Publish.
+# Builds the installers for Windows, the Mac and Linux. Start it by hand from the Actions page or push
+# a branch such as release/1.1 to try a build. A tag such as v1.0.0 also prepares a draft
+# release for Windows and Linux. A draft is only visible to the repository's owners until someone presses Publish.
 name: Installers
 
 on:
   workflow_dispatch:
   push:
     tags: ["v*"]
-    branches: ["installers/**"]
+    branches: ["release/**", "installers/**"]
 
 permissions:
   contents: read
@@ -150,6 +150,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates curl tar gzip binutils dpkg-dev file desktop-file-utils \
+            gcc make libc6-dev libasound2-dev \
             dbus-x11 gnome-keyring libsecret-1-0 libssl3 libffi8 libsqlite3-0 libexpat1 \
             libbz2-1.0 liblzma5 zlib1g libportaudio2 libxcb-cursor0 libxcb-icccm4 \
             libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 \
@@ -175,9 +176,21 @@ jobs:
           curl -fsSL "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-${{ matrix.arch }}" -o "packaging/tools/runtime-${{ matrix.arch }}"
           echo "${{ matrix.runtime_sha }}  packaging/tools/runtime-${{ matrix.arch }}" | sha256sum -c -
 
+      - name: Build the microphone library for the AppImage
+        run: |
+          curl -fsSL --retry 3 https://files.portaudio.com/archives/pa_stable_v190700_20210406.tgz -o /tmp/portaudio.tgz
+          echo "47efbf42c77c19a05d22e627d42873e991ec0c1357219c0d74ce6a2948cb2def  /tmp/portaudio.tgz" | sha256sum -c -
+          tar -xzf /tmp/portaudio.tgz -C /tmp
+          cd /tmp/portaudio
+          ./configure --prefix=/tmp/portaudio-made --with-alsa --without-jack --without-oss --disable-static
+          make
+          make install
+          ldd /tmp/portaudio-made/lib/libportaudio.so.2
+
       - name: Build AppImage and deb
         env:
           DASH_MAX_GLIBC: ${{ matrix.max_glibc }}
+          DASH_PORTAUDIO_SO: /tmp/portaudio-made/lib/libportaudio.so.2
         run: python packaging/build.py
 
       - name: Check build, AppImage, and deb package
@@ -194,6 +207,8 @@ jobs:
             set -eu
             printf "\n" | gnome-keyring-daemon --unlock --components=secrets --daemonize || true
             python packaging/build.py --check
+            # Most computers do not have this library, so the AppImage has to bring its own.
+            apt-get remove -y libportaudio2
             ./packaging/output/*.AppImage --appimage-extract-and-run --self-test "$RUNNER_TEMP/appimage.json"
             cat "$RUNNER_TEMP/appimage.json"
             cp packaging/output/*.deb /tmp/dash.deb

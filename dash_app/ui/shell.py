@@ -299,12 +299,8 @@ class Shell(QObject):
                 self.overlay.setProperty("away", False)
 
         def go() -> None:
-            try:
-                if then(restore) is True:
-                    return
-            except TypeError:
-                then()
-            restore()
+            if then(restore) is not True:  # True: the picture comes later and calls `restore` itself
+                restore()
 
         QTimer.singleShot(90, go)
 
@@ -345,14 +341,20 @@ class Shell(QObject):
             lambda reason: self.show() if reason == QSystemTrayIcon.ActivationReason.Trigger
             and not desktop.MAC else None)
         self._update_tray()
-        if not desktop.LINUX or QSystemTrayIcon.isSystemTrayAvailable():
-            self.tray.show()
+        self.tray.show()  # a tray that comes some seconds after sign-in takes it as well
+        if desktop.LINUX and self.desk.start_hidden:
+            QTimer.singleShot(20_000, self._be_found)
         if desktop.MAC:
             self._bar = QMenuBar()
             settings = QAction("Settings", self._bar, triggered=lambda: self.show("settings"))
             settings.setMenuRole(QAction.MenuRole.PreferencesRole)
             settings.setShortcut(QKeySequence("Ctrl+,"))  # shown as Command and comma
             self._bar.addMenu("Dash").addAction(settings)
+
+    def _be_found(self) -> None:
+        """Some desktops have no tray. Without a window Dash would run there and nobody could see it."""
+        if shiboken6.isValid(self.window) and not self.desk.has_tray and not self.window.isVisible():
+            self.window.showMinimized()
 
     def _update_tray(self) -> None:
         on, recording = self.live.on, self.coach.phase == "recording" or self.sound.on

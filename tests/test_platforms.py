@@ -6,11 +6,13 @@ on GitHub runs the same tests, and the packaged app, on real Macs.
 """
 
 import inspect
+import os
 import plistlib
 import sys
 import threading
 import time
 import types
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -395,6 +397,7 @@ def test_linux_reduce_motion_falls_back_to_kdeglobals(tmp_path, monkeypatch):
     assert linux_portal._unwrap_variant(("u", 0)) == 0
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows cannot wait for a pipe")
 def test_linux_x11_hotkeys_detect_clashes_and_ungrab(monkeypatch):
     calls = []
 
@@ -438,6 +441,7 @@ def test_linux_wayland_portal_hotkeys_register_and_skip_rebind(monkeypatch):
         def send(self, msg):
             sent.append((msg.header.fields.get(2), msg.header.fields.get(3)))
         def receive(self, timeout=0.5):
+            time.sleep(0.01)
             raise TimeoutError
         def close(self):
             pass
@@ -462,10 +466,11 @@ def test_linux_wayland_portal_hotkeys_register_and_skip_rebind(monkeypatch):
     monkeypatch.setattr(linux_portal, "subscribe_signal", lambda *_a, **_kw: None)
     monkeypatch.setattr(linux_portal, "wait_response", lambda *_a, **_kw: next(responses))
     backend = linux_hotkeys._WaylandPortalHotkeys(lambda _n: None, lambda: None)
-    monkeypatch.setattr(backend, "_listen", lambda: None)
+    ready = threading.Event()
+    backend.tell(ready.set)
 
     assert backend.set({"listen": chords.parse("Alt+Cmd+L")}, 0.0) == []
-    assert backend.managed is True
+    assert ready.wait(5) and backend.managed is True
     assert backend.set({"listen": chords.parse("Alt+Cmd+L")}, 0.0) == []
     assert backend.configure() is True
     methods = [m for _i, m in sent]
@@ -495,3 +500,93 @@ def test_linux_sound_unlocks_before_stop():
     linux_sound._stop_pulse(FakePulse(), object(), object(), object())
     assert order.index("unlock") < order.index("stop") < order.index("free")
 
+
+def test_linux_shortcuts_do_not_hold_the_window_up(monkeypatch):
+    """The desktop asks the person first, and that can take a minute."""
+    answer, told = threading.Event(), threading.Event()
+    backend = linux_hotkeys._WaylandPortalHotkeys(lambda _n: None, lambda: None)
+    backend.tell(told.set)
+    monkeypatch.setattr(backend, "_open_session", lambda: answer.wait(20) and False)
+    begun = time.monotonic()
+    assert backend.set({"listen": chords.parse("Alt+Cmd+L")}, 0.0) == []
+    assert time.monotonic() - begun < 2 and not told.is_set()
+    answer.set()
+    assert told.wait(5)
+    backend.stop()
+
+
+def test_linux_sound_server_that_never_answers(monkeypatch):
+    class Silent:
+        def __getattr__(self, _name):
+            return lambda *_values: 1
+
+        def pa_context_get_state(self, _context):
+            return 1
+
+        def pa_threaded_mainloop_wait(self, _loop):
+            raise AssertionError("this wait has no time limit")
+
+    monkeypatch.setattr(linux_sound, "_load_libpulse", Silent)
+    monkeypatch.setattr(sys, "platform", "linux")
+    begun = time.monotonic()
+    assert linux_sound.default_device("output", timeout=0.1) == ""
+    assert linux_sound.recording_clients(timeout=0.1) is None
+    assert not linux_sound.SystemAudioCapture().start(lambda *_values: None, timeout=0.1)
+    assert time.monotonic() - begun < 5
+
+
+def test_wayland_picture_reaches_dash(monkeypatch):
+    from PySide6.QtGui import QImage
+
+    from dash_app.ui.bridge.desk import Desk
+
+    whole = QImage(40, 30, QImage.Format.Format_RGB32)
+    whole.fill(0xFF3366)
+    got, back = [], []
+
+    class Here:
+        def run(self, work, then, failed):
+            try:
+                then(work())
+            except Exception as error:
+                failed(error)
+
+    for found in (whole, None):
+        monkeypatch.setattr(linux_portal, "screenshot", lambda found=found: found)
+        assert Desk._portal_grab(Here(), got.append, lambda: back.append(1)) is True
+    assert got[0].size() == whole.size() and got[1].isNull() and len(back) == 2
+
+
+def test_wayland_area_is_cut_from_the_right_screen():
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QImage
+
+    from dash_app.ui.bridge.desk import Desk
+
+    both = QImage(400, 100, QImage.Format.Format_RGB32)  # two screens side by side, drawn at double size
+    both.fill(0x0000FF)
+    for x in range(200, 400):
+        for y in range(100):
+            both.setPixel(x, y, 0xFF0000)
+    left, right, all_of_it = QRect(-100, 0, 100, 50), QRect(0, 0, 100, 50), QRect(-100, 0, 200, 50)
+    for part, colour in ((left, "#0000ff"), (right, "#ff0000")):
+        cut = Desk._part_of(both, all_of_it, part)
+        assert (cut.width(), cut.height()) == (200, 100)
+        assert cut.pixelColor(0, 0).name() == cut.pixelColor(199, 99).name() == colour
+    assert Desk._part_of(both, all_of_it, all_of_it).size() == both.size()
+
+
+def test_wayland_deletes_only_the_picture_it_asked_for(tmp_path):
+    old, new = tmp_path / "holiday.png", tmp_path / "Screenshot.png"
+    old.write_bytes(b"x")
+    os.utime(old, (1_000_000_000, 1_000_000_000))
+    begun = time.time()
+    new.write_bytes(b"x")
+    for one in (old, new, tmp_path / "gone.png"):
+        linux_portal._delete_picture(one, begun)
+    assert old.exists() and not new.exists()
+
+
+def test_linux_package_names_the_real_licence():
+    about = (Path(__file__).parent.parent / "packaging/linux/io.github.m-faizananwar.dash.metainfo.xml").read_text("utf-8")
+    assert "<project_license>LicenseRef-proprietary=" in about and ">MIT<" not in about

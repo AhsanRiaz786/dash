@@ -61,7 +61,8 @@ class Desk(Bridge):
         self._damaged = list(store.damaged)
         self._guarded: List[QObject] = []
         self._keys = Hotkeys(lambda name: self.later(self.pressed.emit, name),
-                             lambda: self.later(self.pressed.emit, "recall"))
+                             lambda: self.later(self.pressed.emit, "recall"),
+                             lambda: self.later(lambda _v: self.changed.emit()))
         settings.on_change(lambda key, _v: self.claim() if key.startswith("hotkey.") else None)
         self._sent_to_settings = False
         self._reduce = desktop.reduce_motion()
@@ -127,8 +128,9 @@ class Desk(Bridge):
     def can_hide_overlay(self) -> bool:
         return not desktop.LINUX
 
-    @Property(bool, constant=True)
+    @Property(bool, notify=changed)
     def has_tray(self) -> bool:
+        """Asked afresh, because a desktop may offer its tray only some seconds after sign-in."""
         if not desktop.LINUX:
             return True
         from PySide6.QtWidgets import QSystemTrayIcon
@@ -444,6 +446,15 @@ class Desk(Bridge):
             return None, QImage()
         return screen, screen.grabWindow(0).toImage()
 
+    @staticmethod
+    def _part_of(image, whole: QRect, part: QRect):
+        """The portal hands over all screens in one picture. This is the piece that one of them shows."""
+        if image.isNull() or whole.isEmpty() or part == whole:
+            return image
+        across, down = image.width() / whole.width(), image.height() / whole.height()
+        return image.copy(QRect(round((part.x() - whole.x()) * across), round((part.y() - whole.y()) * down),
+                                round(part.width() * across), round(part.height() * down)))
+
     def _portal_grab(self, done, on_done=None) -> bool:
         """Run an XDG Desktop Portal screenshot asynchronously so the UI never freezes."""
         from PySide6.QtGui import QImage
@@ -455,8 +466,7 @@ class Desk(Bridge):
             done(image)
 
         def worker() -> QImage:
-            raw = linux_portal.screenshot()
-            return QImage.fromData(raw) if raw else QImage()
+            return linux_portal.screenshot() or QImage()
 
         self.run(worker, finish, lambda _err: finish(QImage()))
         return True
@@ -521,7 +531,11 @@ class Desk(Bridge):
 
         if self.wayland:
             screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
-            return self._portal_grab(lambda image: open_picker(screen, image), on_done)
+            if screen is None:
+                open_picker(None, None)
+                return False
+            whole, part = screen.virtualGeometry(), screen.geometry()
+            return self._portal_grab(lambda image: open_picker(screen, self._part_of(image, whole, part)), on_done)
         screen, image = self._grab()
         open_picker(screen, image)
         return False

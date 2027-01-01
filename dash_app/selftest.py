@@ -140,7 +140,8 @@ def _look(report: Path, home: str) -> int:
                 wait(0.4)
             picture = shell.window.grabWindow()
             picture.save(str(report.with_suffix(".png")))
-            mistakes = [text for text in complaints if ".qml:" in text and "Shader" not in text]
+            mistakes = [text for text in complaints if ".qml:" in text
+                        and not (sys.platform.startswith("linux") and "Shader" in text)]  # no graphics card there
             assert not mistakes, mistakes[:3]
             assert not picture.isNull()
             return f"{len(frames)} frames, {picture.width()} x {picture.height()}"
