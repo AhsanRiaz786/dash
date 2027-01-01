@@ -41,6 +41,8 @@ def possible() -> bool:
     """Whether this copy can replace itself: it was installed, and its folder may be written to."""
     if not getattr(sys, "frozen", False):
         return False
+    if sys.platform.startswith("linux"):
+        return False
     if sys.platform == "win32":
         home = Path(sys.executable).parent
         return (home / "unins000.exe").exists() and _writable(home)

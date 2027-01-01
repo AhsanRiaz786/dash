@@ -11,7 +11,8 @@ _WIDE, _HIGH = 320, 176
 
 def card(app: QApplication) -> QSplashScreen:
     """Show the card at once and hand it back, so it can leave when the window is there."""
-    scale = app.primaryScreen().devicePixelRatio()
+    screen = app.primaryScreen()
+    scale = screen.devicePixelRatio() if screen else 1.0
     picture = QPixmap(round(_WIDE * scale), round(_HIGH * scale))
     picture.setDevicePixelRatio(scale)
     picture.fill(Qt.GlobalColor.transparent)

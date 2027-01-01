@@ -93,7 +93,7 @@ Window {
     onClosing: close => {
         if (quitting) return
         // Closing the welcome means "not now", so nothing keeps running behind it.
-        if (Prefs.v.app_keep_running && !welcome) overlay.tell("Still open " + Desk.tray_place + ". " + (Live.on ? "Still listening." : "Not listening."), "power")
+        if (Prefs.v.app_keep_running && Desk.has_tray && !welcome) overlay.tell("Still open " + Desk.tray_place + ". " + (Live.on ? "Still listening." : "Not listening."), "power")
         else Qt.callLater(Qt.quit)
     }
 

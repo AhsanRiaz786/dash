@@ -107,6 +107,49 @@ class Desk(Bridge):
     def mac(self) -> bool:
         return desktop.MAC
 
+    @Property(bool, constant=True)
+    def windows(self) -> bool:
+        return desktop.WINDOWS
+
+    @Property(bool, constant=True)
+    def linux(self) -> bool:
+        return desktop.LINUX
+
+    @Property(bool, constant=True)
+    def wayland(self) -> bool:
+        if not desktop.LINUX:
+            return False
+        from dash_app.system import linux_portal
+
+        return linux_portal.is_wayland()
+
+    @Property(bool, constant=True)
+    def can_hide_overlay(self) -> bool:
+        return not desktop.LINUX
+
+    @Property(bool, constant=True)
+    def has_tray(self) -> bool:
+        if not desktop.LINUX:
+            return True
+        from PySide6.QtWidgets import QSystemTrayIcon
+
+        if QGuiApplication.platformName() == "offscreen":
+            return True
+        return QSystemTrayIcon.isSystemTrayAvailable()
+
+    @Property(bool, notify=changed)
+    def shortcuts_managed(self) -> bool:
+        return self._keys.managed
+
+    @Property(bool, notify=changed)
+    def shortcuts_unavailable(self) -> bool:
+        return self._keys.unavailable
+
+    @Slot()
+    def configure_shortcuts(self) -> None:
+        if not self._keys.configure():
+            self.notice.emit("Open your desktop's Keyboard Shortcuts settings to change Dash shortcuts.", "keyboard")
+
     @Property("QVariant", notify=changed)
     def damaged(self) -> List[str]:
         """Files that could not be read when Dash opened. A copy of each was kept."""
@@ -224,6 +267,8 @@ class Desk(Bridge):
 
     @Slot(QObject, str, str)
     def tint(self, window: QObject, background: str, text: str) -> None:
+        if desktop.LINUX:
+            return
         desktop.tint_title_bar(int(window.winId()), background, text)
 
     @Slot(QObject, float, float, float, float)
@@ -233,19 +278,21 @@ class Desk(Bridge):
 
     @Slot(result=str)
     def screen_of_mouse(self) -> str:
-        return (QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()).name()
+        screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+        return screen.name() if screen else ""
 
     @Slot(str, result=QRect)
     def room(self, screen: str) -> QRect:
         """The part of a screen that no taskbar or menu bar covers."""
         found = next((one for one in QGuiApplication.screens() if one.name() == screen), QGuiApplication.primaryScreen())
-        return found.availableGeometry()
+        return found.availableGeometry() if found else QRect(0, 0, 1280, 800)
 
     @Slot(QObject)
     def guard(self, window: QObject) -> None:
         """This window follows the choice whether others see it."""
         self._guarded = [one for one in self._guarded if shiboken6.isValid(one) and one is not window] + [window]
-        desktop.prepare_overlay(int(window.winId()), self._settings.get("overlay.in_capture"))
+        handle = 0 if desktop.LINUX else int(window.winId())
+        desktop.prepare_overlay(handle, self._settings.get("overlay.in_capture"))
 
     def guard_again(self) -> None:
         for window in list(self._guarded):
@@ -299,7 +346,7 @@ class Desk(Bridge):
                  Qt.KeyboardModifier.MetaModifier: "Ctrl" if desktop.MAC else "Cmd",
                  Qt.KeyboardModifier.AltModifier: "Alt", Qt.KeyboardModifier.ShiftModifier: "Shift"}
         text = QKeySequence(key).toString()
-        text = {"Return": "Enter", "PgUp": "PageUp", "PgDown": "PageDown", "?": "/"}.get(text, text)
+        text = {"Return": "Enter", "Backtab": "Tab", "PgUp": "PageUp", "PgDown": "PageDown", "?": "/"}.get(text, text)
         found = chords.parse("+".join([n for m, n in names.items() if held & m] + [text]))
         return str(found) if found else ""
 
@@ -309,6 +356,8 @@ class Desk(Bridge):
         """What the person copied last, to be put back afterwards."""
         clipboard, kept = QGuiApplication.clipboard(), QMimeData()
         current = clipboard.mimeData()
+        if current is None:
+            return kept
         for kind in current.formats():
             data = current.data(kind)
             if not data.isEmpty():  # a picture has no bytes under its own name
@@ -320,6 +369,10 @@ class Desk(Bridge):
     def write_out(self, text: str) -> None:
         """Put this text where the person is typing, in whichever app that is."""
         clipboard = QGuiApplication.clipboard()
+        if self.wayland:
+            clipboard.setText(text)
+            self.notice.emit("Copied. Paste it where you want with Ctrl+V.", "copy")
+            return
         if not desktop.permissions().get("accessibility", True):
             clipboard.setText(text)
             self.notice.emit("Copied. Allow Accessibility and Dash writes it for you.", "copy")
@@ -340,6 +393,9 @@ class Desk(Bridge):
     @Slot()
     def read_selection(self) -> None:
         """Copy the selected text, then put the clipboard back."""
+        if self.wayland:
+            self.notice.emit("On Wayland, copy the text with Ctrl+C and paste it into Dash.", "mouse-pointer-2")
+            return
         clipboard = QGuiApplication.clipboard()
         before = self._copied()
         number = desktop.clipboard_number()
@@ -358,7 +414,8 @@ class Desk(Bridge):
             timer.deleteLater()
             if not copied:
                 return
-            files = any(url.isLocalFile() for url in clipboard.mimeData().urls())
+            mime = clipboard.mimeData()
+            files = any(url.isLocalFile() for url in mime.urls()) if mime is not None else False
             text = "" if files else clipboard.text().strip()
             clipboard.setMimeData(before)
             if text:
@@ -381,11 +438,34 @@ class Desk(Bridge):
         return False
 
     def _grab(self) -> tuple:
+        from PySide6.QtGui import QImage
+
         screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+        if screen is None:
+            return None, QImage()
         return screen, screen.grabWindow(0).toImage()
+
+    def _portal_grab(self, done, on_done=None) -> bool:
+        """Run an XDG Desktop Portal screenshot asynchronously so the UI never freezes."""
+        from PySide6.QtGui import QImage
+        from dash_app.system import linux_portal
+
+        def finish(image: QImage) -> None:
+            if on_done is not None:
+                on_done()
+            done(image)
+
+        def worker() -> QImage:
+            raw = linux_portal.screenshot()
+            return QImage.fromData(raw) if raw else QImage()
+
+        self.run(worker, finish, lambda _err: finish(QImage()))
+        return True
 
     def glance(self, cover: QRect) -> "QImage | None":
         """A picture of the screen in use, asked for from another thread. `cover` hides the answer window in it."""
+        if self.wayland:
+            return None
         got: list = []
         done = threading.Event()
 
@@ -394,7 +474,7 @@ class Desk(Bridge):
                 if not desktop.permissions().get("screen", True):
                     return
                 screen, image = self._grab()
-                if not image.isNull():
+                if screen is not None and not image.isNull():
                     spot = cover.intersected(screen.geometry()).translated(-screen.geometry().topLeft())
                     scale = image.width() / max(1, screen.geometry().width())
                     image.setDevicePixelRatio(1)
@@ -412,25 +492,40 @@ class Desk(Bridge):
         return got[0] if got else None
 
     @Slot()
-    def take_screen(self) -> None:
+    def take_screen(self, on_done=None):
         if not self._may_look():
-            return
+            return False
+
+        def deliver(image) -> None:
+            if image.isNull():
+                self.notice.emit("Dash can't see the screen. Check its permission in Settings.", "scan")
+            else:
+                self.picture.emit(image)
+
+        if self.wayland:
+            return self._portal_grab(deliver, on_done)
         _screen, image = self._grab()
-        if image.isNull():
-            self.notice.emit("Dash can't see the screen. Check its permission in Settings.", "scan")
-        else:
-            self.picture.emit(image)
+        deliver(image)
+        return False
 
     @Slot()
-    def pick_area(self) -> None:
+    def pick_area(self, on_done=None):
         if not self._may_look():
-            return
+            return False
+
+        def open_picker(screen, image) -> None:
+            if screen is None or image.isNull():
+                self.notice.emit("Dash can't see the screen. Check its permission in Settings.", "scan")
+                return
+            self._shots.image = image
+            self.picking.emit(screen.geometry())
+
+        if self.wayland:
+            screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+            return self._portal_grab(lambda image: open_picker(screen, image), on_done)
         screen, image = self._grab()
-        if image.isNull():
-            self.notice.emit("Dash can't see the screen. Check its permission in Settings.", "scan")
-            return
-        self._shots.image = image
-        self.picking.emit(screen.geometry())
+        open_picker(screen, image)
+        return False
 
     @Slot(float, float, float, float)
     def area(self, x: float, y: float, width: float, height: float) -> None:

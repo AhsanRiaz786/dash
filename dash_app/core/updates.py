@@ -66,6 +66,8 @@ def system() -> str:
         # Copies up to 1.3.0 ask for "macos-..." and only close when they should swap themselves. They find
         # nothing under these names, so their button opens the download instead.
         return "mac-apple-silicon" if platform.machine() == "arm64" else "mac-intel"
+    if sys.platform.startswith("linux"):
+        return "linux-arm64" if platform.machine().lower() in ("aarch64", "arm64") else "linux-x86_64"
     return ""
 
 

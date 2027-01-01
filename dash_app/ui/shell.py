@@ -195,7 +195,8 @@ class Shell(QObject):
 
     def _share(self) -> None:
         """Whether others see the answer window. A promise the system can't keep is taken back."""
-        if not desktop.prepare_overlay(int(self.overlay.winId()), self.settings.get("overlay.in_capture")):
+        handle = 0 if desktop.LINUX else int(self.overlay.winId())
+        if not desktop.prepare_overlay(handle, self.settings.get("overlay.in_capture")):
             self.settings.set("overlay.in_capture", True)
             self.desk.later(lambda _v: self.desk.notice.emit(
                 "This computer can't hide the answer window. Others still see it.", "triangle-alert"))
@@ -293,9 +294,17 @@ class Shell(QObject):
             return
         self.overlay.setProperty("away", True)
 
+        def restore() -> None:
+            if shiboken6.isValid(self.overlay):
+                self.overlay.setProperty("away", False)
+
         def go() -> None:
-            then()
-            self.overlay.setProperty("away", False)
+            try:
+                if then(restore) is True:
+                    return
+            except TypeError:
+                then()
+            restore()
 
         QTimer.singleShot(90, go)
 
@@ -336,7 +345,8 @@ class Shell(QObject):
             lambda reason: self.show() if reason == QSystemTrayIcon.ActivationReason.Trigger
             and not desktop.MAC else None)
         self._update_tray()
-        self.tray.show()
+        if not desktop.LINUX or QSystemTrayIcon.isSystemTrayAvailable():
+            self.tray.show()
         if desktop.MAC:
             self._bar = QMenuBar()
             settings = QAction("Settings", self._bar, triggered=lambda: self.show("settings"))
@@ -408,6 +418,10 @@ def make_app() -> QApplication:
     app = QApplication(sys.argv)
     app.setApplicationName("Dash")
     app.setApplicationVersion(dash_app.__version__)
+    if desktop.LINUX:
+        from dash_app.system import linux_portal
+
+        app.setDesktopFileName(linux_portal.APP_ID)
     app.setQuitOnLastWindowClosed(False)
     load_fonts()
     return app

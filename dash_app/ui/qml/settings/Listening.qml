@@ -45,7 +45,7 @@ Scroll {
             problem: page.who === "other" ? { title: "Your server needs an address", fix: "Dash uses the one under AI account.", kind: "no_key" } : { title: "Add your " + page.company + " key once", fix: "Dash uses it for answers and for speech.", kind: "no_key" }
             action: page.who === "other" ? "Set it up" : "Add a key"; onActed: Window.window.open("settings.accounts")
         }
-        KeyCard { visible: !page.here && !page.shared; width: parent.width; which: page.here || page.shared ? "deepgram" : page.who; title: page.company + " key"; note: Desk.mac ? "Kept in your Keychain." : "Kept in Windows Credential Manager." }
+        KeyCard { visible: !page.here && !page.shared; width: parent.width; which: page.here || page.shared ? "deepgram" : page.who; title: page.company + " key"; note: "Kept in " + Desk.key_store + "." }
         Group {
             visible: !page.here
             title: page.company; icon: "audio-lines"

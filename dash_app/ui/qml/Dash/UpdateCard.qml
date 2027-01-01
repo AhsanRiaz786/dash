@@ -21,7 +21,7 @@ Item {
             x: 22; y: 22; width: parent.width - 44; spacing: 6
             Txt { width: parent.width; kind: "strong"; font.pixelSize: 18; color: Theme.deep.ink; text: Updates.state === "failed" ? "The update did not arrive" : Updates.busy ? "Updating Dash" : Updates.title }
             Txt { visible: text !== ""; width: parent.width; color: Theme.deep.soft; text: Updates.state === "failed" ? "Dash works as before. Try again when you are online." : Updates.text }
-            Txt { visible: Desk.mac; width: parent.width; kind: "small"; color: Theme.deep.soft; text: Updates.able ? "Your Mac may ask for its permissions again." : "Open the download and drag Dash into Applications." }
+            Txt { visible: Desk.mac || Desk.linux; width: parent.width; kind: "small"; color: Theme.deep.soft; text: Desk.linux ? "Download the new AppImage or .deb from the Dash page." : Updates.able ? "Your Mac may ask for its permissions again." : "Open the download and drag Dash into Applications." }
             Item { width: 1; height: 8 }
             Progress { visible: Updates.busy; width: parent.width; value: Updates.part; unknown: Updates.state === "ready"; ink: Theme.deep.warm; track: Qt.alpha(Theme.deep.ink, 0.16) }
             Row {
