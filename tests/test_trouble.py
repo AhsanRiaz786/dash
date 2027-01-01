@@ -218,6 +218,31 @@ def test_a_no_on_a_mac_is_not_asked_again_until_a_key_is_saved(monkeypatch):
     assert keys.get("groq") == "mock-good-key"
 
 
+def test_a_locked_key_store_on_linux_is_asked_for_once_and_not_in_front_of_the_window(monkeypatch):
+    asked, answer = [], [OSError("the key store stayed locked")]
+    store = keys.keyring.get_keyring()
+    before = store.get_password
+
+    def read(service, name):
+        asked.append(name)
+        if answer:
+            raise answer[0]
+        return before(service, name)
+
+    monkeypatch.setattr(keys, "together", lambda: False)
+    monkeypatch.setattr(keys.sys, "platform", "linux")
+    monkeypatch.setattr(store, "get_password", read)
+    keys.afresh()
+    assert keys.unread()    # so the window opens first, and the question comes from a thread of its own
+    for _ in range(4):
+        with pytest.raises(keys.KeyStoreError) as error:
+            keys.get("groq")
+    assert len(asked) == 1 and "KWallet" in error.value.fix and not keys.unread()
+    answer.clear()
+    keys.put("groq", "mock-good-key")
+    assert keys.get("groq") == "mock-good-key"
+
+
 def test_a_damaged_entry_does_not_stand_in_the_way(monkeypatch):
     mac = Counting(monkeypatch)
     for broken in ("nonsense", "[]", '{"keys": 3}', '{"keys": {"groq": []}}'):

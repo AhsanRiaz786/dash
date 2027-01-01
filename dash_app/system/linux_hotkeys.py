@@ -34,6 +34,7 @@ _DESCRIPTIONS = {
 }
 
 _KEY_PRESS = 2
+_KEY_RELEASE = 3
 _GRAB_MODE_ASYNC = 1
 _LOCK_MASK = 1 << 1
 _CONTROL_MASK = 1 << 2
@@ -118,6 +119,24 @@ def _load_x11():
     return lib
 
 
+class _Once:
+    """A key that is held down sends one press after another. Only the first of them counts."""
+
+    def __init__(self) -> None:
+        self._seen: Dict[int, float] = {}   # when a key that is down was last heard of
+        self._let_go: Dict[int, float] = {}
+
+    def pressed(self, code: int, now: float) -> bool:
+        # After a second of silence the release got lost. Some keyboards also send one with every repeat.
+        again = now - self._seen.get(code, -9.0) < 1.0 or now - self._let_go.get(code, -9.0) < 0.05
+        self._seen[code] = now
+        return not again
+
+    def released(self, code: int, now: float) -> None:
+        if self._seen.pop(code, None) is not None:
+            self._let_go[code] = now
+
+
 class _X11Hotkeys:
     """Global shortcuts via X11 XGrabKey; one thread owns the Display connection."""
 
@@ -134,7 +153,7 @@ class _X11Hotkeys:
         self._wake_r = -1
         self._wake_w = -1
         self._thread: Optional[threading.Thread] = None
-        self._last_fire: Dict[str, float] = {}
+        self._once = _Once()
         self.unavailable = False
 
     def _ensure_started(self) -> bool:
@@ -259,17 +278,16 @@ class _X11Hotkeys:
                     break
                 while self._x11.XPending(self._dpy) > 0:
                     self._x11.XNextEvent(self._dpy, ctypes.byref(event))
+                    if event.type == _KEY_RELEASE:
+                        self._once.released(event.xkey.keycode, time.monotonic())
                     if event.type != _KEY_PRESS:
                         continue
                     key = (event.xkey.keycode, event.xkey.state & mask_clean)
                     name = self._grabs.get(key)
                     if not name:
                         continue
-                    now = time.monotonic()
-                    if now - self._last_fire.get(name, 0.0) < 0.08:
-                        continue
-                    self._last_fire[name] = now
-                    self._on_press(name)
+                    if self._once.pressed(event.xkey.keycode, time.monotonic()):
+                        self._on_press(name)
                 fds = [self._wake_r] + ([xfd] if xfd >= 0 else [])
                 try:
                     ready_fds, _, _ = select.select(fds, [], [], 0.25)

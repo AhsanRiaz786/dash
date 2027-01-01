@@ -30,6 +30,7 @@ NAMES = ("groq", "groq_backup", "gemini", "elevenlabs", "deepgram", "assemblyai"
 LONGEST = 1200  # what Windows keeps in one entry
 TOGETHER = "all"  # the entry that holds every key on a Mac
 NOT_THERE = -25300  # what a Mac says when it has no such entry
+PATIENCE = 120  # seconds that Linux waits for the password of the key store
 
 _line = threading.RLock()
 _held: Optional[Dict[str, Tuple[str, str]]] = None  # what was read: the key, and the server it is for
@@ -74,6 +75,11 @@ def together() -> bool:
     return sys.platform == "darwin"
 
 
+def asks() -> bool:
+    """A Mac may ask before it hands a key over, and Linux for the password of a locked key store."""
+    return together() or sys.platform.startswith("linux")
+
+
 def afresh() -> None:
     """Forget what was read, so that the next look goes to the store again."""
     global _held, _refusal
@@ -83,7 +89,7 @@ def afresh() -> None:
 
 def unread() -> bool:
     """The next look may bring up a question of the system, so it should not happen in front of the person."""
-    return together() and _held is None and _refusal is None
+    return asks() and _held is None and _refusal is None
 
 
 def _all() -> Dict[str, Tuple[str, str]]:
@@ -99,17 +105,39 @@ def _all() -> Dict[str, Tuple[str, str]]:
             try:
                 _held = _read_together() if together() else _read_each()
             except Exception as error:  # Windows raises its own kind, next to the ones of keyring
-                if not together():  # nobody is asked here, so it can be tried every time
+                if not asks():  # nobody is asked here, so it can be tried every time
                     raise KeyStoreError("Your computer did not let Dash read your keys.") from error
-                _refusal = KeyStoreError("Your Mac did not let Dash read your keys.", "Open Dash again and press Always Allow.")
+                _refusal = (KeyStoreError("Your Mac did not let Dash read your keys.", "Open Dash again and press Always Allow.")
+                            if together() else
+                            KeyStoreError("Your computer did not let Dash read your keys.",
+                                          "Unlock or install GNOME Keyring or KWallet, then open Dash again."))
                 raise _refusal from error
             for value, _site in _held.values():
                 log.hide(value)
         return _held
 
 
+def _unlocked() -> bool:
+    """Linux: opens the key store. The desktop asks for its password when it is locked, as after signing in by itself.
+    False when there is none yet, so that nobody has to make one before there is a key to keep."""
+    from contextlib import closing
+
+    import secretstorage
+
+    with closing(secretstorage.dbus_init()) as bus:
+        try:
+            store = secretstorage.Collection(bus)
+        except secretstorage.exceptions.ItemNotFoundException:
+            return False
+        if store.is_locked() and store.unlock(timeout=PATIENCE):
+            raise OSError("the key store stayed locked")
+        return True
+
+
 def _read_each() -> Dict[str, Tuple[str, str]]:
-    found = {}
+    found: Dict[str, Tuple[str, str]] = {}
+    if type(keyring.get_keyring()).__module__.endswith(".SecretService") and not _unlocked():
+        return found
     for name in NAMES:
         value, _between, site = (keyring.get_password(_service(), name) or "").strip().partition("\n")
         if value.strip():
@@ -240,6 +268,8 @@ def forget() -> int:
             remove(name)
         except KeyStoreError:
             left += 1
+            if asks():
+                break  # one no is enough
     return min(left, 1)
 
 

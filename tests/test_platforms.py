@@ -657,3 +657,16 @@ def test_wayland_deletes_only_the_picture_it_asked_for(tmp_path):
 def test_linux_package_names_the_real_licence():
     about = (Path(__file__).parent.parent / "packaging/linux/io.github.m-faizananwar.dash.metainfo.xml").read_text("utf-8")
     assert "<project_license>LicenseRef-proprietary=" in about and ">MIT<" not in about
+
+
+def test_a_shortcut_that_is_held_down_counts_once():
+    from dash_app.system.linux_hotkeys import _Once
+
+    once = _Once()
+    held = [0.0, 0.66] + [0.66 + n * 0.04 for n in range(1, 50)]
+    assert [once.pressed(46, at) for at in held].count(True) == 1
+    once.released(46, 3.0)
+    assert once.pressed(46, 3.2)            # the next press counts again
+    once.released(46, 3.25)
+    assert not once.pressed(46, 3.251)      # a keyboard that lets go between two repeats
+    assert once.pressed(47, 3.26) and once.pressed(46, 9.0)

@@ -62,15 +62,17 @@ Flickable {
         // What runs under an edge fades instead of being cut.
         parent: root
         model: 2
-        Rectangle {
+        Item {
             required property int index
             width: root.width - 14; height: 18; y: index ? root.height - height : 0
             opacity: !root.crisp && (index ? root.end - root.contentY : root.contentY) > 2 ? 1 : 0
             visible: opacity > 0
             rotation: index ? 180 : 0
-            color: "transparent"
-            gradient: Theme.c.glass ? null : plain
-            Gradient { id: plain; GradientStop { position: 0; color: root.ground } GradientStop { position: 1; color: Qt.alpha(root.ground, 0) } }
+            // Not one rectangle that loses its colours for the glass: after such a change OpenGL draws the glass without letting the page through.
+            Rectangle {
+                anchors.fill: parent; visible: !Theme.c.glass
+                gradient: Gradient { GradientStop { position: 0; color: root.ground } GradientStop { position: 1; color: Qt.alpha(root.ground, 0) } }
+            }
             Glass { lens: 0; fade: 1 }
             Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
         }

@@ -13,6 +13,8 @@ publishing.
 2. **Welcome & Keyring**: go through setup with a real key. Confirm the key is stored in GNOME
    Keyring or KWallet (`org.freedesktop.secrets`), and that removing it in Dash deletes it from the
    keyring.
+   Lock the keyring and start Dash again: its window opens first, and the desktop asks for the
+   password once.
 3. **Sound**: choose Computer sound, press Check and play a video or call on PipeWire or PulseAudio.
    The ring must react. Choose Microphone, press Check and speak; the ring must react again.
 4. **Call detection**: start a microphone call in Zoom, Slack, Discord, or Google Meet in Chrome or
