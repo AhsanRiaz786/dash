@@ -540,4 +540,14 @@ def test_mac_capture_tries_again_and_leaves_nothing_running(monkeypatch):
 
 def test_mac_shortcuts_leave_the_common_ones_alone():
     taken = {"Cmd+Shift+G", "Cmd+Shift+H", "Cmd+Shift+/", "Ctrl+Cmd+F", "Ctrl+Cmd+Q", "Ctrl+Cmd+Space"}
-    assert not taken & {chord.replace("Ctrl+Alt", "Ctrl+Cmd") for chord, _env in spec.HOTKEYS.values()}
+    assert not taken & {chord.replace(spec._MOD, "Ctrl+Cmd") for chord, _env in spec.HOTKEYS.values()}
+
+
+def test_linux_shortcuts_leave_the_common_ones_alone():
+    taken = {"Ctrl+Alt+L", "Ctrl+Alt+T", "Ctrl+Alt+Left", "Ctrl+Alt+Right", "Alt+Cmd+Left", "Alt+Cmd+Right"}
+    linux_chords = {
+        "Alt+Cmd+[" if name == "back" else "Alt+Cmd+]" if name == "forward"
+        else chord.replace(spec._MOD, "Alt+Cmd")
+        for name, (chord, _env) in spec.HOTKEYS.items()
+    }
+    assert not taken & linux_chords

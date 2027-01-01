@@ -23,7 +23,8 @@ listening to or recording a conversation.**
 
 ## Install
 
-Dash runs on Windows 10 and 11, and as an early version on Macs with macOS 13 or newer. Download the installer from the
+Dash runs on Windows 10 and 11, and as an early version on Macs with macOS 13 or newer and on
+Linux (`.AppImage` and `.deb`). Download the installer from the
 [latest release](https://github.com/m-faizananwar/dash/releases/latest) and open it.
 
 The installer is not signed with a paid certificate, so Windows says “Windows protected your
@@ -34,17 +35,26 @@ On a Mac, drag Dash to Applications and open it. macOS says that it can't check 
 System Settings, Privacy & Security, and press **Open Anyway**. Nobody has used the Mac version day
 to day yet, so please report what breaks.
 
+On Linux, download the `.AppImage` (`chmod +x Dash-*.AppImage`, no `libfuse2` needed) or install
+the `.deb` package with `sudo apt install ./Dash-*.deb` and launch `dash-desktop`. System sound
+uses PipeWire or PulseAudio; API keys are stored in GNOME Keyring or KWallet. On Wayland, global
+shortcuts and screenshots use XDG Desktop Portals. Linux does not allow apps to hide windows from
+screen sharing, so Dash says so plainly.
+
 ## Run from source
 
-Python 3.12 on Windows 10 or 11, or on a Mac:
+Python 3.12 on Windows 10 or 11, macOS, or Linux:
 
 ```bash
 pip install -r requirements.txt
 python -m dash_app
 ```
 
+On Debian or Ubuntu, install `libportaudio2` and the Qt XCB runtime libraries (`libxcb-cursor0`,
+`libpulse0`) first.
+
 The welcome screen asks who writes your answers: one of nine AI services, another one you have a key for,
-or Ollama on your own computer. Groq and Google Gemini have free plans. Keys are kept in Windows Credential Manager or in the Keychain of your Mac. Speech and search files (239 MB)
+or Ollama on your own computer. Groq and Google Gemini have free plans. Keys are kept in Windows Credential Manager, the Keychain of your Mac, or your Linux system keyring. Speech and search files (239 MB)
 are downloaded once.
 
 If you used the terminal version, choose your old `.env` file under Settings, General. It is
@@ -75,8 +85,9 @@ pip install -r requirements-dev.txt
 python packaging/build.py
 ```
 
-This also needs [Inno Setup 7](https://jrsoftware.org/isinfo.php). The result lands in
-`packaging/output`.
+Windows needs [Inno Setup 7](https://jrsoftware.org/isinfo.php). Linux needs `dpkg-deb` plus
+pinned `appimagetool` and `type2-runtime` under `packaging/tools/` (see
+`.github/workflows/installers.yml`). The result lands in `packaging/output`.
 
 ## Test
 
@@ -85,6 +96,8 @@ python -m pytest
 python tools/demo.py             # Dash with sample data, no real key needed
 python tools/mock_provider.py    # only the stand-in provider
 ```
+
+On headless Linux, set `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software`.
 
 `classifier/` holds the training code for the question check and `eval/` measures search.
 Notes in `data/notes` can be added under Documents.

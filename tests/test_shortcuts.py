@@ -5,16 +5,18 @@ import time
 import pytest
 
 from dash_app.core import envimport, spec
-from dash_app.system.chords import MAC_CODES, WINDOWS_CODES, parse
+from dash_app.system.chords import LINUX_KEYSYMS, MAC_CODES, WINDOWS_CODES, XDG_KEYS, parse, xdg_trigger
 from dash_app.system.hotkeys import Hotkeys
 
 
 def test_parsing():
     assert str(parse("shift+cmd+g")) == "Shift+Cmd+G"
     assert str(parse("ctrl+alt+left")) == "Ctrl+Alt+Left"
+    assert str(parse("alt+super+l")) == "Alt+Cmd+L"
+    assert xdg_trigger(parse("alt+super+l")) == "ALT+LOGO+l"
     for bad in ("G", "Shift+G", "Ctrl+Q+W", "Ctrl+", "", "Ctrl+Ä"):
         assert parse(bad) is None
-    assert set(WINDOWS_CODES) == set(MAC_CODES)
+    assert set(WINDOWS_CODES) == set(MAC_CODES) == set(LINUX_KEYSYMS) == set(XDG_KEYS)
 
 
 def test_every_default_and_old_style_shortcut_is_usable():

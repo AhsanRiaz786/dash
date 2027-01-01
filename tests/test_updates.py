@@ -76,6 +76,16 @@ def test_dash_run_from_its_code_asks_nobody(monkeypatch):
     assert updates.host() == "" and not updating.possible()
 
 
+def test_linux_updates_identify_architecture_and_link_to_downloads(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(updates.platform, "machine", lambda: "x86_64")
+    assert updates.system() == "linux-x86_64"
+    monkeypatch.setattr(updates.platform, "machine", lambda: "aarch64")
+    assert updates.system() == "linux-arm64"
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert updating.possible() is False
+
+
 def test_only_the_maker_can_announce_a_version(site):
     assert updates.look().version == "9.0.0"
     good = json.loads(site.pages["/update.json"])

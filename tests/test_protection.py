@@ -275,6 +275,25 @@ def test_only_this_person_can_open_the_door(app, private_home):  # noqa: F811
     one.close()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX only")
+def test_only_this_person_can_open_the_posix_door(app, private_home):  # noqa: F811
+    import os
+    import stat
+
+    from dash_app.core import paths
+
+    one = door.Door()
+    try:
+        assert one.open
+        assert stat.S_IMODE(os.stat(paths.data_dir()).st_mode) == 0o700
+        sock = one._server.fullServerName()
+        if sock and os.path.exists(sock):
+            mode = stat.S_IMODE(os.stat(sock).st_mode)
+            assert (mode & 0o077) == 0, oct(mode)
+    finally:
+        one.close()
+
+
 # -- files that arrive -------------------------------------------------------------------------------
 
 

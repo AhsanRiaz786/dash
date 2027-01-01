@@ -20,7 +20,10 @@ ZOOM, CHROME = r"C:#Program Files#Zoom#bin#Zoom.exe", r"C:#Program Files#Google#
     (["5319275A.WhatsAppDesktop_cv1g1gvanyjgm"], "WhatsApp"), (["net.whatsapp.WhatsApp"], "WhatsApp"),
     (["91750D7E.Slack_8she8kybcnzg4"], "Slack"), (["com.tinyspeck.slackmacgap.helper"], "Slack"), (["TelegramMessengerLLP.TelegramDesktop_t4vj0pshhgkwm"], "Telegram"),
     ([r"C:#Webex#CiscoCollabHost.exe"], "Webex"), (["Cisco-Systems.Spark"], "Webex"), (["com.webex.meetingmanager"], "Webex"), (["com.logmein.goto"], "GoTo"),
-    (["com.viber.osx"], "Viber"), (["company.thebrowser.Browser"], "Arc"), (["company.thebrowser.dia"], "Dia"), (["Mozilla.Firefox_n80bbvh6b1yt2"], "Firefox"), (["Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe"], None), ([r"C:#Dash#Dash.exe"], None), ([], None)])
+    (["com.viber.osx"], "Viber"), (["company.thebrowser.Browser"], "Arc"), (["company.thebrowser.dia"], "Dia"), (["Mozilla.Firefox_n80bbvh6b1yt2"], "Firefox"),
+    (["zoom"], "Zoom"), (["zoom.real"], "Zoom"), (["teams-for-linux"], "Teams"), (["google-chrome"], "Chrome"), (["chromium"], "Chrome"), (["firefox"], "Firefox"),
+    (["slack"], "Slack"), (["discord"], "Discord"), (["signal-desktop"], "Signal"),
+    (["Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe"], None), ([r"C:#Dash#Dash.exe"], None), ([], None)])
 def test_the_app_of_a_call_is_known_by_its_name(users, name):
     found = calls.place(users)
     assert (found and found.name) == name

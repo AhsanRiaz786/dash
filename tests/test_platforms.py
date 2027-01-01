@@ -16,13 +16,13 @@ import numpy as np
 import pytest
 
 from dash_app.engine import sources
-from dash_app.system import chords, mac, windows
+from dash_app.system import chords, linux, linux_hotkeys, linux_portal, linux_sound, mac, windows
 from dash_app.system.mac_hotkeys import MacHotkeys
 
 # What a person can do, and what does it on each system.
 PARITY = {
-    "hear the computer": ("WindowsSystemSound", "MacSystemSound"),
-    "hear a microphone": ("Microphone", "Microphone"),
+    "hear the computer": ("WindowsSystemSound", "MacSystemSound", "LinuxSystemSound"),
+    "hear a microphone": ("Microphone", "Microphone", "Microphone"),
 }
 
 
@@ -33,15 +33,15 @@ def functions(module):
 
 
 def test_both_systems_offer_the_same_functions():
-    assert {name: text.replace("_name", "name") for name, text in functions(windows).items()}.keys() \
-        == functions(mac).keys()
+    win_names = {name: text.replace("_name", "name") for name, text in functions(windows).items()}.keys()
+    assert win_names == functions(mac).keys() == functions(linux).keys()
     for name in functions(mac):
-        ours, theirs = (inspect.signature(getattr(module, name)) for module in (windows, mac))
-        assert len(ours.parameters) == len(theirs.parameters), name
-        assert ours.return_annotation == theirs.return_annotation, name
+        sigs = [inspect.signature(getattr(module, name)) for module in (windows, mac, linux)]
+        assert len({len(s.parameters) for s in sigs}) == 1, name
+        assert len({s.return_annotation for s in sigs}) == 1, name
     for fact in ("KEY_STORE", "TRAY_PLACE", "MICROPHONE_FIX"):
-        assert getattr(windows, fact) and getattr(mac, fact) and \
-            getattr(windows, fact) != getattr(mac, fact)
+        values = [getattr(module, fact) for module in (windows, mac, linux)]
+        assert all(values) and len(set(values)) == 3, fact
 
 
 def test_both_systems_have_a_source_for_every_kind_of_sound():
@@ -351,3 +351,147 @@ def test_every_weight_of_the_font_is_found_under_one_name():
             assert QFontInfo(font).family() == family
             widths.append(QFontMetricsF(font).horizontalAdvance("Good evening"))
         assert family == "Geist Mono" or widths == sorted(set(widths)), family
+
+
+# -- Linux -----------------------------------------------------------------------------
+
+
+def test_linux_starts_at_sign_in(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("APPIMAGE", raising=False)
+    monkeypatch.setattr(sys, "frozen", False, raising=False)
+    assert linux.starts_at_sign_in() is None
+    linux.start_at_sign_in(True)
+    assert not (tmp_path / "autostart").exists()
+
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setenv("APPIMAGE", "/home/user/My Apps/Dash 100%.AppImage")
+    assert linux.starts_at_sign_in() is False
+    linux.start_at_sign_in(True)
+    entry = tmp_path / "autostart/io.github.m-faizananwar.dash.desktop"
+    text = entry.read_text(encoding="utf-8")
+    assert 'Exec="/home/user/My Apps/Dash 100%%.AppImage" --hidden' in text
+    assert linux.starts_at_sign_in() is True
+    entry.write_text(text + "Hidden=true\n", encoding="utf-8")
+    assert linux.starts_at_sign_in() is False
+    linux.start_at_sign_in(False)
+    linux.start_at_sign_in(False)
+    assert linux.starts_at_sign_in() is False
+
+
+def test_linux_prepare_overlay_is_honest():
+    assert linux.prepare_overlay(0, True) is True
+    assert linux.prepare_overlay(0, False) is False
+
+
+def test_linux_reduce_motion_falls_back_to_kdeglobals(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    (tmp_path / "kdeglobals").write_text(
+        "[General]\nfoo=100%\nfoo=200%\n[KDE]\nAnimationDurationFactor=0\n",
+        encoding="utf-8",
+    )
+    assert linux_portal._kde_reduced_motion() is True
+    assert linux_portal._unwrap_variant(("v", ("u", 1))) == 1
+    assert linux_portal._unwrap_variant(("u", 0)) == 0
+
+
+def test_linux_x11_hotkeys_detect_clashes_and_ungrab(monkeypatch):
+    calls = []
+
+    class FakeX11:
+        def XOpenDisplay(self, _name): return 123
+        def XCloseDisplay(self, _dpy): calls.append("close")
+        def XDefaultRootWindow(self, _dpy): return 1
+        def XConnectionNumber(self, _dpy): return -1
+        def XKeysymToKeycode(self, _dpy, sym): return 10 + (sym % 50)
+        def XSync(self, _dpy, _discard): pass
+        def XPending(self, _dpy): return 0
+        def XSetErrorHandler(self, _handler): return None
+        def XUngrabKey(self, _dpy, code, mask, _root): calls.append(("ungrab", code, mask))
+
+        def XGrabKey(self, _dpy, code, mask, _root, _owner, _pm, _km):
+            calls.append(("grab", code, mask))
+            if code == 10 + (ord("g") % 50):
+                linux_hotkeys._x11_had_error = True
+
+    monkeypatch.setattr(linux_hotkeys, "_load_x11", lambda: FakeX11())
+    monkeypatch.setattr(sys, "platform", "linux")
+    backend = linux_hotkeys._X11Hotkeys(lambda _n: None, lambda: None)
+    failed = backend.set({
+        "ok": chords.parse("Alt+Cmd+L"),
+        "taken": chords.parse("Alt+Cmd+G"),
+    }, 0.0)
+    assert failed == ["taken"]
+    assert ("ok" not in failed) and any(c[0] == "grab" for c in calls if isinstance(c, tuple))
+    backend.stop()
+    assert "close" in calls
+
+
+def test_linux_wayland_portal_hotkeys_register_and_skip_rebind(monkeypatch):
+    sent = []
+
+    class FakeConn:
+        unique_name = ":1.42"
+        def send_and_get_reply(self, msg, timeout=1.0):
+            sent.append((msg.header.fields.get(2), msg.header.fields.get(3)))
+            return types.SimpleNamespace(body=[])
+        def send(self, msg):
+            sent.append((msg.header.fields.get(2), msg.header.fields.get(3)))
+        def receive(self, timeout=0.5):
+            raise TimeoutError
+        def close(self):
+            pass
+
+    responses = iter([
+        (0, {"session_handle": ("s", "/org/freedesktop/portal/desktop/session/1_42/s1")}),
+        (0, {"shortcuts": ("a(sa{sv})", [])}),
+        (0, {"shortcuts": ("a(sa{sv})", [("listen", {})])}),
+        (0, {"shortcuts": ("a(sa{sv})", [("listen", {})])}),
+    ])
+    fake_jeepney = types.SimpleNamespace(
+        DBusAddress=lambda *a, **kw: (a, kw),
+        MessageType=types.SimpleNamespace(signal=4),
+        MatchRule=lambda **kw: kw,
+        message_bus=types.SimpleNamespace(AddMatch=lambda rule: types.SimpleNamespace(header=types.SimpleNamespace(fields={2: "org.freedesktop.DBus", 3: "AddMatch"}))),
+        new_method_call=lambda addr, method, _sig, body: types.SimpleNamespace(
+            header=types.SimpleNamespace(fields={2: addr[1]["interface"], 3: method}), body=body),
+    )
+    fake_blocking = types.SimpleNamespace(open_dbus_connection=lambda _bus: FakeConn())
+    monkeypatch.setitem(sys.modules, "jeepney", fake_jeepney)
+    monkeypatch.setitem(sys.modules, "jeepney.io.blocking", fake_blocking)
+    monkeypatch.setattr(linux_portal, "subscribe_signal", lambda *_a, **_kw: None)
+    monkeypatch.setattr(linux_portal, "wait_response", lambda *_a, **_kw: next(responses))
+    backend = linux_hotkeys._WaylandPortalHotkeys(lambda _n: None, lambda: None)
+    monkeypatch.setattr(backend, "_listen", lambda: None)
+
+    assert backend.set({"listen": chords.parse("Alt+Cmd+L")}, 0.0) == []
+    assert backend.managed is True
+    assert backend.set({"listen": chords.parse("Alt+Cmd+L")}, 0.0) == []
+    assert backend.configure() is True
+    methods = [m for _i, m in sent]
+    assert methods.count("Register") == 1
+    assert methods.count("CreateSession") == 1
+    assert methods.count("BindShortcuts") == 1  # skipped on second set()
+    assert methods.count("ConfigureShortcuts") == 1
+    backend.stop()
+
+
+def test_linux_sound_unlocks_before_stop():
+    order = []
+
+    class FakePulse:
+        def pa_threaded_mainloop_lock(self, _ml): order.append("lock")
+        def pa_stream_set_state_callback(self, *_a): pass
+        def pa_stream_set_read_callback(self, *_a): pass
+        def pa_stream_disconnect(self, _s): order.append("stream_disconnect")
+        def pa_stream_unref(self, _s): order.append("stream_unref")
+        def pa_context_set_state_callback(self, *_a): pass
+        def pa_context_disconnect(self, _c): order.append("ctx_disconnect")
+        def pa_context_unref(self, _c): order.append("ctx_unref")
+        def pa_threaded_mainloop_unlock(self, _ml): order.append("unlock")
+        def pa_threaded_mainloop_stop(self, _ml): order.append("stop")
+        def pa_threaded_mainloop_free(self, _ml): order.append("free")
+
+    linux_sound._stop_pulse(FakePulse(), object(), object(), object())
+    assert order.index("unlock") < order.index("stop") < order.index("free")
+

@@ -1,4 +1,4 @@
-Dash for Windows 10 and 11 (64-bit) and, as an early version, for Macs with macOS 13 or newer.
+Dash for Windows 10 and 11 (64-bit) and, as early versions, for Macs with macOS 13 or newer and Linux (`.AppImage` and `.deb`).
 
 **New in 1.1.0**
 - Tabs, menus, dialogs, tooltips and messages open with a spring and fold away again. The chosen tab stretches to its new place.
@@ -35,9 +35,15 @@ Did you install 1.1.0 before the crash reports came? It has the same number, so 
 
 The Mac version installs and opens in our automatic tests, but nobody has used it day to day yet. Tell us what breaks.
 
+**Install on Linux**
+1. **AppImage (any distro):** download the `.AppImage` file (`x86_64` or `aarch64`), run `chmod +x Dash-*.AppImage`, and open it. No `libfuse2` is needed.
+2. **Debian / Ubuntu (`.deb`):** download the `.deb` file (`amd64` for x86_64, `arm64` for ARM64) and run `sudo apt install ./Dash-*.deb`. Launch Dash from your app menu or run `dash-desktop`.
+
+The Linux version installs, opens and captures PulseAudio/PipeWire sound in our automatic tests, and is an early version until more desktops have tried it day to day. Tell us what breaks.
+
 **Not tried yet**
 
-The AI services and the speech services were tested against stand-ins, not yet with real keys for all of them. The bar and the glass theme have not been used day to day on a Mac. If one of them does not work for you, tell us which one. Speech on your own computer does not depend on them.
+The AI services and the speech services were tested against stand-ins, not yet with real keys for all of them. The bar and the glass theme have not been used day to day on a Mac or on Linux. If one of them does not work for you, tell us which one. Speech on your own computer does not depend on them.
 
 **Good to know**
 
@@ -45,4 +51,4 @@ You need a key from one of the AI services, or Ollama on your own computer. Groq
 
 On this computer Dash understands English. Speech services know more languages. Many interviews and exams do not allow live help, so ask first.
 
-Each `.sha256` file holds the installer's fingerprint. Compare it in PowerShell with `Get-FileHash`, or in the Terminal of a Mac with `shasum -a 256`.
+Each `.sha256` file holds the installer's fingerprint. Compare it in PowerShell with `Get-FileHash`, in the Terminal of a Mac with `shasum -a 256`, or on Linux with `sha256sum -c`.
